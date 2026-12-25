@@ -1,0 +1,49 @@
+# Deux trajets, un loyer
+
+Où habiter à deux en Île-de-France quand on ne travaille pas au même endroit, et combien de loyer coûte chaque minute de trajet gagnée par l'un ou par l'autre.
+
+**Le site : https://akh041.github.io/deux-trajets-un-loyer/**
+
+![La carte et les propositions pour La Défense et Champs-sur-Marne](apercu.png)
+
+Indiquez deux adresses de travail, une surface et un loyer maximum. Le site calcule les deux trajets du matin depuis chaque carré habité de 200 m, écarte les lieux battus à la fois sur le loyer et sur les deux trajets, et propose au plus 15 lieux parmi ceux qui restent. Tout le calcul se fait dans le navigateur, sans serveur ni compte.
+
+## Ce qui est vérifié
+
+| Quoi | Comparé à | Résultat |
+|---|---|---|
+| Durées de porte à porte, arrivée avant 9 h | OpenTripPlanner 2.10, 496 trajets tirés au hasard | écart médian 0,5 min, 9 sur 10 sous 5,5 min, pire 26,8 min |
+| Durées depuis le centre du carré, comme sur le site | la même référence, 387 trajets | écart médian 1,4 min, 9 sur 10 sous 5,4 min |
+| Recherche d'horaires | méthode naïve, 197 027 trajets | 0 écart |
+| Choix des lieux non battus | force brute, 2 000 petits cas et 4 recherches réelles | 0 écart |
+
+Certains de ces trajets ont servi à corriger le moteur : ce n'est pas une validation sur des cas jamais vus. La [page de méthode](https://akh041.github.io/deux-trajets-un-loyer/methode.html) détaille les écarts et les limites, et `public/mesures/` les donne trajet par trajet.
+
+## Limites principales
+
+- Horaires théoriques d'un seul matin (mardi 12 janvier 2027), sans les retards.
+- Un seul loyer estimé par commune ou arrondissement : pas de différence entre quartiers.
+- Ni voiture, ni vélo, ni trajet du soir.
+
+## Lancer en local
+
+Il faut Node 22 ou plus récent. Il n'y a rien à installer ni à compiler.
+
+```
+node outils/servir.mjs 8123    # puis http://127.0.0.1:8123/
+npm test
+```
+
+## Comment c'est fait
+
+- `public/src/raptor.mjs` : algorithme RAPTOR sur le réseau retourné dans le temps, qui donne l'heure de départ la plus tardive depuis chaque arrêt.
+- `public/src/marche.mjs`, `rues.mjs` : marche par les rues d'OpenStreetMap, chargées par tuiles de 1 km autour des deux adresses.
+- `public/src/compromis.mjs` : loyer selon la surface, front de Pareto, choix des propositions, prix de la minute.
+- `public/src/ouvrier.mjs` : le calcul, dans un Web Worker. `page.mjs` et `carte.mjs` : l'interface, avec MapLibre GL.
+- `outils/` : préparation des données. Chaque fichier commence par sa commande d'utilisation.
+
+Pour reconstruire les données, il faut le GTFS d'Île-de-France Mobilités, un extrait OpenStreetMap de la région, les carreaux Filosofi 2021 de l'Insee et les indicateurs de loyers de l'ANIL. Lancer ensuite, dans l'ordre, `reseau.py`, `marche.mjs`, `lieux.py`, `acces.mjs` et `rues.mjs`.
+
+## Licences
+
+Le code est sous licence MIT. Les données gardent les conditions de leurs sources (Licence Mobilités, ODbL, Licence Ouverte) : voir [public/donnees/LICENCE.md](public/donnees/LICENCE.md). MapLibre GL, dans `public/externe/`, est sous licence BSD.

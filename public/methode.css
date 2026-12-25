@@ -1,0 +1,16 @@
+:root { --encre: #221a26; --doux: #675d6c; --trait: #ddd6de; --prune: #5c0f45; color-scheme: light; font: 17px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif; color: var(--encre); background: #fbf9fb; }
+body { margin: 0; }
+main { max-width: 42rem; margin: 0 auto; padding: 28px 20px 72px; }
+h1 { font-size: 2rem; line-height: 1.15; letter-spacing: -.02em; margin: 24px 0 14px; }
+h2 { font-size: 1.375rem; line-height: 1.25; letter-spacing: -.01em; margin: 44px 0 10px; }
+h3 { font-size: 1.0625rem; margin: 26px 0 6px; }
+p, li { text-wrap: pretty; } p { margin: 0 0 14px; }
+.chapo { font-size: 1.1875rem; line-height: 1.5; }
+ul { padding-left: 1.2em; margin: 0 0 14px; } li { margin-bottom: 8px; }
+a { color: var(--prune); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid #d13c8f; outline-offset: 2px; }
+.defile { overflow-x: auto; margin: 18px 0; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: .9375rem; line-height: 1.4; }
+th, td { text-align: right; padding: 9px 0 9px 16px; border-bottom: 1px solid var(--trait); vertical-align: bottom; }
+th:first-child { text-align: left; padding-left: 0; font-weight: 400; } thead th { font-weight: 600 !important; }
+small { font-weight: 400; color: var(--doux); }

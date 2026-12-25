@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Méthode et limites · Deux trajets, un loyer</title>
+<meta name="description" content="Comment les trajets et les loyers sont calculés, les écarts mesurés avec un autre moteur d’itinéraires, et ce que le site ne sait pas faire.">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="methode.css">
+</head>
+<body>
+<main>
+<p><a href="./">Retour à la carte</a></p>
+<h1>Méthode et limites</h1>
+<p class="chapo">Sur 496 trajets tirés au hasard, la moitié de nos durées tombent à moins de 0,5 minute de celles d’un autre moteur d’itinéraires, et neuf sur dix à moins de 5,5 minutes. Quelques-unes s’en écartent de plus de 20 minutes.</p>
+
+<h2>Ce que veut dire « 44 min »</h2>
+<p>C’est le temps entre le départ de chez vous et l’heure d’arrivée choisie, en partant le plus tard possible. L’avance prise au bureau est donc comprise : si le bon train vous dépose à 8 h 52 pour 9 h, les 8 minutes comptent.</p>
+<ul>
+<li>Les horaires sont les horaires théoriques du mardi 12 janvier 2027, publiés par Île-de-France Mobilités et téléchargés le 25 décembre 2026. Ils ne tiennent pas compte des retards ni des grèves.</li>
+<li>Chaque changement garde 2 minutes de marge, en plus de la marche.</li>
+<li>La marche suit les rues d’OpenStreetMap, à 4,5 km/h. Les escaliers, les feux et les virages ralentissent.</li>
+<li>Le départ se fait du centre d’un carré de 200 m, pas de votre porte. L’arrivée se fait à l’adresse que vous indiquez.</li>
+</ul>
+
+<h2>Nos durées face à OpenTripPlanner</h2>
+<p>OpenTripPlanner est un moteur d’itinéraires libre, écrit par d’autres. Il a lu lui-même les mêmes horaires et les mêmes rues. Nous lui avons posé 500 questions « arriver avant 9 h », tirées au hasard, entre 2 et 40 km. Quatre n’ont pas de réponse d’un côté ou des deux.</p>
+<div class="defile" tabindex="0" role="region" aria-label="Tableau des écarts">
+<table>
+<thead><tr><th scope="col">Écart avec OpenTripPlanner</th><th scope="col">De porte à porte<br><small>496 trajets</small></th><th scope="col">Depuis le centre du carré<br><small>387 trajets, comme sur le site</small></th></tr></thead>
+<tbody>
+<tr><th scope="row">1 min au plus</th><td>70 %</td><td>40 %</td></tr>
+<tr><th scope="row">2 min au plus</th><td>79 %</td><td>69 %</td></tr>
+<tr><th scope="row">5 min au plus</th><td>89 %</td><td>88 %</td></tr>
+<tr><th scope="row">10 min au plus</th><td>95 %</td><td>95 %</td></tr>
+<tr><th scope="row">Écart médian</th><td>0,5 min</td><td>1,4 min</td></tr>
+<tr><th scope="row">Pire écart</th><td>26,8 min</td><td>26,7 min</td></tr>
+</tbody>
+</table>
+</div>
+<p>La deuxième colonne ne garde que les départs situés à moins de 142 m du centre d’un carré habité.</p>
+<h3>D’où viennent les gros écarts</h3>
+<p>De porte à porte, 53 trajets s’écartent de plus de 5 minutes : 35 où nous sommes plus longs, 18 où nous sommes plus courts. Dans 22 cas, un train ou un bus est attrapé de justesse par l’un et raté par l’autre : il suffit de décaler l’arrivée de 2 minutes, ou la marge de changement d’une minute, pour que nos réponses encadrent la sienne. Le pire cas vient de notre limite de 5 minutes de marche entre deux arrêts pendant un changement : avec 15 minutes, l’écart tombe à 1,7 minute. Deux des vingt plus gros écarts restent inexpliqués.</p>
+<h3>Ce que cette comparaison ne prouve pas</h3>
+<ul>
+<li>Nous avons corrigé le moteur en regardant certains de ces trajets. Ce n’est donc pas un test sur des cas jamais vus.</li>
+<li>Les ralentissements aux escaliers, feux et virages reprennent les réglages d’OpenTripPlanner. Un accord sur la marche ne dit pas qu’elle colle à votre allure.</li>
+<li>Les deux moteurs lisent les mêmes horaires : une erreur dans ces horaires se retrouve des deux côtés.</li>
+</ul>
+<p>Les chiffres, trajet par trajet : <a href="mesures/paires.csv">les 500 paires</a>, <a href="mesures/ecarts-porte-a-porte.csv">les écarts de porte à porte</a>, <a href="mesures/ecarts-depuis-le-carre.csv">les écarts depuis le carré</a> (CSV).</p>
+
+<h2>Les loyers</h2>
+<p>Ils viennent des estimations 2025 de l’ANIL, par commune et par arrondissement à Paris : loyer d’annonce, charges comprises, logement non meublé.</p>
+<ul>
+<li><strong>Le loyer est le même dans toute la commune.</strong> Le site ne voit pas la différence entre deux quartiers.</li>
+<li>La fourchette affichée doit contenir 95 % des annonces, d’après l’ANIL. Elle est large : en médiane, un tiers du loyer pour un T1 ou un T2.</li>
+<li>Beaucoup de petites communes ont trop peu d’annonces. Sur 1 285, 784 sont estimées avec leurs voisines pour les T1 et T2, 875 pour les T3 et plus. La fiche du lieu le signale.</li>
+<li>L’ANIL donne deux tailles, 37 et 72 m². Pour les autres surfaces, nous passons par une courbe calée sur ces deux points. À 52 m², elle s’écarte d’un troisième indicateur de l’ANIL de 3,1 % en médiane, et de 9,6 % au plus dans neuf communes sur dix.</li>
+</ul>
+
+<h2>Le choix des propositions</h2>
+<p>Un lieu est écarté dès qu’un autre fait au moins aussi bien sur le loyer et sur les deux trajets, et mieux sur l’un des trois. Les durées sont comparées à la minute et les loyers à 10 € près. Parmi ceux qui restent, nous en montrons 15 au plus, choisis pour convenir à des priorités différentes.</p>
+<p>« Gagner une minute » compare un lieu aux autres lieux non écartés : c’est le supplément de loyer mensuel, divisé par les minutes gagnées, pour l’échange le moins cher qui n’allonge pas le trajet de l’autre.</p>
+<p>Seuls sont proposés les carrés où au moins 10 ménages louent dans le privé, soit 18 692 carrés et environ 94 % de ces ménages. Les autres carrés habités restent hors de la liste.</p>
+<p>Ce tri a été comparé à une méthode qui essaie toutes les paires de lieux : aucun écart sur 2 000 petits cas et 4 recherches réelles. Le calcul des horaires a été comparé de la même façon à une méthode naïve : aucun écart sur 197 027 trajets.</p>
+
+<h2>Ce que le site ne fait pas</h2>
+<ul>
+<li>Il ne montre pas d’annonces et ne sait pas si un logement est libre.</li>
+<li>Il ignore la voiture, le vélo et le transport à la demande.</li>
+<li>Il ne regarde que le trajet du matin. Le retour peut être plus long ou plus court.</li>
+<li>Il ne connaît ni les retards, ni l’affluence, ni les travaux annoncés après le 25 décembre 2026.</li>
+</ul>
+
+<h2>Vos adresses</h2>
+<p>Le calcul se fait dans votre navigateur. Ce que vous tapez dans les champs d’adresse part chez l’IGN, qui trouve le lieu. Le fond de carte vient aussi de l’IGN, et les rues autour de l’adresse sont chargées depuis ce site, par carrés de 1 km. Le lien partageable contient vos deux adresses de travail : la personne qui le reçoit les voit.</p>
+
+<h2>Sources et licences</h2>
+<ul>
+<li>Contient des informations de <a href="https://transport.data.gouv.fr/datasets/reseau-urbain-et-interurbain-dile-de-france-mobilites">Réseau urbain et interurbain d’Île-de-France Mobilités</a>, présentement mises à disposition aux conditions de la <a href="https://cloud.fabmob.io/s/CJCEzKosfqqNBEx">« Licence Mobilités »</a>. Le réseau d’un matin publié ici reste sous cette licence.</li>
+<li>Rues et temps de marche : © les contributeurs d’<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, sous <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>.</li>
+<li>Loyers : Estimations ANIL, à partir des données du Groupe SeLoger et de leboncoin.</li>
+<li>Population et locataires : Source : Insee, Filosofi 2021, carrés de 200 m.</li>
+<li>Fond de carte et recherche d’adresses : IGN, Géoplateforme.</li>
+</ul>
+<p>Le <a href="https://github.com/akh041/deux-trajets-un-loyer">code</a> est libre, sous licence MIT.</p>
+</main>
+</body>
+</html>
