@@ -1,8 +1,8 @@
 // Réseau de transport compact : lecture, liens à pied et retournement du temps.
 const TYPES = { int32: Int32Array, uint16: Uint16Array, uint8: Uint8Array }
 
-/** Lit le fichier produit par outils/reseau.py (ArrayBuffer non compressé). */
-export function lire(ab, marche) {
+/** Fichier compact : longueur de l'en-tête, en-tête JSON, puis les tableaux décrits par meta.secs, alignés sur 4 octets. */
+export function sections(ab) {
   const n = new DataView(ab).getUint32(0, true)
   const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, n)))
   const s = {}
@@ -11,6 +11,12 @@ export function lire(ab, marche) {
     s[nom] = new TYPES[type](ab, o, taille)
     o += Math.ceil(taille * TYPES[type].BYTES_PER_ELEMENT / 4) * 4
   }
+  return { meta, s }
+}
+
+/** Lit le fichier produit par outils/reseau.py (ArrayBuffer non compressé). */
+export function lire(ab, marche) {
+  const { meta, s } = sections(ab)
   const S = s.la.length, P = s.pr.length
   const { ps0, ev0, tr0 } = debuts(s.pn, s.pt)
   const arr = new Int32Array(ev0[P]), dep = new Int32Array(ev0[P])

@@ -1,23 +1,33 @@
 // Compare notre « arriver avant 9h » à la référence OTP.
-// usage : node comparer.mjs voies.osm.pbf paires.csv reference.csv [--accès=s] [--liens=s] [--marge=s] [--moitie=0|1] [--csv=sortie] [--expliquer=id/id] [--trajets=sortie.json]
+// usage : node comparer.mjs voies.osm.pbf paires.csv reference.csv [--accès=s] [--liens=s] [--marge=s] [--moitie=0|1] [--csv=sortie] [--expliquer=id/id] [--trajets=sortie.json] [--carreaux=1]
+// --carreaux=1 : départ du centre du carreau habité le plus proche, avec la table publiée (ce que voit l'utilisateur), si ce centre est à moins de 142 m.
 // Le csv donne aussi la fourchette de nos réponses si l'échéance bouge de ± 2 min ou la marge de changement de ± 1 min.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { retourner } from '../src/reseau.mjs'
 import { Raptor, departAuPlusTard, remonter } from '../src/raptor.mjs'
 import { Pietons, chargerReseau, lireLiens } from './marche.mjs'
 import { plan } from './pietons.mjs'
+import { lireLieux, lireAcces } from '../src/lieux.mjs'
+import { gunzipSync } from 'node:zlib'
 
 const o = Object.fromEntries(process.argv.filter(a => a.startsWith('--')).map(a => a.slice(2).split('=')))
 const [pbf, fp, fr] = process.argv.slice(2).filter(a => !a.startsWith('--')), LIMITE = 9 * 3600
 const ACCES = +(o.acces ?? 2700) // 45 min de marche au plus, comme OTP
 const lignes = f => readFileSync(f, 'utf8').trim().split(/\r?\n/).slice(1).map(l => l.split(','))
 const g = chargerReseau(null), W = new Pietons(g, pbf)
+const ouvrir = f => { const b = gunzipSync(readFileSync(new URL('../public/donnees/' + f, import.meta.url))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
+const lieux = o.carreaux && lireLieux(ouvrir('lieux.bin.gz')), acces = o.carreaux && lireAcces(ouvrir('acces.bin.gz'))
+function carreau(la, lo) {
+  const [x, y] = plan(la, lo); let d = 142, l = -1
+  for (let i = 0; i < lieux.L; i++) { const [u, v] = plan(lieux.la[i], lieux.lo[i]), e = Math.hypot(u - x, v - y); if (e < d) { d = e; l = i } }
+  return l < 0 ? null : Array.from({ length: acces.debut[l + 1] - acces.debut[l] }, (_, k) => [acces.arret[acces.debut[l] + k], acces.marche[acces.debut[l] + k]])
+}
 const ref = new Map(lignes(fr).map(c => [c[0], c]))
 const paires = lignes(fp).filter(p => ref.has(p[0]) && (o.moitie === undefined || p[0] % 2 === +o.moitie)).map(([id, ...r]) => {
   const [ola, olo, dla, dlo, km] = r.map(Number)
   const sortie = W.autour(dla, dlo, ACCES, 1), aPied = Math.min(...W.M.accrocher(...plan(ola, olo)).map(d => W.M.temps(d)))
-  return { id, km, sortie, aPied, entree: W.autour(ola, olo, ACCES, 0) }
-})
+  return { id, km, sortie, aPied, entree: o.carreaux ? carreau(ola, olo) : W.autour(ola, olo, ACCES, 0) }
+}).filter(p => p.entree)
 const q = (v, p) => [...v].sort((a, b) => a - b)[Math.floor(p * (v.length - 1))], arr = x => Math.round(x * 10) / 10
 
 function mesurer(liens, marge) {
