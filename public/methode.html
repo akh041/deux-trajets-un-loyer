@@ -52,7 +52,7 @@
 <h2>Les loyers</h2>
 <p>Ils viennent des estimations 2025 de l’ANIL, par commune et par arrondissement à Paris : loyer d’annonce, charges comprises, logement non meublé.</p>
 <ul>
-<li><strong>Le loyer est le même dans toute la commune.</strong> Le site ne voit pas la différence entre deux quartiers.</li>
+<li><strong>Ce sont des prédictions pour un logement type, pas des moyennes constatées. Le loyer est le même dans toute la commune.</strong> Le site ne voit pas la différence entre deux quartiers.</li>
 <li>La fourchette affichée doit contenir 95 % des annonces, d’après l’ANIL. Elle est large : en médiane, un tiers du loyer pour un T1 ou un T2.</li>
 <li>Beaucoup de petites communes ont trop peu d’annonces. Sur 1 285, 784 sont estimées avec leurs voisines pour les T1 et T2, 875 pour les T3 et plus. La fiche du lieu le signale.</li>
 <li>L’ANIL donne deux tailles, 37 et 72 m². Pour les autres surfaces, nous passons par une courbe calée sur ces deux points. À 52 m², elle s’écarte d’un troisième indicateur de l’ANIL de 3,1 % en médiane, et de 9,6 % au plus dans neuf communes sur dix.</li>
@@ -60,7 +60,8 @@
 
 <h2>Le choix des propositions</h2>
 <p>Un lieu est écarté dès qu’un autre fait au moins aussi bien sur le loyer et sur les deux trajets, et mieux sur l’un des trois. Les durées sont comparées à la minute et les loyers à 10 € près. Parmi ceux qui restent, nous en montrons 15 au plus, choisis pour convenir à des priorités différentes.</p>
-<p>« Gagner une minute » compare un lieu aux autres lieux non écartés : c’est le supplément de loyer mensuel, divisé par les minutes gagnées, pour l’échange le moins cher qui n’allonge pas le trajet de l’autre.</p>
+<p>« Le moins de trajet au total » désigne la plus petite somme des deux trajets. « Personne au-delà de 42 min » désigne le lieu où le plus long des deux trajets est le plus court : les deux durées peuvent y être inégales.</p>
+<p>Le prix de la minute compare un lieu aux autres lieux non écartés : c’est le supplément de loyer mensuel, divisé par les minutes gagnées, pour l’échange le moins cher qui n’allonge pas le trajet de l’autre. Quand un tel échange n’existe pas, la fiche donne le prix d’une minute sur le total des deux trajets. Ces prix comparent des loyers estimés par commune, dont la fourchette est souvent plus large que l’écart : ce sont des ordres de grandeur.</p>
 <p>Seuls sont proposés les carrés où au moins 10 ménages louent dans le privé, soit 18 692 carrés et environ 94 % de ces ménages. Les autres carrés habités restent hors de la liste.</p>
 <p>Ce tri a été comparé à une méthode qui essaie toutes les paires de lieux : aucun écart sur 2 000 petits cas et 4 recherches réelles. Le calcul des horaires a été comparé de la même façon à une méthode naïve : aucun écart sur 197 027 trajets.</p>
 
@@ -69,6 +70,7 @@
 <li>Il ne montre pas d’annonces et ne sait pas si un logement est libre.</li>
 <li>Il ignore la voiture, le vélo et le transport à la demande.</li>
 <li>Il ne regarde que le trajet du matin. Le retour peut être plus long ou plus court.</li>
+<li>Il ne compte pas les lignes absentes des horaires du 12 janvier 2027, comme la ligne 15 Sud du métro. Près d’une future gare, les trajets peuvent changer nettement.</li>
 <li>Il ne connaît ni les retards, ni l’affluence, ni les travaux annoncés après le 25 décembre 2026.</li>
 </ul>
 

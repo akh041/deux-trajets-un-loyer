@@ -23,6 +23,8 @@ test('l’itinéraire affiché dure ce que la carte annonce, et ses étapes s’
     assert.equal(t ? t.minutes : Infinity, a[i], 'lieu ' + i)
     if (!t?.etapes.length) continue
     vus++
+    assert.equal(Math.floor(t.depart / 60) + t.minutes, 540, 'départ et durée affichés donnent l’heure d’arrivée')
+    assert.ok(t.etapes.every(e => e.vers))
     let h = t.depart + t.marches[0]
     for (const e of t.etapes) { assert.ok(e.dep >= h && e.arr > e.dep, JSON.stringify(t)); h = e.arr }
     assert.ok(h + t.marches[1] <= 32400)
@@ -46,6 +48,8 @@ test('repères et gares', () => {
   const G = R.gares(), chatelet = G.filter(g => g.nom === 'Châtelet')
   assert.ok(G.length > 900)
   assert.equal(chatelet.length, 1)
+  assert.ok(!G.some(g => g.nom === 'Creil') && G.some(g => g.nom === 'Montereau'), 'une gare sans rue connue n’est pas proposée')
+  assert.ok(!R.couvre({ la: 49.26419, lo: 2.46893 }) && R.couvre(defense))
   assert.deepEqual(chatelet[0].lignes.map(l => l[0]), ['1', '4', '7', '11', '14'])
   for (let k = 0; k < R.louables.length; k += 500) assert.ok(R.repere(R.louables[k])?.nom)
 })

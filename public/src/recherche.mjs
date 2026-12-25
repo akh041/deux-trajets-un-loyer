@@ -2,8 +2,8 @@
 import { retourner } from './reseau.mjs'
 import { Raptor, departAuPlusTard, remonter } from './raptor.mjs'
 import { departs } from './lieux.mjs'
-import { ruesAutour } from './rues.mjs'
-import { plan } from './marche.mjs'
+import { ruesAutour, tuilesAutour } from './rues.mjs'
+import { PAS, plan } from './marche.mjs'
 import { PAS_LOYER, choisir, front, loyer, prixMinute } from './compromis.mjs'
 
 export const MARCHE_MAX = 1800 // secondes à pied au plus, à chaque bout du trajet
@@ -16,14 +16,16 @@ export class Recherche {
     this.plan = Array.from({ length: lieux.L }, (_, i) => plan(lieux.la[i], lieux.lo[i]))
     this.louables = [...lieux.locataires.keys()].filter(i => lieux.locataires[i] >= LOCATAIRES_MIN)
   }
-  /** Minutes entières de chaque lieu à l'adresse, pour y être à `heure` (secondes) ; Infinity si hors d'atteinte. */
+  /** L'adresse a-t-elle des rues connues à portée de marche ? Sinon, elle est hors d'Île-de-France. */
+  couvre({ la, lo }) { const { index } = this.rues, connues = this.tuiles ??= new Set(index.tuiles); return tuilesAutour(...plan(la, lo), MARCHE_MAX * PAS.vitesse, index.cote).some(n => connues.has(n)) }
+  /** Minutes (arrondies au-dessus, comme l'heure de départ l'est au-dessous) de chaque lieu à l'adresse, pour y être à `heure` (secondes) ; Infinity si hors d'atteinte. */
   async trajets({ la, lo }, heure) {
     const R = await ruesAutour(la, lo, MARCHE_MAX, this.rues), t = departs(this.acces, departAuPlusTard(this.inverse, R.arrets(1), heure)) // rien d'asynchrone après : `inverse` est partagé
     const [x, y] = plan(la, lo), portee = MARCHE_MAX * 1.25
     return Float64Array.from(t, (d, i) => {
       const [u, v] = this.plan[i], pied = Math.abs(u - x) < portee && Math.abs(v - y) < portee ? R.vers(this.lieux.la[i], this.lieux.lo[i]) : Infinity
       const s = Math.min(heure - d, pied)
-      return s < 6 * 3600 ? Math.round(s / 60) : Infinity
+      return s < 6 * 3600 ? Math.ceil(s / 60) : Infinity
     })
   }
   /** Loyer mensuel par commune (€, arrondi) : { detail, mois (par lieu) }. */
@@ -46,11 +48,11 @@ export class Recherche {
     const { debut, arret, marche } = this.acces, pied = R.vers(this.lieux.la[i], this.lieux.lo[i])
     let depart = -Infinity, s = -1, w = 0
     for (let j = debut[i]; j < debut[i + 1]; j++) { const t = montee[arret[j]] - marche[j]; if (t > depart) { depart = t; s = arret[j]; w = marche[j] } }
-    if (pied <= heure - depart) return pied < Infinity ? { depart: heure - pied, minutes: Math.round(pied / 60), etapes: [], marches: [pied, 0] } : null
+    if (pied <= heure - depart) return pied < Infinity ? { depart: heure - pied, minutes: Math.ceil(pied / 60), etapes: [], marches: [pied, 0] } : null
     if (heure - depart >= 6 * 3600) return null
-    const { noms, routes } = this.reseau.meta, dernier = remonter(this.inverse, s)
-    const etapes = dernier.map(e => ({ ligne: routes[this.reseau.ligne[e.motif]][0], type: routes[this.reseau.ligne[e.motif]][1], de: noms[e.a], a: noms[e.de], dep: -e.arr, arr: -e.dep })).reverse()
-    return { depart, minutes: Math.round((heure - depart) / 60), etapes, marches: [w, new Map(sortie).get(dernier[0].de)] }
+    const { reseau } = this, { noms, routes } = reseau.meta, dernier = remonter(this.inverse, s)
+    const etapes = dernier.map(e => ({ ligne: routes[reseau.ligne[e.motif]][0], type: routes[reseau.ligne[e.motif]][1], vers: noms[reseau.arret[reseau.ps0[e.motif] + reseau.n[e.motif] - 1]], de: noms[e.a], a: noms[e.de], dep: -e.arr, arr: -e.dep })).reverse()
+    return { depart, minutes: Math.ceil((heure - depart) / 60), etapes, marches: [w, new Map(sortie).get(dernier[0].de)] }
   }
   /** Repère pour nommer un lieu : { nom, lignes, minutes } de la gare ou station la plus proche à pied, sinon de l'arrêt le plus proche. */
   repere(i) {
@@ -68,11 +70,12 @@ export class Recherche {
     for (const [q, l] of this.rails) if (meta.noms[q] === meta.noms[s] && Math.hypot(la[q] - la[s], (lo[q] - lo[s]) * .66) < 450) for (const x of l) r.set(meta.routes[x].join(), meta.routes[x])
     return [...r.values()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fr', { numeric: true }))
   }
-  /** Gares et stations : [{ nom, la, lo, lignes }], une par nom et par secteur, pour saisir une adresse sans géocodeur. */
+  /** Gares et stations : [{ nom, la, lo, lignes }], une par nom et par secteur, pour saisir une adresse sans géocodeur. Les gares hors d'Île-de-France n'ont pas d'accès à pied connu : elles n'y sont pas. */
   gares() {
     const { la, lo, meta } = this.reseau, r = []
-    const parNom = new Map()
+    const parNom = new Map(), ouverts = new Set([...this.rues.portes.values()].flatMap(l => l.map(p => p.arret)))
     for (const s of this.rails.keys()) {
+      if (!ouverts.has(s)) continue
       const l = parNom.get(meta.noms[s]) ?? []; parNom.set(meta.noms[s], l)
       if (l.some(q => Math.hypot(la[q] - la[s], (lo[q] - lo[s]) * .66) < 450)) continue
       l.push(s); r.push({ nom: meta.noms[s], la: la[s] / 1e5, lo: lo[s] / 1e5, lignes: this.lignes(s) })

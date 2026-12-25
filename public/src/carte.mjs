@@ -61,7 +61,7 @@ const MARGES = { padding: { top: 40, left: 40, right: 50, bottom: 130 }, maxZoom
 const cadre = points => points.reduce((b, { la, lo }) => b.extend([lo, la]), new ml.LngLatBounds())
 
 export class Carte {
-  /** `auSurvol(k)` rend le contenu de l'infobulle du carré k ; `auClic(k)` ; `autour` : points à montrer d'emblée. */
+  /** `auSurvol(k)` rend le contenu de l'infobulle du carré k ; `auClic(k, point)`, k valant -1 s'il n'y a pas de carré à cet endroit ; `autour` : points à montrer d'emblée. */
   static async creer(element, options) { const c = new Carte(); await c.preparer(element, options); return c }
   async preparer(element, { auSurvol, auClic, autour = [] }) {
     const doigt = matchMedia('(pointer: coarse)').matches // pas de survol au doigt : l'infobulle posée par `annoncer` reste
@@ -83,7 +83,7 @@ export class Carte {
       if (k < 0) this.bulle.remove(); else this.bulle.setLngLat(this.centre(k)).setDOMContent(auSurvol(k)).addTo(m)
     })
     m.on('mouseout', () => { if (!doigt) this.bulle.remove() })
-    m.on('click', e => { const k = this.sous(e.lngLat); if (k >= 0) auClic(k) })
+    m.on('click', e => { if (this.carres) auClic(this.sous(e.lngLat, true), { la: e.lngLat.lat, lo: e.lngLat.lng }) })
     await new Promise(r => m.isStyleLoaded() ? r() : m.once('style.load', r))
   }
   /** Coins [longitude, latitude] × 4 de chaque carré. */
@@ -93,11 +93,11 @@ export class Carte {
     this.m.addLayer(this.carres, noms?.id)
   }
   centre(k) { const c = this.coins, o = 8 * k; return [(c[o] + c[o + 4]) / 2, (c[o + 1] + c[o + 5]) / 2] }
-  /** Carré visible le plus proche du point, à 160 m au plus ; -1 sinon. */
-  sous({ lng, lat }) {
+  /** Carré le plus proche du point, à 160 m au plus, parmi les visibles ou parmi tous ; -1 sinon. */
+  sous({ lng, lat }, tous = false) {
     if (!this.carres) return -1
     let r = -1, d = (160 / 111320) ** 2
-    for (let k = 0; k < this.carres.n; k++) if (this.carres.couleur[4 * k + 3]) { const [x, y] = this.centre(k), e = ((x - lng) * .658) ** 2 + (y - lat) ** 2; if (e < d) { d = e; r = k } }
+    for (let k = 0; k < this.carres.n; k++) if (tous || this.carres.couleur[4 * k + 3]) { const [x, y] = this.centre(k), e = ((x - lng) * .658) ** 2 + (y - lat) ** 2; if (e < d) { d = e; r = k } }
     return r
   }
   /** valeurs[k] (NaN : carré absent), colorées de `min` (foncé) à `max` (clair). */
@@ -111,6 +111,7 @@ export class Carte {
     })
     this.carres.change = true; this.m.triggerRepaint()
   }
+  effacer() { if (this.carres) { this.carres.couleur.fill(0); this.carres.change = true; this.m.triggerRepaint() } this.proposer([]); this.choisir(null); this.bulle.remove() }
   situer(adresses) {
     for (const r of this.adresses) r.remove()
     this.adresses = adresses.flatMap((a, k) => {

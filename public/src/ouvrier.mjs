@@ -51,7 +51,7 @@ const reponses = {
     const minutes = T => Uint16Array.from(R.louables, i => Math.min(T[i], 65535))
     return {
       possibles: r.possibles, propositions: r.propositions.map(voir), a: minutes(A), b: minutes(B), loyer: Uint16Array.from(R.louables, i => mois[i]),
-      joignables: [A, B].map(T => R.louables.some(i => T[i] < Infinity)), debloquer: r.possibles ? null : R.debloquer(A, B, mois, limites), duree: performance.now() - debut
+      couverts: [a, b].map(q => R.couvre(q)), joignables: [A, B].map(T => R.louables.some(i => T[i] < Infinity)), debloquer: r.possibles ? null : R.debloquer(A, B, mois, limites), duree: performance.now() - debut
     }
   },
   /** Trajets détaillés d'un lieu et, s'il n'est pas proposé, sa place par rapport au front. */
@@ -67,10 +67,10 @@ const reponses = {
 let etat = null
 
 function decrire(R, p, detail) {
-  const c = R.lieux.commune[p.i], d = detail[c], source = R.lieux.communes[c], vers = m => m && { minutes: m.minutes, euros: m.euros, i: m.vers.i, commune: nomCommune(R.lieux.communes[R.lieux.commune[m.vers.i]].nom) }
+  const c = R.lieux.commune[p.i], d = detail[c], source = R.lieux.communes[c], vers = m => m && { minutes: m.minutes, euros: m.euros, i: m.vers.i, commune: nomCommune(R.lieux.communes[R.lieux.commune[m.vers.i]].nom), repere: R.repere(m.vers.i) }
   return {
     i: p.i, la: R.lieux.la[p.i], lo: R.lieux.lo[p.i], a: p.a, b: p.b, loyer: p.l, egaux: p.egaux?.length ?? 1, commune: nomCommune(source.nom), repere: R.repere(p.i),
-    bas: d.bas, haut: d.haut, m2: d.m2, extrapole: d.extrapole, voisines: [source.petit.voisines, source.grand.voisines], minuteA: vers(p.minuteA), minuteB: vers(p.minuteB)
+    bas: d.bas, haut: d.haut, m2: d.m2, extrapole: d.extrapole, voisines: [source.petit.voisines, source.grand.voisines], minuteA: vers(p.minuteA), minuteB: vers(p.minuteB), minuteTotal: vers(p.minuteTotal)
   }
 }
 
