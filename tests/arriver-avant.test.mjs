@@ -3,11 +3,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { lire, retourner, acces } from '../src/reseau.mjs'
+import { lire, retourner } from '../src/reseau.mjs'
 import { Raptor, departAuPlusTard, INF, MARGE } from '../src/raptor.mjs'
 
-const b = gunzipSync(readFileSync(new URL('../public/donnees/reseau.bin.gz', import.meta.url)))
-const g = lire(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))
+const donnees = f => { const b = gunzipSync(readFileSync(new URL('../public/donnees/' + f, import.meta.url))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }
+const marche = new Uint16Array(donnees('marche.bin.gz')), g = lire(donnees('reseau.bin.gz'), marche)
 const inverse = new Raptor(retourner(g)), LIMITE = 9 * 3600
 
 function naif(sortie, limite) {
@@ -32,11 +32,26 @@ function naif(sortie, limite) {
   return monte
 }
 
+/** Arrêts à moins de 1 km d'un point, à vol d'oiseau : suffisant ici, les deux méthodes partent des mêmes. */
+function acces(g, la, lo) {
+  const r = []
+  for (let s = 0; s < g.S; s++) {
+    const d = Math.hypot(g.la[s] / 1e5 - la, (g.lo[s] / 1e5 - lo) * Math.cos(la * Math.PI / 180)) * 111195
+    if (d <= 1000) r.push([s, Math.round(d)])
+  }
+  return r
+}
+
 // buts tirés avec une graine fixe parmi les arrêts
 let graine = 20270112
 const hasard = n => { graine = Math.imul(graine ^ graine >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return (graine >>> 0) % n }
 const buts = Array.from({ length: 8 }, () => hasard(g.S)).map(s => acces(g, g.la[s] / 1e5 + 0.001, g.lo[s] / 1e5 + 0.001))
 const atteint = d => d > -INF / 2
+
+test('les liens à pied s’ajoutent aux correspondances officielles, sans doublon', () => {
+  const officiels = lire(donnees('reseau.bin.gz'))
+  assert.ok(marche.length > 0); assert.equal(g.lienVers.length, officiels.lienVers.length + marche.length / 3)
+})
 
 test('départ au plus tard : 0 écart avec la méthode naïve sur plus de 100 000 paires', t => {
   let paires = 0, ecarts = 0

@@ -50,7 +50,7 @@ function raconter(inv, p, mieux, par, r) {
 }
 
 const R = [], TRAJETS = {}
-for (const l of (o.liens ?? '900').split('/')) for (const m of (o.marge ?? '120').split('/')) R.push(mesurer(+l, +m))
+for (const l of (o.liens ?? '300').split('/')) for (const m of (o.marge ?? '120').split('/')) R.push(mesurer(+l, +m))
 console.table(R.map(r => r.bilan))
 const { E, sans } = R.at(-1)
 console.log('sans trajet d’un côté :', sans.join(' ; '))

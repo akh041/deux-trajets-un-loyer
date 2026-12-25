@@ -1,7 +1,5 @@
 // Réseau de transport compact : lecture, liens à pied et retournement du temps.
 const TYPES = { int32: Int32Array, uint16: Uint16Array, uint8: Uint8Array }
-export const MARCHE = { rayon: 400, detour: 1.3, vitesse: 1.25 } // m, sans unité, m/s
-export const dureeMarche = metres => Math.round(metres * MARCHE.detour / MARCHE.vitesse)
 
 /** Lit le fichier produit par outils/reseau.py (ArrayBuffer non compressé). */
 export function lire(ab, marche) {
@@ -54,18 +52,6 @@ function liens({ S }, { xf, xt, xm }, marche) {
     lien0[s + 1] = vers.length
   }
   return { lien0, lienVers: Uint16Array.from(vers), lienDuree: Uint16Array.from(duree) }
-}
-
-export function distance(g, s, la, lo) {
-  const y = (g.la[s] / 1e5 - la) * 111195, x = (g.lo[s] / 1e5 - lo) * 111195 * Math.cos(la * Math.PI / 180)
-  return Math.hypot(x, y)
-}
-
-/** Arrêts joignables à pied depuis un point : [[arrêt, secondes], …]. */
-export function acces(g, la, lo, rayon = 1000) {
-  const r = []
-  for (let s = 0; s < g.S; s++) { const d = distance(g, s, la, lo); if (d <= rayon) r.push([s, dureeMarche(d)]) }
-  return r
 }
 
 /**

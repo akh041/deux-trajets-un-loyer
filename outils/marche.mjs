@@ -1,5 +1,6 @@
-// Correspondances à pied par les rues, entrées de gare comprises. usage : node marche.mjs voies.osm.pbf [secondes_max] [partie/parties]
-// Avec « partie/parties », calcule un morceau ; sans, assemble les morceaux présents ou calcule tout. Sortie : public/donnees/marche.bin(.gz)
+// Correspondances à pied par les rues, entrées de gare comprises.
+// 1. node marche.mjs voies.osm.pbf [secondes_max] [i/n] : calcule le morceau i sur n, dans construit/
+// 2. node marche.mjs assembler [secondes_max] : écrit public/donnees/marche.bin.gz, triplets uint16 (de, vers, secondes) absents des correspondances officielles
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
@@ -43,8 +44,16 @@ export function lireLiens(max = Infinity) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [pbf, max = '900', part = '0/1'] = process.argv.slice(2), [i, n] = part.split('/').map(Number)
-  const g = chargerReseau(null), W = new Pietons(g, pbf), T = Date.now(), L = []
+  const [pbf, max = '900', part = '0/1'] = process.argv.slice(2), [i, n] = part.split('/').map(Number), g = chargerReseau(null)
+  if (pbf === 'assembler') {
+    const m = lireLiens(+max), L = []
+    for (let j = 0; j < m.length; j += 3) if (!g.lienVers.subarray(g.lien0[m[j]], g.lien0[m[j] + 1]).includes(m[j + 1])) L.push(m[j], m[j + 1], m[j + 2])
+    const z = gzipSync(Buffer.from(Uint16Array.from(L).buffer), { level: 9 })
+    writeFileSync(ici('public/donnees/marche.bin.gz'), z)
+    console.log(L.length / 3, 'liens ajoutés à', g.lienVers.length, 'officiels,', z.length, 'octets')
+    process.exit()
+  }
+  const W = new Pietons(g, pbf), T = Date.now(), L = []
   for (let s = Math.floor(g.S * i / n); s < Math.floor(g.S * (i + 1) / n); s++)
     for (const [v, t] of W.arrets(W.portes[1][s], +max)) if (v !== s) L.push(s, v, Math.round(t))
   writeFileSync(ici(`construit/liens-${i}-${n}.bin`), Buffer.from(Uint16Array.from(L).buffer))
