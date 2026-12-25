@@ -2,8 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { Marcheur, relier } from '../src/marche.mjs'
-import { assembler, lirePortes, ruesAutour } from '../src/rues.mjs'
+import { Marcheur, relier } from '../public/src/marche.mjs'
+import { assembler, lirePortes, ruesAutour } from '../public/src/rues.mjs'
 import { decouper } from '../outils/rues.mjs'
 
 const lire = f => readFileSync(new URL('../public/donnees/' + f, import.meta.url))

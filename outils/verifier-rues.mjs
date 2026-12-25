@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { Pietons, chargerReseau } from './marche.mjs'
-import { plan } from '../src/marche.mjs'
-import { lireLieux } from '../src/lieux.mjs'
-import { ruesAutour, lirePortes } from '../src/rues.mjs'
+import { plan } from '../public/src/marche.mjs'
+import { lireLieux } from '../public/src/lieux.mjs'
+import { ruesAutour, lirePortes } from '../public/src/rues.mjs'
 
 const MAX = 1800, NB = +(process.argv[3] ?? 200)
 const DOSSIER = process.argv[4] ?? 'public/donnees'

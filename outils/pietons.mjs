@@ -2,7 +2,7 @@
 import { openSync, readSync, closeSync, fstatSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { inflateSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
-import { PAS, plan, relier } from '../src/marche.mjs'
+import { PAS, plan, relier } from '../public/src/marche.mjs'
 
 // --- protobuf minimal ---
 class Lecteur {

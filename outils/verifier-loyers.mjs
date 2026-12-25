@@ -2,8 +2,8 @@
 // usage : node verifier-loyers.mjs pred-app-mef-dhup.csv   (indicateur ANIL « tous appartements », donné pour 52 m²)
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { lireLieux } from '../src/lieux.mjs'
-import { loyer } from '../src/compromis.mjs'
+import { lireLieux } from '../public/src/lieux.mjs'
+import { loyer } from '../public/src/compromis.mjs'
 
 const b = gunzipSync(readFileSync(new URL('../public/donnees/lieux.bin.gz', import.meta.url))), L = lireLieux(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))
 const tous = new Map(readFileSync(process.argv[2], 'latin1').split('\n').slice(1).map(l => l.replaceAll('"', '').split(';')).map(c => [c[1], +c[6]?.replace(',', '.')]))

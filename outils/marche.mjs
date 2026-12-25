@@ -5,8 +5,8 @@ import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { rues, enGraphe } from './pietons.mjs'
-import { Marcheur, plan } from '../src/marche.mjs'
-import { lire } from '../src/reseau.mjs'
+import { Marcheur, plan } from '../public/src/marche.mjs'
+import { lire } from '../public/src/reseau.mjs'
 
 const ici = f => fileURLToPath(new URL('../' + f, import.meta.url))
 

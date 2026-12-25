@@ -2,8 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { lireLieux, lireAcces, departs, versDegres } from '../src/lieux.mjs'
-import { lire } from '../src/reseau.mjs'
+import { lireLieux, lireAcces, departs, versDegres } from '../public/src/lieux.mjs'
+import { lire } from '../public/src/reseau.mjs'
 
 const donnees = f => { const b = gunzipSync(readFileSync(new URL('../public/donnees/' + f, import.meta.url))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }
 const lieux = lireLieux(donnees('lieux.bin.gz')), acces = lireAcces(donnees('acces.bin.gz')), g = lire(donnees('reseau.bin.gz'))

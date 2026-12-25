@@ -3,11 +3,11 @@
 // --carreaux=1 : départ du centre du carreau habité le plus proche, avec la table publiée (ce que voit l'utilisateur), si ce centre est à moins de 142 m.
 // Le csv donne aussi la fourchette de nos réponses si l'échéance bouge de ± 2 min ou la marge de changement de ± 1 min.
 import { readFileSync, writeFileSync } from 'node:fs'
-import { retourner } from '../src/reseau.mjs'
-import { Raptor, departAuPlusTard, remonter } from '../src/raptor.mjs'
+import { retourner } from '../public/src/reseau.mjs'
+import { Raptor, departAuPlusTard, remonter } from '../public/src/raptor.mjs'
 import { Pietons, chargerReseau, lireLiens } from './marche.mjs'
-import { plan } from '../src/marche.mjs'
-import { lireLieux, lireAcces } from '../src/lieux.mjs'
+import { plan } from '../public/src/marche.mjs'
+import { lireLieux, lireAcces } from '../public/src/lieux.mjs'
 import { gunzipSync } from 'node:zlib'
 
 const o = Object.fromEntries(process.argv.filter(a => a.startsWith('--')).map(a => a.slice(2).split('=')))

@@ -3,11 +3,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { lire } from '../src/reseau.mjs'
-import { lireLieux, lireAcces } from '../src/lieux.mjs'
-import { lirePortes } from '../src/rues.mjs'
-import { Recherche } from '../src/recherche.mjs'
-import { GOUTS, PAS_LOYER, choisir, cout, front, loyer, prixMinute } from '../src/compromis.mjs'
+import { lire } from '../public/src/reseau.mjs'
+import { lireLieux, lireAcces } from '../public/src/lieux.mjs'
+import { lirePortes } from '../public/src/rues.mjs'
+import { Recherche } from '../public/src/recherche.mjs'
+import { GOUTS, PAS_LOYER, choisir, cout, front, loyer, prixMinute } from '../public/src/compromis.mjs'
 
 const brut = f => readFileSync(new URL('../public/donnees/' + f, import.meta.url))
 const ouvrir = f => { const b = gunzipSync(brut(f)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }

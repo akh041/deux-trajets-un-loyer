@@ -6,9 +6,9 @@ import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { gzipSync, gunzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { Pietons, chargerReseau } from './marche.mjs'
-import { lireLieux, lireAcces, departs } from '../src/lieux.mjs'
-import { retourner } from '../src/reseau.mjs'
-import { Raptor, departAuPlusTard, MARGE } from '../src/raptor.mjs'
+import { lireLieux, lireAcces, departs } from '../public/src/lieux.mjs'
+import { retourner } from '../public/src/reseau.mjs'
+import { Raptor, departAuPlusTard, MARGE } from '../public/src/raptor.mjs'
 
 const MAX = 1800, PAS = 10 // 30 min de marche au plus, durées arrondies à 10 s
 const ici = f => fileURLToPath(new URL('../' + f, import.meta.url))

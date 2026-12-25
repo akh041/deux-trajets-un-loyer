@@ -3,8 +3,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { lire, retourner } from '../src/reseau.mjs'
-import { Raptor, departAuPlusTard, INF, MARGE } from '../src/raptor.mjs'
+import { lire, retourner } from '../public/src/reseau.mjs'
+import { Raptor, departAuPlusTard, INF, MARGE } from '../public/src/raptor.mjs'
 
 const donnees = f => { const b = gunzipSync(readFileSync(new URL('../public/donnees/' + f, import.meta.url))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }
 const marche = new Uint16Array(donnees('marche.bin.gz')), g = lire(donnees('reseau.bin.gz'), marche)
