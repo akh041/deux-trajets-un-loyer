@@ -1,0 +1,64 @@
+# GTFS -> reseau compact du matin. usage : python reseau.py gtfs.zip sortie.bin aaaammjj [heure_debut heure_fin]
+import sys,zipfile,gzip,json,time,numpy as np,pandas as pd
+T0=time.time();z=zipfile.ZipFile(sys.argv[1]);out=sys.argv[2];s=sys.argv[3];LO,HI=[int(3600*float(v)) for v in (sys.argv[4:6] or (5,10))]
+r=lambda n,**k:pd.read_csv(z.open(n+'.txt'),dtype=str,**k)
+c=r('calendar');d=r('calendar_dates');day=pd.Timestamp(s).day_name().lower()
+a=set(c[(c.start_date<=s)&(c.end_date>=s)&(c[day]=='1')].service_id);x=d[d.date==s]
+a|=set(x[x.exception_type=='1'].service_id);a-=set(x[x.exception_type=='2'].service_id)
+t=r('trips',usecols=['trip_id','service_id','route_id']);t=t[t.service_id.isin(a)].set_index('trip_id')
+P=[];st=dict(lignes=0,jour=0,sans_heure=0,tad=0)
+sec=lambda q:(lambda e:pd.to_numeric(e[0])*3600+pd.to_numeric(e[1])*60+pd.to_numeric(e[2]))(q.str.split(':',expand=True))
+for q in pd.read_csv(z.open('stop_times.txt'),dtype=str,chunksize=1000000,usecols=['trip_id','arrival_time','departure_time','stop_id','stop_sequence','start_pickup_drop_off_window','pickup_type','drop_off_type']):
+    st['lignes']+=len(q);q=q[q.trip_id.isin(t.index)];st['jour']+=len(q)
+    w=q.start_pickup_drop_off_window.notna();st['tad']+=int(w.sum());q=q[~w]
+    n=q.arrival_time.isna()|q.departure_time.isna();st['sans_heure']+=int(n.sum());q=q[~n]
+    if not len(q):continue
+    q=q.assign(a=sec(q.arrival_time),d=sec(q.departure_time),seq=q.stop_sequence.astype(int))
+    q=q[(q.d>=LO)&(q.a<=HI)]
+    P.append(q[['trip_id','stop_id','seq','a','d','pickup_type','drop_off_type']])
+q=pd.concat(P).sort_values(['trip_id','seq'],kind='stable');print(st,'fenetre',len(q),f'{time.time()-T0:.0f}s')
+print('secondes non nulles',float((q.a%60!=0).mean()),'pickup/dropoff',q.pickup_type.value_counts().to_dict(),q.drop_off_type.value_counts().to_dict())
+S=r('stops').set_index('stop_id');used=[i for i in q.stop_id.unique() if i in S.index];q=q[q.stop_id.isin(used)]
+# tri spatial des arrets pour la compression
+S=S.loc[used];S=S.assign(la=S.stop_lat.astype(float),lo=S.stop_lon.astype(float));S=S.iloc[np.lexsort((S.lo,(S.la*50).astype(int)))]
+ix={i:k for k,i in enumerate(S.index)};q=q.assign(si=q.stop_id.map(ix),route=q.trip_id.map(t.route_id))
+G={};mono=0
+for tid,g in q.groupby('trip_id',sort=False):
+    if len(g)<2:continue
+    A=g.a.to_numpy();D=g.d.to_numpy()
+    if (np.diff(np.stack([A,D],1).ravel())<0).any():mono+=1;continue
+    # interdictions de montee/descente dans la cle : bit0 montee, bit1 descente
+    fl=(g.pickup_type.to_numpy()!='1')*1+(g.drop_off_type.to_numpy()!='1')*2
+    G.setdefault((g.route.iloc[0],tuple(g.si),tuple(fl)),[]).append((A,D))
+pats=[];
+for (ro,ss,fl),L in G.items():
+    L.sort(key=lambda e:(e[1][0],e[0][-1]));ch=[]
+    for A,D in L: # decoupe FIFO
+        for k in ch:
+            if (k[-1][0]<=A).all() and (k[-1][1]<=D).all():k.append((A,D));break
+        else:ch.append([(A,D)])
+    pats+=[(ro,ss,fl,k) for k in ch]
+R=r('routes').set_index('route_id');rid=sorted({p[0] for p in pats});ri={k:i for i,k in enumerate(rid)}
+pats.sort(key=lambda p:(ri[p[0]],p[1]))
+prof={};plist=[];Pr=[];Pn=[];Pt=[];Ps=[];Pf=[];ts=[];tp=[]
+for ro,ss,fl,k in pats:
+    Pr.append(ri[ro]);Pn.append(len(ss));Pt.append(len(k));Ps+=ss;Pf+=fl;last=0
+    for A,D in k:
+        key=np.stack([A[1:]-D[:-1],D[1:]-A[1:]],1).astype(np.int32).tobytes()
+        if key not in prof:prof[key]=len(plist);plist.append(np.frombuffer(key,np.int32))
+        ts.append(int(D[0]));tp.append(prof[key])
+nev=sum(a*b for a,b in zip(Pn,Pt))
+pv=np.concatenate(plist);assert pv.max()<65536
+secs=[('la',np.round(S.la.to_numpy()*1e5).astype(np.int32)),('lo',np.round(S.lo.to_numpy()*1e5).astype(np.int32)),('pr',np.array(Pr,np.uint16)),('pn',np.array(Pn,np.uint8 if max(Pn)<256 else np.uint16)),('pt',np.array(Pt,np.uint16)),('ps',np.array(Ps,np.uint16)),('pf',np.array(Pf,np.uint8)),('ts',np.array(ts,np.int32)),('tp',np.array(tp,np.int32)),('ql',np.array([len(p)//2 for p in plist],np.uint16)),('qr',pv[0::2].astype(np.uint16)),('qd',pv[1::2].astype(np.uint16))]
+# correspondances officielles (paires au-dela du rayon conservees par le JS)
+X=r('transfers');X=X[X.from_stop_id.isin(ix)&X.to_stop_id.isin(ix)&(X.from_stop_id!=X.to_stop_id)]
+xf=X.from_stop_id.map(ix).to_numpy();xt=X.to_stop_id.map(ix).to_numpy();xm=X.min_transfer_time.fillna('0').astype(int).to_numpy();o=np.lexsort((xt,xf))
+secs+=[('xf',xf[o].astype(np.uint16)),('xt',xt[o].astype(np.uint16)),('xm',xm[o].astype(np.uint16))]
+meta={'date':s,'lo':LO,'hi':HI,'routes':[[R.route_short_name[i],int(R.route_type[i])] for i in rid],'noms':S.stop_name.tolist(),'secs':[[n,v.dtype.name,len(v)] for n,v in secs]}
+j=json.dumps(meta,ensure_ascii=False,separators=(',',':')).encode();j+=b' '*(-(len(j)+4)%4)
+b=len(j).to_bytes(4,'little')+j
+for n,v in secs:
+    y=v.tobytes();y+=b'\0'*(-len(y)%4);b+=y;print(f'{n:3} n={len(v):8} brut={len(y)/1e6:6.2f} gz={len(gzip.compress(y,9))/1e6:6.3f} Mo')
+open(out,'wb').write(b);gz=gzip.compress(b,9);open(out+'.gz','wb').write(gz)
+print(f'arrets={len(S)} motifs={len(pats)} courses={len(ts)} profils={len(plist)} evenements={nev} non_monotones={mono} meta_gz={len(gzip.compress(j,9))/1e6:.2f}')
+print(f'TOTAL brut={len(b)/1e6:.2f} gz={len(gz)/1e6:.2f} Mo  {time.time()-T0:.0f}s')
