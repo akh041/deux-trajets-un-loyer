@@ -1,0 +1,147 @@
+// Carte : fond de l'IGN, carrés de 200 m dessinés en WebGL sous les noms de lieux, repères des adresses et des propositions.
+import * as ml from '../externe/maplibre-gl/maplibre-gl.mjs'
+
+const FOND = 'https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/gris.json'
+/** Du meilleur (foncé) au moins bon (clair) : une seule teinte. */
+export const TEINTES = ['#5c0f45', '#98246b', '#cc5590', '#e893b8', '#f6cfe0']
+const rvb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), RAMPE = TEINTES.map(rvb)
+
+async function style() {
+  try {
+    const r = await fetch(FOND, { signal: AbortSignal.timeout(8000) })
+    if (!r.ok) throw new Error(r.status)
+    return await r.json()
+  } catch { return { version: 8, sources: {}, layers: [{ id: 'fond', type: 'background', paint: { 'background-color': '#eceae6' } }] } }
+}
+
+/** Calque de carrés : quatre coins fixes par lieu, une couleur par lieu ; un carré transparent n'est pas dessiné. */
+class Carres {
+  id = 'carres'; type = 'custom'; renderingMode = '2d'
+  constructor(coins) {
+    this.n = coins.length / 8
+    this.origine = ml.MercatorCoordinate.fromLngLat([2.35, 48.86])
+    this.position = new Float32Array(coins.length)
+    for (let i = 0; i < coins.length; i += 2) {
+      const m = ml.MercatorCoordinate.fromLngLat([coins[i], coins[i + 1]])
+      this.position[i] = (m.x - this.origine.x) * 2 ** 16; this.position[i + 1] = (m.y - this.origine.y) * 2 ** 16
+    }
+    this.couleur = new Uint8Array(this.n * 4)
+  }
+  onAdd(carte, gl) {
+    this.carte = carte
+    const S = (type, texte) => { const s = gl.createShader(type); gl.shaderSource(s, texte); gl.compileShader(s); return s }
+    const p = this.programme = gl.createProgram()
+    gl.attachShader(p, S(gl.VERTEX_SHADER, `#version 300 es
+      uniform mat4 m; in vec4 ab; in vec4 cd; in vec4 couleur; out vec4 c;
+      void main() { int k = gl_VertexID; vec2 p = k == 0 ? ab.xy : k == 1 ? ab.zw : k == 2 ? cd.zw : cd.xy; gl_Position = couleur.a == 0. ? vec4(2., 2., 2., 1.) : m * vec4(p, 0., 1.); c = vec4(couleur.rgb * couleur.a, couleur.a); }`))
+    gl.attachShader(p, S(gl.FRAGMENT_SHADER, `#version 300 es
+      precision mediump float; in vec4 c; out vec4 f; void main() { f = c; }`))
+    gl.linkProgram(p)
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p))
+    this.m = gl.getUniformLocation(p, 'm'); this.vao = gl.createVertexArray(); this.tampon = gl.createBuffer()
+    gl.bindVertexArray(this.vao)
+    const attribut = (nom, type, normal, pas, debut) => { const a = gl.getAttribLocation(p, nom); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 4, type, normal, pas, debut); gl.vertexAttribDivisor(a, 1) }
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, this.position, gl.STATIC_DRAW)
+    attribut('ab', gl.FLOAT, false, 32, 0); attribut('cd', gl.FLOAT, false, 32, 16)
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.tampon); gl.bufferData(gl.ARRAY_BUFFER, this.couleur, gl.DYNAMIC_DRAW)
+    attribut('couleur', gl.UNSIGNED_BYTE, true, 0, 0)
+    gl.bindVertexArray(null); this.change = false
+  }
+  render(gl, { defaultProjectionData: { mainMatrix: M } }) {
+    // Origine déplacée à Paris : la précision simple suffit alors à tous les zooms
+    const { x, y } = this.origine, e = 2 ** -16, m = Float32Array.from(M, (v, i) => i < 8 ? v * e : i < 12 ? v : M[i - 12] * x + M[i - 8] * y + v)
+    gl.useProgram(this.programme); gl.uniformMatrix4fv(this.m, false, m); gl.bindVertexArray(this.vao)
+    if (this.change) { gl.bindBuffer(gl.ARRAY_BUFFER, this.tampon); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.couleur); this.change = false }
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE)
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.n); gl.bindVertexArray(null)
+  }
+}
+
+const MARGES = { padding: { top: 40, left: 40, right: 50, bottom: 130 }, maxZoom: 13 }
+const cadre = points => points.reduce((b, { la, lo }) => b.extend([lo, la]), new ml.LngLatBounds())
+
+export class Carte {
+  /** `auSurvol(k)` rend le contenu de l'infobulle du carré k ; `auClic(k)` ; `autour` : points à montrer d'emblée. */
+  static async creer(element, options) { const c = new Carte(); await c.preparer(element, options); return c }
+  async preparer(element, { auSurvol, auClic, autour = [] }) {
+    const doigt = matchMedia('(pointer: coarse)').matches // pas de survol au doigt : l'infobulle posée par `annoncer` reste
+    const m = this.m = new ml.Map({
+      container: element, style: await style(), bounds: autour.length > 1 ? cadre(autour) : [[1.95, 48.62], [2.75, 49.05]], fitBoundsOptions: MARGES, minZoom: 7, maxZoom: 16, maxBounds: [[0.6, 47.5], [4.4, 49.9]],
+      dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: doigt, attributionControl: false,
+      locale: { 'CooperativeGesturesHandler.MobileHelpText': 'Utilisez deux doigts pour déplacer la carte', 'NavigationControl.ZoomIn': 'Zoomer', 'NavigationControl.ZoomOut': 'Dézoomer', 'AttributionControl.ToggleAttribution': 'Afficher les sources', 'Map.Title': 'Carte des lieux possibles', 'Popup.Close': 'Fermer' }
+    })
+    m.touchZoomRotate.disableRotation(); m.keyboard.disableRotation()
+    m.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right')
+    m.addControl(new ml.AttributionControl({ compact: true, customAttribution: '© IGN · © contributeurs OpenStreetMap · Île-de-France Mobilités · ANIL · Insee' }), 'bottom-right')
+    if (element.clientWidth < 600) m.once('idle', () => element.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'))
+    this.bulle = new ml.Popup({ closeButton: false, closeOnClick: false, offset: 10, maxWidth: '260px', className: 'bulle' })
+    this.reperes = []; this.adresses = []
+    m.on('mousemove', e => {
+      if (doigt || e.originalEvent.target !== m.getCanvas()) return // au-dessus d'un repère ou de l'infobulle
+      const k = this.sous(e.lngLat)
+      m.getCanvas().style.cursor = k < 0 ? '' : 'pointer'
+      if (k < 0) this.bulle.remove(); else this.bulle.setLngLat(this.centre(k)).setDOMContent(auSurvol(k)).addTo(m)
+    })
+    m.on('mouseout', () => { if (!doigt) this.bulle.remove() })
+    m.on('click', e => { const k = this.sous(e.lngLat); if (k >= 0) auClic(k) })
+    await new Promise(r => m.isStyleLoaded() ? r() : m.once('style.load', r))
+  }
+  /** Coins [longitude, latitude] × 4 de chaque carré. */
+  poser(coins) {
+    this.coins = coins; this.carres = new Carres(coins)
+    const noms = this.m.getStyle().layers.find(l => l.type === 'symbol')
+    this.m.addLayer(this.carres, noms?.id)
+  }
+  centre(k) { const c = this.coins, o = 8 * k; return [(c[o] + c[o + 4]) / 2, (c[o + 1] + c[o + 5]) / 2] }
+  /** Carré visible le plus proche du point, à 160 m au plus ; -1 sinon. */
+  sous({ lng, lat }) {
+    if (!this.carres) return -1
+    let r = -1, d = (160 / 111320) ** 2
+    for (let k = 0; k < this.carres.n; k++) if (this.carres.couleur[4 * k + 3]) { const [x, y] = this.centre(k), e = ((x - lng) * .658) ** 2 + (y - lat) ** 2; if (e < d) { d = e; r = k } }
+    return r
+  }
+  /** valeurs[k] (NaN : carré absent), colorées de `min` (foncé) à `max` (clair). */
+  colorer(valeurs, min, max) {
+    const { couleur } = this.carres
+    valeurs.forEach((v, k) => {
+      if (Number.isNaN(v)) { couleur[4 * k + 3] = 0; return }
+      const x = Math.min(1, Math.max(0, (v - min) / (max - min || 1))) * (RAMPE.length - 1), i = Math.min(RAMPE.length - 2, Math.floor(x))
+      for (let c = 0; c < 3; c++) couleur[4 * k + c] = RAMPE[i][c] + (x - i) * (RAMPE[i + 1][c] - RAMPE[i][c])
+      couleur[4 * k + 3] = 205
+    })
+    this.carres.change = true; this.m.triggerRepaint()
+  }
+  situer(adresses) {
+    for (const r of this.adresses) r.remove()
+    this.adresses = adresses.flatMap((a, k) => {
+      if (!a) return []
+      const e = document.createElement('div')
+      e.className = 'adresse ' + 'ab'[k]; e.textContent = 'AB'[k]; e.title = a.nom
+      return [new ml.Marker({ element: e }).setLngLat([a.lo, a.la]).addTo(this.m)]
+    })
+  }
+  /** Propositions numérotées ; `choisir(i)` au clic. */
+  proposer(P, choisir) {
+    for (const { r } of this.reperes) r.remove()
+    this.reperes = P.map((p, n) => {
+      const e = document.createElement('button')
+      e.className = 'repere'; e.textContent = n + 1; e.setAttribute('aria-label', `Proposition ${n + 1}, ${p.commune}`)
+      e.addEventListener('click', v => { v.stopPropagation(); choisir(p.i) })
+      return { i: p.i, r: new ml.Marker({ element: e }).setLngLat([p.lo, p.la]).addTo(this.m) }
+    })
+  }
+  choisir(p) {
+    this.choix?.remove(); this.choix = null
+    let connu = false
+    for (const { i, r } of this.reperes) { r.getElement().classList.toggle('choisi', i === p?.i); connu ||= i === p?.i }
+    if (!p) return
+    if (!connu) { const e = document.createElement('div'); e.className = 'repere choisi libre'; this.choix = new ml.Marker({ element: e }).setLngLat([p.lo, p.la]).addTo(this.m) }
+    if (!this.m.getBounds().contains([p.lo, p.la])) this.m.easeTo({ center: [p.lo, p.la] })
+  }
+  /** Infobulle qui reste, pour les écrans où la fiche est hors de vue. */
+  annoncer({ la, lo }, contenu) { this.bulle.setLngLat([lo, la]).setDOMContent(contenu).addTo(this.m) }
+  cadrer(points) {
+    if (!points.length) return
+    this.m.fitBounds(cadre(points), { ...MARGES, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500 })
+  }
+}

@@ -1,0 +1,190 @@
+// La page : lit les réglages, interroge le calcul (ouvrier.mjs) et montre les propositions.
+import { h } from './dom.mjs'
+import { brancher } from './adresse.mjs'
+import { Carte, TEINTES } from './carte.mjs'
+
+const $ = id => document.getElementById(id), SANS = { budget: 3000, maxA: 125, maxB: 125 } // tout à droite : sans limite
+const EXEMPLE = { a: { nom: 'La Défense', la: 48.8919, lo: 2.2385 }, b: { nom: 'Cité Descartes, Champs-sur-Marne', la: 48.8411, lo: 2.5878 }, surface: 45, budget: 1700, maxA: 60, maxB: 60, heure: 32400 }
+const nombre = new Intl.NumberFormat('fr-FR'), euros = v => nombre.format(Math.round(v)) + '\u00a0€', heure = s => `${Math.floor(s / 3600)} h ${String(Math.floor(s / 60) % 60).padStart(2, '0')}`
+
+// --- Réglages et lien partageable (après le #, donc jamais envoyés au serveur)
+let E = lireLien() ?? { ...EXEMPLE, exemple: true }
+function lireLien() {
+  const p = new URLSearchParams(location.hash.slice(1))
+  const lieu = c => { const [la, lo, ...nom] = (p.get(c) ?? '').split(','); return +la > 47 && +la < 50 && +lo > 1 && +lo < 4 ? { la: +la, lo: +lo, nom: nom.join(',').slice(0, 120) || `${la}, ${lo}` } : null }
+  const v = (c, champ, defaut) => { const x = +p.get(c), e = $(champ); return p.has(c) && x >= +e.min && x <= +e.max && x % +e.step === 0 ? x : defaut }
+  const a = lieu('a'), b = lieu('b'), t = +p.get('h')
+  if (!a && !b) return null
+  return { a, b, surface: v('s', 'surface', 45), budget: v('l', 'budget', SANS.budget), maxA: v('ta', 'maxA', SANS.maxA), maxB: v('tb', 'maxB', SANS.maxB), heure: [...$('heure').options].some(o => +o.value === t) ? t : 32400, i: p.has('v') ? +p.get('v') : null }
+}
+function ecrireLien() {
+  const p = new URLSearchParams(), lieu = l => `${l.la},${l.lo},${l.nom}`
+  if (E.a) p.set('a', lieu(E.a)); if (E.b) p.set('b', lieu(E.b))
+  for (const [c, v] of [['s', E.surface], ['l', E.budget], ['ta', E.maxA], ['tb', E.maxB], ['h', E.heure]]) p.set(c, v)
+  if (E.i != null) p.set('v', E.i)
+  if (!E.exemple || E.touche) history.replaceState(null, '', '#' + p)
+  return location.href.split('#')[0] + '#' + p
+}
+
+// --- Dialogue avec le calcul : pendant un calcul, seule la dernière demande attend
+const ouvrier = new Worker(new URL('./ouvrier.mjs', import.meta.url), { type: 'module' }), attentes = new Map()
+let numero = 0, donnees = null, carte = null, resultat = null, detail = null, mode = 'total', occupe = false, encore = false
+const demander = (type, d) => new Promise((ok, non) => { attentes.set(++numero, { ok, non }); ouvrier.postMessage({ type, id: numero, ...d }) })
+ouvrier.onerror = () => panne('Ce navigateur ne sait pas lancer le calcul. Mettez-le à jour, ou essayez Firefox, Chrome, Edge ou Safari récents.')
+ouvrier.onmessage = ({ data }) => {
+  if (data.type === 'reponse') { const p = attentes.get(data.id); attentes.delete(data.id); data.erreur ? p.non(new Error(data.erreur)) : p.ok(data.r) }
+  else if (data.type === 'progres') { if (!donnees) $('etat').textContent = `Chargement des horaires et des loyers… ${Math.round(data.part * 100)} %` }
+  else if (data.type === 'panne') panne(`Les données n’ont pas pu être chargées (${data.message}). Vérifiez votre connexion puis rechargez la page.`)
+  else if (data.type === 'pret') { donnees = data; donnees.rang = new Map([...data.lieux].map((i, k) => [i, k])); sources(); chercher(true) }
+}
+const panne = texte => { $('etat').replaceChildren(h('p', { class: 'alerte' }, texte)) }
+
+async function chercher(cadrer = false) {
+  if (!donnees) return
+  if (occupe) { encore = { cadrer: cadrer || encore?.cadrer }; return }
+  if (!E.a || !E.b) { resultat = null; $('etat').textContent = `Indiquez aussi où ${E.a ? 'B' : 'A'} travaille.`; $('propositions').replaceChildren(); $('ailleurs').replaceChildren(); carte?.situer([E.a, E.b]); return }
+  occupe = true
+  const v = c => E[c] >= SANS[c] ? Infinity : E[c]
+  try {
+    resultat = await demander('chercher', { a: E.a, b: E.b, heure: E.heure, surface: E.surface, limites: { budget: v('budget'), maxA: v('maxA'), maxB: v('maxB') } })
+    detail = null
+    if (E.i != null && !(resultat.a[donnees.rang.get(E.i)] < 65535 && resultat.b[donnees.rang.get(E.i)] < 65535)) E.i = null
+    ecrireLien(); montrer(); dessiner(cadrer)
+    document.documentElement.dataset.duree = resultat.duree.toFixed(0); performance.mark('resultat')
+    if (E.i != null) await ouvrir(E.i, false)
+  } catch (e) { panne(`Le calcul a échoué : ${e.message}. Vérifiez votre connexion, puis changez un réglage pour réessayer.`) }
+  occupe = false
+  if (encore) { const { cadrer: c } = encore; encore = false; chercher(c) }
+}
+
+// --- Propositions
+const lettre = q => h('span', { class: 'lettre ' + q }, q.toUpperCase())
+function montrer() {
+  const { propositions: P, possibles, joignables, debloquer: D } = resultat, etat = $('etat')
+  if (!possibles) {
+    const loin = joignables.findIndex(x => !x)
+    const pistes = loin >= 0 ? [] : [
+      D.budget !== null && ['budget', D.budget, 50, v => `un loyer jusqu’à ${euros(v)}`], D.maxA !== null && ['maxA', D.maxA, 5, v => `un trajet de ${v} min pour A`], D.maxB !== null && ['maxB', D.maxB, 5, v => `un trajet de ${v} min pour B`]
+    ].filter(Boolean)
+    const tout = !pistes.length && D.ensemble && Object.fromEntries([['budget', 50], ['maxA', 5], ['maxB', 5]].map(([c, pas]) => [c, Math.min(SANS[c], Math.max(E[c], Math.ceil(D.ensemble[c] / pas) * pas))]))
+    etat.replaceChildren(h('h2', {}, loin >= 0 ? `Aucun trajet trouvé vers le travail de ${'AB'[loin]}` : 'Aucun lieu ne tient dans ces limites'),
+      h('p', {}, loin >= 0 ? 'Aucun arrêt n’est à moins de 30 minutes à pied de cette adresse, ou aucune ligne n’y arrive à temps.' : 'Il suffirait d’accepter :'),
+      h('div', { class: 'pistes' }, pistes.map(([c, x, pas, dire]) => { const v = Math.min(SANS[c], Math.ceil(x / pas) * pas); return h('button', { type: 'button', onclick: () => regler({ [c]: v }) }, v === SANS[c] ? dire(x) : dire(v)) }),
+        loin < 0 && tout && h('button', { type: 'button', onclick: () => regler(tout) }, `${euros(tout.budget)}, ${tout.maxA} min pour A et ${tout.maxB} min pour B`)))
+    $('propositions').replaceChildren(); $('ailleurs').replaceChildren(); return
+  }
+  etat.replaceChildren(E.exemple ? h('p', { class: 'exemple' }, 'Exemple. Remplacez les deux adresses par les vôtres.') : '',
+    h('h2', {}, P.length > 1 ? `${P.length} lieux à comparer` : 'Un lieu se détache'),
+    h('p', {}, `Sur ${nombre.format(possibles)} possibles, `, P.length > 1 ? 'aucun ne fait mieux que ceux-ci à la fois sur le loyer et sur les deux trajets. Du moins cher au plus cher.' : 'aucun ne fait mieux que celui-ci sur le loyer ni sur les trajets.'))
+  const meilleur = f => P.reduce((m, p) => f(p) < f(m) ? p : m).i, titres = new Map()
+  if (P.length > 2) for (const [i, t] of [[P[0].i, 'Le moins cher'], [meilleur(p => p.a + p.b), 'Trajets les plus courts'], [meilleur(p => Math.max(p.a, p.b) + (p.a + p.b) / 1e3), 'Le plus équitable']]) titres.set(i, [...(titres.get(i) ?? []), t])
+  const max = Math.max(...P.map(p => Math.max(p.a, p.b)))
+  $('ailleurs').replaceChildren()
+  $('propositions').replaceChildren(...P.map((p, n) => fiche(p, n + 1, max, titres.get(p.i) ?? [])))
+}
+function fiche(p, n, max, titres = []) {
+  const trajet = q => h('div', { class: 'trajet' }, lettre(q), h('span', { class: 'barre' }, h('span', { class: q, style: `width:${Math.max(2, 100 * p[q] / max)}%` })), h('b', {}, `${p[q]} min`))
+  const prix = (q, m) => h('span', {}, lettre(q), m ? ` ${m.euros / m.minutes < 1 ? 'moins d’1 €' : euros(m.euros / m.minutes)}` : ' —')
+  return h('li', { class: 'fiche', 'data-i': p.i },
+    h('button', { type: 'button', class: 'tete', 'aria-expanded': 'false', onclick: () => E.i === p.i ? fermer() : ouvrir(p.i) },
+      n ? h('span', { class: 'numero' }, n) : h('span', { class: 'numero libre' }),
+      h('span', { class: 'nom' }, h('strong', {}, p.commune), p.repere && h('small', {}, `à ${p.repere.minutes} min à pied de ${p.repere.nom}`)),
+      h('span', { class: 'loyer' }, h('strong', {}, euros(p.loyer)), h('small', {}, `entre ${euros(Math.round(p.bas / 10) * 10)} et ${euros(Math.round(p.haut / 10) * 10)}`))),
+    titres.length > 0 && h('p', { class: 'titres' }, titres.map(t => h('span', {}, t))),
+    trajet('a'), trajet('b'),
+    n > 0 && h('p', { class: 'minute' }, 'Gagner une minute, par mois : ', prix('a', p.minuteA), prix('b', p.minuteB)),
+    h('div', { class: 'detail', hidden: true }))
+}
+
+// --- Un lieu en détail : proposition, ou n'importe quel carré de la carte
+const METRO = { 1: '#ffcd00 #000', 2: '#003ca6', 3: '#837902', '3B': '#6ec4e8 #000', 4: '#be418d', 5: '#ff7e2e #000', 6: '#6eca97 #000', 7: '#fa9aba #000', '7B': '#6eca97 #000', 8: '#e19bdf #000', 9: '#b6bd00 #000', 10: '#c9910d #000', 11: '#704b1c', 12: '#007852', 13: '#6ec4e8 #000', 14: '#62259d' }
+const TRAIN = { A: '#e2231a', B: '#4b92db #000', C: '#ffcd00 #000', D: '#00814f', E: '#c04191', H: '#8d5e2a', J: '#cdcd00 #000', K: '#a39c00 #000', L: '#7a5ba8', N: '#00a88f #000', P: '#f28e42 #000', R: '#f49fb3 #000', U: '#b7105c', V: '#9e9300 #000' }
+function pastille({ ligne, type }) {
+  const [fond, encre = '#fff'] = ((type === 1 ? METRO : type === 2 ? TRAIN : {})[ligne] ?? '#4a4a55').split(' ')
+  return h('span', { class: 'ligne', style: `background:${fond};color:${encre}`, title: ['Tram', 'Métro', 'Train', 'Bus'][type] ?? '' }, ligne)
+}
+function itineraire(q, t) {
+  if (!t) return h('div', {}, h('h3', {}, lettre(q), ' Hors d’atteinte'))
+  const pied = s => `${Math.max(1, Math.round(s / 60))} min à pied`
+  return h('div', { class: 'itineraire' }, h('h3', {}, lettre(q), ` Départ à ${heure(t.depart)} au plus tard, ${t.minutes} min`), t.etapes.length
+    ? h('ol', {}, h('li', { class: 'pied' }, pied(t.marches[0])), t.etapes.map(e => h('li', {}, pastille(e), h('span', {}, `${heure(e.dep)} ${e.de}`, h('br'), `${heure(e.arr)} ${e.a}`))), h('li', { class: 'pied' }, `${pied(t.marches[1])}, au travail avant ${heure(E.heure)}`))
+    : h('p', {}, 'Tout à pied.'))
+}
+async function ouvrir(i, montrerFiche = true) {
+  const r = await demander('detailler', { a: E.a, b: E.b, heure: E.heure, i })
+  E.i = i; E.touche = true; detail = r; ecrireLien()
+  document.querySelectorAll('.fiche').forEach(f => { f.classList.remove('ouverte'); f.querySelector('.tete').setAttribute('aria-expanded', 'false'); f.querySelector('.detail').hidden = true })
+  $('ailleurs').replaceChildren()
+  const p = resultat.propositions.find(q => q.i === i) ?? r.lieu, aller = (m, texte) => h('button', { type: 'button', class: 'texte', onclick: () => ouvrir(m.i) }, texte)
+  if (!r.propose) $('ailleurs').replaceChildren(h('ul', {}, fiche(p, 0, Math.max(p.a, p.b, ...resultat.propositions.map(q => Math.max(q.a, q.b))))))
+  const f = document.querySelector(`.fiche[data-i="${i}"]`), d = f.querySelector('.detail')
+  const gain = (q, m) => h('li', {}, lettre(q), m ? [` ${m.minutes} min de moins pour ${euros(m.euros)} de plus par mois : `, aller(m, m.commune)] : ` Impossible de raccourcir sans allonger le trajet de ${q === 'a' ? 'B' : 'A'}, dans vos limites.`)
+  const estime = E.surface < 72 && p.voisines[0] || E.surface > 37 && p.voisines[1]
+  d.replaceChildren(
+    r.propose ? h('ul', { class: 'gains' }, gain('a', p.minuteA), gain('b', p.minuteB))
+      : h('p', { class: 'verdict' }, r.mieux ? ['Mieux ou aussi bien sur tout : ', aller(r.mieux, r.mieux.commune), `, ${euros(r.mieux.loyer)}, ${r.mieux.a} min pour A et ${r.mieux.b} min pour B.`] : 'Aucun lieu dans vos limites ne fait mieux à la fois sur le loyer et sur les deux trajets : il mérite aussi d’être comparé.'),
+    itineraire('a', r.trajets[0]), itineraire('b', r.trajets[1]),
+    h('p', { class: 'note' }, `Loyer moyen estimé à ${p.commune} : ${p.m2.toFixed(1).replace('.', ',')} €/m² charges comprises, pour un logement non meublé de ${E.surface} m². La fourchette doit contenir 95 % des annonces, d’après le modèle de l’ANIL.`,
+      estime && ' Peu d’annonces ici : estimation tirée des communes voisines.', p.extrapole && ' Surface hors des deux tailles étudiées par l’ANIL : estimation prolongée.'))
+  d.hidden = false; f.classList.add('ouverte'); f.querySelector('.tete').setAttribute('aria-expanded', 'true')
+  carte?.choisir(p)
+  if (!montrerFiche) return
+  if (matchMedia('(min-width: 900px)').matches) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  else carte?.annoncer(p, h('div', {}, survol(donnees.rang.get(i)), h('button', { type: 'button', class: 'texte', onclick: () => f.scrollIntoView({ behavior: 'smooth' }) }, 'Voir le détail')))
+}
+function fermer() {
+  E.i = null; detail = null; ecrireLien(); $('ailleurs').replaceChildren(); carte?.choisir(null); carte?.bulle.remove()
+  document.querySelectorAll('.fiche.ouverte').forEach(f => { f.classList.remove('ouverte'); f.querySelector('.tete').setAttribute('aria-expanded', 'false'); f.querySelector('.detail').hidden = true })
+}
+
+// --- Carte
+function dessiner(cadrer) {
+  if (!carte || !donnees) return
+  if (!carte.carres) carte.poser(donnees.coins)
+  carte.situer([E.a, E.b])
+  if (!resultat) return
+  const { a, b, loyer, propositions: P } = resultat, dans = (v, c) => E[c] >= SANS[c] ? v < 65535 : v <= E[c]
+  const valeur = { total: k => a[k] + b[k], a: k => a[k], b: k => b[k], loyer: k => loyer[k] }[mode]
+  const V = Float64Array.from(a, (_, k) => dans(a[k], 'maxA') && dans(b[k], 'maxB') && (E.budget >= SANS.budget || loyer[k] <= E.budget) ? valeur(k) : NaN)
+  const tri = V.filter(v => !Number.isNaN(v)).sort(), pas = mode === 'loyer' ? 50 : 5
+  const min = Math.floor((tri[Math.floor(tri.length * .03)] ?? 0) / pas) * pas, max = Math.ceil((tri[Math.floor(tri.length * .97)] ?? 0) / pas) * pas
+  carte.colorer(V, min, max); carte.proposer(P, ouvrir); carte.choisir(detail?.lieu)
+  $('legende').hidden = !tri.length
+  const lire = mode === 'loyer' ? euros : v => `${v} min`
+  $('borne-min').textContent = `${lire(min)}${tri[0] < min ? ' et moins' : ''}`; $('borne-max').textContent = `${lire(max)}${tri.at(-1) > max ? ' et plus' : ''}`
+  if (cadrer) carte.cadrer([E.a, E.b, ...P])
+  performance.mark('carte')
+}
+$('legende').querySelector('.rampe').style.background = `linear-gradient(90deg, ${TEINTES})`
+$('legende').addEventListener('click', e => {
+  const b = e.target.closest('[data-mode]'); if (!b) return
+  mode = b.dataset.mode; $('legende').querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b)); dessiner(false)
+})
+const survol = k => h('div', {}, h('strong', {}, donnees.communes[donnees.commune[k]]), h('span', {}, `${euros(resultat.loyer[k])} par mois`), h('span', {}, `A ${resultat.a[k]} min, B ${resultat.b[k]} min`))
+
+// --- Commandes
+const lire = { surface: v => `${v} m²`, budget: v => v >= SANS.budget ? 'sans limite' : euros(v), maxA: v => v >= SANS.maxA ? 'sans limite' : `${v} min`, maxB: v => v >= SANS.maxB ? 'sans limite' : `${v} min` }
+const lu = c => { $(c + '-lu').textContent = lire[c](E[c]); $(c).style.setProperty('--part', `${100 * (E[c] - $(c).min) / ($(c).max - $(c).min)}%`); $(c).setAttribute('aria-valuetext', lire[c](E[c])) }
+function regler(valeurs) { for (const c in valeurs) { E[c] = valeurs[c]; $(c).value = E[c]; lu(c) } E.touche = true; chercher() }
+for (const c in lire) $(c).addEventListener('input', () => regler({ [c]: +$(c).value }))
+$('heure').addEventListener('change', () => { E.heure = +$('heure').value; E.touche = true; chercher() })
+$('formulaire').addEventListener('submit', e => e.preventDefault())
+const ecrire = Object.fromEntries(['a', 'b'].map(q => [q, brancher($(q), $('liste-' + q), () => donnees?.gares ?? [], l => { E[q] = l; E.exemple = false; E.i = null; chercher(true) })]))
+$('lien').addEventListener('click', async () => {
+  const url = ecrireLien(), b = $('lien')
+  try { await navigator.clipboard.writeText(url); b.textContent = 'Lien copié' } catch { prompt('Copiez ce lien :', url) }
+  setTimeout(() => { b.textContent = 'Copier le lien' }, 2000)
+})
+function afficherReglages() { for (const q of ['a', 'b']) ecrire[q](E[q]?.nom ?? ''); for (const c in lire) { $(c).value = E[c]; lu(c) } $('heure').value = E.heure }
+addEventListener('hashchange', () => { const l = lireLien(); if (l) { E = l; afficherReglages(); chercher(true) } })
+function sources() {
+  const d = donnees.date, jour = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeZone: 'UTC' }).format(Date.UTC(d.slice(0, 4), d.slice(4, 6) - 1, d.slice(6)))
+  $('sources').replaceChildren(
+    h('p', {}, `Horaires théoriques du ${jour}, sans les retards. Trajets en transports et à pied, 2 minutes de marge à chaque changement, depuis le centre d’un carré de 200 m. Seuls les carrés où au moins 10 ménages louent dans le privé sont proposés.`),
+    h('p', {}, 'Horaires : Île-de-France Mobilités. Rues : © contributeurs OpenStreetMap (ODbL). Loyers : Estimations ANIL, à partir des données du Groupe SeLoger et de leboncoin, 2025. Population : Source : Insee, Filosofi 2021. Fond de carte et recherche d’adresses : IGN.'),
+    h('p', {}, 'Le calcul se fait dans votre navigateur. Seul le texte tapé dans les champs d’adresse part chez l’IGN, qui trouve le lieu et fournit le fond de carte.'))
+}
+
+afficherReglages()
+Carte.creer($('carte'), { auSurvol: survol, auClic: k => ouvrir(donnees.lieux[k]), autour: [E.a, E.b].filter(Boolean) }).then(c => { carte = c; dessiner(true) })
+  .catch(e => { console.warn(e); $('carte').replaceChildren(h('p', { class: 'alerte' }, 'La carte ne peut pas s’afficher ici (WebGL indisponible). Les propositions restent utilisables.')) })

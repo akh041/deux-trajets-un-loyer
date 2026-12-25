@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deux trajets, un loyer : où habiter à deux en Île-de-France</title>
+<meta name="description" content="Deux lieux de travail, un budget de loyer : où habiter en Île-de-France, et combien coûte chaque minute de trajet gagnée par l’un ou par l’autre.">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="externe/maplibre-gl/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="externe/maplibre-gl/maplibre-gl.mjs">
+<script type="module" src="src/page.mjs"></script>
+</head>
+<body>
+<section class="demande" aria-label="Votre recherche">
+  <header>
+    <h1>Deux trajets, un loyer</h1>
+    <p>Où habiter à deux en Île-de-France, et ce que coûte chaque minute de trajet gagnée par l’un ou par l’autre.</p>
+  </header>
+  <form id="formulaire" autocomplete="off">
+    <div class="champ adresse-a">
+      <label for="a"><span class="lettre a">A</span> travaille à</label>
+      <input id="a" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="liste-a" placeholder="Adresse, gare ou lieu" spellcheck="false">
+      <ul id="liste-a" role="listbox" aria-label="Lieux trouvés pour A" hidden></ul>
+    </div>
+    <div class="champ adresse-b">
+      <label for="b"><span class="lettre b">B</span> travaille à</label>
+      <input id="b" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="liste-b" placeholder="Adresse, gare ou lieu" spellcheck="false">
+      <ul id="liste-b" role="listbox" aria-label="Lieux trouvés pour B" hidden></ul>
+    </div>
+    <div class="reglage"><label for="surface">Surface</label><output for="surface" id="surface-lu"></output><input id="surface" type="range" min="20" max="100" step="5"></div>
+    <div class="reglage"><label for="budget">Loyer maximum</label><output for="budget" id="budget-lu"></output><input id="budget" type="range" min="400" max="3000" step="50"></div>
+    <div class="reglage"><label for="maxA">Trajet de A, au plus</label><output for="maxA" id="maxA-lu"></output><input id="maxA" type="range" min="10" max="125" step="5"></div>
+    <div class="reglage"><label for="maxB">Trajet de B, au plus</label><output for="maxB" id="maxB-lu"></output><input id="maxB" type="range" min="10" max="125" step="5"></div>
+    <div class="heure"><label for="heure">Arriver au travail avant</label>
+      <select id="heure"><option value="28800">8 h</option><option value="30600">8 h 30</option><option value="32400">9 h</option><option value="34200">9 h 30</option><option value="36000">10 h</option></select>
+      <button type="button" id="lien">Copier le lien</button></div>
+  </form>
+</section>
+<section class="vue" aria-label="Carte">
+  <div id="carte"></div>
+  <div class="legende" id="legende" hidden>
+    <div class="modes" role="group" aria-label="Couleur de la carte">
+      <button type="button" data-mode="total" aria-pressed="true">Les deux trajets</button><button type="button" data-mode="a" aria-pressed="false">A</button><button type="button" data-mode="b" aria-pressed="false">B</button><button type="button" data-mode="loyer" aria-pressed="false">Loyer</button>
+    </div>
+    <div class="rampe"></div>
+    <div class="bornes"><span id="borne-min"></span><span id="borne-max"></span></div>
+  </div>
+</section>
+<section class="resultats" aria-label="Propositions">
+  <div id="etat" role="status" aria-live="polite">Chargement des horaires et des loyers…</div>
+  <div id="ailleurs"></div>
+  <ol id="propositions"></ol>
+  <footer id="sources"></footer>
+</section>
+</body>
+</html>
