@@ -1,19 +1,21 @@
 // RAPTOR (Delling, Pajor, Werneck 2012) : arrivée au plus tôt vers tous les arrêts, tour par tour (un tour = un véhicule).
 export const INF = 1e9
 const TOURS = 12
+export const MARGE = 120 // secondes de sécurité à chaque changement de véhicule, en plus de la marche
 
 export class Raptor {
-  constructor(g) {
+  constructor(g, marge = MARGE) {
     this.g = g
-    this.best = Array.from({ length: TOURS + 1 }, () => new Int32Array(g.S)) // à pied compris
+    this.marge = marge
+    this.best = Array.from({ length: TOURS + 1 }, () => new Int32Array(g.S)) // prêt à monter : marche et marge comprises
     this.quai = Array.from({ length: TOURS + 1 }, () => new Int32Array(g.S)) // en descendant d'un véhicule
     this.debut = new Int32Array(g.P)
   }
 
-  /** acces : [[arrêt, secondes], …] ; t0 : heure de départ. Renvoie l'arrivée au plus tôt par arrêt. */
+  /** acces : [[arrêt, secondes], …] ; t0 : heure de départ. Renvoie la descente de véhicule au plus tôt par arrêt. */
   lancer(acces, t0) {
     const { S, n, nc, ps0, ev0, arr, dep, arret, droits, pas0, pasMotif, pasPos, lien0, lienVers, lienDuree } = this.g
-    const { best, quai, debut } = this
+    const { best, quai, debut, marge } = this
     for (const x of best) x.fill(INF)
     for (const x of quai) x.fill(INF)
     let marque = new Uint8Array(S), liste = []
@@ -38,7 +40,7 @@ export class Raptor {
           const s = arret[a + i], f = droits[a + i]
           if (c < C && f & 2) {
             const t = arr[e0 + c * N + i]
-            if (t < Q[s]) { Q[s] = t; if (!descendu[s]) { descendu[s] = 1; descentes.push(s) } if (t < B[s]) { B[s] = t; noter(s) } }
+            if (t < Q[s]) { Q[s] = t; if (!descendu[s]) { descendu[s] = 1; descentes.push(s) } if (t + marge < B[s]) { B[s] = t + marge; noter(s) } }
           }
           if (f & 1 && c > 0 && avant[s] < INF && dep[e0 + (c - 1) * N + i] >= avant[s]) {
             let bas = 0, haut = c - 1
@@ -48,15 +50,15 @@ export class Raptor {
         }
       }
       for (const s of descentes) for (let j = lien0[s]; j < lien0[s + 1]; j++) {
-        const v = lienVers[j], t = Q[s] + lienDuree[j]
+        const v = lienVers[j], t = Q[s] + lienDuree[j] + marge
         if (t < B[v]) { B[v] = t; noter(v) }
       }
     }
-    return best[TOURS]
+    return quai[TOURS]
   }
 }
 
-/** Départ au plus tard de chaque arrêt pour être au but à `limite` (secondes) ; -INF si impossible. `inverse` = retourner(réseau). */
+/** Dernière montée utile à chaque arrêt pour être au but à `limite` (secondes) ; -INF si impossible. `inverse` = retourner(réseau). */
 export function departAuPlusTard(raptorInverse, sortie, limite) {
   const r = raptorInverse.lancer(sortie, -limite), d = new Int32Array(r.length)
   for (let s = 0; s < d.length; s++) d[s] = -r[s]

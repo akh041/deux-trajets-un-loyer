@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { lire, retourner, acces } from '../src/reseau.mjs'
-import { Raptor, departAuPlusTard, INF } from '../src/raptor.mjs'
+import { Raptor, departAuPlusTard, INF, MARGE } from '../src/raptor.mjs'
 
 const b = gunzipSync(readFileSync(new URL('../public/donnees/reseau.bin.gz', import.meta.url)))
 const g = lire(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))
@@ -12,7 +12,7 @@ const inverse = new Raptor(retourner(g)), LIMITE = 9 * 3600
 
 function naif(sortie, limite) {
   const monte = new Int32Array(g.S).fill(-INF) // dernière montée utile dans un véhicule
-  const part = new Int32Array(g.S).fill(-INF) // dernier départ, à pied ou en véhicule
+  const part = new Int32Array(g.S).fill(-INF) // heure limite pour descendre d'un véhicule ici
   for (const [s, w] of sortie) part[s] = Math.max(part[s], limite - w)
   for (let change = true; change;) {
     change = false
@@ -25,11 +25,11 @@ function naif(sortie, limite) {
       }
     }
     for (let s = 0; s < g.S; s++) {
-      part[s] = Math.max(part[s], monte[s])
-      for (let j = g.lien0[s]; j < g.lien0[s + 1]; j++) part[s] = Math.max(part[s], monte[g.lienVers[j]] - g.lienDuree[j])
+      part[s] = Math.max(part[s], monte[s] - MARGE)
+      for (let j = g.lien0[s]; j < g.lien0[s + 1]; j++) part[s] = Math.max(part[s], monte[g.lienVers[j]] - g.lienDuree[j] - MARGE)
     }
   }
-  return part
+  return monte
 }
 
 // buts tirés avec une graine fixe parmi les arrêts
@@ -52,13 +52,12 @@ test('partir à l’heure trouvée arrive à temps, une seconde plus tard non', 
   const direct = new Raptor(g)
   let vus = 0
   for (const but of buts) {
-    const d = departAuPlusTard(inverse, but, LIMITE), sortie = new Map(but)
+    const d = departAuPlusTard(inverse, but, LIMITE)
     for (let k = 0; k < 20; k++) {
       const s = hasard(g.S)
-      if (!atteint(d[s]) || sortie.has(s)) continue
+      if (!atteint(d[s])) continue
       const arrivee = t0 => {
-        direct.lancer([[s, 0], ...liensDepuis(s)], t0)
-        const quai = direct.quai.at(-1)
+        const quai = direct.lancer([[s, 0]], t0)
         return Math.min(...but.map(([v, w]) => quai[v] + w))
       }
       assert.ok(arrivee(d[s]) <= LIMITE); assert.ok(arrivee(d[s] + 1) > LIMITE); vus++
@@ -66,4 +65,3 @@ test('partir à l’heure trouvée arrive à temps, une seconde plus tard non', 
   }
   assert.ok(vus > 50)
 })
-const liensDepuis = s => Array.from({ length: g.lien0[s + 1] - g.lien0[s] }, (_, j) => [g.lienVers[g.lien0[s] + j], g.lienDuree[g.lien0[s] + j]])
