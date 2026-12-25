@@ -37,22 +37,19 @@ function* blocs(chemin) {
 }
 
 const VOIES = new Set('corridor steps crossing platform pedestrian footway path living_street unclassified road byway track service residential residential_link tertiary tertiary_link secondary secondary_link primary primary_link trunk trunk_link'.split(' '))
-const NON = new Set(['no', 'private', 'license', 'customers', 'delivery', 'agricultural', 'forestry'])
-const OUI = new Set(['yes', 'designated', 'permissive', 'official', 'destination'])
+const NON = new Set(['no', 'license'])
+const OUI = new Set(['yes', 'designated', 'permissive', 'official', 'unknown'])
+const RIVERAINS = new Set(['private', 'customers', 'delivery', 'destination', 'residents', 'permit', 'employees', 'agricultural', 'forestry'])
 
-/** Un piéton peut-il emprunter cette voie ? 0 non, 1 oui, 2 escalier. */
+/** Un piéton peut-il emprunter cette voie ? 0 non ; sinon 1, + 2 pour un escalier, + 4 si elle est réservée aux riverains. */
 export function praticable(t) {
-  const h = t.highway, quai = t.railway === 'platform' || t.public_transport === 'platform'
-  if (h === 'construction' || h === 'proposed' || h === 'motorway' || h === 'motorway_link') return 0
-  if (NON.has(t.foot)) return 0
-  if (!OUI.has(t.foot)) {
-    if (NON.has(t.access)) return 0
-    if (!VOIES.has(h) && !quai) return 0
-  } else if (!h && !quai) return 0
-  return h === 'steps' ? 2 : 1
+  const h = t.highway, quai = t.railway === 'platform' || t.public_transport === 'platform', droit = t.foot ?? t.access
+  if (h === 'construction' || h === 'proposed' || h === 'motorway' || h === 'motorway_link' || NON.has(droit)) return 0
+  if (!VOIES.has(h) && !quai && !(h && OUI.has(t.foot))) return 0
+  return 1 + (h === 'steps' ? 2 : 0) + (RIVERAINS.has(droit) ? 4 : 0)
 }
 
-/** Lit le fichier OSM et renvoie { x, y (m), feu, tete, vers, t (s) } ; mis en cache dans `cache`. */
+/** Lit le fichier OSM et renvoie { x, y (m), feu, tete, vers, t (s), prive } ; mis en cache dans `cache`. */
 export function graphe(pbf, cache) {
   if (cache && existsSync(cache)) return relire(cache)
   const refs = [], fins = [], types = []
@@ -97,18 +94,18 @@ export function graphe(pbf, cache) {
   for (let v = 0, i = 0; v < fins.length; v++) for (let a = -1; i < fins[v]; i++) {
     const n = rang(refs[i])
     if (isNaN(x[n])) { a = -1; continue }
-    if (a >= 0 && a !== n) { A.push(a, n, Math.hypot(x[a] - x[n], y[a] - y[n]) / PAS.vitesse * (types[v] === 2 ? PAS.escalier : 1)); tete[a + 1]++; tete[n + 1]++ }
+    if (a >= 0 && a !== n) { A.push(a, n, Math.hypot(x[a] - x[n], y[a] - y[n]) / PAS.vitesse * (types[v] & 2 ? PAS.escalier : 1), types[v] >> 2); tete[a + 1]++; tete[n + 1]++ }
     a = n
   }
   for (let n = 0; n < N; n++) tete[n + 1] += tete[n]
-  const w = tete.slice(), vers = new Int32Array(tete[N]), t = new Float32Array(tete[N])
-  for (let i = 0; i < A.length; i += 3) { const [a, b, d] = [A[i], A[i + 1], A[i + 2]]; vers[w[a]] = b; t[w[a]++] = d; vers[w[b]] = a; t[w[b]++] = d }
-  const g = { x, y, feu, tete, vers, t }
+  const w = tete.slice(), vers = new Int32Array(tete[N]), t = new Float32Array(tete[N]), prive = new Uint8Array(tete[N])
+  for (let i = 0; i < A.length; i += 4) for (const [a, b] of [[A[i], A[i + 1]], [A[i + 1], A[i]]]) { const j = w[a]++; vers[j] = b; t[j] = A[i + 2]; prive[j] = A[i + 3] }
+  const g = { x, y, feu, tete, vers, t, prive }
   if (cache) ecrire(cache, g)
   return g
 }
 
-const SECTIONS = [['x', Float32Array], ['y', Float32Array], ['feu', Uint8Array], ['tete', Int32Array], ['vers', Int32Array], ['t', Float32Array]]
+const SECTIONS = [['x', Float32Array], ['y', Float32Array], ['feu', Uint8Array], ['tete', Int32Array], ['vers', Int32Array], ['t', Float32Array], ['prive', Uint8Array]]
 function ecrire(f, g) {
   const tailles = Buffer.from(new Float64Array(SECTIONS.map(([n]) => g[n].length)).buffer)
   writeFileSync(f, Buffer.concat([tailles, ...SECTIONS.map(([n]) => Buffer.from(g[n].buffer, g[n].byteOffset, g[n].byteLength))]))
@@ -137,20 +134,28 @@ export class Marcheur {
         const k = u * 10000 + v, c = this.cases.get(k); c ? c.push(a, j) : this.cases.set(k, [a, j])
       }
     }
-    this.cout = new Float32Array(N).fill(Infinity); this.pred = new Int32Array(N).fill(-1); this.vus = []
+    // deux couches : n = trajet encore libre, n + N = entré dans une voie de riverains, d'où l'on ne ressort plus
+    this.cout = new Float32Array(2 * N).fill(Infinity); this.pred = new Int32Array(2 * N).fill(-1); this.dedans = new Uint8Array(N); this.vus = []
   }
 
-  /** Écarte les îlots (morceaux de voirie détachés du réseau régional) : on n'en sortirait pas. */
+  /** Écarte les morceaux de voirie détachés du réseau régional, et rattache aux enclaves les rues qu'on n'atteint que par une voie de riverains. */
   ilots() {
-    const { N, tete, vers } = this, comp = new Int32Array(N).fill(-1), pile = []; this.relie = new Uint8Array(N)
-    for (let s = 0; s < N; s++) if (comp[s] < 0) {
-      const membres = [s]; comp[s] = s; pile.push(s)
-      while (pile.length) { const a = pile.pop(); for (let j = tete[a]; j < tete[a + 1]; j++) if (comp[vers[j]] < 0) { comp[vers[j]] = s; pile.push(vers[j]); membres.push(vers[j]) } }
-      if (membres.length >= 10000) for (const m of membres) this.relie[m] = 1
+    const { N, tete, vers, prive } = this
+    const grands = passe => {
+      const vu = new Uint8Array(N), ok = new Uint8Array(N)
+      for (let s = 0; s < N; s++) if (!vu[s]) {
+        const membres = [s]; vu[s] = 1
+        for (let i = 0; i < membres.length; i++) for (let a = membres[i], j = tete[a]; j < tete[a + 1]; j++) if (!vu[vers[j]] && passe(j)) { vu[vers[j]] = 1; membres.push(vers[j]) }
+        if (membres.length >= 10000) for (const m of membres) ok[m] = 1
+      }
+      return ok
     }
+    this.relie = grands(() => true)
+    const libre = grands(j => !prive[j])
+    for (let a = 0; a < N; a++) for (let j = tete[a]; j < tete[a + 1]; j++) if (!libre[a] || !libre[vers[j]]) prive[j] = 1
   }
 
-  /** Accroche (x, y) au segment le plus proche : [{ n, t }] vers ses deux bouts, [] si aucune rue à 1 km. */
+  /** Accroche (x, y) au segment le plus proche : [{ n, t, p }] vers ses deux bouts (p : voie de riverains), [] si aucune rue à 1 km. */
   accrocher(x, y) {
     let best = 1000 ** 2, r = null
     const U = Math.floor(x / 100), V = Math.floor(y / 100)
@@ -161,38 +166,44 @@ export class Marcheur {
         const a = c[i], b = this.vers[c[i + 1]], dx = this.x[b] - this.x[a], dy = this.y[b] - this.y[a]
         const f = Math.max(0, Math.min(1, ((x - this.x[a]) * dx + (y - this.y[a]) * dy) / (dx * dx + dy * dy || 1)))
         const d = (this.x[a] + f * dx - x) ** 2 + (this.y[a] + f * dy - y) ** 2
-        if (d < best) { best = d; r = [a, b, f, this.t[c[i + 1]]] }
+        if (d < best) { best = d; r = [a, b, f, this.t[c[i + 1]], this.prive[c[i + 1]]] }
       }
     }
     if (!r) return []
     const d = Math.sqrt(best) / PAS.vitesse
-    return [{ n: r[0], t: d + r[2] * r[3] }, { n: r[1], t: d + (1 - r[2]) * r[3] }]
+    return [{ n: r[0], t: d + r[2] * r[3], p: r[4] }, { n: r[1], t: d + (1 - r[2]) * r[3], p: r[4] }]
   }
 
-  /** Temps de marche depuis des départs [{ n, t }] jusqu'à `max` secondes : remplit this.cout, à lire avant l'appel suivant. */
+  /**
+   * Temps de marche depuis des départs [{ n, t, p }] jusqu'à `max` secondes ; à lire avec `temps` avant l'appel suivant.
+   * Une voie de riverains ne sert qu'au début ou à la fin du trajet, jamais de raccourci : privé* public* privé*.
+   */
   explorer(departs, max) {
-    const { x, y, feu, tete, vers, t, cout, pred, vus } = this, tas = new Tas()
-    for (const n of vus) { cout[n] = Infinity; pred[n] = -1 }
+    const { N, x, y, feu, tete, vers, t, prive, cout, pred, dedans, vus } = this, tas = new Tas()
+    for (const e of vus) { cout[e] = Infinity; pred[e] = -1; dedans[e % N] = 0 }
     vus.length = 0
-    const poser = (n, c, p) => { if (c >= cout[n] || c > max) return; if (cout[n] === Infinity) vus.push(n); cout[n] = Math.fround(c); pred[n] = p; tas.pousser(cout[n], n) }
-    for (const d of departs) poser(d.n, d.t, -1)
+    const poser = (e, c, p) => { if (c >= cout[e] || c > max) return false; if (cout[e] === Infinity) vus.push(e); cout[e] = Math.fround(c); pred[e] = p; tas.pousser(cout[e], e); return true }
+    for (const d of departs) if (poser(d.n, d.t, -1)) dedans[d.n] = d.p // parti d'une voie de riverains, pas encore sorti
     while (tas.n) {
-      const c = tas.cle[0], a = tas.retirer()
-      if (c > cout[a]) continue
-      const p = pred[a], u = p < 0 ? 0 : Math.atan2(y[a] - y[p], x[a] - x[p])
+      const c = tas.cle[0], e = tas.retirer()
+      if (c > cout[e]) continue
+      const fin = e >= N, a = fin ? e - N : e, p = pred[e], u = p < 0 ? 0 : Math.atan2(y[a] - y[p], x[a] - x[p])
       for (let j = tete[a]; j < tete[a + 1]; j++) {
-        const b = vers[j]; if (b === p) continue
+        const b = vers[j]; if (b === p || fin && !prive[j]) continue
         let plus = 0
         if (p >= 0) {
           let angle = Math.abs(Math.atan2(y[b] - y[a], x[b] - x[a]) - u) * 180 / Math.PI
           if (angle > 180) angle = 360 - angle
           plus = angle * PAS.virage + (feu[a] ? PAS.feu : 0)
         }
-        poser(b, c + t[j] + plus, a)
+        const depart = !fin && prive[j] && dedans[a]
+        if (poser(fin || prive[j] && !depart ? b + N : b, c + t[j] + plus, a) && !fin && (depart || !prive[j])) dedans[b] = depart ? 1 : 0
       }
     }
-    return cout
   }
+
+  /** Secondes jusqu'au bout de rue { n, t, p } après `explorer`. */
+  temps(d) { return d.t + (d.p ? Math.min(this.cout[d.n], this.cout[d.n + this.N]) : this.cout[d.n]) }
 }
 
 class Tas {

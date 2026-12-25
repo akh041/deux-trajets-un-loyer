@@ -1,5 +1,6 @@
 // Compare notre « arriver avant 9h » à la référence OTP.
-// usage : node comparer.mjs voies.osm.pbf paires.csv reference.csv [--accès=s] [--liens=s] [--marge=s] [--moitie=0|1] [--csv=sortie] [--expliquer=id/id]
+// usage : node comparer.mjs voies.osm.pbf paires.csv reference.csv [--accès=s] [--liens=s] [--marge=s] [--moitie=0|1] [--csv=sortie] [--expliquer=id/id] [--trajets=sortie.json]
+// Le csv donne aussi la fourchette de nos réponses si l'échéance bouge de ± 2 min ou la marge de changement de ± 1 min.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { retourner } from '../src/reseau.mjs'
 import { Raptor, departAuPlusTard, remonter } from '../src/raptor.mjs'
@@ -14,13 +15,14 @@ const g = chargerReseau(null), W = new Pietons(g, pbf)
 const ref = new Map(lignes(fr).map(c => [c[0], c]))
 const paires = lignes(fp).filter(p => ref.has(p[0]) && (o.moitie === undefined || p[0] % 2 === +o.moitie)).map(([id, ...r]) => {
   const [ola, olo, dla, dlo, km] = r.map(Number)
-  const sortie = W.autour(dla, dlo, ACCES, 1), aPied = Math.min(...W.M.accrocher(...plan(ola, olo)).map(d => W.M.cout[d.n] + d.t))
+  const sortie = W.autour(dla, dlo, ACCES, 1), aPied = Math.min(...W.M.accrocher(...plan(ola, olo)).map(d => W.M.temps(d)))
   return { id, km, sortie, aPied, entree: W.autour(ola, olo, ACCES, 0) }
 })
 const q = (v, p) => [...v].sort((a, b) => a - b)[Math.floor(p * (v.length - 1))], arr = x => Math.round(x * 10) / 10
 
 function mesurer(liens, marge) {
-  const inv = new Raptor(retourner(chargerReseau(lireLiens(liens))), marge), E = [], sans = []; let ms = 0
+  const net = retourner(chargerReseau(lireLiens(liens))), inv = new Raptor(net, marge), autres = [marge - 60, marge, marge + 60].map(m => new Raptor(net, m)), E = []
+  const temps = (r, p, limite) => { const d = departAuPlusTard(r, p.sortie, limite); let m = limite - p.aPied; for (const [s, w] of p.entree) m = Math.max(m, d[s] - w); return arr((LIMITE - m) / 60) }, sans = []; let ms = 0
   for (const p of paires) {
     const r = ref.get(p.id), t = performance.now(), d = departAuPlusTard(inv, p.sortie, LIMITE); ms += performance.now() - t
     let mieux = LIMITE - p.aPied, par = null
@@ -28,7 +30,9 @@ function mesurer(liens, marge) {
     if (o.expliquer?.split('/').includes(p.id)) raconter(inv, p, mieux, par, r)
     const nous = mieux > 0 ? (LIMITE - mieux) / 60 : null
     if (!r[3] || nous === null) { sans.push(`${p.id}: nous ${nous && arr(nous)} otp ${r[3] || null}`); continue }
-    E.push({ id: p.id, km: p.km, nous: arr(nous), otp: +r[3], ecart: arr(nous - r[3]), changements: r[4], marche: r[5], lignes: r[6] })
+    if (o.trajets) TRAJETS[p.id] = par ? remonter(inv, par[0]).reverse().map(e => [g.meta.routes[g.ligne[e.motif]][0], e.a, -e.arr, e.de, -e.dep]) : []
+    const f = o.csv ? autres.flatMap(a => [-120, 0, 120].map(x => temps(a, p, LIMITE + x))) : []
+    E.push({ id: p.id, km: p.km, nous: arr(nous), otp: +r[3], ecart: arr(nous - r[3]), bas: Math.min(...f), haut: Math.max(...f), changements: r[4], marche: r[5], lignes: r[6] })
   }
   const e = E.map(x => x.ecart), a = e.map(Math.abs)
   return { E, sans, bilan: { liens, marge: inv.marge, n: E.length, absMediane: q(a, .5), absP90: q(a, .9), biaisMedian: q(e, .5), p10: q(e, .1), p90: q(e, .9), max: Math.max(...a), ms: arr(ms / paires.length) } }
@@ -45,10 +49,11 @@ function raconter(inv, p, mieux, par, r) {
   console.log('   OTP :', JSON.parse(r.slice(10).join(',').replace(/^"|"$/g, '').replaceAll('""', '"') || '[]').map(l => `${l[1]} ${l[0] === 'WALK' ? 'à pied ' + l[3] + ' m' : l[8].slice(7)} ${l[2]} ${l[6]}`).join('\n         '))
 }
 
-const R = []
+const R = [], TRAJETS = {}
 for (const l of (o.liens ?? '900').split('/')) for (const m of (o.marge ?? '120').split('/')) R.push(mesurer(+l, +m))
 console.table(R.map(r => r.bilan))
 const { E, sans } = R.at(-1)
 console.log('sans trajet d’un côté :', sans.join(' ; '))
 console.table(E.sort((a, b) => Math.abs(b.ecart) - Math.abs(a.ecart)).slice(0, 20))
-if (o.csv) writeFileSync(o.csv, 'id,km,nous_min,otp_min,ecart_min\n' + E.sort((a, b) => a.id - b.id).map(x => [x.id, x.km, x.nous, x.otp, x.ecart].join(',')).join('\n') + '\n')
+if (o.trajets) writeFileSync(o.trajets, JSON.stringify(TRAJETS))
+if (o.csv) writeFileSync(o.csv, 'id,km,nous_min,otp_min,ecart_min,bas_min,haut_min\n' + E.sort((a, b) => a.id - b.id).map(x => [x.id, x.km, x.nous, x.otp, x.ecart, x.bas, x.haut].join(',')).join('\n') + '\n')

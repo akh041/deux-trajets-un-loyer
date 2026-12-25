@@ -57,7 +57,7 @@ for a,b,v,deux in zip(W.from_stop_id,W.to_stop_id,W.t,W.is_bidirectional):
     if b in ix:L.append((ix[b],a,v,None));L+=[(ix[b],a,None,v)]*(deux=='1')
 E=pd.DataFrame(L,columns=['arret','rue','entrer','sortir']).groupby(['arret','rue'],as_index=False).min();E=E.assign(lat=E.rue.map(A.stop_lat),lon=E.rue.map(A.stop_lon))
 import os;D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','construit');os.makedirs(D,exist_ok=True)
-E[['arret','lat','lon','entrer','sortir']].to_csv(os.path.join(D,'entrees.csv'),index=False);print('arrets avec entrees',E.arret.nunique(),'entrees',len(E))
+E[['arret','lat','lon','entrer','sortir']].to_csv(os.path.join(D,'entrees.csv'),index=False);S.reset_index()[['stop_id']].to_csv(os.path.join(D,'arrets.csv'),index_label='arret');print('arrets avec entrees',E.arret.nunique(),'entrees',len(E))
 # correspondances officielles (paires au-dela du rayon conservees par le JS)
 X=r('transfers');X=X[X.from_stop_id.isin(ix)&X.to_stop_id.isin(ix)&(X.from_stop_id!=X.to_stop_id)]
 xf=X.from_stop_id.map(ix).to_numpy();xt=X.to_stop_id.map(ix).to_numpy();xm=X.min_transfer_time.fillna('0').astype(int).to_numpy();o=np.lexsort((xt,xf))

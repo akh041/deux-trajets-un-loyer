@@ -19,14 +19,14 @@ export class Pietons {
     // portes[0] pour entrer dans la station, portes[1] pour en sortir : nœuds de rue et secondes
     this.portes = [0, 1].map(sens => Array.from({ length: g.S }, (_, s) =>
       (entrees.get(s) || [[g.la[s] / 1e5, g.lo[s] / 1e5, '0', '0']]).filter(p => p[2 + sens] !== '')
-        .flatMap(p => M.accrocher(...plan(p[0], p[1])).map(d => ({ n: d.n, t: d.t + +p[2 + sens] })))))
-    this.parNoeud = this.portes.map(P => { const m = new Map(); P.forEach((ds, s) => { for (const d of ds) m.has(d.n) ? m.get(d.n).push(s, d.t) : m.set(d.n, [s, d.t]) }); return m })
+        .flatMap(p => M.accrocher(...plan(p[0], p[1])).map(d => ({ ...d, t: d.t + +p[2 + sens] })))))
+    this.parNoeud = this.portes.map(P => { const m = new Map(); P.forEach((ds, s) => { for (const d of ds) m.has(d.n) ? m.get(d.n).push([s, d]) : m.set(d.n, [[s, d]]) }); return m })
   }
-  /** Depuis des nœuds [{n, t}] : Map arrêt -> secondes. sens 0 : on va prendre un véhicule ; 1 : on en vient (rues supposées symétriques). */
+  /** Depuis des bouts de rue [{ n, t, p }] : Map arrêt -> secondes. sens 0 : on va prendre un véhicule ; 1 : on en vient (rues supposées symétriques). */
   arrets(departs, max, sens = 0) {
     const { M } = this, r = new Map(), P = this.parNoeud[sens]
     M.explorer(departs, max)
-    for (const n of M.vus) { const c = P.get(n); if (c) for (let i = 0; i < c.length; i += 2) { const t = M.cout[n] + c[i + 1]; if (t <= max && t < (r.get(c[i]) ?? Infinity)) r.set(c[i], t) } }
+    for (const e of M.vus) for (const [s, d] of P.get(e % M.N) || []) { const t = M.temps(d); if (t <= max && t < (r.get(s) ?? Infinity)) r.set(s, t) }
     return r
   }
   autour(la, lo, max, sens) { return [...this.arrets(this.M.accrocher(...plan(la, lo)), max, sens)].map(([s, t]) => [s, Math.round(t)]) }
