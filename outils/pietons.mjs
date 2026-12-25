@@ -1,10 +1,8 @@
 // Graphe piéton tiré d'OpenStreetMap : lecture du .osm.pbf en JavaScript pur, accrochage d'un point à la rue, plus courts temps de marche.
 import { openSync, readSync, closeSync, fstatSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { inflateSync } from 'node:zlib'
-
-// Hypothèses de marche : 4,5 km/h ; un escalier prend 3 fois le temps du plat ; 15 s d'attente moyenne à un feu piéton ;
-// ralentir dans un virage coûte 3,6 s par angle droit. Les trois dernières valeurs sont les valeurs par défaut d'OpenTripPlanner.
-export const PAS = { vitesse: 1.25, escalier: 3, feu: 15, virage: 3.6 / 90 }
+import { fileURLToPath } from 'node:url'
+import { PAS, plan, relier } from '../src/marche.mjs'
 
 // --- protobuf minimal ---
 class Lecteur {
@@ -49,9 +47,8 @@ export function praticable(t) {
   return 1 + (h === 'steps' ? 2 : 0) + (RIVERAINS.has(droit) ? 4 : 0)
 }
 
-/** Lit le fichier OSM et renvoie { x, y (m), feu, tete, vers, t (s), prive } ; mis en cache dans `cache`. */
-export function graphe(pbf, cache) {
-  if (cache && existsSync(cache)) return relire(cache)
+/** Lit le fichier OSM et renvoie { x, y (m), feu, tete, vers, t (s), prive }. */
+function graphe(pbf) {
   const refs = [], fins = [], types = []
   const table = b => { const t = []; new Lecteur(b).champs((c, l) => c === 1 ? void t.push(l.octets().toString()) : false); return t }
   const lireBloc = (b, siNoeuds, siVoie) => {
@@ -90,133 +87,103 @@ export function graphe(pbf, cache) {
     }
   })
   // arcs dans les deux sens, format « tête / vers »
-  const A = [], tete = new Int32Array(N + 1)
+  const A = []
   for (let v = 0, i = 0; v < fins.length; v++) for (let a = -1; i < fins[v]; i++) {
     const n = rang(refs[i])
     if (isNaN(x[n])) { a = -1; continue }
-    if (a >= 0 && a !== n) { A.push(a, n, Math.hypot(x[a] - x[n], y[a] - y[n]) / PAS.vitesse * (types[v] & 2 ? PAS.escalier : 1), types[v] >> 2); tete[a + 1]++; tete[n + 1]++ }
+    if (a >= 0 && a !== n) A.push(a, n, Math.hypot(x[a] - x[n], y[a] - y[n]) / PAS.vitesse * (types[v] & 2 ? PAS.escalier : 1), types[v] >> 2)
     a = n
   }
-  for (let n = 0; n < N; n++) tete[n + 1] += tete[n]
-  const w = tete.slice(), vers = new Int32Array(tete[N]), t = new Float32Array(tete[N]), prive = new Uint8Array(tete[N])
-  for (let i = 0; i < A.length; i += 4) for (const [a, b] of [[A[i], A[i + 1]], [A[i + 1], A[i]]]) { const j = w[a]++; vers[j] = b; t[j] = A[i + 2]; prive[j] = A[i + 3] }
-  const g = { x, y, feu, tete, vers, t, prive }
-  if (cache) ecrire(cache, g)
-  return g
+  return { x, y, feu, ...relier(N, A) }
 }
 
-const SECTIONS = [['x', Float32Array], ['y', Float32Array], ['feu', Uint8Array], ['tete', Int32Array], ['vers', Int32Array], ['t', Float32Array], ['prive', Uint8Array]]
-function ecrire(f, g) {
-  const tailles = Buffer.from(new Float64Array(SECTIONS.map(([n]) => g[n].length)).buffer)
-  writeFileSync(f, Buffer.concat([tailles, ...SECTIONS.map(([n]) => Buffer.from(g[n].buffer, g[n].byteOffset, g[n].byteLength))]))
-}
-function relire(f) {
-  const b = readFileSync(f), g = {}; let o = SECTIONS.length * 8
-  const tailles = new Float64Array(b.buffer.slice(b.byteOffset, b.byteOffset + o))
-  SECTIONS.forEach(([n, T], i) => { const l = tailles[i] * T.BYTES_PER_ELEMENT; g[n] = new T(b.buffer.slice(b.byteOffset + o, b.byteOffset + o + l)); o += l })
-  return g
-}
-
-/** Projection plane locale (m), centrée sur Paris : erreur de distance < 1 % dans toute la région. */
-export const plan = (la, lo) => [(lo - 2.35) * 111195 * Math.cos(la * Math.PI / 180), (la - 48.85) * 111195]
-
-export class Marcheur {
-  constructor(g) {
-    Object.assign(this, g)
-    const N = this.N = g.x.length
-    this.ilots()
-    // grille de 100 m : segments (a, arc) à proximité, pour accrocher un point à la rue
-    this.cases = new Map()
-    for (let a = 0; a < N; a++) if (this.relie[a]) for (let j = g.tete[a]; j < g.tete[a + 1]; j++) {
-      const b = g.vers[j]; if (b < a) continue
-      const x0 = Math.min(g.x[a], g.x[b]), x1 = Math.max(g.x[a], g.x[b]), y0 = Math.min(g.y[a], g.y[b]), y1 = Math.max(g.y[a], g.y[b])
-      for (let u = Math.floor(x0 / 100); u <= x1 / 100; u++) for (let v = Math.floor(y0 / 100); v <= y1 / 100; v++) {
-        const k = u * 10000 + v, c = this.cases.get(k); c ? c.push(a, j) : this.cases.set(k, [a, j])
-      }
+/** Écarte les morceaux de voirie détachés du réseau régional, et rattache aux enclaves les rues qu'on n'atteint que par une voie de riverains. */
+function ilots({ tete, vers, prive }) {
+  const N = tete.length - 1
+  const grands = passe => {
+    const vu = new Uint8Array(N), ok = new Uint8Array(N)
+    for (let s = 0; s < N; s++) if (!vu[s]) {
+      const membres = [s]; vu[s] = 1
+      for (let i = 0; i < membres.length; i++) for (let a = membres[i], j = tete[a]; j < tete[a + 1]; j++) if (!vu[vers[j]] && passe(j)) { vu[vers[j]] = 1; membres.push(vers[j]) }
+      if (membres.length >= 10000) for (const m of membres) ok[m] = 1
     }
-    // deux couches : n = trajet encore libre, n + N = entré dans une voie de riverains, d'où l'on ne ressort plus
-    this.cout = new Float32Array(2 * N).fill(Infinity); this.pred = new Int32Array(2 * N).fill(-1); this.dedans = new Uint8Array(N); this.vus = []
+    return ok
   }
-
-  /** Écarte les morceaux de voirie détachés du réseau régional, et rattache aux enclaves les rues qu'on n'atteint que par une voie de riverains. */
-  ilots() {
-    const { N, tete, vers, prive } = this
-    const grands = passe => {
-      const vu = new Uint8Array(N), ok = new Uint8Array(N)
-      for (let s = 0; s < N; s++) if (!vu[s]) {
-        const membres = [s]; vu[s] = 1
-        for (let i = 0; i < membres.length; i++) for (let a = membres[i], j = tete[a]; j < tete[a + 1]; j++) if (!vu[vers[j]] && passe(j)) { vu[vers[j]] = 1; membres.push(vers[j]) }
-        if (membres.length >= 10000) for (const m of membres) ok[m] = 1
-      }
-      return ok
-    }
-    this.relie = grands(() => true)
-    const libre = grands(j => !prive[j])
-    for (let a = 0; a < N; a++) for (let j = tete[a]; j < tete[a + 1]; j++) if (!libre[a] || !libre[vers[j]]) prive[j] = 1
-  }
-
-  /** Accroche (x, y) au segment le plus proche : [{ n, t, p }] vers ses deux bouts (p : voie de riverains), [] si aucune rue à 1 km. */
-  accrocher(x, y) {
-    let best = 1000 ** 2, r = null
-    const U = Math.floor(x / 100), V = Math.floor(y / 100)
-    for (let anneau = 0; anneau <= 10 && (!r || best > ((anneau - 1) * 100) ** 2); anneau++) for (let u = U - anneau; u <= U + anneau; u++) for (let v = V - anneau; v <= V + anneau; v++) {
-      if (Math.max(Math.abs(u - U), Math.abs(v - V)) !== anneau) continue
-      const c = this.cases.get(u * 10000 + v); if (!c) continue
-      for (let i = 0; i < c.length; i += 2) {
-        const a = c[i], b = this.vers[c[i + 1]], dx = this.x[b] - this.x[a], dy = this.y[b] - this.y[a]
-        const f = Math.max(0, Math.min(1, ((x - this.x[a]) * dx + (y - this.y[a]) * dy) / (dx * dx + dy * dy || 1)))
-        const d = (this.x[a] + f * dx - x) ** 2 + (this.y[a] + f * dy - y) ** 2
-        if (d < best) { best = d; r = [a, b, f, this.t[c[i + 1]], this.prive[c[i + 1]]] }
-      }
-    }
-    if (!r) return []
-    const d = Math.sqrt(best) / PAS.vitesse
-    return [{ n: r[0], t: d + r[2] * r[3], p: r[4] }, { n: r[1], t: d + (1 - r[2]) * r[3], p: r[4] }]
-  }
-
-  /**
-   * Temps de marche depuis des départs [{ n, t, p }] jusqu'à `max` secondes ; à lire avec `temps` avant l'appel suivant.
-   * Une voie de riverains ne sert qu'au début ou à la fin du trajet, jamais de raccourci : privé* public* privé*.
-   */
-  explorer(departs, max) {
-    const { N, x, y, feu, tete, vers, t, prive, cout, pred, dedans, vus } = this, tas = new Tas()
-    for (const e of vus) { cout[e] = Infinity; pred[e] = -1; dedans[e % N] = 0 }
-    vus.length = 0
-    const poser = (e, c, p) => { if (c >= cout[e] || c > max) return false; if (cout[e] === Infinity) vus.push(e); cout[e] = Math.fround(c); pred[e] = p; tas.pousser(cout[e], e); return true }
-    for (const d of departs) if (poser(d.n, d.t, -1)) dedans[d.n] = d.p // parti d'une voie de riverains, pas encore sorti
-    while (tas.n) {
-      const c = tas.cle[0], e = tas.retirer()
-      if (c > cout[e]) continue
-      const fin = e >= N, a = fin ? e - N : e, p = pred[e], u = p < 0 ? 0 : Math.atan2(y[a] - y[p], x[a] - x[p])
-      for (let j = tete[a]; j < tete[a + 1]; j++) {
-        const b = vers[j]; if (b === p || fin && !prive[j]) continue
-        let plus = 0
-        if (p >= 0) {
-          let angle = Math.abs(Math.atan2(y[b] - y[a], x[b] - x[a]) - u) * 180 / Math.PI
-          if (angle > 180) angle = 360 - angle
-          plus = angle * PAS.virage + (feu[a] ? PAS.feu : 0)
-        }
-        const depart = !fin && prive[j] && dedans[a]
-        if (poser(fin || prive[j] && !depart ? b + N : b, c + t[j] + plus, a) && !fin && (depart || !prive[j])) dedans[b] = depart ? 1 : 0
-      }
-    }
-  }
-
-  /** Secondes jusqu'au bout de rue { n, t, p } après `explorer`. */
-  temps(d) { return d.t + (d.p ? Math.min(this.cout[d.n], this.cout[d.n + this.N]) : this.cout[d.n]) }
+  const relie = grands(() => true)
+  const libre = grands(j => !prive[j])
+  for (let a = 0; a < N; a++) for (let j = tete[a]; j < tete[a + 1]; j++) if (!libre[a] || !libre[vers[j]]) prive[j] = 1
+  return relie
 }
 
-class Tas {
-  constructor() { this.cle = []; this.val = []; this.n = 0 }
-  pousser(c, v) {
-    const { cle, val } = this; let i = this.n++
-    while (i) { const p = i - 1 >> 1; if (cle[p] <= c) break; cle[i] = cle[p]; val[i] = val[p]; i = p }
-    cle[i] = c; val[i] = v
+/** Rues atteignables, sans les nœuds qui s'écartent de moins de `tol` m d'une ligne droite, coordonnées arrondies à `quantum`. */
+function simplifier(g, tol, quantum) {
+  const relie = ilots(g), { x, y, feu, tete, vers, t, prive } = g, N = x.length
+  // voisins distincts : numéro * 4 + escalier + 2 * riverains
+  const n0 = new Int32Array(N + 1), vois = new Float64Array(vers.length); let k = 0
+  for (let a = 0; a < N; a++) {
+    n0[a] = k
+    if (relie[a]) for (let j = tete[a]; j < tete[a + 1]; j++) {
+      const b = vers[j], d = Math.hypot(x[a] - x[b], y[a] - y[b]), v = b * 4 + (d > 0 && t[j] * PAS.vitesse > 2 * d ? 1 : 0) + 2 * prive[j]
+      let i = n0[a]; while (i < k && vois[i] !== v) i++
+      if (i === k) vois[k++] = v
+    }
   }
-  retirer() {
-    const { cle, val } = this, r = val[0], n = --this.n, c = cle[n], v = val[n]; let i = 0
-    for (;;) { let f = 2 * i + 1; if (f >= n) break; if (f + 1 < n && cle[f + 1] < cle[f]) f++; if (cle[f] >= c) break; cle[i] = cle[f]; val[i] = val[f]; i = f }
-    cle[i] = c; val[i] = v
-    return r
+  n0[N] = k
+  const voisin = i => Math.floor(vois[i] / 4), type = i => vois[i] % 4
+  const fixe = a => feu[a] || n0[a + 1] - n0[a] !== 2 || type(n0[a]) !== type(n0[a] + 1) || voisin(n0[a]) === voisin(n0[a] + 1)
+  const fait = new Uint8Array(k), E = []
+  for (let s = 0; s < N; s++) if (n0[s + 1] > n0[s] && fixe(s)) for (let i = n0[s]; i < n0[s + 1]; i++) if (!fait[i]) {
+    const ch = [s], ty = type(i); let a = s, e = i
+    for (;;) {
+      const b = voisin(e); fait[e] = 1
+      let r = n0[b]; while (vois[r] !== a * 4 + ty) r++
+      fait[r] = 1; ch.push(b)
+      if (fixe(b)) break
+      a = b; e = r === n0[b] ? r + 1 : n0[b]
+    }
+    // Douglas-Peucker
+    const garde = new Uint8Array(ch.length), pile = [[0, ch.length - 1]]; garde[0] = garde[ch.length - 1] = 1
+    while (pile.length) {
+      const [i0, i1] = pile.pop(), p = ch[i0], q = ch[i1], dx = x[q] - x[p], dy = y[q] - y[p], l2 = dx * dx + dy * dy; let pire = tol, ou = -1
+      for (let i = i0 + 1; i < i1; i++) {
+        const f = l2 ? Math.max(0, Math.min(1, ((x[ch[i]] - x[p]) * dx + (y[ch[i]] - y[p]) * dy) / l2)) : 0
+        const d = Math.hypot(x[p] + f * dx - x[ch[i]], y[p] + f * dy - y[ch[i]])
+        if (d > pire) { pire = d; ou = i }
+      }
+      if (ou >= 0) { garde[ou] = 1; pile.push([i0, ou], [ou, i1]) }
+    }
+    for (let i = 1, p = s; i < ch.length; i++) if (garde[i]) { if (p !== ch[i]) E.push(p, ch[i], ty); p = ch[i] }
   }
+  // renumérotation dans l'ordre d'apparition
+  const num = new Int32Array(N).fill(-1), X = [], Y = [], F = []
+  for (let i = 0; i < E.length; i++) if (i % 3 < 2) {
+    const n = E[i]; if (num[n] < 0) { num[n] = X.length; X.push(Math.round(x[n] / quantum)); Y.push(Math.round(y[n] / quantum)); F.push(feu[n]) }
+    E[i] = num[n]
+  }
+  // le navigateur recolle les tuiles par les coordonnées : deux nœuds superposés sont écartés d'un cran
+  for (let doubles = 1; doubles;) {
+    const cles = Float64Array.from(X, (v, i) => v * 2 ** 24 + Y[i]).sort(), deux = new Set(cles.filter((c, i) => c === cles[i + 1])), vus = new Set(); doubles = deux.size
+    if (doubles) for (let i = 0; i < X.length; i++) { const c = X[i] * 2 ** 24 + Y[i]; if (deux.has(c)) vus.has(c) ? X[i]++ : vus.add(c) }
+  }
+  return { X: Int32Array.from(X), Y: Int32Array.from(Y), feu: Uint8Array.from(F), E: Int32Array.from(E), quantum }
+}
+
+/** Graphe pour `Marcheur`, le même que celui que le navigateur assemble à partir des tuiles. */
+export function enGraphe({ X, Y, feu, E, quantum }) {
+  const x = Float32Array.from(X, v => v * quantum), y = Float32Array.from(Y, v => v * quantum), A = []
+  for (let i = 0; i < E.length; i += 3) A.push(E[i], E[i + 1], Math.hypot(X[E[i]] - X[E[i + 1]], Y[E[i]] - Y[E[i + 1]]) * quantum / PAS.vitesse * (E[i + 2] & 1 ? PAS.escalier : 1), E[i + 2] >> 1)
+  return { x, y, feu, ...relier(X.length, A) }
+}
+
+/** Les rues de la région { X, Y (en `quantum` m), feu, E : [a, b, 1 escalier + 2 riverains, …], quantum }, mises en cache dans construit/. */
+export function rues(pbf, { tol = .5, quantum = .2 } = {}) {
+  const cache = fileURLToPath(new URL(`../construit/rues-${tol}-${quantum}.bin`, import.meta.url)), T = { X: Int32Array, Y: Int32Array, feu: Uint8Array, E: Int32Array }
+  if (!existsSync(cache)) {
+    const s = simplifier(graphe(pbf), tol, quantum)
+    writeFileSync(cache, Buffer.concat([Buffer.from(Float64Array.of(...Object.keys(T).map(n => s[n].length)).buffer), ...Object.keys(T).map(n => Buffer.from(s[n].buffer))]))
+    return s
+  }
+  const b = readFileSync(cache), ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.length), n = new Float64Array(ab, 0, 4), s = { quantum }; let o = 32
+  Object.entries(T).forEach(([nom, C], i) => { const l = n[i] * C.BYTES_PER_ELEMENT; s[nom] = new C(ab.slice(o, o + l)); o += l })
+  return s
 }

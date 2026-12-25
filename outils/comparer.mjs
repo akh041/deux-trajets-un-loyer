@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { retourner } from '../src/reseau.mjs'
 import { Raptor, departAuPlusTard, remonter } from '../src/raptor.mjs'
 import { Pietons, chargerReseau, lireLiens } from './marche.mjs'
-import { plan } from './pietons.mjs'
+import { plan } from '../src/marche.mjs'
 import { lireLieux, lireAcces } from '../src/lieux.mjs'
 import { gunzipSync } from 'node:zlib'
 

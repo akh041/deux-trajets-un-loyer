@@ -4,22 +4,26 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
-import { graphe, Marcheur, plan } from './pietons.mjs'
+import { rues, enGraphe } from './pietons.mjs'
+import { Marcheur, plan } from '../src/marche.mjs'
 import { lire } from '../src/reseau.mjs'
 
 const ici = f => fileURLToPath(new URL('../' + f, import.meta.url))
 
+/** Par arrêt, ses entrées [latitude, longitude, secondes pour entrer, pour sortir] ('' : sens interdit) ; à défaut, l'arrêt lui-même. */
+export function lireEntrees(g) {
+  const r = Array.from({ length: g.S }, () => [])
+  for (const l of readFileSync(ici('construit/entrees.csv'), 'utf8').trim().split(/\r?\n/).slice(1)) { const [s, la, lo, e, x] = l.split(','); r[+s].push([+la, +lo, e, x]) }
+  return r.map((l, s) => l.length ? l : [[g.la[s] / 1e5, g.lo[s] / 1e5, '0', '0']])
+}
+
 /** Marche entre des points quelconques et les arrêts. */
 export class Pietons {
   constructor(g, pbf) {
-    const M = this.M = new Marcheur(graphe(pbf, ici('construit/pietons.bin'))), entrees = new Map()
-    for (const l of readFileSync(ici('construit/entrees.csv'), 'utf8').trim().split(/\r?\n/).slice(1)) {
-      const [s, la, lo, e, x] = l.split(','); if (!entrees.has(+s)) entrees.set(+s, [])
-      entrees.get(+s).push([+la, +lo, e, x])
-    }
+    const M = this.M = new Marcheur(enGraphe(rues(pbf))), entrees = lireEntrees(g)
     // portes[0] pour entrer dans la station, portes[1] pour en sortir : nœuds de rue et secondes
     this.portes = [0, 1].map(sens => Array.from({ length: g.S }, (_, s) =>
-      (entrees.get(s) || [[g.la[s] / 1e5, g.lo[s] / 1e5, '0', '0']]).filter(p => p[2 + sens] !== '')
+      entrees[s].filter(p => p[2 + sens] !== '')
         .flatMap(p => M.accrocher(...plan(p[0], p[1])).map(d => ({ ...d, t: d.t + +p[2 + sens] })))))
     this.parNoeud = this.portes.map(P => { const m = new Map(); P.forEach((ds, s) => { for (const d of ds) m.has(d.n) ? m.get(d.n).push([s, d]) : m.set(d.n, [[s, d]]) }); return m })
   }
