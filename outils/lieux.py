@@ -7,7 +7,7 @@ POP_MIN = 10  # habitants ; en dessous, le carreau est surtout une estimation de
 FUSIONS = {'93059': '93066', '95282': '95169'}  # communes de 2021 absorbées avant 2025 (api.insee.fr, « suivants »)
 
 L = []
-for c in pd.read_csv(zipfile.ZipFile(sys.argv[1]).open('carreaux_200m_met.csv'), usecols=['idcar_200m', 'lcog_geo', 'ind'], dtype={'lcog_geo': str}, chunksize=300000):
+for c in pd.read_csv(zipfile.ZipFile(sys.argv[1]).open('carreaux_200m_met.csv'), usecols=['idcar_200m', 'lcog_geo', 'ind', 'men', 'men_prop', 'log_soc'], dtype={'lcog_geo': str}, chunksize=300000):
     L.append(c[c.lcog_geo.str[:2].isin(IDF)])
 d = pd.concat(L)
 d['com'] = d.lcog_geo.str[:5].replace(FUSIONS)  # première citée = plus grande surface dans le carreau
@@ -28,9 +28,12 @@ r2 = lambda v: round(float(v), 2)
 ligne = lambda x: [r2(x.loypredm2), r2(x['lwr.IPm2']), r2(x['upr.IPm2']), int(x.TYPPRED != 'commune'), int(x.nbobs_com)]
 communes = [[k, loyers[0].LIBGEO[k], ligne(loyers[0].loc[k]), ligne(loyers[1].loc[k])] for k in codes]
 
+# ménages locataires hors logement social : là où un appartement peut vraiment se libérer au loyer du marché
+libre = np.round((d.men - d.men_prop - d.log_soc).clip(0))
 n, e = d.n.to_numpy(), d.e.to_numpy()
 dn = np.diff(n, prepend=n[0]); de = np.where(dn > 0, e - e.min(), np.diff(e, prepend=e.min()))
-secs = [('dn', dn.astype(np.uint8)), ('de', de.astype(np.uint16)), ('commune', d.com.map({k: i for i, k in enumerate(codes)}).to_numpy().astype(np.uint16)), ('habitants', np.round(d.ind).clip(1).to_numpy().astype(np.uint16))]
+secs = [('dn', dn.astype(np.uint8)), ('de', de.astype(np.uint16)), ('commune', d.com.map({k: i for i, k in enumerate(codes)}).to_numpy().astype(np.uint16)), ('habitants', np.round(d.ind).clip(1).to_numpy().astype(np.uint16)),
+        ('locataires', libre.to_numpy().astype(np.uint16))]
 assert dn.max() < 256
 meta = {'n0': int(n[0]), 'e0': int(e.min()), 'communes': communes, 'secs': [[k, v.dtype.name, len(v)] for k, v in secs]}
 j = json.dumps(meta, ensure_ascii=False, separators=(',', ':')).encode(); j += b' ' * (-(len(j) + 4) % 4)
@@ -38,4 +41,4 @@ b = len(j).to_bytes(4, 'little') + j
 for _, v in secs: y = v.tobytes(); b += y + b'\0' * (-len(y) % 4)
 gz = gzip.compress(b, 9, mtime=0)
 open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../public/donnees/lieux.bin.gz'), 'wb').write(gz)
-print(len(d), 'carreaux', len(codes), 'communes', f'{d.ind.sum() / total:.2%} des habitants', len(gz), 'octets gz')
+print(len(d), 'carreaux', len(codes), 'communes', f'{d.ind.sum() / total:.2%} des habitants', len(gz), 'octets gz ;', int(libre.sum()), 'ménages locataires du privé')

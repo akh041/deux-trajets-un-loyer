@@ -16,7 +16,7 @@ export function versDegres(est, nord) {
   return [la / rad, lo / rad]
 }
 
-/** Lit lieux.bin : { L, communes, est, nord (m, centre du carreau), la, lo, commune, habitants }. */
+/** Lit lieux.bin : { L, communes, est, nord (m, centre du carreau), la, lo, commune, habitants, locataires (ménages, hors logement social) }. */
 export function lireLieux(ab) {
   const { meta, s } = sections(ab), L = s.dn.length
   const est = new Int32Array(L), nord = new Int32Array(L), la = new Float32Array(L), lo = new Float32Array(L)
@@ -27,7 +27,7 @@ export function lireLieux(ab) {
   }
   const loyer = ([m2, bas, haut, voisines, annonces]) => ({ m2, bas, haut, voisines: !!voisines, annonces })
   const communes = meta.communes.map(([code, nom, petit, grand]) => ({ code, nom, petit: loyer(petit), grand: loyer(grand) }))
-  return { L, communes, est, nord, la, lo, commune: s.commune, habitants: s.habitants }
+  return { L, communes, est, nord, la, lo, commune: s.commune, habitants: s.habitants, locataires: s.locataires }
 }
 
 /** Lit acces.bin : pour le lieu i, arrêts et secondes de marche aux indices debut[i] à debut[i + 1]. */

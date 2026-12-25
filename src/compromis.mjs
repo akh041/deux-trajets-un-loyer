@@ -1,0 +1,98 @@
+// Compromis entre le trajet de A, le trajet de B et le loyer : loyer pour une surface, front de Pareto, choix de propositions, prix de la minute.
+
+/** Surfaces acceptées, et surfaces auxquelles l'ANIL estime ses loyers (T1-T2 et T3 ou plus). */
+export const SURFACE = { min: 20, max: 100, petit: 37, grand: 72 }
+const borner = (v, a, b) => Math.min(b, Math.max(a, v))
+
+/**
+ * Loyer mensuel charges comprises { m2, mois, bas, haut, extrapole } d'une commune de lieux.bin pour `surface` m².
+ * Entre 37 et 72 m², le loyer au m² suit une puissance de la surface qui passe par les deux estimations de l'ANIL.
+ * Au-delà, la pente est bornée ; sous 37 m² elle vaut au moins -0,25, comme à Paris entre une et deux pièces (OLAP 2025).
+ */
+export function loyer({ petit, grand }, surface) {
+  const L = Math.log, x = borner(L(surface / SURFACE.petit) / L(SURFACE.grand / SURFACE.petit), 0, 1)
+  const pente = L(grand.m2 / petit.m2) / L(SURFACE.grand / SURFACE.petit)
+  const hors = surface < SURFACE.petit ? (surface / SURFACE.petit) ** borner(pente, -.5, -.25)
+    : surface > SURFACE.grand ? (surface / SURFACE.grand) ** borner(pente, -.5, 0) : 1
+  const v = cle => Math.exp((1 - x) * L(petit[cle]) + x * L(grand[cle])) * hors, m2 = v('m2')
+  return { m2, mois: m2 * surface, bas: v('bas') * surface, haut: v('haut') * surface, extrapole: hors !== 1 }
+}
+
+/** Finesse de la comparaison : une minute, dix euros par mois. En dessous, deux lieux se valent, vu la précision des données. */
+export const PAS_LOYER = 10
+
+/**
+ * Lieux qu'aucun autre ne bat à la fois sur a, b (minutes entières) et l (€/mois) : [{ a, b, l, i, egaux }], du moins cher au plus cher.
+ * `poids[i]` départage les lieux de mêmes valeurs ; `egaux` : tous les lieux à ces valeurs, le mieux doté d'abord.
+ * `indices` : lieux comparés, chacun avec a et b finis.
+ */
+export function front(a, b, l, poids, indices) {
+  const ordre = Array.from(indices).sort((i, j) => l[i] - l[j] || a[i] - a[j] || b[i] - b[j] || poids[j] - poids[i] || i - j), r = []
+  const mieux = [] // mieux[t] : plus petit b vu parmi les lieux déjà lus dont a <= t (donc pas plus chers)
+  let dernier = null
+  for (const i of ordre) {
+    if (dernier && l[i] === dernier.l && a[i] === dernier.a && b[i] === dernier.b) { dernier.egaux.push(i); continue }
+    while (mieux.length <= a[i]) mieux.push(mieux.length ? mieux[mieux.length - 1] : Infinity)
+    if (mieux[a[i]] <= b[i]) continue
+    for (let t = a[i]; t < mieux.length && mieux[t] > b[i]; t++) mieux[t] = b[i]
+    r.push(dernier = { a: a[i], b: b[i], l: l[i], i, egaux: [i] })
+  }
+  return r
+}
+
+/**
+ * Façons de juger un lieu, en €/mois : loyer + gêne du trajet de A + gêne du trajet de B.
+ * va, vb : valeur d'une minute, de 2 à 32 €/mois (3 à 48 €/h pour 40 trajets par mois). Trois formes de gêne :
+ * 'egale' (chaque minute pèse autant), 'lasse' (la minute pèse de plus en plus, va ou vb à 45 min), 'equite' (en plus, 8 €/min pour le plus long des deux trajets).
+ */
+const VALEURS = Array.from({ length: 9 }, (_, k) => 2 * 2 ** (k / 2))
+export const GOUTS = VALEURS.flatMap(va => VALEURS.flatMap(vb => ['egale', 'lasse', 'equite'].map(forme => ({ va, vb, forme }))))
+export const cout = ({ a, b, l }, { va, vb, forme }) => forme === 'lasse' ? l + (va * a * a + vb * b * b) / 90 : l + va * a + vb * b + (forme === 'equite' ? 8 * Math.max(a, b) : 0)
+
+/** Un lieu voisin du meilleur choix, à moins de tant d'€/mois pour au moins un goût, mérite encore d'être proposé. */
+const PROCHE = 50
+
+/**
+ * Au plus `max` lieux du front : { choix: [{ ...lieu, essentiel }], regret }.
+ * D'abord les essentiels, le moins de lieux possible pour qu'aucun goût n'y perde plus d'un pas de loyer (méthode gloutonne, puis retrait des inutiles).
+ * Puis, pour élargir la recherche, une proposition par secteur encore absent, si elle est presque aussi bonne pour un goût au moins.
+ * `regret` : perte la plus forte, en €/mois, entre le meilleur lieu du front et la meilleure proposition. `secteur(p)` : commune du lieu.
+ */
+export function choisir(F, secteur, max = 15, gouts = GOUTS) {
+  if (!F.length) return { choix: [], regret: 0 }
+  const C = gouts.map(g => F.map(p => cout(p, g))), ideal = C.map(c => c.reduce((m, v) => Math.min(m, v)))
+  const ecart = F.map((_, j) => C.reduce((m, c, k) => Math.min(m, c[j] - ideal[k]), Infinity)) // au goût qui convient le mieux à ce lieu
+  const candidats = [...F.keys()].filter(j => !ecart[j])
+  const pertes = S => C.map((c, k) => S.reduce((m, j) => Math.min(m, c[j]), Infinity) - ideal[k]), pire = S => Math.max(...pertes(S))
+  const somme = S => pertes(S).reduce((s, v) => s + v * v, 0) // les grosses pertes pèsent plus que les petites
+  let S = []
+  while (S.length < Math.min(max, candidats.length) && (!S.length || pire(S) > PAS_LOYER)) {
+    let mieux = -1, m = Infinity
+    for (const j of candidats) if (!S.includes(j)) { const v = somme([...S, j]); if (v < m) { m = v; mieux = j } }
+    S.push(mieux)
+  }
+  for (const j of [...S]) { const sans = S.filter(i => i !== j); if (sans.length && pire(sans) <= PAS_LOYER) S = sans }
+  const essentiels = new Set(S), vus = new Set(S.map(j => secteur(F[j])))
+  for (const j of [...F.keys()].sort((i, j) => ecart[i] - ecart[j])) {
+    if (S.length >= max || ecart[j] > PROCHE) break
+    if (!vus.has(secteur(F[j]))) { S.push(j); vus.add(secteur(F[j])) }
+  }
+  return { choix: S.sort((i, j) => i - j).map(j => ({ ...F[j], essentiel: essentiels.has(j) })), regret: pire(S) }
+}
+
+/**
+ * Prix d'une minute de moins depuis `p` : { prix (€/mois par minute), minutes, euros, vers } ; null si aucun lieu du front ne le permet.
+ * `qui` : 'a' ou 'b' (sans que l'autre y perde), ou 'total' (somme des deux trajets, l'un peut y perdre, et le loyer ne baisse pas).
+ * Le lieu retenu est celui où la minute coûte le moins.
+ */
+export function prixMinute(F, p, qui) {
+  let r = null
+  for (const q of F) {
+    if (qui === 'total' ? q.l < p.l : q[qui === 'a' ? 'b' : 'a'] > p[qui === 'a' ? 'b' : 'a']) continue
+    const minutes = qui === 'total' ? p.a + p.b - q.a - q.b : p[qui] - q[qui]
+    if (minutes <= 0) continue
+    const euros = q.l - p.l, prix = euros / minutes
+    if (!r || prix < r.prix || prix === r.prix && minutes > r.minutes) r = { prix, minutes, euros, vers: q }
+  }
+  return r
+}
