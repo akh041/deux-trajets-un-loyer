@@ -3,3 +3,4 @@ node_modules/
 __pycache__/
 /donnees-brutes/
 public/donnees/reseau.bin
+construit/

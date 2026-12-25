@@ -4,7 +4,7 @@ export const MARCHE = { rayon: 400, detour: 1.3, vitesse: 1.25 } // m, sans unit
 export const dureeMarche = metres => Math.round(metres * MARCHE.detour / MARCHE.vitesse)
 
 /** Lit le fichier produit par outils/reseau.py (ArrayBuffer non compressé). */
-export function lire(ab) {
+export function lire(ab, marche) {
   const n = new DataView(ab).getUint32(0, true)
   const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, n)))
   const s = {}
@@ -25,7 +25,7 @@ export function lire(ab) {
   }
   // ligne[p], n[p] arrêts, nc[p] courses ; arret/droits indexés par ps0 ; arr/dep par ev0 (course puis arrêt)
   const g = { meta, S, P, la: s.la, lo: s.lo, ligne: s.pr, n: s.pn, nc: s.pt, arret: s.ps, droits: s.pf, ps0, ev0, arr, dep }
-  return Object.assign(g, passages(g), liens(g, s))
+  return Object.assign(g, passages(g), liens(g, s, marche))
 }
 
 function debuts(pn, pt) {
@@ -44,21 +44,13 @@ function passages({ S, P, n, arret, ps0 }) {
   return { pas0, pasMotif, pasPos }
 }
 
-/** Correspondances officielles, complétées par la marche à vol d'oiseau corrigée d'un détour. */
-function liens(g, { xf, xt, xm }) {
-  const { S, la, lo } = g, cases = new Map(), cle = (a, b) => a * 100000 + b
-  const ca = s => Math.floor(la[s] / 400), co = s => Math.floor(lo[s] / 600)
-  for (let s = 0; s < S; s++) { const k = cle(ca(s), co(s)); cases.has(k) ? cases.get(k).push(s) : cases.set(k, [s]) }
-  const lien0 = new Int32Array(S + 1), vers = [], duree = []
-  let x = 0
-  for (let s = 0; s < S; s++) {
+/** Correspondances officielles, complétées par la marche dans les rues : `marche` = [de, vers, secondes, …] trié (outils/marche.mjs). */
+function liens({ S }, { xf, xt, xm }, marche) {
+  const lien0 = new Int32Array(S + 1), vers = [], duree = [], m = marche || []
+  for (let s = 0, x = 0, y = 0; s < S; s++) {
     const vus = new Set([s])
     for (; x < xf.length && xf[x] === s; x++) { vers.push(xt[x]); duree.push(xm[x]); vus.add(xt[x]) }
-    for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const v of cases.get(cle(ca(s) + a, co(s) + b)) || []) {
-      if (vus.has(v)) continue
-      const d = distance(g, s, la[v] / 1e5, lo[v] / 1e5)
-      if (d <= MARCHE.rayon) { vers.push(v); duree.push(dureeMarche(d)) }
-    }
+    for (; y < m.length && m[y] === s; y += 3) if (!vus.has(m[y + 1])) { vers.push(m[y + 1]); duree.push(m[y + 2]) }
     lien0[s + 1] = vers.length
   }
   return { lien0, lienVers: Uint16Array.from(vers), lienDuree: Uint16Array.from(duree) }

@@ -64,3 +64,30 @@ export function departAuPlusTard(raptorInverse, sortie, limite) {
   for (let s = 0; s < d.length; s++) d[s] = -r[s]
   return d
 }
+
+/** Étapes [{ motif, course, de, a, dep, arr }] du dernier `lancer`, en descendant à l'arrêt `s` ; indices et heures du réseau parcouru. */
+export function remonter(raptor, s) {
+  const { g, best, quai, marge } = raptor, etapes = []
+  let k = TOURS
+  for (let t = quai[k][s]; t < INF;) {
+    while (k > 1 && quai[k - 1][s] === t) k--
+    const avant = best[k - 1]; let e = null
+    for (let j = g.pas0[s]; j < g.pas0[s + 1] && !e; j++) {
+      const p = g.pasMotif[j], i = g.pasPos[j], a = g.ps0[p], N = g.n[p]
+      if (!(g.droits[a + i] & 2)) continue
+      for (let c = 0; c < g.nc[p] && !e; c++) if (g.arr[g.ev0[p] + c * N + i] === t) for (let h = i - 1; h >= 0; h--) {
+        const d = g.dep[g.ev0[p] + c * N + h], b = g.arret[a + h]
+        if (g.droits[a + h] & 1 && d >= avant[b]) { e = { motif: p, course: c, de: b, a: s, dep: d, arr: t }; break }
+      }
+    }
+    if (!e) throw new Error('itinéraire introuvable')
+    etapes.unshift(e)
+    if (!--k || best[0][e.de] === best[k][e.de]) break // accès direct depuis le point de départ
+    // correspondance : même arrêt, ou marche depuis un arrêt voisin
+    const but = best[k][e.de]; let x = null
+    if (quai[k][e.de] + marge === but) x = e.de
+    else for (let v = 0; v < g.S && x === null; v++) for (let j = g.lien0[v]; j < g.lien0[v + 1]; j++) if (g.lienVers[j] === e.de && quai[k][v] + g.lienDuree[j] + marge === but) { x = v; break }
+    s = x; t = quai[k][s]
+  }
+  return etapes
+}

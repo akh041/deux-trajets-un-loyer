@@ -50,6 +50,14 @@ for ro,ss,fl,k in pats:
 nev=sum(a*b for a,b in zip(Pn,Pt))
 pv=np.concatenate(plist);assert pv.max()<65536
 secs=[('la',np.round(S.la.to_numpy()*1e5).astype(np.int32)),('lo',np.round(S.lo.to_numpy()*1e5).astype(np.int32)),('pr',np.array(Pr,np.uint16)),('pn',np.array(Pn,np.uint8 if max(Pn)<256 else np.uint16)),('pt',np.array(Pt,np.uint16)),('ps',np.array(Ps,np.uint16)),('pf',np.array(Pf,np.uint8)),('ts',np.array(ts,np.int32)),('tp',np.array(tp,np.int32)),('ql',np.array([len(p)//2 for p in plist],np.uint16)),('qr',pv[0::2].astype(np.uint16)),('qd',pv[1::2].astype(np.uint16))]
+# accès de gare décrits par le GTFS (pathways) : point de rue, secondes pour entrer, secondes pour sortir (vide = sens interdit)
+W=r('pathways');W=W.assign(t=W.traversal_time.astype(float));A=r('stops').set_index('stop_id');L=[]
+for a,b,v,deux in zip(W.from_stop_id,W.to_stop_id,W.t,W.is_bidirectional):
+    if a in ix:L.append((ix[a],b,None,v));L+=[(ix[a],b,v,None)]*(deux=='1')
+    if b in ix:L.append((ix[b],a,v,None));L+=[(ix[b],a,None,v)]*(deux=='1')
+E=pd.DataFrame(L,columns=['arret','rue','entrer','sortir']).groupby(['arret','rue'],as_index=False).min();E=E.assign(lat=E.rue.map(A.stop_lat),lon=E.rue.map(A.stop_lon))
+import os;D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','construit');os.makedirs(D,exist_ok=True)
+E[['arret','lat','lon','entrer','sortir']].to_csv(os.path.join(D,'entrees.csv'),index=False);print('arrets avec entrees',E.arret.nunique(),'entrees',len(E))
 # correspondances officielles (paires au-dela du rayon conservees par le JS)
 X=r('transfers');X=X[X.from_stop_id.isin(ix)&X.to_stop_id.isin(ix)&(X.from_stop_id!=X.to_stop_id)]
 xf=X.from_stop_id.map(ix).to_numpy();xt=X.to_stop_id.map(ix).to_numpy();xm=X.min_transfer_time.fillna('0').astype(int).to_numpy();o=np.lexsort((xt,xf))

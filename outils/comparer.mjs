@@ -1,22 +1,54 @@
-// Compare notre « arriver avant 9h » à la référence OTP. usage : node comparer.mjs paires.csv reference.csv [marge_s]
-import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
-import { lire, retourner, acces, dureeMarche } from '../src/reseau.mjs'
-import { Raptor, departAuPlusTard } from '../src/raptor.mjs'
-const [fp, fr, marge] = process.argv.slice(2), LIMITE = 9 * 3600
-const b = gunzipSync(readFileSync(new URL('../public/donnees/reseau.bin.gz', import.meta.url)))
-const g = lire(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)), inv = new Raptor(retourner(g), marge === undefined ? undefined : +marge)
-const ref = new Map(readFileSync(fr, 'utf8').trim().split(/\r?\n/).slice(1).map(l => l.split(',')).map(c => [c[0], c]))
-const E = []; let sans = 0
-for (const l of readFileSync(fp, 'utf8').trim().split(/\r?\n/).slice(1)) {
-  const [id, ola, olo, dla, dlo, km] = l.split(',').map((x, i) => i ? +x : x), r = ref.get(id)
-  if (!r) continue
-  const d = departAuPlusTard(inv, acces(g, dla, dlo), LIMITE)
-  let mieux = km * 1000 < 3000 ? LIMITE - dureeMarche(km * 1000) : -1e9
-  for (const [s, w] of acces(g, ola, olo)) mieux = Math.max(mieux, d[s] - w)
-  if (!r[3] || mieux < 0) { sans++; console.log('sans trajet', id, km, 'nous', mieux < 0 ? '-' : (LIMITE - mieux) / 60, 'otp', r[3]); continue }
-  const nous = (LIMITE - mieux) / 60; E.push({ id, km, nous: +nous.toFixed(1), otp: +r[3], ecart: +(nous - r[3]).toFixed(1), chg: r[4], marche: r[5], lignes: r[6] })
+// Compare notre « arriver avant 9h » à la référence OTP.
+// usage : node comparer.mjs voies.osm.pbf paires.csv reference.csv [--accès=s] [--liens=s] [--marge=s] [--moitie=0|1] [--csv=sortie] [--expliquer=id/id]
+import { readFileSync, writeFileSync } from 'node:fs'
+import { retourner } from '../src/reseau.mjs'
+import { Raptor, departAuPlusTard, remonter } from '../src/raptor.mjs'
+import { Pietons, chargerReseau, lireLiens } from './marche.mjs'
+import { plan } from './pietons.mjs'
+
+const o = Object.fromEntries(process.argv.filter(a => a.startsWith('--')).map(a => a.slice(2).split('=')))
+const [pbf, fp, fr] = process.argv.slice(2).filter(a => !a.startsWith('--')), LIMITE = 9 * 3600
+const ACCES = +(o.acces ?? 2700) // 45 min de marche au plus, comme OTP
+const lignes = f => readFileSync(f, 'utf8').trim().split(/\r?\n/).slice(1).map(l => l.split(','))
+const g = chargerReseau(null), W = new Pietons(g, pbf)
+const ref = new Map(lignes(fr).map(c => [c[0], c]))
+const paires = lignes(fp).filter(p => ref.has(p[0]) && (o.moitie === undefined || p[0] % 2 === +o.moitie)).map(([id, ...r]) => {
+  const [ola, olo, dla, dlo, km] = r.map(Number)
+  const sortie = W.autour(dla, dlo, ACCES, 1), aPied = Math.min(...W.M.accrocher(...plan(ola, olo)).map(d => W.M.cout[d.n] + d.t))
+  return { id, km, sortie, aPied, entree: W.autour(ola, olo, ACCES, 0) }
+})
+const q = (v, p) => [...v].sort((a, b) => a - b)[Math.floor(p * (v.length - 1))], arr = x => Math.round(x * 10) / 10
+
+function mesurer(liens, marge) {
+  const inv = new Raptor(retourner(chargerReseau(lireLiens(liens))), marge), E = [], sans = []; let ms = 0
+  for (const p of paires) {
+    const r = ref.get(p.id), t = performance.now(), d = departAuPlusTard(inv, p.sortie, LIMITE); ms += performance.now() - t
+    let mieux = LIMITE - p.aPied, par = null
+    for (const [s, w] of p.entree) if (d[s] - w > mieux) { mieux = d[s] - w; par = [s, w] }
+    if (o.expliquer?.split('/').includes(p.id)) raconter(inv, p, mieux, par, r)
+    const nous = mieux > 0 ? (LIMITE - mieux) / 60 : null
+    if (!r[3] || nous === null) { sans.push(`${p.id}: nous ${nous && arr(nous)} otp ${r[3] || null}`); continue }
+    E.push({ id: p.id, km: p.km, nous: arr(nous), otp: +r[3], ecart: arr(nous - r[3]), changements: r[4], marche: r[5], lignes: r[6] })
+  }
+  const e = E.map(x => x.ecart), a = e.map(Math.abs)
+  return { E, sans, bilan: { liens, marge: inv.marge, n: E.length, absMediane: q(a, .5), absP90: q(a, .9), biaisMedian: q(e, .5), p10: q(e, .1), p90: q(e, .9), max: Math.max(...a), ms: arr(ms / paires.length) } }
 }
-const q = (v, p) => [...v].sort((a, b) => a - b)[Math.floor(p * (v.length - 1))], abs = E.map(e => Math.abs(e.ecart)), brut = E.map(e => e.ecart)
-console.log({ n: E.length, sans, absMediane: q(abs, .5), absP90: q(abs, .9), biaisMedian: q(brut, .5), p10: q(brut, .1), p90: q(brut, .9), max: Math.max(...abs) })
+
+const h = s => !isFinite(s) ? 'aucun' : new Date(Math.round(s) * 1000).toISOString().slice(11, 19)
+function raconter(inv, p, mieux, par, r) {
+  console.log(`\n#${p.id} nous ${h(mieux)}${par ? `, ${par[1]} s à pied` : ' à pied'}`)
+  if (par) for (const e of remonter(inv, par[0]).reverse()) {
+    const [nom, type] = g.meta.routes[g.ligne[e.motif]]
+    console.log(`   ${h(-e.arr)} ${g.meta.noms[e.a]} [${e.a}] --${nom} (${type})--> ${h(-e.dep)} ${g.meta.noms[e.de]} [${e.de}]`)
+  }
+  if (par) { const a = remonter(inv, par[0])[0].de; console.log('   puis à pied', p.sortie.find(x => x[0] === a)?.[1], 's') }
+  console.log('   OTP :', JSON.parse(r.slice(10).join(',').replace(/^"|"$/g, '').replaceAll('""', '"') || '[]').map(l => `${l[1]} ${l[0] === 'WALK' ? 'à pied ' + l[3] + ' m' : l[8].slice(7)} ${l[2]} ${l[6]}`).join('\n         '))
+}
+
+const R = []
+for (const l of (o.liens ?? '900').split('/')) for (const m of (o.marge ?? '120').split('/')) R.push(mesurer(+l, +m))
+console.table(R.map(r => r.bilan))
+const { E, sans } = R.at(-1)
+console.log('sans trajet d’un côté :', sans.join(' ; '))
 console.table(E.sort((a, b) => Math.abs(b.ecart) - Math.abs(a.ecart)).slice(0, 20))
+if (o.csv) writeFileSync(o.csv, 'id,km,nous_min,otp_min,ecart_min\n' + E.sort((a, b) => a.id - b.id).map(x => [x.id, x.km, x.nous, x.otp, x.ecart].join(',')).join('\n') + '\n')
