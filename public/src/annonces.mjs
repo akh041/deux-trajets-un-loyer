@@ -1,0 +1,48 @@
+// Les annonces suivies : lecture d'une saisie ou d'un lien, écriture dans le lien, noms affichés, doublons.
+// Une annonce : { ici: { la, lo, nom }, prix, m2, nom, url, etat } ; tout sauf `ici` peut être null.
+
+export const ANNONCES_MAX = 8, NOM_MAX = 60, URL_MAX = 1000
+/** États possibles ; null : à visiter. */
+export const ETATS = { vue: 'Vue', ecartee: 'Écartée' }
+export const vierge = () => ({ ici: null, prix: null, m2: null, nom: null, url: null, etat: null })
+
+/** Loyer tapé à la main (« 1 050 », « 1050,50 € ») en euros par mois ; null si vide ou invraisemblable. */
+export function lirePrix(t) { const v = /^[\d\s.,€]+$/.test(t) ? Math.round(parseFloat(t.replace(/[\s€]/g, '').replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.'))) : NaN; return v >= 100 && v <= 20000 ? v : null }
+/** Surface tapée à la main (« 38 », « 38,5 m² ») en m² ; null si vide ou hors de 10 à 200. */
+export function lireM2(t) { const v = /^\s*\d+([.,]\d+)?\s*(m²|m2)?\s*$/i.test(t) ? Math.round(parseFloat(t.replace(',', '.'))) : NaN; return v >= 10 && v <= 200 ? v : null }
+export const lireNom = t => t.replace(/\s+/g, ' ').trim().slice(0, NOM_MAX).trim() || null
+/** Adresse web de l'annonce, même entourée du texte qu'ajoute le partage d'une application ; null si ce n'en est pas une. Le lien vient parfois d'un inconnu : http et https seulement. */
+export function lireUrl(t) {
+  const brut = t.match(/https?:\/\/\S+/i)?.[0] ?? (/^\s*[a-z0-9-]+(\.[a-z0-9-]+)+([/?#]\S*)?\s*$/i.test(t) ? `https://${t.trim()}` : null)
+  if (!brut) return null
+  try { const u = new URL(brut); return /^https?:$/.test(u.protocol) && u.hostname.includes('.') && !u.username && !u.password && u.href.length <= URL_MAX ? u.href : null } catch { return null }
+}
+const CHAMPS = { prix: lirePrix, m2: lireM2, nom: lireNom, url: lireUrl, etat: t => Object.hasOwn(ETATS, t) ? t : null }
+
+/**
+ * Annonces d'un lien : chaque `ici` en ouvre une, les champs qui le suivent sont les siens. `lieu(texte)` lit une adresse.
+ * { annonces, horsZone, coupees, perdus } : `horsZone`, adresses illisibles ou hors d'Île-de-France ; `coupees`, annonces au-delà du maximum ; `perdus`, champs illisibles des annonces gardées.
+ */
+export function lireAnnonces(p, lieu) {
+  const L = []
+  for (const [c, t] of p) if (c === 'ici') L.push({ ...vierge(), ici: lieu(t), perdus: 0 }); else if (L.length && Object.hasOwn(CHAMPS, c) && t) { const v = CHAMPS[c](t); v === null ? L.at(-1).perdus++ : L.at(-1)[c] = v }
+  const bonnes = L.filter(x => x.ici), gardees = bonnes.slice(0, ANNONCES_MAX)
+  return { annonces: gardees.map(({ perdus, ...x }) => x), horsZone: L.length - bonnes.length, coupees: bonnes.length - gardees.length, perdus: gardees.reduce((s, x) => s + x.perdus, 0) }
+}
+export function ecrireAnnonces(p, L, lieu) { for (const x of L) { p.append('ici', lieu(x.ici)); for (const c in CHAMPS) if (x[c]) p.append(c, x[c]) } }
+
+/** Nom affiché de chaque annonce (Map) : le sien, sinon le début de son adresse ; `detail(x)` puis un numéro séparent les homonymes. */
+export function nommer(L, detail) {
+  let noms = L.map(x => x.nom ?? x.ici.nom.split(',')[0])
+  const double = (n, i) => noms.some((m, j) => j !== i && m === n)
+  noms = noms.map((n, i) => double(n, i) ? `${n}, ${detail(L[i])}` : n)
+  noms = noms.map((n, i) => double(n, i) ? `${n} (${noms.slice(0, i + 1).filter(m => m === n).length})` : n)
+  return new Map(L.map((x, i) => [x, noms[i]]))
+}
+/** Première annonce de `avant` qui est peut-être la même que `x` : { de, par: 'lien' | 'adresse' } ; `m2(x)` : surface retenue. */
+export function doublon(x, avant, m2) {
+  const lien = x.url && avant.find(y => y.url === x.url)
+  if (lien) return { de: lien, par: 'lien' }
+  const de = avant.find(y => y.ici.la === x.ici.la && y.ici.lo === x.ici.lo && m2(y) === m2(x))
+  return de ? { de, par: 'adresse' } : null
+}

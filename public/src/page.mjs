@@ -3,40 +3,35 @@ import { h, remplir } from './dom.mjs'
 import { brancher } from './adresse.mjs'
 import { Carte, TEINTES } from './carte.mjs'
 import { arbitrer } from './compromis.mjs'
+import { ANNONCES_MAX, ETATS, vierge, lirePrix, lireM2, lireNom, lireUrl, lireAnnonces, ecrireAnnonces, nommer, doublon } from './annonces.mjs'
 import { a_, de_, jours as enJours } from './mots.mjs'
 import { TOLERANCE } from './retards.mjs'
 
 const $ = id => document.getElementById(id), SANS = { budget: 3000, maxA: 125, maxB: 125 } // cette valeur exacte, tout à droite, veut dire « sans limite » ; une limite plus haute reste une limite
-const EXEMPLE = { a: { nom: 'La Défense', la: 48.8919, lo: 2.2385 }, b: { nom: 'Cité Descartes, Champs-sur-Marne', la: 48.8411, lo: 2.5878 }, surface: 45, budget: 1700, maxA: 60, maxB: 60, heure: 32400, retour: false, soir: 64800, critere: null, autres: [] }
+const exemple = () => ({ exemple: true, annonce: vierge(), a: { nom: 'La Défense', la: 48.8919, lo: 2.2385 }, b: { nom: 'Cité Descartes, Champs-sur-Marne', la: 48.8411, lo: 2.5878 }, surface: 45, budget: 1700, maxA: 60, maxB: 60, heure: 32400, retour: false, soir: 64800, critere: null, autres: [] })
 const nombre = new Intl.NumberFormat('fr-FR'), euros = v => nombre.format(Math.round(v)) + '\u00a0€', heure = s => `${Math.floor(s / 3600)} h ${String(Math.floor(s / 60) % 60).padStart(2, '0')}`
-
-const SANS_ANNONCE = { ici: null, prix: null, m2: null }, ANNONCES_MAX = 8
 
 // --- Réglages et lien partageable (après le #, donc jamais envoyés au serveur)
 const PLAFOND = { budget: 6000, maxA: 360, maxB: 360 } // au-delà des curseurs, un lien peut garder une limite jusqu'ici
-let E = lireLien() ?? { ...EXEMPLE, exemple: true }
+let E = lireLien() ?? exemple()
 function lireLien() {
   const p = new URLSearchParams(location.hash.slice(1))
   const lieu = (c, texte = p.get(c)) => { const [la, lo, ...nom] = (texte ?? '').split(','); return +la > 47 && +la < 50 && +lo > 1 && +lo < 4 ? { la: +la, lo: +lo, nom: nom.join(',').slice(0, 120) || `${la}, ${lo}` } : null }
   const refus = ['a', 'b'].filter(c => p.get(c) && !lieu(c)) // hors zone ou illisible : à dire, pas à taire
-  // une valeur entre deux crans, ou hors de l'échelle, prend le cran le plus proche ; illisible ou absente, la valeur par défaut
-  const v = (c, champ, defaut) => { const x = parseFloat(p.get(c)), { min, max, step } = $(champ); if (x > max && x <= PLAFOND[champ]) return Math.ceil(x / step) * step; return Number.isFinite(x) ? Math.min(+max, Math.max(+min, Math.round(x / step) * step)) : defaut }
+  // une valeur entre deux crans, ou hors de l'échelle, prend le cran le plus proche ; illisible ou absente, la valeur par défaut. `ajustees` : ce que le lien demandait et n'a pas eu
+  const ajustees = [], noter = (c, champ, pris) => { const t = p.get(c); if (t !== null && !(t.trim() && +t === pris)) ajustees.push([champ, t.slice(0, 12)]); return pris }
+  const v = (c, champ, defaut) => { const x = parseFloat(p.get(c)), { min, max, step } = $(champ); return noter(c, champ, x > max && x <= PLAFOND[champ] ? Math.ceil(x / step) * step : Number.isFinite(x) ? Math.min(+max, Math.max(+min, Math.round(x / step) * step)) : defaut) }
   const a = lieu('a'), b = lieu('b')
-  const horaire = (c, champ, defaut) => { const t = parseFloat(p.get(c)); return Number.isFinite(t) ? [...$(champ).options].map(o => +o.value).reduce((m, o) => Math.abs(o - t) < Math.abs(m - t) ? o : m) : defaut }
-  const lues = [] // chaque `ici` ouvre une annonce ; le loyer et la surface qui le suivent sont les siens
-  for (const [c, v] of p) if (c === 'ici') lues.push({ ici: lieu(c, v), prix: null, m2: null }); else if (lues.length && c === 'prix') lues.at(-1).prix = lirePrix(v); else if (lues.length && c === 'm2') lues.at(-1).m2 = lireM2(v)
-  const [ouverte = SANS_ANNONCE, ...autres] = lues.filter(x => x.ici).slice(0, ANNONCES_MAX)
+  const horaire = (c, champ, defaut) => { const t = parseFloat(p.get(c)); return noter(c, champ, Number.isFinite(t) ? [...$(champ).options].map(o => +o.value).reduce((m, o) => Math.abs(o - t) < Math.abs(m - t) ? o : m) : defaut) }
+  const { annonces: [annonce = vierge(), ...autres], horsZone, coupees, perdus } = lireAnnonces(p, t => lieu('ici', t))
   if (!a && !b && !refus.length) return null
-  return { a, b, refus, ...ouverte, autres, iciRefus: lues.some(x => !x.ici), surface: v('s', 'surface', 45), budget: v('l', 'budget', SANS.budget), maxA: v('ta', 'maxA', SANS.maxA), maxB: v('tb', 'maxB', SANS.maxB), heure: horaire('h', 'heure', 32400), retour: p.has('r'), soir: horaire('r', 'soir', 64800), critere: ['souvent', 'parfois'].find(c => c === p.get('d')) ?? null, i: p.has('v') ? +p.get('v') : null }
+  return { a, b, refus, annonce, autres, iciRefus: horsZone > 0, ajustees, coupees, perdus, surface: v('s', 'surface', 45), budget: v('l', 'budget', SANS.budget), maxA: v('ta', 'maxA', SANS.maxA), maxB: v('tb', 'maxB', SANS.maxB), heure: horaire('h', 'heure', 32400), retour: p.has('r'), soir: horaire('r', 'soir', 64800), critere: ['souvent', 'parfois'].find(c => c === p.get('d')) ?? null, i: p.has('v') ? +p.get('v') : null }
 }
-/** Loyer tapé à la main (« 1 050 », « 1050,50 € ») en euros par mois ; null si vide ou invraisemblable. */
-function lirePrix(t) { const v = /^[\d\s.,€]+$/.test(t) ? Math.round(parseFloat(t.replace(/[\s€]/g, '').replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.'))) : NaN; return v >= 100 && v <= 20000 ? v : null }
-/** Surface de l'annonce tapée à la main (« 38 », « 38,5 m² ») en m² ; null si vide ou hors de 10 à 200. */
-function lireM2(t) { const v = /^\s*\d+([.,]\d+)?\s*(m²|m2)?\s*$/i.test(t) ? Math.round(parseFloat(t.replace(',', '.'))) : NaN; return v >= 10 && v <= 200 ? v : null }
 /** Toutes les annonces, celle du formulaire d'abord. */
-const annonces = () => [...E.ici ? [{ ici: E.ici, prix: E.prix, m2: E.m2 }] : [], ...E.autres]
+const annonces = () => [...E.annonce.ici ? [E.annonce] : [], ...E.autres]
+const surfaceDe = x => x.m2 ?? E.surface, noms = (L = annonces()) => nommer(L, x => x.prix ? euros(x.prix) : `${surfaceDe(x)}\u00a0m²`)
 /** Les adresses à montrer sur la carte (voir `Carte.situer`). */
-const adresses = () => [E.a, E.b, E.ici, ...E.autres.map(({ ici, prix }) => ({ ...ici, etiquette: prix ? euros(prix) : 'Annonce' }))]
+const adresses = () => { const N = noms(), dire = x => ({ ...x.ici, nom: N.get(x), etiquette: x.prix ? euros(x.prix) : 'Annonce', ecartee: x.etat === 'ecartee' }); return [E.a, E.b, E.annonce.ici && dire(E.annonce), ...E.autres.map(dire)] }
 let ecrit = -Infinity // un réglage continu ne laisse qu'une étape dans l'historique du navigateur
 /** La recherche en paramètres de lien, avec la fiche du lieu `i` ouverte. */
 function parametres(i = E.i) {
@@ -44,7 +39,7 @@ function parametres(i = E.i) {
   if (E.a) p.set('a', lieu(E.a)); if (E.b) p.set('b', lieu(E.b))
   for (const [c, v] of [['s', E.surface], ['l', E.budget], ['ta', E.maxA], ['tb', E.maxB], ['h', E.heure], ...E.retour ? [['r', E.soir]] : [], ...E.critere ? [['d', E.critere]] : []]) p.set(c, v)
   if (i != null) p.set('v', i)
-  for (const { ici, prix, m2 } of annonces()) { p.append('ici', lieu(ici)); if (prix) p.append('prix', prix); if (m2) p.append('m2', m2) }
+  ecrireAnnonces(p, annonces(), lieu)
   return p
 }
 function ecrireLien(remplacer = false) {
@@ -392,31 +387,34 @@ function fermer() {
 // --- « Et ici ? » : une annonce face à la recherche en cours
 const PRES = { minutes: 5, euros: 50 } // en dessous des deux, l'écart est plus petit que la précision des durées et des loyers
 const CHAMPS = { m2: { lire: lireM2, nom: 'Surface', attendu: 'de 10 à 200 m²' }, prix: { lire: lirePrix, nom: 'Loyer', attendu: 'de 100 à 20 000 € par mois' } }
-const illisible = c => !!$(c).value.trim() && !CHAMPS[c].lire($(c).value)
+const SUIVI = { nom: { lire: lireNom }, url: { lire: lireUrl, attendu: 'une adresse en https://' } } // ne changent rien au calcul
+const illisible = c => !!$(c).value.trim() && !(CHAMPS[c] ?? SUIVI[c]).lire($(c).value)
 function aides() {
   $('m2').placeholder = E.surface
-  for (const [c, aide] of [['prix', 'par mois, charges comprises'], ['m2', E.m2 ? 'm²' : 'm², comme votre recherche']]) { const faux = illisible(c); $(c).setAttribute('aria-invalid', faux); $(c + '-aide').textContent = faux ? `Attendu : ${CHAMPS[c].attendu}` : aide }
+  $('suivi').hidden = !E.annonce.ici
+  for (const [c, aide] of [['prix', 'par mois, charges comprises'], ['m2', E.annonce.m2 ? 'm²' : 'm², comme votre recherche'], ['url', '']]) { const faux = illisible(c); $(c).setAttribute('aria-invalid', faux); $(c + '-aide').textContent = faux ? `Attendu : ${(CHAMPS[c] ?? SUIVI[c]).attendu}` : aide }
 }
-let jugement = 0 // seule la dernière demande s'affiche
+let jugement = 0, juge = null // seule la dernière demande s'affiche ; `juge` : ce que montre le tableau, pour l'écrire à nouveau sans recalcul
 async function juger(montrerPoint = false) {
-  const jeton = ++jugement, ou = $('jugement'), faux = E.ici && resultat ? Object.keys(CHAMPS).filter(illisible) : []
+  const jeton = ++jugement, ou = $('jugement'), faux = E.annonce.ici && resultat ? Object.keys(CHAMPS).filter(illisible) : []
   aides()
-  const L = resultat ? annonces().slice(faux.length ? 1 : 0) : [], ouverte = !!E.ici && !faux.length // alors L[0] est l'annonce du formulaire
-  if (!ouverte || !L.length) remplir(ou, faux.length ? h('p', { class: 'alerte' }, `Annonce pas encore jugée. ${faux.map(c => `${CHAMPS[c].nom} à corriger : ${CHAMPS[c].attendu}.`).join(' ')}`)
-    : E.iciRefus && !E.ici && h('p', { class: 'alerte' }, 'Le lien place l’annonce hors d’Île-de-France, ou à un endroit illisible. Indiquez son adresse.'))
+  const L = resultat ? annonces().slice(faux.length ? 1 : 0) : [], ouverte = !!E.annonce.ici && !faux.length // alors L[0] est l'annonce du formulaire
+  juge = null
+  if (!ouverte || !L.length) remplir(ou, faux.length ? [h('p', { class: 'alerte' }, `Annonce pas encore jugée. ${faux.map(c => `${CHAMPS[c].nom} à corriger : ${CHAMPS[c].attendu}.`).join(' ')}`), suivi(E.annonce, noms().get(E.annonce), true)]
+    : E.iciRefus && !E.annonce.ici && h('p', { class: 'alerte' }, 'Le lien place l’annonce hors d’Île-de-France, ou à un endroit illisible. Indiquez son adresse.'))
   if (!L.length) return remplir($('comparaison'))
   try {
-    const r = await demander('evaluer', { annonces: L.map(({ ici, prix, m2 }) => ({ ici, prix: prix ?? undefined, surface: m2 ?? E.surface })) })
+    const r = await demander('evaluer', { annonces: L.map(x => ({ ici: x.ici, prix: x.prix ?? undefined, surface: surfaceDe(x) })) })
     if (jeton !== jugement) return
     if (ouverte) remplir(ou, r[0] ? verdict(r[0]) : [h('p', { class: 'alerte' }, 'Cette adresse est hors de la zone couverte : le site ne connaît que l’Île-de-France.'), !E.autres.length || gestes()])
-    comparer(L, r, ouverte)
-    if (montrerPoint && ouverte) carte?.voir(E.ici)
+    juge = { L, r, ouverte }; comparer(juge)
+    if (montrerPoint && ouverte) carte?.voir(E.annonce.ici)
     if (!r.some(Boolean)) return
     await attendre(); if (jeton !== jugement) return
     const J = await demander('rejouer', {}).catch(e => { console.warn(e); return null })
     if (jeton !== jugement) return
     if (ouverte && r[0]) direJours(ou, J?.[0] ?? null)
-    releverJours(J)
+    releverJours(juge.J = J)
   } catch (e) { console.warn(e); if (jeton === jugement) remplir($('comparaison')), remplir(ou, h('p', { class: 'alerte' }, `Les rues autour de ${L.length > 1 ? 'ces adresses' : 'cette adresse'} n’ont pas pu être chargées. Vérifiez votre connexion.`), h('div', { class: 'pistes' }, h('button', { type: 'button', onclick: () => juger() }, 'Réessayer'))) }
 }
 /** Place d'une annonce parmi les lieux de la recherche : `serre` si ceux qui font mieux le font de trop peu, `depasse` les limites franchies, `titre` le verdict en quelques mots. */
@@ -425,25 +423,25 @@ function place({ possibles, nombre: n, mieux, l, ...r }) {
   return { serre, depasse, titre: !possibles ? 'Rien à quoi la comparer' : !n ? depasse.length ? 'Hors de vos limites' : 'Aucun lieu ne fait mieux' : serre ? 'Au niveau des meilleurs' : n > 1 ? `${nombre.format(n)} lieux font mieux` : 'Un lieu fait mieux' }
 }
 function verdict(r) {
-  const { l, estime, nombre: n, mieux } = r, m2 = E.m2 ?? E.surface, { serre, depasse, titre } = place(r)
+  const { l, estime, nombre: n, mieux } = r, { ici: adresse, prix: demande } = E.annonce, m2 = surfaceDe(E.annonce), { serre, depasse, titre } = place(r)
   const max = Math.max(...[r.a, r.b].filter(v => v < 65535), ...mieux.flatMap(q => [q.a, q.b]), 1)
   const bas = Math.min(r.bas, l), haut = Math.max(r.haut, l), cote = v => 3 + 94 * (v - bas) / (haut - bas || 1), ecart = l - estime
   const ici = q => q.commune === r.commune && q.repere?.nom === r.repere?.nom ? 'Même quartier, au loyer estimé : ' : ''
   const versus = q => ici(q) + [l - q.loyer > 0 ? `${euros(l - q.loyer)} de moins` : 'même loyer', ...['a', 'b'].filter(c => !(c === 'b' && ensemble())).map(c => { const qui = ensemble() ? '' : ` pour ${c.toUpperCase()}`, m = r[c] - q[c]; return m === Infinity ? `trajet possible${qui}` : m ? `${m} min de moins${qui}` : `même durée${qui}` })].join(', ')
   const rien = !r.possibles, lien = q => m2 === E.surface ? aller(q, situe(q)) : h('strong', {}, situe(q, false)) // la fiche d'un lieu donne le loyer de l'autre surface
   return h('div', { class: 'jugee' },
-    h('p', { class: 'note' }, `${E.ici.nom}, ${m2} m²`),
+    h('p', { class: 'note' }, `${adresse.nom}, ${m2} m²`),
     h('h2', {}, titre),
     h('p', {}, depasse.length > 0 && `${n || rien ? 'Hors de vos limites' : 'Ce qui dépasse'} : ${enumerer(depasse)}. `, rien ? 'Aucun lieu ne tient dans vos limites : élargissez-les pour situer cette annonce.'
       : !n ? 'Dans vos limites, aucun autre lieu n’offre à la fois un loyer et deux trajets au moins aussi bons.'
         : serre ? `${n > 1 ? `${nombre.format(n)} lieux font` : 'Un lieu fait'} un peu mieux, mais de moins de ${PRES.minutes} min au total et de moins de ${euros(PRES.euros)} : c’est plus fin que la précision de nos chiffres.`
-          : 'Au moins aussi bien sur le loyer et les deux trajets, et mieux sur l’un des trois.', !E.prix && ' Sans loyer demandé, nous prenons le loyer estimé à cet endroit.', m2 !== E.surface && ` Tous les loyers sont estimés pour ${m2} m².`),
+          : 'Au moins aussi bien sur le loyer et les deux trajets, et mieux sur l’un des trois.', !demande && ' Sans loyer demandé, nous prenons le loyer estimé à cet endroit.', m2 !== E.surface && ` Tous les loyers sont estimés pour ${m2} m².`),
     trajet(r, 'a', max), trajet(r, 'b', max),
     h('p', { class: 'jours', 'data-jours': '*' }, 'Retards réels : calcul en cours…'),
     n > 0 && h('ul', { class: 'mieux' }, mieux.map(q => h('li', {}, lien(q), ` ${euros(q.loyer)}, A ${q.a} min, B ${q.b} min`, h('small', {}, versus(q))))),
     h('div', { class: 'suite' },
-      h('h3', {}, !E.prix ? `Loyer estimé : ${euros(estime)}` : Math.abs(ecart) < 10 ? `${euros(l)}, comme l’estimation` : `${euros(l)}, soit ${euros(Math.abs(ecart))} de ${ecart > 0 ? 'plus' : 'moins'} que l’estimation`),
-      h('div', { class: 'echelle', 'aria-hidden': 'true' }, h('span', { style: `left:${cote(r.bas)}%;width:${cote(r.haut) - cote(r.bas)}%` }), h('i', { style: `left:${cote(estime)}%` }), E.prix && h('b', { style: `left:${cote(l)}%` })),
+      h('h3', {}, !demande ? `Loyer estimé : ${euros(estime)}` : Math.abs(ecart) < 10 ? `${euros(l)}, comme l’estimation` : `${euros(l)}, soit ${euros(Math.abs(ecart))} de ${ecart > 0 ? 'plus' : 'moins'} que l’estimation`),
+      h('div', { class: 'echelle', 'aria-hidden': 'true' }, h('span', { style: `left:${cote(r.bas)}%;width:${cote(r.haut) - cote(r.bas)}%` }), h('i', { style: `left:${cote(estime)}%` }), demande && h('b', { style: `left:${cote(l)}%` })),
       h('p', {}, `${r.commune}, ${m2} m² : environ ${euros(estime)}, le plus souvent entre ${euros(Math.round(r.bas / 10) * 10)} et ${euros(Math.round(r.haut / 10) * 10)}.`,
         l > r.haut ? ' Cette annonce dépasse la fourchette : vérifiez la surface et les charges.' : l < r.bas && ' Cette annonce est sous la fourchette : vérifiez la surface, les charges et le sérieux de l’annonce.')),
     h('details', {}, h('summary', {}, 'Détail des trajets'), itineraires(r)),
@@ -452,30 +450,38 @@ function verdict(r) {
 }
 
 // --- Plusieurs annonces côte à côte : laquelle choisir, selon ce que vaut une minute de trajet
-/** Boutons d'ajout et de retrait : sous le verdict d'une annonce seule, sous le tableau dès qu'il y en a d'autres. */
-const gestes = () => h('div', { class: 'pistes' },
-  E.ici && annonces().length < ANNONCES_MAX && h('button', { type: 'button', onclick: () => { ouvrirAnnonce(null, annonces()); $('ici').focus() } }, E.autres.length ? 'Ajouter une annonce' : 'Comparer à une autre annonce'),
-  E.ici && h('button', { type: 'button', onclick: () => { const [x, ...reste] = E.autres; ouvrirAnnonce(x, reste); (x ? $('annonce').querySelector('summary') : $('ici')).focus() } }, 'Retirer cette annonce'),
-  !E.ici && h('button', { type: 'button', onclick: () => ouvrirAnnonce(E.autres[0], E.autres.slice(1)) }, 'Ne pas en ajouter'))
+/** Le bouton de chaque annonce qui avait le curseur le retrouve quand le tableau est réécrit : [annonce, rôle]. */
+const porteur = new WeakMap(), porte = (x, role, e) => { porteur.set(e, [x, role]); return e }
+/** État, lien web et retrait d'une annonce. */
+const suivi = (x, nom, long) => h('div', { class: 'suivi' },
+  porte(x, 'etat', h('select', { 'aria-label': `État de « ${nom} »`, onchange: e => { x.etat = e.target.value || null; suivre() } }, [['', 'À visiter'], ...Object.entries(ETATS)].map(([v, dit]) => h('option', { value: v, selected: v === (x.etat ?? '') }, dit)))),
+  x.url && porte(x, 'url', h('a', { class: 'texte', href: x.url, target: '_blank', rel: 'noopener noreferrer' }, `Voir sur ${new URL(x.url).hostname.replace(/^www\./, '')}`)),
+  porte(x, 'retirer', h('button', { type: 'button', class: 'texte', 'aria-label': `Retirer « ${nom} »`, onclick: () => retirer(x) }, long ? `Retirer « ${nom} »` : 'Retirer')))
+/** Sous le verdict d'une annonce seule, ou sous le tableau dès qu'il y en a d'autres. */
+const gestes = () => h('div', { class: 'gestes' }, !E.autres.length && suivi(E.annonce, noms().get(E.annonce), true), h('div', { class: 'pistes' },
+  E.annonce.ici && annonces().length < ANNONCES_MAX && h('button', { type: 'button', onclick: () => { ouvrirAnnonce(vierge(), annonces()); $('ici').focus() } }, E.autres.length ? 'Ajouter une annonce' : 'Comparer à une autre annonce'),
+  !E.annonce.ici && h('button', { type: 'button', onclick: () => ouvrirAnnonce(E.autres[0], E.autres.slice(1)) }, 'Ne pas en ajouter')),
+  annonces().length >= ANNONCES_MAX && h('p', { class: 'note' }, `${ANNONCES_MAX} annonces au plus : retirez-en une pour en ajouter.`))
 /** Écart trop petit pour départager deux annonces. */
 const proches = (x, y) => Math.abs(x.r.l - y.r.l) < PRES.euros && Math.abs(x.r.a + x.r.b - y.r.a - y.r.b) < PRES.minutes && Math.abs(x.m2 - y.m2) < 5
 /** Tableau des annonces `L`, jugées par `r` ; `ouverte` : la première est dans le formulaire. Seules celles qui tiennent dans les limites sont départagées. */
-function comparer(L, r, ouverte) {
+function comparer({ L, r, ouverte }) {
   const ou = $('comparaison')
   if (!E.autres.length) return remplir(ou)
-  const court = x => x.ici.nom.split(',')[0], cle = x => JSON.stringify([x.ici, x.prix, x.m2])
-  const X = L.map((x, k) => ({ ...x, r: r[k], k, m2: x.m2 ?? E.surface, cle: cle(x), nom: L.some(y => y !== x && court(y) === court(x)) ? `${court(x)}, ${x.prix ? euros(x.prix) : `${x.m2 ?? E.surface}\u00a0m²`}` : court(x), ...r[k] && place(r[k]) }))
-  const possible = x => x.r && x.r.a < 65535 && x.r.b < 65535, C = X.filter(x => possible(x) && !x.depasse.length).sort((x, y) => x.r.l - y.r.l || x.r.a + x.r.b - y.r.a - y.r.b)
+  const N = noms(L), court = x => x.ici.nom.split(',')[0], ecartees = L.filter(x => x.etat === 'ecartee').length
+  const X = L.map((x, k) => ({ ...x, x, r: r[k], k, m2: surfaceDe(x), nom: N.get(x), ...r[k] && place(r[k]) }))
+  const possible = x => x.r && x.r.a < 65535 && x.r.b < 65535, C = X.filter(x => x.etat !== 'ecartee' && possible(x) && !x.depasse.length).sort((x, y) => x.r.l - y.r.l || x.r.a + x.r.b - y.r.a - y.r.b)
   arbitrer(C.map(({ r: { a, b, l }, m2 }) => ({ a, b, l, m2 }))).forEach((v, k) => Object.assign(C[k], v))
   const tetes = C.filter(x => x.de !== null), restantes = C.filter(x => x.battu === null), qs = ensemble() ? ['a'] : ['a', 'b'], prix = v => v < .5 ? '1\u00a0€' : euros(v)
   const seul = (x, f) => restantes.every(y => y === x || f(y) > f(x))
   /** Ce que cette annonce offre de plus que l'autre. */
   const plus = (x, y) => enumerer([y.r.l > x.r.l && `${euros(y.r.l - x.r.l)} de moins`, ...qs.map(q => y.r[q] > x.r[q] && `${y.r[q] - x.r[q]} min de moins${ensemble() ? '' : ` pour ${q.toUpperCase()}`}`), x.m2 > y.m2 && `${x.m2 - y.m2} m² de plus`].filter(Boolean))
   const conclure = x => {
+    if (x.etat === 'ecartee') return 'Écartée : elle ne compte plus dans la comparaison.'
     if (!x.r) return 'Hors de la zone couverte.'
     if (!possible(x)) return 'Un des deux trajets est impossible à ces heures.'
     if (x.depasse.length) return `Hors de vos limites : ${enumerer(x.depasse)}.`
-    if (C.length < 2) return L.length > 1 && 'La seule dans vos limites.'
+    if (C.length < 2) return L.length > 1 && (ecartees ? 'La seule encore dans la comparaison.' : 'La seule dans vos limites.')
     if (x.battu !== null) { const y = C[x.battu]; return `${y.nom} fait mieux sans rien perdre : ${plus(y, x)}.${proches(x, y) ? ' Mais l’écart est trop fin pour l’écarter.' : ''}` }
     if (x.de === null) {
       const atouts = [seul(x, y => -y.m2) && 'la plus grande', ...qs.map(q => seul(x, y => y.r[q]) && `le trajet le plus court${ensemble() ? '' : ` pour ${q.toUpperCase()}`}`)].filter(Boolean)
@@ -485,20 +491,21 @@ function comparer(L, r, ouverte) {
     return [h('strong', {}, x.de === 0 && x.a === Infinity ? 'En tête, quel que soit le prix d’une minute' : x.de === 0 ? `À choisir sous ${prix(x.a)} la minute` : x.a === Infinity ? `À choisir au-delà de ${prix(x.de)} la minute`
       : Math.round(x.de) === Math.round(x.a) ? `À choisir autour de ${prix(x.a)} la minute` : `À choisir de ${prix(x.de)} à ${prix(x.a)} la minute`), voisine ? `. Écart trop fin avec ${voisine.nom} pour trancher.` : '.']
   }
-  const rang = x => !x.r ? 4 : !possible(x) ? 3 : x.depasse.length ? 2 : x.battu !== null ? 1 : 0, ordre = [...X].sort((x, y) => rang(x) - rang(y) || (x.r?.l ?? 0) - (y.r?.l ?? 0) || C.indexOf(x) - C.indexOf(y))
-  const garde = ou.contains(document.activeElement) && document.activeElement.dataset.cle
-  remplir(ou, h('h2', {}, L.length > 1 ? `Vos ${L.length} annonces` : 'Annonce gardée'),
+  const rang = x => x.etat === 'ecartee' ? 5 : !x.r ? 4 : !possible(x) ? 3 : x.depasse.length ? 2 : x.battu !== null ? 1 : 0, ordre = [...X].sort((x, y) => rang(x) - rang(y) || (x.r?.l ?? 0) - (y.r?.l ?? 0) || C.indexOf(x) - C.indexOf(y))
+  const garde = viser ? [viser, 'nom'] : ou.contains(document.activeElement) && porteur.get(document.activeElement); viser = null
+  const semblable = (x, i) => { const d = doublon(x.x, ordre.slice(0, i).map(y => y.x), surfaceDe); return d && h('small', { class: 'semblable' }, `${d.par === 'lien' ? 'Même lien' : 'Même adresse et même surface'} que « ${N.get(d.de)} » : est-ce la même annonce ?`) }
+  remplir(ou, h('h2', {}, L.length > 1 ? `Vos ${L.length} annonces${ecartees ? `, dont ${ecartees} écartée${ecartees > 1 ? 's' : ''}` : ''}` : 'Annonce gardée'),
     E.iciRefus && h('p', { class: 'note' }, 'Une annonce du lien, hors d’Île-de-France ou illisible, n’est pas reprise.'),
-    L.length > 1 && !C.length && h('p', {}, 'Aucune ne tient dans vos limites : élargissez-les pour les départager.'),
+    L.length > 1 && !C.length && h('p', {}, ecartees === L.length ? 'Vous les avez toutes écartées.' : `Aucune ${ecartees ? 'des autres ' : ''}ne tient dans vos limites : élargissez-les pour les départager.`),
     tetes.some(x => x.de > 0) && h('p', {}, `Combien paieriez-vous par mois pour une minute de trajet en moins${ensemble() ? '' : ', pour A ou pour B'} ? Votre réponse désigne l’annonce.`),
     h('table', {}, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Annonce'), h('th', { scope: 'col' }, 'Loyer'), qs.map(q => h('th', { scope: 'col', 'aria-label': ensemble() ? 'Trajet' : `Trajet de ${q.toUpperCase()}` }, qui(q))))),
-      ordre.map(x => { const la = ouverte && x.k === 0; return h('tbody', { class: la && 'ouverte' },
-        h('tr', {}, h('th', { scope: 'row' }, h('button', { type: 'button', class: 'texte', 'data-cle': x.cle, 'aria-current': la && 'true', onclick: () => la || ouvrirAnnonce(L[x.k], annonces().filter(y => cle(y) !== x.cle)) }, x.nom), h('small', {}, `${x.r && court(x) !== x.r.commune ? `${x.r.commune}, ` : ''}${x.m2} m²`)),
+      ordre.map((x, i) => { const la = ouverte && x.k === 0, hors = x.etat === 'ecartee'; return h('tbody', { class: [la && 'ouverte', hors && 'ecartee'].filter(Boolean).join(' ') || null },
+        h('tr', {}, h('th', { scope: 'row' }, porte(x.x, 'nom', h('button', { type: 'button', class: 'texte', 'aria-current': la && 'true', onclick: () => la || !annonces().includes(x.x) || ouvrirAnnonce(x.x, annonces().filter(y => y !== x.x)) }, x.nom)), h('small', {}, `${x.x.nom ? `${court(x)}, ` : ''}${x.r && court(x) !== x.r.commune ? `${x.r.commune}, ` : ''}${x.m2} m²`)),
           h('td', {}, x.r && euros(x.r.l), x.r && !x.prix && h('small', {}, 'estimé')), qs.map(q => h('td', {}, x.r ? duree(x.r[q]) : '—'))),
-        h('tr', {}, h('td', { colspan: 2 + qs.length }, h('p', {}, conclure(x)), x.r && x.titre !== 'Hors de vos limites' && h('small', {}, `Face à la région : ${x.titre[0].toLowerCase()}${x.titre.slice(1)}.`), possible(x) && h('small', { 'data-releve': x.k }, 'Retards réels : calcul en cours…')))) })),
+        h('tr', {}, h('td', { colspan: 2 + qs.length }, h('p', {}, conclure(x)), x.r && !hors && x.titre !== 'Hors de vos limites' && h('small', {}, `Face à la région : ${x.titre[0].toLowerCase()}${x.titre.slice(1)}.`), possible(x) && !hors && h('small', { 'data-releve': x.k }, 'Retards réels : calcul en cours…'), semblable(x, i), suivi(x.x, x.nom)))) })),
     new Set(C.map(x => x.m2)).size > 1 && tetes.length > 0 && h('p', { class: 'note' }, 'Surfaces différentes : le prix de la minute ne tient compte que du loyer et des trajets.'),
     h('p', { class: 'note', id: 'reserve' }), gestes())
-  if (garde) ou.querySelector(`[data-cle="${CSS.escape(garde)}"]`)?.focus()
+  if (garde) [...ou.querySelectorAll('button, select, a')].find(e => { const p = porteur.get(e); return p && p[0] === garde[0] && p[1] === garde[1] })?.focus()
 }
 /** Jours à l'heure de chaque annonce du tableau, une fois rejoués. */
 function releverJours(J) {
@@ -509,24 +516,45 @@ function releverJours(J) {
   }
   if ($('reserve') && J) remplir($('reserve'), nonObserve(J.filter(Boolean).flatMap(b => [...b.a, ...b.b]).filter(Boolean).map(s => s.suppose)))
 }
-/** Après un changement de l'annonce : lien, carte et verdict. */
-function annoncee() { E.iciRefus = false; E.touche = true; ecrireLien(); carte?.situer(adresses()); juger(true) }
-/** Met une autre annonce dans le formulaire ; `gardees` : les autres. */
-function ouvrirAnnonce(x, gardees) { Object.assign(E, SANS_ANNONCE, x, { autres: gardees }); afficherAnnonce(); annoncee() }
-const ecrireIci = brancher($('ici'), $('liste-ici'), () => donnees?.gares ?? [], l => { E.ici = l; annoncee() })
-for (const c in CHAMPS) {
-  let frappe = 0
-  $(c).addEventListener('input', () => {
-    clearTimeout(frappe)
-    frappe = setTimeout(() => {
-      const v = CHAMPS[c].lire($(c).value), change = v !== E[c] || illisible(c) !== ($(c).getAttribute('aria-invalid') === 'true')
-      E[c] = v; if (change && E.ici) annoncee(); else aides()
-    }, 400)
-  })
+/** Après un changement qui touche au calcul : lien, carte et verdict. */
+function annoncee(montrerPoint = true) { E.iciRefus = false; E.touche = true; ecrireLien(); carte?.situer(adresses()); if (annonces().length >= ANNONCES_MAX) remplir($('retrait')); juger(montrerPoint) }
+/** Après un changement de nom, de lien web ou d'état : tout s'écrit à nouveau, sans calcul. */
+function suivre() {
+  E.touche = true; ecrireLien(); carte?.situer(adresses()); aides()
+  if (!$('jugement').contains(document.activeElement)) $('jugement').querySelector(':scope > .suivi')?.replaceWith(suivi(E.annonce, noms().get(E.annonce), true)) // loyer ou surface illisible
+  if (E.autres.length) { if (juge) { comparer(juge); if ('J' in juge) releverJours(juge.J) } } else if (!$('jugement').contains(document.activeElement)) $('jugement').querySelector('.gestes')?.replaceWith(gestes())
 }
+let viser = null // annonce dont la ligne reçoit le curseur au prochain tableau
+/** Met l'annonce `x` dans le formulaire ; `gardees` : les autres. */
+function ouvrirAnnonce(x, gardees) { valider(); E.annonce = x; E.autres = gardees; afficherAnnonce(); annoncee() }
+/** Retire une annonce, et propose de la remettre tant qu'il y a de la place. */
+function retirer(x) {
+  valider()
+  const nom = noms().get(x), ouverte = E.annonce === x, reste = E.autres.filter(y => y !== x)
+  if (ouverte) ouvrirAnnonce(reste[0] ?? vierge(), reste.slice(1)); else { E.autres = reste; annoncee(false) }
+  const annuler = h('button', { type: 'button', onclick: () => {
+    remplir($('retrait')); viser = x
+    if (ouverte || !E.annonce.ici && !E.autres.length) ouvrirAnnonce(x, annonces()); else { E.autres = [...E.autres, x]; annoncee(false) }
+    if (!E.autres.length) { viser = null; $('annonce').querySelector('summary').focus() }
+  } }, 'Annuler')
+  remplir($('retrait'), h('p', {}, `« ${nom} » : annonce retirée.`), annuler); annuler.focus()
+}
+const ecrireIci = brancher($('ici'), $('liste-ici'), () => donnees?.gares ?? [], l => { E.annonce.ici = l; annoncee() })
+const frappes = new Map() // champ -> lecture en attente : on attend la fin de la frappe
+function valider() { for (const f of [...frappes.values()]) f() }
+for (const c in { ...CHAMPS, ...SUIVI }) $(c).addEventListener('input', () => {
+  let minuteur = 0
+  const prendre = () => {
+    clearTimeout(minuteur); frappes.delete(c)
+    const v = (CHAMPS[c] ?? SUIVI[c]).lire($(c).value), change = v !== E.annonce[c] || illisible(c) !== ($(c).getAttribute('aria-invalid') === 'true')
+    E.annonce[c] = v
+    if (!change || !E.annonce.ici) aides(); else if (CHAMPS[c]) annoncee(); else suivre()
+  }
+  frappes.get(c)?.annuler(); minuteur = setTimeout(prendre, 400); prendre.annuler = () => clearTimeout(minuteur); frappes.set(c, prendre)
+})
 $('vers-lieux').addEventListener('click', () => $('etat').scrollIntoView({ behavior: 'smooth' }))
 $('formulaire-annonce').addEventListener('submit', e => e.preventDefault())
-function afficherAnnonce() { ecrireIci(E.ici?.nom ?? ''); $('prix').value = E.prix ?? ''; $('m2').value = E.m2 ?? ''; aides() }
+function afficherAnnonce() { ecrireIci(E.annonce.ici?.nom ?? ''); for (const c in { ...CHAMPS, ...SUIVI }) $(c).value = E.annonce[c] ?? ''; aides() }
 
 // --- Carte
 function dessiner(cadrer) {
@@ -558,7 +586,7 @@ const survol = k => h('div', {}, h('strong', {}, donnees.communes[donnees.commun
 // --- Commandes
 const lire = { surface: v => `${v} m²`, budget: v => v === SANS.budget ? 'sans limite' : euros(v), maxA: v => v === SANS.maxA ? 'sans limite' : `${v} min`, maxB: v => v === SANS.maxB ? 'sans limite' : `${v} min` }
 const lu = c => { $(c + '-lu').textContent = lire[c](E[c]); $(c).style.setProperty('--part', `${Math.min(100, 100 * (E[c] - $(c).min) / ($(c).max - $(c).min))}%`); $(c).setAttribute('aria-valuetext', lire[c](E[c])) }
-function regler(valeurs) { for (const c in valeurs) { E[c] = valeurs[c]; $(c).value = E[c]; lu(c) } E.touche = true; chercher() }
+function regler(valeurs) { remplir($('corrections')); for (const c in valeurs) { E[c] = valeurs[c]; $(c).value = E[c]; lu(c) } E.touche = true; chercher() }
 for (const c in lire) $(c).addEventListener('input', () => regler({ [c]: +$(c).value }))
 $('heure').addEventListener('change', () => { E.heure = +$('heure').value; E.touche = true; chercher() })
 $('retour').addEventListener('change', () => compterRetour($('retour').checked))
@@ -567,13 +595,21 @@ $('soir').addEventListener('change', () => { E.soir = +$('soir').value; E.touche
 $('formulaire').addEventListener('submit', e => e.preventDefault())
 const ecrire = Object.fromEntries(['a', 'b'].map(q => [q, brancher($(q), $('liste-' + q), () => donnees?.gares ?? [], l => { E[q] = l; E.exemple = false; E.i = null; chercher(true) })]))
 $('lien').addEventListener('click', async () => {
-  const url = ecrireLien(), b = $('lien')
+  valider(); const url = ecrireLien(), b = $('lien')
   try { await navigator.clipboard.writeText(url); b.textContent = 'Lien copié' } catch { prompt('Copiez ce lien :', url) }
   setTimeout(() => { b.textContent = 'Copier le lien' }, 2000)
 })
 function afficherCritere() { $('critere').value = E.critere ?? ''; $('critere-aide').textContent = { souvent: 'La médiane si votre heure varie : une fois sur deux, vous ferez aussi bien ou mieux.', parfois: 'Le mauvais cas si votre heure varie : neuf fois sur dix, vous ferez aussi bien ou mieux.' }[E.critere] ?? '' }
-function afficherReglages() { for (const q of ['a', 'b']) ecrire[q](E[q]?.nom ?? ''); for (const c in lire) { $(c).value = E[c]; lu(c) } $('heure').value = E.heure; afficherCritere(); afficherRetour(); afficherAnnonce(); if (E.ici || E.autres.length || E.iciRefus) $('annonce').open = true }
-addEventListener('hashchange', () => { E = lireLien() ?? { ...EXEMPLE, exemple: true }; relu = true; afficherReglages(); chercher(true) })
+function afficherReglages() { for (const q of ['a', 'b']) ecrire[q](E[q]?.nom ?? ''); for (const c in lire) { $(c).value = E[c]; lu(c) } $('heure').value = E.heure; afficherCritere(); afficherRetour(); afficherAnnonce(); if (E.annonce.ici || E.autres.length || E.iciRefus) $('annonce').open = true; direPertes() }
+/** Ce que le lien demandait et que la page n'a pas repris tel quel. */
+function direPertes() {
+  const NOMS = { surface: 'surface', budget: 'loyer maximum', maxA: 'trajet de A', maxB: 'trajet de B', heure: 'arrivée avant', soir: 'départ du soir à' }, L = E.ajustees ?? []
+  const lu = (c, t) => !t.trim() || Number.isNaN(+t) ? 'une valeur illisible' : c === 'heure' || c === 'soir' ? heure(+t) : nombre.format(+t)
+  remplir($('corrections'), L.length > 0 && h('p', {}, `Ce lien a été ajusté aux réglages de la page : ${L.map(([c, t]) => `${NOMS[c]} ${lire[c]?.(E[c]) ?? heure(E[c])}, au lieu de ${lu(c, t)}`).join(' ; ')}.`),
+    E.coupees > 0 && h('p', {}, `Ce lien contient ${E.coupees + ANNONCES_MAX} annonces : seules les ${ANNONCES_MAX} premières sont reprises.`),
+    E.perdus > 0 && h('p', {}, `Dans les annonces de ce lien, ${E.perdus > 1 ? `${E.perdus} valeurs illisibles sont ignorées` : 'une valeur illisible est ignorée'}.`))
+}
+addEventListener('hashchange', () => { E = lireLien() ?? exemple(); relu = true; remplir($('retrait')); afficherReglages(); chercher(true) })
 function sources() {
   const d = donnees.date, jour = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeZone: 'UTC' }).format(Date.UTC(d.slice(0, 4), d.slice(4, 6) - 1, d.slice(6)))
   remplir($('sources'),

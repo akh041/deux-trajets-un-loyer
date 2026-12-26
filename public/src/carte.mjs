@@ -113,13 +113,13 @@ export class Carte {
     this.carres.change = true; this.m.triggerRepaint()
   }
   effacer() { if (this.carres) { this.carres.couleur.fill(0); this.carres.change = true; this.m.triggerRepaint() } this.proposer([]); this.choisir(null); this.bulle.remove() }
-  /** Étiquettes du travail de A, de celui de B, de l'annonce ouverte, puis des autres annonces ({ …, etiquette }) ; une adresse absente n'en a pas. */
+  /** Étiquettes du travail de A, de celui de B, de l'annonce ouverte, puis des autres annonces ({ …, etiquette, ecartee }) ; une adresse absente n'en a pas. */
   situer(adresses) {
     for (const r of this.adresses) r.remove()
     this.adresses = adresses.flatMap((a, k) => {
       if (!a) return []
       const e = document.createElement('div')
-      e.className = 'adresse ' + (['a', 'b', 'ici'][k] ?? 'gardee'); e.textContent = ['A', 'B', 'Ici'][k] ?? a.etiquette; e.title = a.nom
+      e.className = 'adresse ' + (['a', 'b', 'ici'][k] ?? 'gardee') + (a.ecartee ? ' ecartee' : ''); e.textContent = ['A', 'B', 'Ici'][k] ?? a.etiquette; e.title = a.nom
       return [new ml.Marker({ element: e }).setLngLat([a.lo, a.la]).addTo(this.m)]
     })
     this.degager()

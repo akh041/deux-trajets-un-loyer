@@ -17,6 +17,7 @@
     <h1>Deux trajets, un loyer</h1>
     <p>Où habiter à deux en Île-de-France, et ce que coûte chaque minute de trajet gagnée par l’un ou par l’autre.</p>
   </header>
+  <div id="corrections" role="status"></div>
   <form id="formulaire" autocomplete="off">
     <div class="champ adresse-a">
       <label for="a"><span class="lettre a">A</span> travaille à</label>
@@ -59,6 +60,7 @@
 <main class="resultats" aria-label="Propositions">
   <details id="annonce">
     <summary>Et ici ? Juger ou comparer des annonces</summary>
+    <div id="retrait" role="status"></div>
     <div id="comparaison"></div>
     <form id="formulaire-annonce" autocomplete="off">
       <div class="champ">
@@ -75,6 +77,17 @@
         <label for="prix">Loyer demandé</label>
         <input id="prix" type="text" inputmode="decimal" maxlength="9" placeholder="Estimé si vide" aria-describedby="prix-aide">
         <span id="prix-aide"></span>
+      </div>
+      <div id="suivi" hidden>
+        <div class="champ">
+          <label for="nom">Nom</label>
+          <input id="nom" type="text" maxlength="60" placeholder="Facultatif : T2 avec balcon">
+        </div>
+        <div class="champ">
+          <label for="url">Lien</label>
+          <input id="url" type="text" inputmode="url" placeholder="Adresse web de l’annonce" spellcheck="false" autocapitalize="none" aria-describedby="url-aide">
+          <span id="url-aide"></span>
+        </div>
       </div>
     </form>
     <div id="jugement" role="status" aria-live="polite"></div>
