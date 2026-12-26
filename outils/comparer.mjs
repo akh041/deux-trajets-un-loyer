@@ -1,4 +1,5 @@
-// Compare notre « arriver avant 9h » à la référence OTP.
+// Compare notre « arriver avant 9 h » à la référence OTP ; avec PERIODE=soir, « partir à 18 h », du travail (d) vers le domicile (o).
+// Le soir se calcule comme dans src/trajets.mjs : sur le réseau retourné, « y être avant -18 h ».
 // usage : node comparer.mjs voies.osm.pbf paires.csv reference.csv [--accès=s] [--liens=s] [--marge=s] [--moitie=0|1] [--csv=sortie] [--expliquer=id/id] [--trajets=sortie.json] [--carreaux=1]
 // --carreaux=1 : départ du centre du carreau habité le plus proche, avec la table publiée (ce que voit l'utilisateur), si ce centre est à moins de 142 m.
 // Le csv donne aussi la fourchette de nos réponses si l'échéance bouge de ± 2 min ou la marge de changement de ± 1 min.
@@ -8,15 +9,14 @@ import { Raptor, departAuPlusTard, moinsPenible } from '../public/src/raptor.mjs
 import { Pietons, chargerReseau, lireLiens } from './marche.mjs'
 import { plan } from '../public/src/marche.mjs'
 import { lireLieux, lireAcces } from '../public/src/lieux.mjs'
-import { gunzipSync } from 'node:zlib'
+import { SOIR, donnees, ici, ouvrir } from './periode.mjs'
 
 const o = Object.fromEntries(process.argv.filter(a => a.startsWith('--')).map(a => a.slice(2).split('=')))
-const [pbf, fp, fr] = process.argv.slice(2).filter(a => !a.startsWith('--')), LIMITE = 9 * 3600
+const [pbf, fp, fr] = process.argv.slice(2).filter(a => !a.startsWith('--')), LIMITE = (SOIR ? -18 : 9) * 3600, TROP_LONG = 9 * 3600
 const ACCES = +(o.acces ?? 2700) // 45 min de marche au plus, comme OTP
 const lignes = f => readFileSync(f, 'utf8').trim().split(/\r?\n/).slice(1).map(l => l.split(','))
 const g = chargerReseau(null), W = new Pietons(g, pbf)
-const ouvrir = f => { const b = gunzipSync(readFileSync(new URL('../public/donnees/' + f, import.meta.url))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
-const lieux = o.carreaux && lireLieux(ouvrir('lieux.bin.gz')), acces = o.carreaux && lireAcces(ouvrir('acces.bin.gz'))
+const lieux = o.carreaux && lireLieux(ouvrir(ici('public/donnees/lieux.bin.gz'))), acces = o.carreaux && lireAcces(ouvrir(donnees('acces.bin.gz')))
 function carreau(la, lo) {
   const [x, y] = plan(la, lo); let d = 142, l = -1
   for (let i = 0; i < lieux.L; i++) { const [u, v] = plan(lieux.la[i], lieux.lo[i]), e = Math.hypot(u - x, v - y); if (e < d) { d = e; l = i } }
@@ -25,23 +25,23 @@ function carreau(la, lo) {
 const ref = new Map(lignes(fr).map(c => [c[0], c]))
 const paires = lignes(fp).filter(p => ref.has(p[0]) && (o.moitie === undefined || p[0] % 2 === +o.moitie)).map(([id, ...r]) => {
   const [ola, olo, dla, dlo, km] = r.map(Number)
-  const sortie = W.autour(dla, dlo, ACCES, 1), aPied = Math.min(...W.M.accrocher(...plan(ola, olo)).map(d => W.M.temps(d)))
-  return { id, km, sortie, aPied, entree: o.carreaux ? carreau(ola, olo) : W.autour(ola, olo, ACCES, 0) }
+  const sortie = W.autour(dla, dlo, ACCES, SOIR ? 0 : 1), aPied = Math.min(...W.M.accrocher(...plan(ola, olo)).map(d => W.M.temps(d)))
+  return { id, km, sortie, aPied, entree: o.carreaux ? carreau(ola, olo) : W.autour(ola, olo, ACCES, SOIR ? 1 : 0) }
 }).filter(p => p.entree)
 const q = (v, p) => [...v].sort((a, b) => a - b)[Math.floor(p * (v.length - 1))], arr = x => Math.round(x * 10) / 10, fin = x => Math.round(x * 100) / 100
 
 function mesurer(liens, marge) {
-  const direct = chargerReseau(lireLiens(liens)), net = retourner(direct), inv = new Raptor(net, marge), autres = [marge - 60, marge, marge + 60].map(m => new Raptor(net, m)), E = []
+  const lu = chargerReseau(lireLiens(liens)), [direct, net] = SOIR ? [retourner(lu), lu] : [lu, retourner(lu)], inv = new Raptor(net, marge), autres = [marge - 60, marge, marge + 60].map(m => new Raptor(net, m)), E = []
   const temps = (r, p, limite) => { const d = departAuPlusTard(r, p.sortie, limite); let m = limite - p.aPied; for (const [s, w] of p.entree) m = Math.max(m, d[s] - w); return fin((LIMITE - m) / 60) }, sans = []; let ms = 0
   for (const p of paires) {
     const r = ref.get(p.id), t = performance.now(), d = departAuPlusTard(inv, p.sortie, LIMITE); ms += performance.now() - t
     let mieux = LIMITE - p.aPied, par = false
     for (const [s, w] of p.entree) if (d[s] - w > mieux) { mieux = d[s] - w; par = true }
     const trajet = () => par && moinsPenible(direct, d, p.entree, p.sortie, Math.floor(mieux / 60) * 60, LIMITE, marge) // celui que montre le site : même minute de départ, moins de peine
-    if (o.expliquer?.split('/').includes(p.id)) raconter(trajet(), mieux, r)
-    const nous = mieux > 0 ? (LIMITE - mieux) / 60 : null
+    if (o.expliquer?.split('/').includes(p.id)) raconter(endroit(trajet()), mieux, r)
+    const nous = LIMITE - mieux < TROP_LONG ? (LIMITE - mieux) / 60 : null
     if (!r[3] || nous === null) { sans.push(`${p.id}: nous ${nous && arr(nous)} otp ${r[3] || null}`); continue }
-    if (o.trajets) TRAJETS[p.id] = trajet()?.etapes.map(e => [g.meta.routes[g.ligne[e.motif]][0], e.de, e.dep, e.a, e.arr]) ?? []
+    if (o.trajets) TRAJETS[p.id] = endroit(trajet())?.etapes.map(e => [g.meta.routes[g.ligne[e.motif]][0], e.de, e.dep, e.a, e.arr]) ?? []
     const f = o.csv ? autres.flatMap(a => [-120, 0, 120].map(x => temps(a, p, LIMITE + x))) : []
     E.push({ id: p.id, km: p.km, nous: fin(nous), otp: +r[3], ecart: fin(nous - r[3]), bas: Math.min(...f), haut: Math.max(...f), changements: r[4], marche: r[5], lignes: r[6] })
   }
@@ -49,9 +49,11 @@ function mesurer(liens, marge) {
   return { E, sans, bilan: { liens, marge: inv.marge, n: E.length, absMediane: q(a, .5), absP90: q(a, .9), parts: [1, 2, 5, 10].map(s => arr(100 * a.filter(x => x <= s).length / a.length)).join('/'), biaisMedian: q(e, .5), p10: q(e, .1), p90: q(e, .9), max: Math.max(...a), ms: arr(ms / paires.length) } }
 }
 
+/** Le trajet du soir, remis dans le sens du temps. */
+const endroit = t => t && SOIR ? { marches: t.marches.toReversed(), etapes: t.etapes.toReversed().map(e => ({ motif: e.motif, de: e.a, a: e.de, dep: -e.arr, arr: -e.dep })) } : t
 const h = s => !isFinite(s) ? 'aucun' : new Date(Math.round(s) * 1000).toISOString().slice(11, 19)
 function raconter(t, mieux, r) {
-  console.log(`\n#${r[0]} nous ${h(mieux)}${t ? `, ${t.marches[0]} s à pied` : ' à pied'}`)
+  console.log(`\n#${r[0]} nous ${h(Math.abs(mieux))}${t ? `, ${t.marches[0]} s à pied` : ' à pied'}`)
   if (t) for (const e of t.etapes) {
     const [nom, type] = g.meta.routes[g.ligne[e.motif]]
     console.log(`   ${h(e.dep)} ${g.meta.noms[e.de]} [${e.de}] --${nom} (${type})--> ${h(e.arr)} ${g.meta.noms[e.a]} [${e.a}]`)
