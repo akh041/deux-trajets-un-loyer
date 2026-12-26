@@ -30,7 +30,10 @@ function lireLien(texte = location.hash.slice(1)) {
   const horaire = (c, champ, defaut) => { const t = parseFloat(p.get(c)); return noter(c, champ, Number.isFinite(t) ? [...$(champ).options].map(o => +o.value).reduce((m, o) => Math.abs(o - t) < Math.abs(m - t) ? o : m) : defaut) }
   const { annonces: [annonce = vierge(), ...autres], horsZone, coupees, perdus } = lireAnnonces(p, t => lieu('ici', t)), { valeurs, perdues } = lireValeurs(p)
   if (!a && !b && !refus.length) return null
-  return { a, b, refus, annonce, autres, iciRefus: horsZone > 0, ajustees, coupees, perdus, valeurs, perdues, surface: v('s', 'surface', 45), budget: v('l', 'budget', SANS.budget), maxA: v('ta', 'maxA', SANS.maxA), maxB: v('tb', 'maxB', SANS.maxB), heure: horaire('h', 'heure', 32400), retour: p.has('r'), soir: horaire('r', 'soir', 64800), critere: ['souvent', 'parfois'].find(c => c === p.get('d')) ?? null, velo: ['a', 'b', 'ab'].find(v => v === p.get('velo')) ?? '', i: p.has('v') ? +p.get('v') : null }
+  // les liens de la page donnent toujours tout ceci : ce qui manque a été perdu en route
+  const manque = [['a', 'le lieu de A'], ['b', 'le lieu de B']].filter(([c]) => !p.get(c)).map(([, n]) => n).concat(['a', 'b'].filter(c => lieu(c) && !p.get(c).split(',').slice(2).join('').trim()).map(c => `le nom du lieu de ${c.toUpperCase()}`), [['s', 'la surface'], ['l', 'le loyer maximum'], ['ta', 'le trajet maximum de A'], ['tb', 'le trajet maximum de B'], ['h', 'l’heure d’arrivée']].filter(([c]) => !p.has(c)).map(([, n]) => n))
+  if (['s', 'l', 'ta', 'tb', 'h'].every(c => p.has(c)) && a?.nom !== `${a?.la}, ${a?.lo}` && b?.nom !== `${b?.la}, ${b?.lo}`) manque.length = 0 // une recherche à un seul lieu n'est pas un lien coupé
+  return { a, b, refus, annonce, autres, iciRefus: horsZone > 0, manque, ajustees, coupees, perdus, valeurs, perdues, surface: v('s', 'surface', 45), budget: v('l', 'budget', SANS.budget), maxA: v('ta', 'maxA', SANS.maxA), maxB: v('tb', 'maxB', SANS.maxB), heure: horaire('h', 'heure', 32400), retour: p.has('r'), soir: horaire('r', 'soir', 64800), critere: ['souvent', 'parfois'].find(c => c === p.get('d')) ?? null, velo: ['a', 'b', 'ab'].find(v => v === p.get('velo')) ?? '', i: p.has('v') ? +p.get('v') : null }
 }
 /** Toutes les annonces, celle du formulaire d'abord. */
 const annonces = () => [...E.annonce.ici ? [E.annonce] : [], ...E.autres]
@@ -438,10 +441,10 @@ async function ouvrir(i, depuis = 'carte') {
   const p = resultat.propositions.find(q => q.i === i) ?? r.lieu
   if (!r.propose && !$('autres').querySelector(`.fiche[data-i="${i}"]`)) remplir($('ailleurs'), h('ul', {}, fiche(p, 0, Math.max(...[p.a, p.b].filter(v => v < 65535), ...resultat.propositions.map(q => Math.max(q.a, q.b)))))), resultat.rejoues.has(i) || rejouer([i])
   const f = document.querySelector(`.fiche[data-i="${i}"]`), d = f.querySelector('.detail'), suite = d.querySelector('.suite')
-  const echange = (m, aussi) => [`${m.minutes} min de moins`, aussi, ' ', aller(m, a_(situe(m))), `, ${m.euros ? `${euros(m.euros)} de plus par mois` : 'même loyer'}${m.euros && m.minutes > 2 ? ` (${m.euros / m.minutes < 1 ? '' : 'environ '}${parMinute(m)} la minute)` : ''}.`]
+  const echange = (m, aussi) => [aussi || `${m.minutes} min de moins`, ' ', aller(m, a_(situe(m))), `, ${m.euros ? `${euros(m.euros)} de plus par mois` : 'même loyer'}${m.euros && m.minutes > 2 ? ` (${m.euros / m.minutes < 1 ? '' : 'environ '}${parMinute(m)} la minute)` : ''}.`]
   const gain = (q, m) => {
     const autre = q === 'a' ? 'b' : 'a', aussi = m && !ensemble() ? p[autre] - m[autre] : 0
-    return h('li', {}, qui(q), m ? [' ', ...echange(m, aussi > 0 && ` et ${aussi} min de moins pour ${autre.toUpperCase()}`)]
+    return h('li', {}, qui(q), m ? [' ', ...echange(m, aussi > 0 && `${m.minutes} min de moins pour ${q.toUpperCase()} et ${aussi} pour ${autre.toUpperCase()}`)]
       : ensemble() ? ' Aucun lieu plus proche dans vos limites.' : ` Impossible de raccourcir sans allonger le trajet de ${autre.toUpperCase()}, dans vos limites.`)
   }
   const depasse = depassements(p, p.loyer)
@@ -476,7 +479,7 @@ const site = url => new URL(url).hostname.replace(/^www\./, '')
 function aides() {
   $('m2').placeholder = E.surface
   $('suivi').hidden = !E.annonce.ici
-  for (const c of ['prix', 'm2', 'url']) { const faux = illisible(c); $(c).setAttribute('aria-invalid', faux); $(c + '-aide').textContent = faux ? `Attendu : ${(CHAMPS[c] ?? SUIVI[c]).attendu}` : '' }
+  for (const c of ['prix', 'm2', 'url']) { const faux = illisible(c); $(c).setAttribute('aria-invalid', faux); $(c + '-aide').textContent = faux ? `Attendu : ${(CHAMPS[c] ?? SUIVI[c]).attendu}` : c === 'm2' && /[.,]\d*[1-9]/.test($(c).value) ? `Comptée pour ${lireM2($(c).value)} m²` : '' }
   const { nom, url } = E.annonce; $('suivi').querySelector('summary').textContent = nom || url ? [nom, url && site(url)].filter(Boolean).join(', ') : 'Ajouter un nom ou un lien'
   if (illisible('url')) $('suivi').open = true
 }
@@ -602,19 +605,21 @@ function aidesValeurs() {
 }
 const decimal = new Intl.NumberFormat('fr-FR', { useGrouping: false })
 function afficherValeurs() { for (const { q, quoi, champ } of Object.values(saisies)) champ.value = E.valeurs[q][quoi] === null ? '' : decimal.format(E.valeurs[q][quoi]); aidesValeurs() }
+/** Qui a dit non à cette annonce. */
+const refusent = x => ['A', 'B'].filter(q => x['avis' + q] === 'non')
 /** Ce que chacun choisirait parmi les annonces départagées `C`, le choix commun, ce qu'il coûte à l'un et à l'autre, et les avis donnés. */
 function direAccord(C, D) {
   const nom = i => `«\u00a0${C[i].nom}\u00a0»`, choix = q => D[q] && nom(D[q].choix), L = [], commun = D.commun
   if (commun) {
-    const z = commun.choix, perte = q => D[q].ecarts[z], perdants = ['a', 'b'].filter(q => perte(q) >= .5)
-    if (!perdants.length) L.push(h('p', {}, h('strong', {}, `D’accord à deux : ${nom(z)}`), ', en tête pour A comme pour B.'))
-    else L.push(h('p', {}, D.a.choix === D.b.choix ? '' : `Chacun de son côté, A choisirait ${choix('a')}, B ${choix('b')}. `, h('strong', {}, `À deux : ${nom(z)}`), `. ${enumerer(perdants.map(q => `${q.toUpperCase()} y perd l’équivalent de ${euros(perte(q))} par mois`))} face à son propre choix${perdants.length < 2 ? `, ${perdants[0] === 'a' ? 'B' : 'A'} rien` : ''}.`))
+    const z = commun.choix, perte = q => D[q].ecarts[z], perdants = ['a', 'b'].filter(q => perte(q) >= .5), refus = refusent(C[z])
+    if (!perdants.length) L.push(h('p', {}, refus.length ? [h('strong', {}, `En tête selon vos chiffres, mais ${enumerer(refus)} ${refus.length > 1 ? 'ont' : 'a'} dit non : ${nom(z)}`), '. Une raison que ces chiffres ne voient pas ?'] : [h('strong', {}, `D’accord à deux : ${nom(z)}`), ', en tête pour A comme pour B.']))
+    else L.push(h('p', {}, D.a.choix === D.b.choix ? '' : `Chacun de son côté, A choisirait ${choix('a')}, B ${choix('b')}. `, h('strong', {}, `À deux${refus.length ? `, selon vos chiffres seulement (${enumerer(refus)} ${refus.length > 1 ? 'ont' : 'a'} dit non)` : ''} : ${nom(z)}`), `. ${enumerer(perdants.map(q => `${q.toUpperCase()} y perd l’équivalent de ${euros(perte(q))} par mois`))} face à son propre choix${perdants.length < 2 ? `, ${perdants[0] === 'a' ? 'B' : 'A'} rien` : ''}.`))
     // 5 min d'erreur sur un seul trajet : de quoi passer devant ?
     const { a, b } = E.valeurs, marge = commun.ecarts[commun.suivant], erreur = PRES.minutes * (ensemble() ? a.minute + b.minute : Math.max(a.minute, b.minute))
     L.push(h('p', { class: 'note' }, marge < .5 ? `À égalité avec ${nom(commun.suivant)}.` : marge <= erreur ? `Choix serré : ${nom(commun.suivant)} suit à ${euros(marge)} par mois, et ${PRES.minutes} min d’erreur sur un trajet suffiraient à l’inverser.` : `${nom(commun.suivant)} suit à ${euros(marge)} par mois.`))
   } else for (const q of ['a', 'b']) if (D[q]) L.push(h('p', {}, h('strong', {}, `De son côté, ${q.toUpperCase()} choisirait ${choix(q)}`), `. Avec la valeur d’une minute pour ${q === 'a' ? 'B' : 'A'}, vous verrez si vous êtes d’accord.`))
   for (const q of ['a', 'b']) if (!D[q] && E.valeurs[q].m2 !== null) L.push(h('p', { class: 'note' }, `Il manque la valeur d’une minute pour ${q.toUpperCase()}.`))
-  for (const q of ['a', 'b']) if (D[q] && C[D[q].choix]['avis' + q.toUpperCase()] === 'non') L.push(h('p', { class: 'note' }, `${q.toUpperCase()} a pourtant dit non à ${choix(q)} : une raison que ces chiffres ne voient pas ?`))
+  for (const q of ['a', 'b']) if (D[q] && D[q].choix !== commun?.choix && C[D[q].choix]['avis' + q.toUpperCase()] === 'non') L.push(h('p', { class: 'note' }, `${q.toUpperCase()} a pourtant dit non à ${choix(q)} : une raison que ces chiffres ne voient pas ?`))
   remplir(accord, L)
 }
 /** Où les avis donnés se rejoignent et où ils s'opposent. */
@@ -648,7 +653,7 @@ function comparer({ L, r, ouverte }) {
     if (x.battu !== null) { const y = C[x.battu]; return `${y.nom} fait mieux sans rien perdre : ${plus(y, x)}.${proches(x, y) ? ' Mais l’écart est trop fin pour l’écarter.' : ''}` }
     if (vues.length) {
       const k = C.indexOf(x), tete = vues.filter(([v]) => D[v].choix === k).map(([v]) => ({ commun: 'à deux', a: 'de A', b: 'de B' })[v]), loin = vues.filter(([v]) => D[v].choix !== k)
-      return [tete.length > 0 && h('strong', {}, `Choix ${enumerer(tete)}. `), loin.length > 0 && `Par mois, derrière ${loin.length > 1 ? 'les premiers choix' : 'le premier choix'} : ${enumerer(loin.map(([v, dit]) => `${euros(D[v].ecarts[k])} ${dit}`))}.`]
+      return [tete.length > 0 && h('strong', {}, refusent(x).length ? `En tête ${enumerer(tete.map(t => ({ 'de A': 'pour A', 'de B': 'pour B' })[t] ?? t))}, mais ${enumerer(refusent(x))} ${refusent(x).length > 1 ? 'ont' : 'a'} dit non. ` : `Choix ${enumerer(tete)}. `), loin.length > 0 && `Par mois, derrière ${loin.length > 1 ? 'les premiers choix' : 'le premier choix'} : ${enumerer(loin.map(([v, dit]) => `${euros(D[v].ecarts[k])} ${dit}`))}.`]
     }
     if (x.de === null) {
       const atouts = [seul(x, y => -y.m2) && 'la plus grande', ...qs.map(q => seul(x, y => y.r[q]) && `le trajet le plus court${ensemble() ? '' : ` pour ${q.toUpperCase()}`}`)].filter(Boolean)
@@ -812,8 +817,9 @@ function afficherReglages() { for (const q of ['a', 'b']) ecrire[q](E[q]?.nom ??
 /** Ce que le lien demandait et que la page n'a pas repris tel quel. */
 function direPertes() {
   const NOMS = { surface: 'surface', budget: 'loyer maximum', maxA: 'trajet de A', maxB: 'trajet de B', heure: 'arrivée avant', soir: 'départ du soir à' }, L = E.ajustees ?? []
-  const lu = (c, t) => !t.trim() || Number.isNaN(+t) ? 'une valeur illisible' : c === 'heure' || c === 'soir' ? heure(+t) : nombre.format(+t)
-  remplir($('corrections'), L.length > 0 && h('p', {}, `Ce lien a été ajusté aux réglages de la page : ${L.map(([c, t]) => `${NOMS[c]} ${lire[c]?.(E[c]) ?? heure(E[c])}, au lieu de ${lu(c, t)}`).join(' ; ')}.`),
+  const lu = (c, t) => !t.trim() || Number.isNaN(+t) ? null : c === 'heure' || c === 'soir' ? heure(+t) : nombre.format(+t)
+  remplir($('corrections'), E.manque?.length > 0 && h('p', {}, h('strong', {}, 'Ce lien semble coupé. '), `Il y manque : ${enumerer(E.manque)}. Demandez-le à nouveau, ou réglez la recherche ici.`),
+    L.length > 0 && h('p', {}, `Ce lien a été ajusté aux réglages de la page : ${L.map(([c, t]) => `${NOMS[c]} ${lire[c]?.(E[c]) ?? heure(E[c])}, ${lu(c, t) ? `au lieu de ${lu(c, t)}` : 'car la valeur du lien est illisible'}`).join(' ; ')}.`),
     E.coupees > 0 && h('p', {}, `Ce lien contient ${E.coupees + ANNONCES_MAX} annonces : seules les ${ANNONCES_MAX} premières sont reprises.`),
     E.perdus > 0 && h('p', {}, `Dans les annonces de ce lien, ${E.perdus > 1 ? `${E.perdus} valeurs illisibles sont ignorées` : 'une valeur illisible est ignorée'}.`),
     E.perdues > 0 && h('p', {}, 'Dans ce lien, une valeur illisible pour une minute ou un m² est ignorée.'))

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { complet, chercherGares, developper, evident, premierSur, proche, trier } from '../public/src/adresse.mjs'
+import { complet, chercherGares, developper, evident, numeroPerdu, premierSur, proche, trier } from '../public/src/adresse.mjs'
 
 test('résultats d’adresse : ni lieu sans rapport avec le texte, ni doublon d’une gare', () => {
   const lieu = (nom, la, lo) => ({ nom, la, lo, genre: 'lieu' }), rue = { nom: 'Rue de la Gare, 77167 Bagneaux-sur-Loing', la: 48.23, lo: 2.7, genre: 'adresse' }
@@ -66,4 +66,13 @@ test('une gare porte sa commune : reconnue quand on la retape, sans prendre une 
   assert.deepEqual(chercherGares([lyon, rep], 'République, Paris'), [rep])
   assert.equal(premierSur([rep], 'République, Paris'), rep); assert.equal(evident([rep], 'république paris'), rep)
   assert.deepEqual(chercherGares([lyon, rep], 'Paris'), []); assert.deepEqual(chercherGares([lyon, rep], 'rue de Lyon Paris'), [])
+})
+
+test('un numéro inconnu de l’IGN est signalé, pas un numéro trouvé ni une gare', () => {
+  const rue = { nom: 'Rue Houdan, 92330 Sceaux', genre: 'adresse' }
+  assert.equal(numeroPerdu(rue, '12 rue Houdan, Sceaux'), '12')
+  assert.equal(numeroPerdu(rue, 'rue Houdan'), null)
+  assert.equal(numeroPerdu({ nom: '12bis Rue Houdan, 92330 Sceaux', genre: 'adresse' }, '12 bis rue Houdan'), null)
+  assert.equal(numeroPerdu({ nom: '4 Septembre', genre: 'métro 3' }, '4 septembre'), null)
+  assert.equal(numeroPerdu({ nom: 'Rue du 8 Mai 1945, 95200 Sarcelles', genre: 'adresse' }, '8 mai 1945'), null)
 })

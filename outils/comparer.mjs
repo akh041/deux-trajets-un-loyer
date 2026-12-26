@@ -46,7 +46,7 @@ function mesurer(liens, marge) {
     E.push({ id: p.id, km: p.km, nous: fin(nous), otp: +r[3], ecart: fin(nous - r[3]), bas: Math.min(...f), haut: Math.max(...f), changements: r[4], marche: r[5], lignes: r[6] })
   }
   const e = E.map(x => x.ecart), a = e.map(Math.abs)
-  return { E, sans, bilan: { liens, marge: inv.marge, n: E.length, absMediane: q(a, .5), absP90: q(a, .9), parts: [1, 2, 5, 10].map(s => arr(100 * a.filter(x => x <= s).length / a.length)).join('/'), biaisMedian: q(e, .5), p10: q(e, .1), p90: q(e, .9), max: Math.max(...a), ms: arr(ms / paires.length) } }
+  return { E, sans, bilan: { liens, marge: inv.marge, n: E.length, absMediane: q(a, .5), absP90: [...a].sort((x, y) => x - y)[Math.ceil(.9 * a.length) - 1], parts: [1, 2, 5, 10].map(s => arr(100 * a.filter(x => x <= s).length / a.length)).join('/'), biaisMedian: q(e, .5), p10: q(e, .1), p90: q(e, .9), max: Math.max(...a), ms: arr(ms / paires.length) } }
 }
 
 /** Le trajet du soir, remis dans le sens du temps. */

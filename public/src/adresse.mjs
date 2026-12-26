@@ -76,16 +76,23 @@ export function chercherGares(gares, texte) {
     .sort((a, b) => contient(b) - contient(a) || train(b) - train(a) || exact(b) - exact(a) || debut(b) - debut(a) || b.lignes.length - a.lignes.length || a.nom.length - b.nom.length).slice(0, 3)
 }
 
+/** Le texte porte un numéro que le résultat choisi n'a pas : l'IGN ne le connaît pas, le calcul part de la rue. Rend ce numéro. */
+export const numeroPerdu = (c, texte) => { const n = c.genre === 'adresse' && texte.match(/^\s*(\d{1,4})(?!\d)/)?.[1]; const mots = simple(c.nom).split(' '); return n && !mots[0].startsWith(n) && !mots.includes(n) ? n : null }
+
 /** Branche `champ` (input) ; `gares()` : liste connue à cet instant ; `choisir({ nom, la, lo })`. Rend `ecrire(nom)`. Un texte quitté sans choix n'est jamais effacé en silence : pris s'il ne désigne qu'un lieu, signalé sinon. */
 export function brancher(champ, liste, gares, choisir) {
-  let choix = [], actif = -1, attente = 0, requete = null, valide = '', enPanne = false, enCours = false
+  let choix = [], actif = -1, attente = 0, requete = null, valide = '', approche = '', enPanne = false, enCours = false
   let designe = false, conclure = false, retard = 0 // choix fait aux flèches ; conclure dès la fin de la recherche ; message en attente
   const note = h('p', { class: 'a-choisir', id: `${champ.id}-note`, role: 'status' })
   champ.parentElement.append(note); champ.setAttribute('aria-describedby', note.id)
   const dire = texte => { clearTimeout(retard); note.textContent = texte; champ.setAttribute('aria-invalid', !!texte) }
+  const rappeler = () => { dire(''); note.textContent = approche } // une précision sur le lieu gardé, pas une erreur
   const fermer = () => { liste.hidden = true; champ.setAttribute('aria-expanded', 'false'); champ.removeAttribute('aria-activedescendant'); actif = -1 }
   const annuler = () => { clearTimeout(attente); requete?.abort(); requete = null; enCours = conclure = false }
-  const prendre = c => { annuler(); valide = champ.value = complet(c); fermer(); dire(''); choisir({ nom: complet(c), la: +c.la.toFixed(5), lo: +c.lo.toFixed(5) }) }
+  const prendre = c => {
+    const n = numeroPerdu(c, champ.value); approche = n ? `Le n° ${n} est inconnu de l’IGN : le calcul part d’un point de la rue.` : ''
+    annuler(); valide = champ.value = complet(c); fermer(); rappeler(); choisir({ nom: complet(c), la: +c.la.toFixed(5), lo: +c.lo.toFixed(5) })
+  }
   const activer = k => {
     actif = k
     liste.querySelectorAll('[role=option]').forEach((e, j) => { e.setAttribute('aria-selected', j === k); if (j === k) { champ.setAttribute('aria-activedescendant', e.id); e.scrollIntoView({ block: 'nearest' }) } })
@@ -97,7 +104,7 @@ export function brancher(champ, liste, gares, choisir) {
     liste.hidden = false; champ.setAttribute('aria-expanded', 'true')
     const premier = choix.indexOf(premierSur(choix, developper(champ.value)))
     if (premier >= 0) activer(premier)
-    else if (choix.length) { actif = -1; champ.removeAttribute('aria-activedescendant'); if (!enCours) liste.prepend(h('li', { class: 'vide' }, 'Rien d’exact en Île-de-France. Choisissez un résultat approchant, ou précisez :')) }
+    else if (choix.length) { actif = -1; champ.removeAttribute('aria-activedescendant'); if (!enCours) liste.prepend(h('li', { class: 'vide' }, choix.some(c => proche(c.nom, developper(champ.value))) ? 'Plusieurs lieux possibles : choisissez, ou précisez.' : 'Rien d’exact en Île-de-France. Choisissez un résultat approchant, ou précisez :')) }
   }
   /** Le champ est quitté avec un texte que personne n'a choisi. */
   const trancher = () => {
@@ -133,14 +140,14 @@ export function brancher(champ, liste, gares, choisir) {
     if (liste.hidden) return
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (choix.length) { designe = true; activer(actif < 0 ? e.key === 'ArrowDown' ? 0 : choix.length - 1 : (actif + (e.key === 'ArrowDown' ? 1 : -1) + choix.length) % choix.length) } }
     else if (e.key === 'Enter') { e.preventDefault(); if (choix[actif]) prendre(choix[actif]); else if (enCours) conclure = true; else if (choix.length) activer(0) } // montré, pas choisi : une seconde Entrée le prend
-    else if (e.key === 'Escape') { annuler(); champ.value = valide; fermer(); dire('') }
+    else if (e.key === 'Escape') { annuler(); champ.value = valide; fermer(); rappeler() }
   })
   champ.addEventListener('focus', () => { champ.select(); if (champ.value !== valide) chercher() })
   champ.addEventListener('blur', () => {
-    if (champ.value.trim() === valide || !champ.value.trim()) { annuler(); champ.value = valide; fermer(); return dire('') }
+    if (champ.value.trim() === valide || !champ.value.trim()) { annuler(); champ.value = valide; fermer(); return rappeler() }
     if (!enCours) return trancher()
     if (designe) return prendre(choix[actif])
     fermer() // la recherche en cours tranchera
   })
-  return nom => { annuler(); valide = champ.value = nom; dire('') }
+  return nom => { annuler(); if (nom !== valide) approche = ''; valide = champ.value = nom; rappeler() }
 }

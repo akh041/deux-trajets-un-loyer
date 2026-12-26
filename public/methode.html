@@ -12,7 +12,7 @@
 <main>
 <p><a href="./">Retour à la carte</a></p>
 <h1>Méthode et limites</h1>
-<p class="chapo">Sur 496 trajets tirés au hasard, la moitié de nos durées tombent à moins de 0,5 minute de celles d’un autre moteur d’itinéraires, et neuf sur dix à moins de 5,8 minutes. Quelques-unes s’en écartent de plus de 20 minutes.</p>
+<p class="chapo">Sur 496 trajets tirés au hasard, la moitié de nos durées tombent à moins de 0,5 minute de celles d’un autre moteur d’itinéraires, et neuf sur dix à moins de 6,1 minutes. Quelques-unes s’en écartent de plus de 20 minutes.</p>
 
 <h2>Ce que veut dire « 44 min »</h2>
 <p>C’est le temps entre le départ de chez vous et l’heure d’arrivée choisie, en partant le plus tard possible. L’avance prise au bureau est donc comprise : si le bon train vous dépose à 8 h 52 pour 9 h, les 8 minutes comptent. Le détail du trajet indique cette avance.</p>
@@ -102,7 +102,7 @@
 <li>Nous avons corrigé le moteur en regardant certains des trajets de l’aller. Ce n’est donc pas un test sur des cas jamais vus. Le retour n’a servi à aucune correction, mais il relie les mêmes adresses.</li>
 <li>Les ralentissements aux escaliers, feux et virages reprennent les réglages d’OpenTripPlanner. Un accord sur la marche ne dit pas qu’elle colle à votre allure.</li>
 <li>Les deux moteurs lisent les mêmes horaires : une erreur ou un oubli dans ces horaires peut se retrouver des deux côtés.</li>
-<li><strong>Elle ne juge pas nos temps de marche entre quais</strong>, puisqu’OpenTripPlanner les a reçus de nous. Avec les horaires publiés tels quels, il change de train dans ces gares sans marcher : neuf écarts sur dix restent alors sous 8,9 minutes à l’aller, au lieu de 5,8 (<a href="mesures/brut-aller.csv">aller</a>, <a href="mesures/brut-retour.csv">retour</a>).</li>
+<li><strong>Elle ne juge pas nos temps de marche entre quais</strong>, puisqu’OpenTripPlanner les a reçus de nous. Avec les horaires publiés tels quels, il change de train dans ces gares sans marcher : neuf écarts sur dix restent alors sous 9,1 minutes à l’aller, au lieu de 6,1 (<a href="mesures/brut-aller.csv">aller</a>, <a href="mesures/brut-retour.csv">retour</a>).</li>
 <li>Dans quelques gares, dont La Défense, il passe d’un quai à l’autre par une entrée, jusqu’à 1 min 28 plus vite que notre table. Compter comme lui ne change presque rien : l’écart médian de l’aller passe de 0,50 à 0,49 minute.</li>
 </ul>
 <p>Les chiffres, trajet par trajet : <a href="mesures/paires.csv">les 500 paires</a>, les écarts de l’aller <a href="mesures/ecarts-porte-a-porte.csv">de porte à porte</a> et <a href="mesures/ecarts-depuis-le-carre.csv">depuis le carré</a>, ceux du retour <a href="mesures/soir-porte-a-porte.csv">de porte à porte</a> et <a href="mesures/soir-depuis-le-carre.csv">vers le carré</a> (CSV).</p>
