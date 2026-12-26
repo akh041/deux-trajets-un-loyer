@@ -19,7 +19,7 @@ test('l’itinéraire affiché dure ce que la carte annonce, et ses étapes s’
   const a = await R.trajets(defense, 32400)
   let vus = 0
   for (let k = 0; k < R.louables.length; k += 379) {
-    const i = R.louables[k], t = await R.itineraire(defense, 32400, i)
+    const i = R.louables[k], t = await R.itineraire(defense, 32400, R.lieu(i))
     assert.equal(t ? t.minutes : Infinity, a[i], 'lieu ' + i)
     if (!t?.etapes.length) continue
     vus++
@@ -44,6 +44,32 @@ test('les valeurs proposées pour débloquer une recherche suffisent tout juste'
   }
 })
 
+test('une annonce au centre d’un carré a les mêmes trajets que ce carré, et son verdict est celui d’un examen de tous les lieux', async () => {
+  const A = await R.trajets(defense, 32400), B = await R.trajets(champs, 32400), { detail, mois } = R.loyers(45)
+  const limites = { maxA: 60, maxB: 60, budget: 1700 }, r = R.comparer(A, B, mois, limites), etat = { a: defense, b: champs, heure: 32400, detail, lieux: r.lieux, front: r.front, A, B, mois }
+  let battues = 0, libres = 0, ecarts = 0, vus = 0
+  for (const i of [...R.louables.filter((_, k) => k % 900 === 0), ...r.front.slice(0, 5).map(p => p.i)]) for (const prix of [undefined, 640, 3000]) {
+    const v = await R.evaluer(etat, { la: R.lieux.la[i], lo: R.lieux.lo[i] }, prix), l = prix ?? mois[i]
+    vus++; if (v.p.a !== A[i] || v.p.b !== B[i]) ecarts++
+    assert.ok([[v.p.a, A[i]], [v.p.b, B[i]]].every(([x, y]) => x === y || Math.abs(x - y) <= 1), `lieu ${i} : ${v.p.a} ${v.p.b} au lieu de ${A[i]} ${B[i]}`)
+    assert.equal(v.p.l, l)
+    let n = 0
+    for (const j of R.louables) if (A[j] <= 60 && B[j] <= 60 && mois[j] <= 1700 && A[j] <= v.p.a && B[j] <= v.p.b && mois[j] <= l && (A[j] < v.p.a || B[j] < v.p.b || mois[j] < l)) n++
+    assert.equal(v.nombre, n); assert.equal(v.mieux.length > 0, n > 0)
+    n ? battues++ : libres++
+  }
+  console.log({ vus, ecarts, battues, libres })
+  assert.ok(battues > 5 && libres > 5)
+})
+
+test('la commune d’une adresse suit son nom, à défaut le carré habité le plus proche', () => {
+  const nom = q => R.lieux.communes[R.commune(q)]?.nom
+  assert.equal(nom({ la: 48.8472, lo: 2.4105, nom: '1 Avenue de Paris, 94300 Vincennes' }), 'Vincennes')
+  assert.equal(nom({ la: 48.8472, lo: 2.4105, nom: 'Boulevard Soult, 75012 Paris' }), 'Paris 12e Arrondissement')
+  assert.equal(nom({ la: 48.8530, lo: 2.3499, nom: 'Notre-Dame' }), 'Paris 4e Arrondissement')
+  assert.equal(R.commune({ la: 49.26, lo: 2.47 }), null)
+})
+
 test('repères et gares', () => {
   const G = R.gares(), chatelet = G.filter(g => g.nom === 'Châtelet')
   assert.ok(G.length > 900)
@@ -51,5 +77,5 @@ test('repères et gares', () => {
   assert.ok(!G.some(g => g.nom === 'Creil') && G.some(g => g.nom === 'Montereau'), 'une gare sans rue connue n’est pas proposée')
   assert.ok(!R.couvre({ la: 49.26419, lo: 2.46893 }) && R.couvre(defense))
   assert.deepEqual(chatelet[0].lignes.map(l => l[0]), ['1', '4', '7', '11', '14'])
-  for (let k = 0; k < R.louables.length; k += 500) assert.ok(R.repere(R.louables[k])?.nom)
+  for (let k = 0; k < R.louables.length; k += 500) assert.ok(R.repere(R.lieu(R.louables[k]))?.nom)
 })

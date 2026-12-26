@@ -85,6 +85,12 @@ export function choisir(F, secteur, max = 15, gouts = GOUTS) {
   return { choix: S.sort((i, j) => i - j).map(j => ({ ...F[j], essentiel: essentiels.has(j) })), regret: pire(S) }
 }
 
+/** Les lieux de `F` qui battent `p` : au moins aussi bien sur a, b et l, mieux sur l'un des trois. Celui qui le bat du plus d'abord, chaque minute comptée 10 €. */
+export function battants(F, p) {
+  const gain = q => 10 * (Math.min(p.a, 360) - q.a + Math.min(p.b, 360) - q.b) + p.l - q.l // un trajet impossible compte 6 h
+  return F.filter(q => q.a <= p.a && q.b <= p.b && q.l <= p.l && (q.a < p.a || q.b < p.b || q.l < p.l)).sort((q, r) => gain(r) - gain(q))
+}
+
 /**
  * Prix d'une minute de moins depuis `p` : { prix (€/mois par minute), minutes, euros, vers } ; null si aucun lieu du front ne le permet.
  * `qui` : 'a' ou 'b' (sans que l'autre y perde), ou 'total' (somme des deux trajets, l'un peut y perdre, et le loyer ne baisse pas).

@@ -43,6 +43,24 @@ form { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14p
 .heure button:hover, .pistes button:hover { border-color: var(--prune); background: var(--rose); }
 .pistes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
+#prix[aria-invalid=true] { border: 2px solid #b3261e; }
+#annonce { margin: 0 0 20px; border: 1px solid #a79dab; border-radius: 10px; background: var(--plan); }
+#annonce[open] { border-color: var(--prune); }
+summary { cursor: pointer; font-weight: 600; padding: 11px 14px; border-radius: 10px; }
+summary:hover { background: var(--rose); }
+#annonce form { margin: 4px 14px 14px; gap: 10px; }
+.prix { grid-template-columns: 116px 132px 1fr; gap: 0; } .prix span { padding-left: 10px; font-size: .8125rem; line-height: 1.35; color: var(--doux); }
+#jugement { padding: 0 14px 14px; } #jugement:empty { display: none; }
+#jugement .trajet, #jugement .suite { margin-left: 0; }
+.jugee h2 { margin: 0 0 6px; } .jugee p { margin: 0 0 10px; font-size: .9375rem; text-wrap: pretty; } .jugee .note { font-size: .8125rem; }
+.jugee .suite { margin-top: 14px; }
+.echelle { position: relative; height: 34px; margin: 2px 0 6px; }
+.echelle span { position: absolute; top: 14px; height: 8px; border-radius: 4px; background: #e893b8; }
+.echelle i { position: absolute; top: 9px; width: 3px; height: 18px; margin-left: -1.5px; background: var(--prune); border-radius: 2px; }
+.echelle b { position: absolute; top: 10px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--encre); border: 3px solid #fff; box-shadow: 0 0 0 1px var(--encre); }
+.mieux { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 8px; font-size: .9375rem; }
+.mieux small { display: block; color: var(--doux); font-size: .8125rem; }
+.jugee details { border-top: 1px solid var(--trait); margin: 0 0 10px; } .jugee summary { padding: 11px 0; }
 .exemple { margin-bottom: 10px !important; padding: 8px 12px; background: var(--rose); border-radius: 8px; color: var(--encre) !important; }
 .alerte { padding: 12px; color: var(--encre); }
 #propositions, #ailleurs ul, #autres ol { list-style: none; margin: 0; padding: 0; }
@@ -93,7 +111,7 @@ form { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14p
 footer a { color: var(--prune); font-weight: 600; text-underline-offset: 3px; } footer { margin-top: 24px; } footer p { margin: 0 0 8px; }
 
 .adresse { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; border: 2px solid #fff; color: #fff; font-weight: 700; box-shadow: 0 1px 5px #221a2680; z-index: 0; }
-.adresse.a { background: var(--a); } .adresse.b { background: var(--b); }
+.adresse.a { background: var(--a); } .adresse.b { background: var(--b); } .adresse.ici { background: var(--encre); font-size: .875rem; }
 .adresse::after { content: ''; position: absolute; left: 50%; top: 50%; width: var(--trait); height: 4px; margin-top: -2px; border-radius: 2px; background: inherit; transform-origin: 0 50%; transform: rotate(var(--angle)); z-index: -1; pointer-events: none; } /* trait de l'étiquette à l'adresse exacte */
 .repere { border: 2px solid #fff; box-shadow: 0 1px 4px #221a2680; padding: 0; z-index: 1; }
 .repere:hover, .repere.choisi { background: #d13c8f; z-index: 3; }
@@ -117,6 +135,7 @@ footer a { color: var(--prune); font-weight: 600; text-underline-offset: 3px; } 
   .vue { position: relative; height: 62vh; height: 62svh; min-height: 340px; }
   .legende { left: 8px; bottom: 8px; }
   .champ { grid-template-columns: 1fr; gap: 4px; } .champ ul { left: 0; top: 74px; }
+  .prix { grid-template-columns: 132px 1fr; } .prix label { grid-column: 1 / -1; }
   .reglage { grid-template-columns: 1fr; } .reglage output { text-align: left; }
   .reglage input { height: 36px; }
   .titres, .trajet, .minute, .detail { margin-left: 0; }

@@ -17,15 +17,19 @@ function lireLien() {
   // une valeur entre deux crans, ou hors de l'échelle, prend le cran le plus proche ; illisible ou absente, la valeur par défaut
   const v = (c, champ, defaut) => { const x = parseFloat(p.get(c)), { min, max, step } = $(champ); if (x > max && x <= PLAFOND[champ]) return Math.ceil(x / step) * step; return Number.isFinite(x) ? Math.min(+max, Math.max(+min, Math.round(x / step) * step)) : defaut }
   const a = lieu('a'), b = lieu('b'), t = parseFloat(p.get('h'))
+  const ici = lieu('ici'), prix = lirePrix(p.get('prix') ?? '')
   if (!a && !b && !refus.length) return null
-  return { a, b, refus, surface: v('s', 'surface', 45), budget: v('l', 'budget', SANS.budget), maxA: v('ta', 'maxA', SANS.maxA), maxB: v('tb', 'maxB', SANS.maxB), heure: Number.isFinite(t) ? [...$('heure').options].map(o => +o.value).reduce((m, o) => Math.abs(o - t) < Math.abs(m - t) ? o : m) : 32400, i: p.has('v') ? +p.get('v') : null }
+  return { a, b, refus, ici, iciRefus: p.has('ici') && !ici, prix: ici ? prix : null, surface: v('s', 'surface', 45), budget: v('l', 'budget', SANS.budget), maxA: v('ta', 'maxA', SANS.maxA), maxB: v('tb', 'maxB', SANS.maxB), heure: Number.isFinite(t) ? [...$('heure').options].map(o => +o.value).reduce((m, o) => Math.abs(o - t) < Math.abs(m - t) ? o : m) : 32400, i: p.has('v') ? +p.get('v') : null }
 }
+/** Loyer tapé à la main (« 1 050 », « 1050,50 € ») en euros par mois ; null si vide ou invraisemblable. */
+function lirePrix(t) { const v = /^[\d\s.,€]+$/.test(t) ? Math.round(parseFloat(t.replace(/[\s€]/g, '').replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.'))) : NaN; return v >= 100 && v <= 20000 ? v : null }
 let ecrit = -Infinity // un réglage continu ne laisse qu'une étape dans l'historique du navigateur
 function ecrireLien(remplacer = false) {
   const p = new URLSearchParams(), lieu = l => `${l.la},${l.lo},${l.nom}`
   if (E.a) p.set('a', lieu(E.a)); if (E.b) p.set('b', lieu(E.b))
   for (const [c, v] of [['s', E.surface], ['l', E.budget], ['ta', E.maxA], ['tb', E.maxB], ['h', E.heure]]) p.set(c, v)
   if (E.i != null) p.set('v', E.i)
+  if (E.ici) { p.set('ici', lieu(E.ici)); if (E.prix) p.set('prix', E.prix) }
   if ((!E.exemple || E.touche) && location.hash !== '#' + p) {
     history[remplacer || performance.now() - ecrit < 1000 ? 'replaceState' : 'pushState'](null, '', '#' + p); ecrit = performance.now()
   }
@@ -46,7 +50,7 @@ ouvrier.onmessage = ({ data }) => {
 const vider = () => { for (const id of ['propositions', 'ailleurs', 'autres']) remplir($(id)) }
 /** Message d'échec ; rien d'une recherche précédente ne reste affiché dessous. */
 function panne(texte, reessayer) {
-  enPanne = true; resultat = detail = null; carte?.effacer(); $('legende').hidden = true; vider()
+  enPanne = true; resultat = detail = null; juger(); carte?.effacer(); $('legende').hidden = true; vider()
   remplir($('etat'), h('p', { class: 'alerte' }, texte), reessayer ? h('div', { class: 'pistes' }, h('button', { type: 'button', onclick: reessayer }, 'Réessayer')) : '')
 }
 
@@ -57,17 +61,17 @@ async function chercher(cadrer = false) {
   if (!donnees) return
   if (occupe) { encore = { cadrer: cadrer || encore?.cadrer }; return }
   if (!E.a || !E.b) {
-    resultat = detail = null; carte?.effacer(); $('legende').hidden = true; vider(); carte?.situer([E.a, E.b])
+    resultat = detail = null; juger(); carte?.effacer(); $('legende').hidden = true; vider(); carte?.situer([E.a, E.b, E.ici])
     const q = ['a', 'b'].find(c => !E[c]), dit = E.refus?.includes(q)
     remplir($('etat'), h('p', dit ? { class: 'alerte' } : {}, dit ? `Le lien place le travail de ${q.toUpperCase()} hors d’Île-de-France, ou à un endroit illisible. Indiquez une adresse en Île-de-France.` : `Indiquez aussi où ${q.toUpperCase()} travaille.`)); return
   }
   occupe = true
-  carte?.situer([E.a, E.b])
+  carte?.situer([E.a, E.b, E.ici])
   try {
     resultat = await demander('chercher', { a: E.a, b: E.b, heure: E.heure, surface: E.surface, limites: { budget: limite('budget'), maxA: limite('maxA'), maxB: limite('maxB') } })
     detail = null; enPanne = false
     if (E.i != null && !(resultat.a[donnees.rang.get(E.i)] < 65535 && resultat.b[donnees.rang.get(E.i)] < 65535)) E.i = null
-    ecrireLien(relu); relu = false; montrer(); dessiner(cadrer)
+    ecrireLien(relu); relu = false; montrer(); dessiner(cadrer); juger()
     document.documentElement.dataset.duree = resultat.duree.toFixed(0); performance.mark('resultat')
     if (E.i != null) await ouvrir(E.i, false)
   } catch (e) { console.warn(e); panne('Les rues autour de ces adresses n’ont pas pu être chargées. Vérifiez votre connexion.', () => chercher(true)) }
@@ -89,7 +93,7 @@ function montrer() {
     remplir(etat, h('h2', {}, dehors ? `Le travail de ${'AB'[loin]} est hors de la zone couverte` : loin >= 0 ? `Aucun trajet trouvé vers le travail de ${'AB'[loin]}` : seuls ? 'Aucun lieu ne dessert les deux adresses' : 'Aucun lieu ne tient dans ces limites'),
       h('p', {}, dehors ? 'Le site ne connaît les rues que d’Île-de-France : il ne peut pas compter la marche jusqu’à cette adresse.' : loin >= 0 ? 'Aucun arrêt n’est à moins de 30 minutes à pied de cette adresse, ou aucune ligne n’y arrive à temps.' : seuls ? `Chacune est joignable, mais aucun lieu habité ne permet d’arriver aux deux avant ${heure(E.heure)}, même sans limite de loyer ni de trajet.`: tout ? 'Il faudrait accepter à la fois :' : pistes.length > 1 ? 'Un seul de ces changements suffirait :' : 'Il suffirait d’accepter :'),
       h('div', { class: 'pistes' }, pistes.map(([c, dire]) => { const v = cran(c, D[c]); return h('button', { type: 'button', onclick: () => regler({ [c]: v }) }, dire(v)) }),
-        loin < 0 && tout && h('button', { type: 'button', onclick: () => regler(Object.fromEntries(tout)) }, tout.map(([c, v]) => c === 'budget' ? euros(v) : `${v} min pour ${c.at(-1)}`).join(', ').replace(/, (?=[^,]*$)/, ' et '))))
+        loin < 0 && tout && h('button', { type: 'button', onclick: () => regler(Object.fromEntries(tout)) }, enumerer(tout.map(([c, v]) => c === 'budget' ? euros(v) : `${v} min pour ${c.at(-1)}`)))))
     vider(); return
   }
   remplir(etat, E.exemple ? h('p', { class: 'exemple' }, 'Adresses d’exemple : remplacez-les par les vôtres.') : '',
@@ -114,8 +118,14 @@ async function montrerAutres() {
 const ensemble = () => E.a.la === E.b.la && E.a.lo === E.b.lo
 const qui = q => ensemble() ? [lettre('a'), ' ', lettre('b')] : lettre(q)
 const duree = v => v < 65535 ? `${v} min` : '—'
+const trajet = (p, q, max) => h('div', { class: 'trajet' }, lettre(q), h('span', { class: 'barre' }, h('span', { class: q, style: `width:${p[q] < 65535 ? Math.max(2, 100 * p[q] / max) : 0}%` })), h('b', {}, duree(p[q])))
+const enumerer = L => L.join(', ').replace(/, (?=[^,]*$)/, ' et ')
+const depassements = (p, l) => [l > limite('budget') && 'le loyer', ...['a', 'b'].map(q => p[q] > limite('max' + q.toUpperCase()) && `le trajet de ${q.toUpperCase()}`)].filter(Boolean)
+const situe = m => m.repere && m.repere.nom !== m.commune ? `${m.commune} (${m.repere.nom})` : m.commune, aller = (m, texte) => h('button', { type: 'button', class: 'texte', onclick: () => ouvrir(m.i, 'lien') }, texte)
+/** Réserves à joindre à un loyer estimé. */
+const reserves = p => [(E.surface < 72 && p.voisines[0] || E.surface > 37 && p.voisines[1]) && ' Peu d’annonces ici : estimation tirée des communes voisines.', p.extrapole && ' Surface hors des deux tailles étudiées par l’ANIL : estimation prolongée.',
+  p.commune.startsWith('Paris ') && [' À Paris, les loyers sont encadrés : ', h('a', { href: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F1314' }, 'vérifiez le plafond légal'), '.']].flat()
 function fiche(p, n, max, titres = []) {
-  const trajet = q => h('div', { class: 'trajet' }, lettre(q), h('span', { class: 'barre' }, h('span', { class: q, style: `width:${p[q] < 65535 ? Math.max(2, 100 * p[q] / max) : 0}%` })), h('b', {}, duree(p[q])))
   // un prix à la minute tiré d'une ou deux minutes serait trompeur : on donne alors l'échange tel quel
   const taux = m => `${m.minutes}\u00a0min de moins ${a_(m.commune)}, ${!m.euros ? 'même loyer' : m.minutes < 3 ? `${euros(m.euros)} de plus` : `${m.euros / m.minutes < 1 ? 'moins d’1\u00a0€' : 'environ ' + euros(m.euros / m.minutes)} la minute`}`
   const gains = [['a', p.minuteA], ['b', p.minuteB]].filter(([q, m]) => m && !(q === 'b' && ensemble()))
@@ -127,7 +137,7 @@ function fiche(p, n, max, titres = []) {
       h('span', { class: 'nom' }, h('strong', {}, p.commune), p.repere && h('small', {}, `à ${p.repere.minutes} min à pied de ${p.repere.nom}`)),
       h('span', { class: 'loyer' }, h('strong', {}, euros(p.loyer)), h('small', {}, `entre ${euros(Math.round(p.bas / 10) * 10)} et ${euros(Math.round(p.haut / 10) * 10)}`), p.extrapole && h('small', {}, 'estimation prolongée'))),
     titres.length > 0 && h('p', { class: 'titres' }, titres.map(t => h('span', {}, t))),
-    trajet('a'), trajet('b'),
+    trajet(p, 'a', max), trajet(p, 'b', max),
     p.minuteA !== undefined && h('p', { class: gains.length ? 'minute repris' : 'minute' }, gains.length ? 'Gagner du temps ailleurs, prix par mois :' : '', minute),
     h('div', { class: 'detail', hidden: true }))
 }
@@ -148,11 +158,11 @@ function itineraire(q, t) {
 }
 /** Ouvre la fiche du lieu `i`. `depuis` : 'liste' (la fiche est sous les yeux), 'carte', 'lien' (d'une autre fiche), ou false (rien ne doit bouger). */
 async function ouvrir(i, depuis = 'carte') {
-  const r = await demander('detailler', { a: E.a, b: E.b, heure: E.heure, i })
+  const r = await demander('detailler', { i })
   E.i = i; E.touche = true; detail = r; ecrireLien()
   document.querySelectorAll('.fiche').forEach(f => { f.classList.remove('ouverte'); f.querySelector('.tete').setAttribute('aria-expanded', 'false'); f.querySelector('.detail').hidden = true })
   remplir($('ailleurs'))
-  const p = resultat.propositions.find(q => q.i === i) ?? r.lieu, situe = m => m.repere && m.repere.nom !== m.commune ? `${m.commune} (${m.repere.nom})` : m.commune, aller = (m, texte) => h('button', { type: 'button', class: 'texte', onclick: () => ouvrir(m.i, 'lien') }, texte)
+  const p = resultat.propositions.find(q => q.i === i) ?? r.lieu
   if (!r.propose && !$('autres').querySelector(`.fiche[data-i="${i}"]`)) remplir($('ailleurs'), h('ul', {}, fiche(p, 0, Math.max(...[p.a, p.b].filter(v => v < 65535), ...resultat.propositions.map(q => Math.max(q.a, q.b))))))
   const f = document.querySelector(`.fiche[data-i="${i}"]`), d = f.querySelector('.detail')
   const gain = (q, m) => {
@@ -160,15 +170,14 @@ async function ouvrir(i, depuis = 'carte') {
     return h('li', {}, qui(q), m ? [' S’installer ', aller(m, a_(situe(m))), ` : ${m.minutes} min de moins${aussi > 0 ? `, et ${aussi} min de moins pour ${autre.toUpperCase()}` : ''}, ${m.euros ? `${euros(m.euros)} de plus par mois` : 'même loyer'}${m.euros && m.minutes > 2 ? ` (${m.euros / m.minutes < 1 ? 'moins d’1\u00a0€' : 'environ ' + euros(m.euros / m.minutes)} la minute)` : ''}.`]
       : ensemble() ? ' Aucun lieu plus proche dans vos limites.' : ` Impossible de raccourcir sans allonger le trajet de ${autre.toUpperCase()}, dans vos limites.`)
   }
-  const estime = E.surface < 72 && p.voisines[0] || E.surface > 37 && p.voisines[1]
-  const depasse = [p.loyer > limite('budget') && 'le loyer', ...['a', 'b'].map(q => p[q] > limite('max' + q.toUpperCase()) && `le trajet de ${q.toUpperCase()}`)].filter(Boolean)
+  const depasse = depassements(p, p.loyer)
   remplir(d,
     r.propose ? (p.minuteA || p.minuteB) && h('ul', { class: 'gains' }, gain('a', p.minuteA), !ensemble() && gain('b', p.minuteB))
-      : h('p', { class: 'verdict' }, depasse.length > 0 && `Hors de vos limites : ${depasse.join(' et ')}. `, r.mieux ? ['Mieux ou aussi bien sur tout : ', aller(r.mieux, situe(r.mieux)), `, ${euros(r.mieux.loyer)}, ${r.mieux.a} min pour A et ${r.mieux.b} min pour B.`] : depasse.length ? '' : 'Aucun lieu dans vos limites ne fait mieux à la fois sur le loyer et sur les deux trajets : il mérite aussi d’être comparé.'),
+      : h('p', { class: 'verdict' }, depasse.length > 0 && `Hors de vos limites : ${enumerer(depasse)}. `, r.mieux ? ['Mieux ou aussi bien sur tout : ', aller(r.mieux, situe(r.mieux)), `, ${euros(r.mieux.loyer)}, ${r.mieux.a} min pour A et ${r.mieux.b} min pour B.`] : depasse.length ? '' : 'Aucun lieu dans vos limites ne fait mieux à la fois sur le loyer et sur les deux trajets : il mérite aussi d’être comparé.'),
     carte && h('p', { class: 'vers-carte' }, h('button', { type: 'button', class: 'texte', onclick: () => { annoncer(); $('carte').scrollIntoView({ behavior: 'smooth', block: 'center' }) } }, 'Voir sur la carte')),
     itineraire('a', r.trajets[0]), !ensemble() && itineraire('b', r.trajets[1]),
     h('p', { class: 'note' }, `Loyer d’annonce estimé par l’ANIL à ${p.commune} pour un logement type : ${p.m2.toFixed(1).replace('.', ',')} €/m² charges comprises, non meublé, ${E.surface} m². La fourchette doit contenir 95 % des annonces, d’après le modèle de l’ANIL.`,
-      estime && ' Peu d’annonces ici : estimation tirée des communes voisines.', p.extrapole && ' Surface hors des deux tailles étudiées par l’ANIL : estimation prolongée.', p.commune.startsWith('Paris ') && [' À Paris, les loyers sont encadrés : ', h('a', { href: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F1314' }, 'vérifiez le plafond légal'), '.']))
+      reserves(p)))
   d.hidden = false; f.classList.add('ouverte'); f.querySelector('.tete').setAttribute('aria-expanded', 'true')
   carte?.choisir(p)
   const annoncer = () => carte?.annoncer(p, h('div', {}, survol(donnees.rang.get(i)), h('button', { type: 'button', class: 'texte', onclick: () => f.scrollIntoView({ behavior: 'smooth' }) }, 'Voir le détail')))
@@ -183,11 +192,65 @@ function fermer() {
   document.querySelectorAll('.fiche.ouverte').forEach(f => { f.classList.remove('ouverte'); f.querySelector('.tete').setAttribute('aria-expanded', 'false'); f.querySelector('.detail').hidden = true })
 }
 
+// --- « Et ici ? » : une annonce face à la recherche en cours
+const PRES = { minutes: 5, euros: 50 } // en dessous des deux, l'écart est plus petit que la précision des durées et des loyers
+let jugement = 0 // seule la dernière demande s'affiche
+async function juger(montrerPoint = false) {
+  const jeton = ++jugement, ou = $('jugement')
+  $('prix-aide').textContent = `par mois, charges comprises, ${E.surface} m²`
+  if (E.iciRefus) return remplir(ou, h('p', { class: 'alerte' }, 'Le lien place l’annonce hors d’Île-de-France, ou à un endroit illisible. Indiquez son adresse.'))
+  if (!E.ici || !resultat) return remplir(ou)
+  try {
+    const r = await demander('evaluer', { ici: E.ici, prix: E.prix ?? undefined })
+    if (jeton !== jugement) return
+    remplir(ou, r ? verdict(r) : h('p', { class: 'alerte' }, 'Cette adresse est hors de la zone couverte : le site ne connaît que l’Île-de-France.'))
+    if (montrerPoint) carte?.voir(E.ici)
+  } catch (e) { console.warn(e); if (jeton === jugement) remplir(ou, h('p', { class: 'alerte' }, 'Les rues autour de cette adresse n’ont pas pu être chargées. Vérifiez votre connexion.'), h('div', { class: 'pistes' }, h('button', { type: 'button', onclick: () => juger() }, 'Réessayer'))) }
+}
+function verdict(r) {
+  const { l, estime, nombre: n, mieux } = r, fini = v => Math.min(v, 360), gagne = q => fini(r.a) + fini(r.b) - q.a - q.b
+  const serre = n > 0 && mieux.every(q => gagne(q) < PRES.minutes && l - q.loyer < PRES.euros), depasse = depassements(r, l)
+  const max = Math.max(...[r.a, r.b].filter(v => v < 65535), ...mieux.flatMap(q => [q.a, q.b]), 1)
+  const bas = Math.min(r.bas, l), haut = Math.max(r.haut, l), place = v => 3 + 94 * (v - bas) / (haut - bas || 1), ecart = l - estime
+  const ici = q => q.commune === r.commune && q.repere?.nom === r.repere?.nom ? 'Même quartier, au loyer estimé : ' : ''
+  const versus = q => ici(q) + [l - q.loyer > 0 ? `${euros(l - q.loyer)} de moins` : 'même loyer', ...['a', 'b'].filter(c => !(c === 'b' && ensemble())).map(c => { const qui = ensemble() ? '' : ` pour ${c.toUpperCase()}`, m = r[c] - q[c]; return m === Infinity ? `trajet possible${qui}` : m ? `${m} min de moins${qui}` : `même durée${qui}` })].join(', ')
+  return h('div', { class: 'jugee' },
+    h('h2', {}, !resultat.possibles ? 'Rien à quoi la comparer' : !n ? depasse.length ? 'Hors de vos limites' : 'Aucun lieu ne fait mieux' : serre ? 'Au niveau des meilleurs' : n > 1 ? `${nombre.format(n)} lieux font mieux` : 'Un lieu fait mieux'),
+    h('p', {}, depasse.length > 0 && `${n || !resultat.possibles ? 'Hors de vos limites' : 'Ce qui dépasse'} : ${enumerer(depasse)}. `, !resultat.possibles ? 'Aucun lieu ne tient dans vos limites : élargissez-les pour situer cette annonce.'
+      : !n ? 'Dans vos limites, aucun autre lieu n’offre à la fois un loyer et deux trajets au moins aussi bons.'
+        : serre ? `${n > 1 ? `${nombre.format(n)} lieux font` : 'Un lieu fait'} un peu mieux, mais de moins de ${PRES.minutes} min au total et de moins de ${euros(PRES.euros)} : c’est plus fin que la précision de nos chiffres.`
+          : 'Au moins aussi bien sur le loyer et les deux trajets, et mieux sur l’un des trois.', !E.prix && ' Sans loyer demandé, nous prenons le loyer estimé de la commune.'),
+    trajet(r, 'a', max), trajet(r, 'b', max),
+    n > 0 && h('ul', { class: 'mieux' }, mieux.map(q => h('li', {}, aller(q, situe(q)), ` ${euros(q.loyer)}, A ${q.a} min, B ${q.b} min`, h('small', {}, versus(q))))),
+    h('div', { class: 'suite' },
+      h('h3', {}, !E.prix ? `Loyer estimé : ${euros(estime)}` : Math.abs(ecart) < 10 ? `${euros(l)}, comme l’estimation` : `${euros(l)}, soit ${euros(Math.abs(ecart))} de ${ecart > 0 ? 'plus' : 'moins'} que l’estimation`),
+      h('div', { class: 'echelle', 'aria-hidden': 'true' }, h('span', { style: `left:${place(r.bas)}%;width:${place(r.haut) - place(r.bas)}%` }), h('i', { style: `left:${place(estime)}%` }), E.prix && h('b', { style: `left:${place(l)}%` })),
+      h('p', {}, `${r.commune}, ${E.surface} m² : environ ${euros(estime)}, le plus souvent entre ${euros(Math.round(r.bas / 10) * 10)} et ${euros(Math.round(r.haut / 10) * 10)}.`,
+        l > r.haut ? ' Cette annonce dépasse la fourchette : vérifiez la surface et les charges.' : l < r.bas && ' Cette annonce est sous la fourchette : vérifiez la surface, les charges et le sérieux de l’annonce.')),
+    h('details', {}, h('summary', {}, 'Détail des trajets'), itineraire('a', r.trajets[0]), !ensemble() && itineraire('b', r.trajets[1])),
+    h('p', { class: 'note' }, 'Trajets calculés depuis cette adresse ; ceux des autres lieux, depuis le centre de leur carré de 200 m. Les autres loyers sont des estimations de l’ANIL par commune, non meublé.', reserves(r)),
+    h('div', { class: 'pistes' }, h('button', { type: 'button', onclick: () => { Object.assign(E, { ici: null, prix: null }); afficherAnnonce(); annoncee(); $('ici').focus() } }, 'Retirer cette annonce')))
+}
+/** Après un changement de l'annonce : lien, carte et verdict. */
+function annoncee() { E.iciRefus = false; E.touche = true; ecrireLien(); carte?.situer([E.a, E.b, E.ici]); juger(true) }
+const ecrireIci = brancher($('ici'), $('liste-ici'), () => donnees?.gares ?? [], l => { E.ici = l; annoncee() })
+let frappe = 0
+$('prix').addEventListener('input', () => {
+  clearTimeout(frappe)
+  frappe = setTimeout(() => {
+    const v = lirePrix($('prix').value), illisible = !!$('prix').value.trim() && !v
+    if (v !== E.prix) { E.prix = v; if (E.ici) annoncee() }
+    $('prix').setAttribute('aria-invalid', illisible); if (illisible) $('prix-aide').textContent = 'Montant attendu : de 100 à 20 000 € par mois'
+  }, 400)
+})
+$('formulaire-annonce').addEventListener('submit', e => e.preventDefault())
+function afficherAnnonce() { ecrireIci(E.ici?.nom ?? ''); $('prix').value = E.prix ?? ''; $('prix').setAttribute('aria-invalid', 'false') }
+
 // --- Carte
 function dessiner(cadrer) {
   if (!carte || !donnees) return
   if (!carte.carres) carte.poser(donnees.coins)
-  carte.situer([E.a, E.b])
+  carte.situer([E.a, E.b, E.ici])
   if (!resultat) return
   const { a, b, loyer, propositions: P } = resultat, dans = (v, c) => v < 65535 && v <= limite(c)
   const valeur = { total: k => a[k] + b[k], a: k => a[k], b: k => b[k], loyer: k => loyer[k] }[mode]
@@ -199,7 +262,7 @@ function dessiner(cadrer) {
   $('legende').hidden = !tri.length
   const lire = mode === 'loyer' ? euros : v => `${v} min`
   $('borne-min').textContent = `${lire(min)}${tri[0] < min ? ' et moins' : ''}`; $('borne-max').textContent = `${lire(max)}${tri.at(-1) > max ? ' et plus' : ''}`
-  if (cadrer) carte.cadrer([E.a, E.b, ...P])
+  if (cadrer) carte.cadrer([E.a, E.b, ...P, ...E.ici ? [E.ici] : []])
   performance.mark('carte')
 }
 $('legende').querySelector('.rampe').style.background = `linear-gradient(90deg, ${TEINTES})`
@@ -222,7 +285,7 @@ $('lien').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(url); b.textContent = 'Lien copié' } catch { prompt('Copiez ce lien :', url) }
   setTimeout(() => { b.textContent = 'Copier le lien' }, 2000)
 })
-function afficherReglages() { for (const q of ['a', 'b']) ecrire[q](E[q]?.nom ?? ''); for (const c in lire) { $(c).value = E[c]; lu(c) } $('heure').value = E.heure }
+function afficherReglages() { for (const q of ['a', 'b']) ecrire[q](E[q]?.nom ?? ''); for (const c in lire) { $(c).value = E[c]; lu(c) } $('heure').value = E.heure; afficherAnnonce(); if (E.ici || E.iciRefus) $('annonce').open = true }
 addEventListener('hashchange', () => { E = lireLien() ?? { ...EXEMPLE, exemple: true }; relu = true; afficherReglages(); chercher(true) })
 function sources() {
   const d = donnees.date, jour = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeZone: 'UTC' }).format(Date.UTC(d.slice(0, 4), d.slice(4, 6) - 1, d.slice(6)))

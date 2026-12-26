@@ -113,12 +113,13 @@ export class Carte {
     this.carres.change = true; this.m.triggerRepaint()
   }
   effacer() { if (this.carres) { this.carres.couleur.fill(0); this.carres.change = true; this.m.triggerRepaint() } this.proposer([]); this.choisir(null); this.bulle.remove() }
+  /** Étiquettes du travail de A, de celui de B et de l'annonce ; une adresse absente n'en a pas. */
   situer(adresses) {
     for (const r of this.adresses) r.remove()
     this.adresses = adresses.flatMap((a, k) => {
       if (!a) return []
       const e = document.createElement('div')
-      e.className = 'adresse ' + 'ab'[k]; e.textContent = 'AB'[k]; e.title = a.nom
+      e.className = 'adresse ' + ['a', 'b', 'ici'][k]; e.textContent = ['A', 'B', 'Ici'][k]; e.title = a.nom
       return [new ml.Marker({ element: e }).setLngLat([a.lo, a.la]).addTo(this.m)]
     })
     this.degager()
@@ -157,13 +158,15 @@ export class Carte {
     })
     this.degager()
   }
+  /** Montre un point s'il est hors du cadre. */
+  voir({ la, lo }) { if (!this.m.getBounds().contains([lo, la])) this.m.easeTo({ center: [lo, la] }) }
   choisir(p) {
     this.choix?.remove(); this.choix = null
     let connu = false
     for (const { i, r } of this.reperes) { r.getElement().classList.toggle('choisi', i === p?.i); connu ||= i === p?.i }
     if (!p) return
     if (!connu) { const e = document.createElement('div'); e.className = 'repere choisi libre'; this.choix = new ml.Marker({ element: e }).setLngLat([p.lo, p.la]).addTo(this.m) }
-    if (!this.m.getBounds().contains([p.lo, p.la])) this.m.easeTo({ center: [p.lo, p.la] })
+    this.voir(p)
   }
   /** Infobulle qui reste, pour les écrans où la fiche est hors de vue. */
   annoncer({ la, lo }, contenu) { this.bulle.setLngLat([lo, la]).setDOMContent(contenu).addTo(this.m) }

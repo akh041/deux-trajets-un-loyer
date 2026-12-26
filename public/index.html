@@ -50,6 +50,22 @@
   </div>
 </section>
 <main class="resultats" aria-label="Propositions">
+  <details id="annonce">
+    <summary>Et ici ? Juger une annonce</summary>
+    <form id="formulaire-annonce" autocomplete="off">
+      <div class="champ">
+        <label for="ici">Adresse</label>
+        <input id="ici" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="liste-ici" placeholder="Adresse du logement, ou gare" spellcheck="false">
+        <ul id="liste-ici" role="listbox" aria-label="Lieux trouvés pour l’annonce" hidden></ul>
+      </div>
+      <div class="champ prix">
+        <label for="prix">Loyer demandé</label>
+        <input id="prix" type="text" inputmode="decimal" maxlength="9" placeholder="Estimé si vide" aria-describedby="prix-aide">
+        <span id="prix-aide"></span>
+      </div>
+    </form>
+    <div id="jugement" role="status" aria-live="polite"></div>
+  </details>
   <div id="etat" role="status" aria-live="polite">Chargement des horaires et des loyers…</div>
   <div id="ailleurs"></div>
   <ol id="propositions"></ol>

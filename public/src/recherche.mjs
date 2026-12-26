@@ -4,7 +4,8 @@ import { Raptor, departAuPlusTard, remonter } from './raptor.mjs'
 import { departs } from './lieux.mjs'
 import { ruesAutour, tuilesAutour } from './rues.mjs'
 import { PAS, plan } from './marche.mjs'
-import { PAS_LOYER, choisir, extremes, front, loyer, prixMinute } from './compromis.mjs'
+import { simple } from './adresse.mjs'
+import { PAS_LOYER, battants, choisir, extremes, front, loyer, prixMinute } from './compromis.mjs'
 
 export const MARCHE_MAX = 1800 // secondes à pied au plus, à chaque bout du trajet
 export const LOCATAIRES_MIN = 10 // ménages locataires du privé dans un carreau pour qu'il soit proposé
@@ -38,30 +39,63 @@ export class Recherche {
     const ok = this.louables.filter(i => a[i] <= maxA && b[i] <= maxB && mois[i] <= budget && a[i] < Infinity && b[i] < Infinity)
     const F = front(a, b, mois, this.lieux.locataires, ok), { choix, regret } = choisir(F, p => this.lieux.commune[p.i])
     const etiquettes = F.length ? Object.fromEntries(Object.entries(extremes(F)).map(([nom, j]) => [nom, F[j].i])) : {}
-    return { possibles: ok.length, front: F, regret, etiquettes, propositions: choix.sort((p, q) => p.l - q.l || (q.i === etiquettes.cher) - (p.i === etiquettes.cher)).map(p => chiffrer(F, p)) } // à loyer égal, le lieu titré « le moins cher » d'abord
+    return { possibles: ok.length, lieux: ok, front: F, regret, etiquettes, propositions: choix.sort((p, q) => p.l - q.l || (q.i === etiquettes.cher) - (p.i === etiquettes.cher)).map(p => chiffrer(F, p)) } // à loyer égal, le lieu titré « le moins cher » d'abord
   }
+  /** Point de départ { la, lo, arrets: [[arrêt, secondes à pied]] } : le centre du lieu `i`, ou une adresse exacte. */
+  lieu(i) {
+    const { debut, arret, marche } = this.acces, arrets = []
+    for (let j = debut[i]; j < debut[i + 1]; j++) arrets.push([arret[j], marche[j]])
+    return { la: this.lieux.la[i], lo: this.lieux.lo[i], arrets }
+  }
+  async porte({ la, lo }) { return { la, lo, arrets: (await ruesAutour(la, lo, MARCHE_MAX, this.rues)).arrets(0) } }
   /**
-   * Trajet du lieu `i` à l'adresse, celui que compte `trajets` : { depart, minutes, etapes, marches } en secondes de la journée.
+   * Trajet d'un départ (`lieu` ou `porte`) à l'adresse, celui que compte `trajets` : { depart, minutes, etapes, marches } en secondes de la journée.
    * marches : secondes à pied au début et à la fin ; etapes vides si tout se fait à pied ; null si hors d'atteinte.
    */
-  async itineraire({ la, lo }, heure, i) {
+  async itineraire({ la, lo }, heure, chez) {
     const R = await ruesAutour(la, lo, MARCHE_MAX, this.rues), sortie = R.arrets(1), montee = departAuPlusTard(this.inverse, sortie, heure)
-    const { debut, arret, marche } = this.acces, pied = R.vers(this.lieux.la[i], this.lieux.lo[i])
+    const pied = R.vers(chez.la, chez.lo)
     let depart = -Infinity, s = -1, w = 0
-    for (let j = debut[i]; j < debut[i + 1]; j++) { const t = montee[arret[j]] - marche[j]; if (t > depart) { depart = t; s = arret[j]; w = marche[j] } }
+    for (const [arret, marche] of chez.arrets) { const t = montee[arret] - marche; if (t > depart) { depart = t; s = arret; w = marche } }
     if (pied <= heure - depart) return pied < Infinity ? { depart: heure - pied, minutes: Math.ceil(pied / 60), etapes: [], marches: [pied, 0] } : null
     if (heure - depart >= 6 * 3600) return null
     const { reseau } = this, { noms, routes } = reseau.meta, dernier = remonter(this.inverse, s)
     const etapes = dernier.map(e => ({ ligne: routes[reseau.ligne[e.motif]][0], type: routes[reseau.ligne[e.motif]][1], vers: noms[reseau.arret[reseau.ps0[e.motif] + reseau.n[e.motif] - 1]], de: noms[e.a], a: noms[e.de], dep: -e.arr, arr: -e.dep })).reverse()
     return { depart, minutes: Math.ceil((heure - depart) / 60), etapes, marches: [w, new Map(sortie).get(dernier[0].de)] }
   }
-  /** Repère pour nommer un lieu : { nom, lignes, minutes } de la gare ou station la plus proche à pied, sinon de l'arrêt le plus proche. */
-  repere(i) {
-    const { debut, arret, marche } = this.acces
+  /** Numéro de la commune d'une adresse : celle que son nom indique (« …, 93100 Montreuil ») si elle a un carreau habité à moins de 1,5 km, sinon celle du carreau le plus proche ; null si personne n'habite à moins de 1,5 km. */
+  commune({ la, lo, nom = '' }) {
+    const { communes, commune } = this.lieux, [x, y] = plan(la, lo), fin = nom.split(',').pop(), paris = fin.match(/\b75[01](\d\d)\b/)
+    const dite = c => paris ? c.code === '751' + paris[1] : simple(c.nom) === simple(fin.replace(/\d{5}/, ''))
+    let r = null, d = Infinity
+    this.plan.forEach(([u, v], i) => {
+      const e = Math.hypot(u - x, v - y); if (e > 1500) return
+      const k = dite(communes[commune[i]]) ? e : e + 1500
+      if (k < d) { d = k; r = commune[i] }
+    })
+    return r
+  }
+  /**
+   * Juge une annonce à l'adresse `ici` : { p: { a, b, l }, commune, estime, chez, trajets, nombre, mieux }, ou null hors de la zone couverte.
+   * `prix` : loyer demandé (€/mois) ; sans lui, l'estimation de la commune. `nombre` : lieux possibles qui la battent ;
+   * `mieux` : trois au plus, parmi les non battus (celui qui la bat du plus, le moins cher, le plus court), du moins cher au plus cher.
+   * `recherche` : { a, b (adresses), heure, detail, lieux, front, A, B, mois }.
+   */
+  async evaluer({ a, b, heure, detail, lieux, front: F, A, B, mois }, ici, prix) {
+    const commune = this.couvre(ici) ? this.commune(ici) : null
+    if (commune === null) return null
+    const chez = await this.porte(ici), trajets = [await this.itineraire(a, heure, chez), await this.itineraire(b, heure, chez)]
+    const estime = Math.round(detail[commune].mois / PAS_LOYER) * PAS_LOYER, p = { a: trajets[0]?.minutes ?? Infinity, b: trajets[1]?.minutes ?? Infinity, l: prix ?? estime }
+    const M = battants(F, p), min = f => M.reduce((m, q) => f(q) < f(m) ? q : m)
+    const mieux = M.length ? [...new Set([M[0], min(q => q.l), min(q => q.a + q.b)])].sort((q, r) => q.l - r.l) : []
+    return { p, commune, estime, chez, trajets, mieux, nombre: battants(lieux.map(i => ({ a: A[i], b: B[i], l: mois[i] })), p).length }
+  }
+  /** Repère pour nommer un départ (`lieu` ou `porte`) : { nom, lignes, minutes } de la gare ou station la plus proche à pied, sinon de l'arrêt le plus proche. */
+  repere({ arrets }) {
     let r = null
-    for (let j = debut[i]; j < debut[i + 1]; j++) {
-      const rail = this.rails.has(arret[j])
-      if (!r || rail > r.rail || rail === r.rail && marche[j] < r.t) r = { s: arret[j], t: marche[j], rail }
+    for (const [s, t] of arrets) {
+      const rail = this.rails.has(s)
+      if (!r || rail > r.rail || rail === r.rail && t < r.t) r = { s, t, rail }
     }
     return r && { nom: this.reseau.meta.noms[r.s], lignes: r.rail ? this.lignes(r.s) : [], minutes: Math.round(r.t / 60) }
   }

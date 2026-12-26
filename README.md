@@ -6,7 +6,7 @@ Où habiter à deux en Île-de-France quand on ne travaille pas au même endroit
 
 ![La carte et les propositions pour La Défense et Champs-sur-Marne](apercu.png)
 
-Indiquez deux adresses de travail, une surface et un loyer maximum. Le site calcule les deux trajets du matin depuis chaque carré habité de 200 m, écarte les lieux battus à la fois sur le loyer et sur les deux trajets, et propose au plus 15 lieux parmi ceux qui restent. Tout le calcul se fait dans le navigateur, sans serveur ni compte.
+Indiquez deux adresses de travail, une surface et un loyer maximum. Le site calcule les deux trajets du matin depuis chaque carré habité de 200 m, écarte les lieux battus à la fois sur le loyer et sur les deux trajets, et propose au plus 15 lieux parmi ceux qui restent. « Et ici ? » juge une annonce : ses deux trajets, son loyer face à l'estimation de la commune, et les lieux qui font mieux. Tout le calcul se fait dans le navigateur, sans serveur ni compte.
 
 ## Ce qui est vérifié
 
@@ -14,6 +14,7 @@ Indiquez deux adresses de travail, une surface et un loyer maximum. Le site calc
 |---|---|---|
 | Durées de porte à porte, arrivée avant 9 h | OpenTripPlanner 2.10, 496 trajets tirés au hasard | écart médian 0,5 min, 9 sur 10 sous 5,5 min, pire 26,8 min |
 | Durées depuis le centre du carré, comme sur le site | la même référence, 387 trajets | écart médian 1,4 min, 9 sur 10 sous 5,4 min |
+| Trajets d'une annonce, depuis son adresse exacte (30 min de marche au plus) | OpenTripPlanner, les mêmes 496 trajets | écart médian 0,5 min, 9 sur 10 sous 5,8 min, 1 trajet introuvable |
 | Recherche d'horaires | méthode naïve, 197 027 trajets | 0 écart |
 | Choix des lieux non battus | force brute, 2 000 petits cas et 4 recherches réelles | 0 écart |
 
