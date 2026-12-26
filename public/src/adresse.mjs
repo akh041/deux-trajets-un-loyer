@@ -38,6 +38,21 @@ export function trier(trouves, locales, texte) {
   return [...exacts, ...gardes.filter(x => !exacts.includes(x)).sort((p, q) => reprend.get(q) - reprend.get(p))]
 }
 
+/** Le lieu qu'une annonce désigne par `adresse` : parmi les résultats de l'IGN, ceux de la même voie et de la même `commune` ({ code, nom }), ou, sans elle, ceux à 1,5 km au plus d'une des `gares`. { lieu, numero } si un seul convient (`numero` : celui que l'IGN ne connaît pas), sinon { lieu: null, plusieurs }. */
+export function reconnaitre(trouves, adresse, commune, gares) {
+  const voie = simple(adresse.replace(/^\s*\d{1,4}\s*(?:(?:bis|ter|quater)\s+)?/i, '')), numero = adresse.match(/^\s*(\d{1,4})/)?.[1] ?? null, paris = commune?.code.startsWith('751')
+  const L = trouves.filter(x => x.genre === 'adresse').map(x => { const m = x.nom.match(/^(?:(\d+)\S*(?: (?:bis|ter|quater))? )?(.*), (\d{5}) (.*)$/i); return m && { x, n: m[1] ?? null, voie: simple(m[2]), cp: m[3], ville: simple(m[4]) } }).filter(Boolean)
+    .filter(r => commune ? paris ? r.cp.slice(-2) === commune.code.slice(-2) : r.ville === simple(commune.nom) : !gares.length || gares.some(g => Math.hypot(g.la - r.x.la, (g.lo - r.x.lo) * .66) < .0135))
+  let bons = L.filter(r => r.voie === voie); if (!bons.length) bons = L.filter(r => proche(r.voie, voie))
+  const exacts = bons.filter(r => r.n === numero), choix = exacts.length ? exacts : bons.filter(r => r.n === null), noms = new Set(choix.map(r => simple(r.x.nom)))
+  return noms.size === 1 ? { lieu: choix[0].x, numero: exacts.length ? null : numero } : { lieu: null, plusieurs: noms.size > 1 }
+}
+/** Cherche l'adresse d'une annonce auprès de l'IGN (voir `reconnaitre`) ; échoue s'il ne répond pas. */
+export async function localiser(adresse, commune, gares) {
+  const ville = commune ? commune.code.startsWith('751') ? `750${commune.code.slice(-2)} Paris` : commune.nom : gares.find(g => g.commune)?.commune ?? ''
+  return reconnaitre(await geocoder(`${adresse} ${ville}`, AbortSignal.timeout(6000)), adresse, commune, gares)
+}
+
 const ABREGES = new Set(['ave', 'bld', 'blvd', 'rue', 'les', 'des', 'sur'])
 /** Chaque mot du texte commence-t-il un mot du nom ? Sinon le résultat est un à-peu-près (« Villa Marcelle » pour « Marseille »), à ne pas choisir d'office. */
 export function proche(nom, texte) {

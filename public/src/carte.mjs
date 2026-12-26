@@ -163,6 +163,21 @@ export class Carte {
   }
   /** Montre un point s'il est hors du cadre. */
   voir({ la, lo }) { if (!this.m.getBounds().contains([lo, la])) this.m.easeTo({ center: [lo, la] }) }
+  /** Trace le contour des carrés `ks` (aucun : l'efface), et le montre en entier d'assez près. */
+  entourer(ks, montrer = false) {
+    const bords = new Map(), coin = o => [this.coins[o], this.coins[o + 1]], cle = p => p.map(v => v.toFixed(5)).join()
+    // un côté commun à deux carrés n'est pas au bord
+    for (const k of ks) for (let c = 0; c < 4; c++) { const p = coin(8 * k + 2 * c), q = coin(8 * k + 2 * ((c + 1) % 4)), n = [cle(p), cle(q)].sort().join(' '); bords.has(n) ? bords.set(n, null) : bords.set(n, [p, q]) }
+    const data = { type: 'MultiLineString', coordinates: [...bords.values()].filter(Boolean) }, source = this.m.getSource('contour')
+    if (source) source.setData(data)
+    else if (ks.length) {
+      this.m.addSource('contour', { type: 'geojson', data, attribution: '' })
+      for (const [id, couleur, large] of [['contour-fond', '#fff', 5], ['contour', '#221a26', 2.5]]) this.m.addLayer({ id, type: 'line', source: 'contour', layout: { 'line-cap': 'round' }, paint: { 'line-color': couleur, 'line-width': large } })
+    }
+    if (!montrer || !ks.length) return
+    const P = ks.map(k => this.centre(k))
+    this.m.fitBounds(P.reduce((b, p) => b.extend(p), new ml.LngLatBounds()), { padding: 60, maxZoom: 12 }, { seule: true })
+  }
   choisir(p) {
     this.choix?.remove(); this.choix = null
     let connu = false

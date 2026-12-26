@@ -1,5 +1,6 @@
 // Les annonces suivies : lecture d'une saisie ou d'un lien, écriture dans le lien, noms affichés, doublons.
 // Une annonce : { ici: { la, lo, nom }, prix, m2, nom, url, etat, avisA, avisB } ; tout sauf `ici` peut être null.
+// Sans adresse, `ici` est { zone: { gares: [noms], commune: code ou null }, nom } : à pied de toutes ces gares, et dans cette commune.
 
 export const ANNONCES_MAX = 12, NOM_MAX = 60, URL_MAX = 1000
 /** États possibles ; null : à visiter. */
@@ -38,6 +39,16 @@ export function lireAnnonces(p, lieu) {
 }
 export function ecrireAnnonces(p, L, lieu) { for (const x of L) { p.append('ici', lieu(x.ici)); for (const c in CHAMPS) if (x[c]) p.append(c, x[c]) } }
 
+/** Une annonce sans adresse, dans un lien : « zone,93048,Croix de Chavaux|Robespierre,nom affiché ». */
+export const ecrireZone = ({ zone: { gares, commune }, nom }) => ['zone', commune ?? '', gares.join('|'), nom].join()
+/** `ici` d'une annonce sans adresse, null si ce texte n'en est pas une. */
+export function lireZone(t) {
+  const [mot, commune, liste, ...nom] = t.split(','), gares = [...new Set((liste ?? '').split('|').map(g => g.trim()).filter(Boolean))]
+  if (mot !== 'zone' || commune && !/^\d{5}$/.test(commune) || !commune && !gares.length || gares.length > 8 || gares.some(g => g.length > 80)) return null
+  return { zone: { gares, commune: commune || null }, nom: nom.join(',').slice(0, 120).trim() || nommerZone(gares, null) }
+}
+export const nommerZone = (gares, commune) => gares.length ? `Près de ${gares.join(' et ')}${commune ? `, ${commune}` : ''}` : commune ?? 'Adresse inconnue'
+
 const PARAMETRES = [['va', 'a', 'minute'], ['sa', 'a', 'm2'], ['vb', 'b', 'minute'], ['sb', 'b', 'm2']]
 /** Valeurs d'un lien : { valeurs, perdues }, `perdues` comptant les illisibles. */
 export function lireValeurs(p) {
@@ -55,10 +66,10 @@ export function nommer(L, detail) {
   noms = noms.map((n, i) => double(n, i) ? `${n} (${noms.slice(0, i + 1).filter(m => m === n).length})` : n)
   return new Map(L.map((x, i) => [x, noms[i]]))
 }
-/** Première annonce de `avant` qui est peut-être la même que `x` : { de, par: 'lien' | 'adresse' } ; `m2(x)` : surface retenue. */
+/** Première annonce de `avant` qui est peut-être la même que `x` : { de, par: 'lien' | 'adresse' | 'zone' } ; sans adresse, il faut aussi le même loyer ; `m2(x)` : surface retenue. */
 export function doublon(x, avant, m2) {
   const lien = x.url && avant.find(y => y.url === x.url)
   if (lien) return { de: lien, par: 'lien' }
-  const de = avant.find(y => y.ici.la === x.ici.la && y.ici.lo === x.ici.lo && m2(y) === m2(x))
-  return de ? { de, par: 'adresse' } : null
+  const sans = !!x.ici.zone, de = avant.find(y => !!y.ici.zone === sans && (sans ? y.ici.nom === x.ici.nom && y.prix === x.prix : y.ici.la === x.ici.la && y.ici.lo === x.ici.lo) && m2(y) === m2(x))
+  return de ? { de, par: sans ? 'zone' : 'adresse' } : null
 }

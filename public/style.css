@@ -56,6 +56,11 @@ summary:hover { background: var(--rose); }
 #annonce form { margin: 4px 14px 14px; gap: 10px; }
 #annonce form { grid-template-columns: 2fr 3fr; } #annonce .champ { grid-template-columns: 1fr; gap: 4px; align-content: start; } #annonce .champ ul { left: 0; top: 74px; } #annonce .a-choisir { grid-column: 1; margin-top: 0; }
 #annonce .prix { grid-column: auto; } .prix span { font-size: .8125rem; line-height: 1.35; color: #b3261e; } .prix span:empty { display: none; }
+#annonce textarea { width: 100%; min-height: 62px; padding: 8px 12px; border: 1px solid #a79dab; border-radius: 8px; background: var(--plan); color: inherit; font: inherit; line-height: 1.4; resize: vertical; } #annonce textarea:focus { outline: 3px solid #d13c8f; outline-offset: -1px; }
+#annonce .coller, #compris { grid-column: 1 / -1; } #compris { padding: 10px 12px; background: var(--rose); border-radius: 8px; } #compris:empty { display: none; } #compris h3 { margin: 0 0 6px; font-size: .9375rem; } #compris p { margin: 0; } #compris dl + p { margin-top: 8px; }
+#compris dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; margin: 0; font-size: .9375rem; } #compris dt { color: var(--doux); font-size: .8125rem; line-height: 1.6; } #compris dd { margin: 0; min-width: 0; overflow-wrap: anywhere; } #compris .absent { color: #b3261e; }
+#compris q { margin-left: 8px; font-size: .8125rem; color: var(--doux); quotes: '«\00a0' '\00a0»'; } #compris mark { background: #f6cfe0; color: var(--encre); border-radius: 3px; } #compris .doute { display: block; font-size: .8125rem; line-height: 1.4; }
+.jetons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .jeton { display: inline-flex; align-items: center; padding: 2px 10px; border: 1px solid #a79dab; border-radius: 16px; min-height: 30px; } .jeton button { width: 28px; height: 28px; margin-right: -9px; border: 0; background: none; font-size: 1.125rem; line-height: 1; color: var(--prune); cursor: pointer; }
 #jugement { padding: 0 14px 14px; } #jugement:empty { display: none; }
 #jugement .trajet, #jugement .suite { margin-left: 0; }
 .jugee h2 { margin: 0 0 6px; } .jugee p { margin: 0 0 10px; font-size: .9375rem; text-wrap: pretty; } .jugee .note { font-size: .8125rem; }
@@ -121,6 +126,7 @@ summary:hover { background: var(--rose); }
 .trajet small { grid-column: 2 / -1; margin-top: -6px; font-size: .8125rem; color: var(--doux); }
 .trajet small + small { margin-top: -7px; }
 .trajet small strong { color: var(--encre); font-weight: 600; }
+.trajet.zone { grid-template-columns: 22px 1fr minmax(96px, max-content); }
 .note + .itineraire { margin-top: 12px; }
 .heures { margin: -4px 0 20px 56px; max-width: 280px; font-size: .8125rem; color: var(--doux); }
 p.heures:empty { display: none; }

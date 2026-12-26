@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { lireUrl, lireNom, lireAnnonces, ecrireAnnonces, nommer, doublon, vierge, lireValeur, lireValeurs, ecrireValeurs, ANNONCES_MAX } from '../public/src/annonces.mjs'
+import { lireUrl, lireNom, lireAnnonces, ecrireAnnonces, nommer, doublon, vierge, lireValeur, lireValeurs, ecrireValeurs, lireZone, ecrireZone, nommerZone, ANNONCES_MAX } from '../public/src/annonces.mjs'
 
 const lieu = t => { const [la, lo, ...n] = t.split(','); return +la > 47 && +la < 50 ? { la: +la, lo: +lo, nom: n.join(',') } : null }
 const ecrireLieu = l => `${l.la},${l.lo},${l.nom}`
@@ -41,4 +41,21 @@ test('valeurs d’une minute et d’un m² : lues, écrites, relues à l’ident
   const V = { a: { minute: 12.5, m2: 0 }, b: { minute: 0, m2: null } }, p = new URLSearchParams(); ecrireValeurs(p, V)
   assert.deepEqual(lireValeurs(new URLSearchParams(p.toString())), { valeurs: V, perdues: 0 })
   assert.deepEqual(lireValeurs(new URLSearchParams('va=abc&sb=900&vb=3')), { valeurs: { a: { minute: null, m2: null }, b: { minute: 3, m2: null } }, perdues: 2 })
+})
+
+test('une annonce sans adresse revient intacte d’un lien ; un texte abîmé n’en est pas une', () => {
+  for (const [gares, commune, ville] of [[['Croix de Chavaux', 'Robespierre'], '93048', 'Montreuil'], [['La Défense (Grande Arche)'], null, null], [[], '94080', 'Vincennes']]) {
+    const ici = { zone: { gares, commune }, nom: nommerZone(gares, ville) }, p = new URLSearchParams()
+    ecrireAnnonces(p, [{ ...vierge(), ici, prix: 900, m2: 30 }, annonce('Nation', { prix: 1000 })], l => l.zone ? ecrireZone(l) : ecrireLieu(l))
+    const r = lireAnnonces(new URLSearchParams(p.toString()), t => lireZone(t) ?? lieu(t))
+    assert.deepEqual(r.annonces.map(x => x.ici), [ici, { la: 48.85, lo: 2.35, nom: 'Nation' }]); assert.equal(r.annonces[0].prix, 900)
+  }
+  for (const t of ['zone', 'zone,,,', 'zone,abc,Nation,x', 'zone,,A|B|C|D|E|F|G|H|I,x', 'zone,,' + 'x'.repeat(90) + ',x', '48.85,2.35,Nation']) assert.equal(lireZone(t), null, t)
+})
+
+test('sans adresse, même quartier ne suffit pas : il faut aussi le même loyer et la même surface', () => {
+  const z = (prix, m2) => ({ ...vierge(), ici: { zone: { gares: ['Nation'], commune: null }, nom: 'Près de Nation' }, prix, m2 }), m2 = x => x.m2
+  const a = z(900, 30)
+  assert.equal(doublon(z(900, 30), [a], m2)?.par, 'zone'); assert.equal(doublon(z(950, 30), [a], m2), null); assert.equal(doublon(z(900, 31), [a], m2), null)
+  assert.equal(doublon(annonce('Près de Nation', { prix: 900, m2: 30 }), [a], m2), null)
 })

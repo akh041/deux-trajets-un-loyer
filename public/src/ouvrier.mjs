@@ -33,7 +33,7 @@ const pret = (async () => {
   const { est, nord, commune, communes } = R.lieux, n = R.louables.length, coins = new Float64Array(n * 8)
   R.louables.forEach((i, k) => [[-100, -100], [100, -100], [100, 100], [-100, 100]].forEach(([x, y], c) => { const [la, lo] = versDegres(est[i] + x, nord[i] + y); coins[8 * k + 2 * c] = lo; coins[8 * k + 2 * c + 1] = la }))
   postMessage({
-    type: 'pret', date: R.reseau.meta.date, gares: R.gares(), communes: communes.map(c => nomCommune(c.nom)),
+    type: 'pret', date: R.reseau.meta.date, gares: R.gares(), communes: communes.map(c => nomCommune(c.nom)), codes: communes.map(c => c.code),
     lieux: Int32Array.from(R.louables), commune: Uint16Array.from(R.louables, i => commune[i]), coins
   }, [coins.buffer])
   return R
@@ -126,24 +126,24 @@ const reponses = {
   },
   /** Durées d'un lieu selon l'heure : demandées une fois sa fiche affichée, pour ne pas la retarder. */
   async selonHeure(R, { i }) { return R.horaires(etat, ...domicile(R, i)) },
-  /** Des annonces [{ ici, prix, surface }] face à la dernière recherche, chacune jugée seule ; null pour celles qui sont hors de la zone couverte. */
+  /** Des annonces [{ ici, prix, surface }] face à la dernière recherche, chacune jugée seule ; null pour celles qui sont hors de la zone couverte ; `zone: true` pour celles sans adresse (voir `evaluerZone`). */
   async evaluer(R, { annonces: demandees }) {
     const L = []
     for (const x of demandees) {
       const cle = JSON.stringify(x)
-      if (!jugees.has(cle)) jugees.set(cle, await evaluerUne(R, x))
+      if (!jugees.has(cle)) jugees.set(cle, await (x.ici.zone ? evaluerZone : evaluerUne)(R, x))
       L.push(jugees.get(cle))
     }
     annonces = L
     return L.map(x => x.reponse)
-  },
-  /** Une annonce sans adresse, connue par ses `gares` (noms) et sa `commune` (code) : { probleme } ou son jugement et ses `lieux` (voir quartier.mjs). */
-  async quartier(R, { gares, commune, prix, surface }) {
-    const { quartier, jugerQuartier } = await import('./quartier.mjs'), { lieux, probleme } = await quartier(R, { gares, commune })
-    if (probleme) return { probleme }
-    const cas = aSurface(R, surface), r = jugerQuartier(R, cas, lieux, prix)
-    return { ...r, lieux, possibles: cas.lieux.length, communes: [...new Set(lieux.map(i => nomCommune(R.lieux.communes[R.lieux.commune[i]].nom)))], partout: r.partout.map(q => decrire(R, q, cas.detail)) }
   }
+}
+/** Une annonce sans adresse, connue par les `gares` et la `commune` de `ici.zone` : { reponse: { zone: true, probleme } }, ou son jugement et ses `lieux` (voir quartier.mjs). */
+async function evaluerZone(R, { ici, prix, surface }) {
+  const { quartier, jugerQuartier } = await import('./quartier.mjs'), { lieux, probleme } = await quartier(R, ici.zone)
+  if (probleme) return { reponse: { zone: true, probleme } }
+  const cas = aSurface(R, surface), r = jugerQuartier(R, cas, lieux, prix), D = lieux.map(i => cas.detail[R.lieux.commune[i]])
+  return { reponse: { ...r, zone: true, probleme, lieux, bas: Math.min(...D.map(d => d.bas)), haut: Math.max(...D.map(d => d.haut)), possibles: cas.lieux.length, partout: r.partout.map(q => decrire(R, q, cas.detail)) } }
 }
 /** La dernière recherche, refaite pour une autre surface au plus une fois. */
 function aSurface(R, surface) {

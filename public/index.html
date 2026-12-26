@@ -78,10 +78,16 @@
 </section>
 <main class="resultats" aria-label="Propositions">
   <details id="annonce">
-    <summary>Et ici ? Juger ou comparer des annonces</summary>
+    <summary>Et ici ? Coller, juger, comparer des annonces</summary>
     <div id="retrait" role="status"></div>
     <div id="comparaison"></div>
     <form id="formulaire-annonce" autocomplete="off">
+      <div class="champ coller">
+        <label for="coller">Collez l’annonce</label>
+        <textarea id="coller" rows="2" maxlength="20000" placeholder="Le texte entier : loyer, surface et lieu y sont lus" spellcheck="false" aria-describedby="coller-note"></textarea>
+        <p class="note" id="coller-note">Lu dans votre navigateur : seule l’adresse trouvée part chez l’IGN, pour être située.</p>
+      </div>
+      <div id="compris" role="status"></div>
       <div class="champ">
         <label for="ici">Adresse</label>
         <input id="ici" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="liste-ici" placeholder="Adresse du logement, ou gare" spellcheck="false">

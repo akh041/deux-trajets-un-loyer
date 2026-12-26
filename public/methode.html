@@ -136,6 +136,14 @@
 <li>Vous pouvez donner la surface de l’annonce si elle diffère de celle de la recherche. Tous les loyers estimés, et donc les lieux qui font mieux, sont alors recalculés pour cette surface. La carte et la liste gardent celle de la recherche.</li>
 <li>La commune est celle qu’indique l’adresse. Pour une gare ou un lieu sans commune, c’est celle du carré habité le plus proche.</li>
 </ul>
+<h3 id="coller">Une annonce collée</h3>
+<ul>
+<li>Des règles écrites à la main lisent le loyer, la surface, l’adresse, les gares à 10 minutes à pied au plus et la commune. Sur trois lots de textes que nous avons écrits, lus sans que les règles les aient jamais vus, elles ont trouvé 175 champs sur 180, 144 sur 150 et 92 sur 100 (ce dernier fait de pièges). Sept valeurs étaient fausses sans que rien ne le signale : la page montre donc le passage d’où vient chaque valeur. Aucune vraie annonce n’a servi au test.</li>
+<li>Sans adresse, le site prend tous les carrés habités à la fois à pied des gares citées et dans la commune citée. « Où que ce soit » n’apparaît que si le verdict est le même dans tous ces carrés.</li>
+<li>Les durées vont de la plus courte à la plus longue de ces carrés. Sur 3 341 adresses tirées au hasard, 95 % donnaient des trajets dans la fourchette, et 98 % à une minute près. Quand le verdict était le même partout, l’adresse exacte l’a contredit 9 fois sur 2 445.</li>
+<li>Une annonce sans adresse reste dans le tableau, sans être départagée. Ses retards et le trajet à vélo demandent l’adresse.</li>
+</ul>
+<h3>Plusieurs annonces</h3>
 <p>Vous pouvez en comparer jusqu’à douze. Chacune est jugée exactement comme si elle était seule, puis elles sont départagées entre elles.</p>
 <ul>
 <li>« À choisir de 9 € à 38 € la minute » : si une minute de trajet en moins, pour l’un ou pour l’autre, vaut pour vous entre 9 € et 38 € de loyer par mois, c’est cette annonce qui a le plus petit total, loyer et trajets réunis. Les minutes de A et de B comptent autant.</li>
@@ -143,7 +151,7 @@
 <li>La surface sert à cela, mais pas au prix de la minute. Les retards sont affichés à côté, sans changer le choix.</li>
 <li>Une annonce hors de vos limites reste dans le tableau, sans être départagée. Une annonce que vous marquez « Écartée » aussi : les autres sont alors départagées sans elle.</li>
 <li>Le nom, le lien web, l’état et vos avis (oui, peut-être, non) ne changent rien aux chiffres. Les avis servent à voir sur quelles annonces vous êtes d’accord ou non.</li>
-<li>« Est-ce la même annonce ? » apparaît quand deux annonces ont le même lien web, ou la même adresse et la même surface. Rien n’est retiré sans vous.</li>
+<li>« Est-ce la même annonce ? » apparaît quand deux annonces ont le même lien web, ou la même adresse et la même surface ; sans adresse, le même quartier, la même surface et le même loyer. Rien n’est retiré sans vous.</li>
 <li>Ajouter à votre recherche les annonces d’un lien reçu complète les champs que vous aviez laissés vides. Si les deux versions se contredisent, la vôtre reste et la différence est affichée.</li>
 </ul>
 <p>Ce choix a été comparé à un examen de toutes les valeurs de la minute : aucun écart sur 3 000 listes tirées au hasard.</p>
@@ -180,7 +188,7 @@
 </ul>
 
 <h2>Vos adresses</h2>
-<p>Le calcul se fait dans votre navigateur. Ce que vous tapez dans les champs d’adresse part chez l’IGN, qui trouve le lieu. Le fond de carte vient aussi de l’IGN, et les rues autour de l’adresse sont chargées depuis ce site, par carrés de 1 km. Le lien partageable contient vos deux adresses de travail et les annonces jugées, s’il y en a, avec leur nom, leur lien web, leur état, vos avis et ce que valent pour vous une minute et un m² : la personne qui le reçoit les voit.</p>
+<p>Le calcul se fait dans votre navigateur. Ce que vous tapez dans les champs d’adresse part chez l’IGN, qui trouve le lieu. Une annonce collée est lue sur votre appareil : seule l’adresse qui y est trouvée, avec sa commune, part aussi chez l’IGN. Le fond de carte vient aussi de l’IGN, et les rues autour de l’adresse sont chargées depuis ce site, par carrés de 1 km. Le lien partageable contient vos deux adresses de travail et les annonces jugées, s’il y en a, avec leur nom, leur lien web, leur état, vos avis et ce que valent pour vous une minute et un m² : la personne qui le reçoit les voit.</p>
 <p>Dès que vous modifiez une recherche, ces mêmes informations sont aussi gardées dans votre navigateur, sur cet appareil, pour la retrouver à la visite suivante. Elles ne sont envoyées nulle part. « Repartir de zéro » les efface. Un lien reçu ne remplace jamais votre recherche gardée sans que vous le demandiez.</p>
 
 <h2>Sources et licences</h2>

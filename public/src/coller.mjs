@@ -24,7 +24,8 @@ const AUTRE = [
   [/menage\b/, 'ménage'], [/(?:electricite|\beau|\bgaz|internet|chauffage)(?! (?:\w+ )?(?:compris|inclus))[^,:]*$/, 'consommation'], [/ancien loyer|au lieu de/, 'ancien loyer'], [/revenus?|salaires?|\bgagner/, 'revenus demandés'], [/copropriete/, 'copropriété']]
 const APRES_AUTRE = [[/^ ?(?:par|\/) ?(?:personne|pers\b|colocataire|chambre)/, 'part de chacun'], [/^ ?(?:de |d')(?:depot|garantie|caution|honoraires|frais|taxe|parking|menage)/, 'autre somme'], [/^ ?(?:\/|par|l') ?an\b/, 'somme annuelle'], [/^ ?(?:de )?revenus/, 'revenus demandés']]
 
-function lireLoyer(T, ignores) {
+/** `ou` reçoit la place de chaque montant retenu : { v, d, f }. De même pour les autres lectures. */
+function lireLoyer(T, ignores, ou) {
   const M = cherche(T, MONTANT).map(m => ({ v: nombre(m[1] + (m[2] ? ',' + m[2] : '')), d: m.index, f: m.index + m[0].length })).filter(m => m.v > 0), douteux = dit => ({ valeur: null, charges: null, dit })
   if (!M.length) return douteux('Aucun loyer trouvé dans le texte.')
   if (/\b(?:a vendre|vends?|vente|prix de vente|frais de notaire)\b/.test(T) || M.some(m => m.v >= 50000)) return douteux('Le texte ressemble à une vente, pas à une location.')
@@ -41,6 +42,7 @@ function lireLoyer(T, ignores) {
     const pres = /\([^()]*$/.test(avantT) || /:/.test(avant) ? avant : avant.split(/, (?!dont)/).at(-1), ouverte = avantT.match(/([^,;.\n()]*)\((?:environ |env )?$/)?.[1], annexe = precedente && /^ ?(?:ttc )?,? ?(?:et|a|dont|ou|-) ?$/.test(avantT) ? precedente : AUTRE.find(a => ouverte && a[0].test(ouverte)) ?? AUTRE.find(a => a[0].test(pres) && !/loyer (?:cc|hc|charges|hors|mensuel|:)|^ ?soit/.test(pres)) ?? APRES_AUTRE.find(a => a[0].test(apres))
     precedente = annexe
     if (annexe) { ignores.push(`${euros(m.v)} (${annexe[1]})`); continue }
+    ou.push(m)
     const somme = /=\s*$/.test(avantT)
     if (!somme && (/^ ?(?:\/ ?mois |par mois |mensuels? )?(?:de |d')?(?:provisions?|charges?)\b(?! ?(?:locatives )?(?:comprises|incluses|inclus|non|en sus|:))/.test(apres) || /(?:charges?|provisions?)[^,]{0,30}$/.test(pres) && !/loyer[^,]*charges?|total|soit/.test(pres))) {
       vus.ch.push(m.v); if (/\b(?:dont|comprises|incluses|inclus)\b/.test(pres) || /^ ?(?:de |d')?[^.,]*\bcomprises/.test(apres)) dont = true; if (/\+|plus/.test(avantT)) plus = true; continue
@@ -70,13 +72,13 @@ function lireLoyer(T, ignores) {
 // --- Surface
 const PIECES = 'terrasses?|balcons?|loggia|jardins?|jardinet|cour|caves?|parking|box|garage|rangement|cellier|dressing|sejour|salon|salle|chambres?|cuisine|terrain|mezzanine|veranda|bureau|entree'
 const SURFACE = /(?<![\w,.])(\d{1,4}(?:[.,]\d{1,2})?) ?(?:m2\b|m²|m\. ?carres?|m carres?|metres? carres?)/g
-function lireSurface(T, ignores) {
+function lireSurface(T, ignores, ou) {
   const vus = [], annexes = [], avantRe = new RegExp(`(?:${PIECES})\\b[^,.;:\\n\\d]{0,14}$`), apresRe = new RegExp(`^ (?:de |d'|en )(?:${PIECES})\\b`), parRe = new RegExp(`(?:${PIECES})\\b[^,.;\\n()]{0,20}\\([^()]*$`)
   for (const m of cherche(T, SURFACE)) {
     const avant = T.slice(0, m.index), apres = T.slice(m.index + m[0].length), v = nombre(m[1].replace('.', ',')), multiple = avant.match(/(?<![\w,])(\d+(?:,\d+)?)(?: (?:a|et|ou) |-)$/)
     if (avantRe.test(avant) || apresRe.test(apres) || parRe.test(avant)) { annexes.push(v); continue }
     if (multiple) vus.push(nombre(multiple[1]))
-    vus.push(v)
+    vus.push(v); ou.push({ v, d: m.index, f: m.index + m[0].length })
   }
   if (annexes.length) ignores.push(`${distincts(annexes).map(v => `${v.toLocaleString('fr-FR')} m²`).join(', ')} (une partie du logement ou une annexe)`)
   // 38 m² et 38,45 m² : la même surface, une fois arrondie
@@ -198,26 +200,27 @@ function lireGares(texte, T, W, noms, ignores) {
   for (const [i, g] of vues.entries()) {
     const fin = Math.min(vues[i + 1]?.d ?? T.length, T.length), apres = T.slice(g.f, fin).split(/[;\n]|\. |\.$/)[0].slice(0, 70), avant = T.slice(vues[i - 1]?.f ?? 0, g.d).split(/[;\n,]|\. /).at(-1)
     const direct = /\b(?:direct|directe?ment|vers|jusqu|rejoindre)\b/.test(avant) || /^ ?(?:en )?direct/.test(apres), e = eloignement(avant.match(/\d+ ?(?:mn|min|minutes?|m|metres|km)\b(?!.*(?:\)| ou | et )).*$/)?.[0] ?? '') ?? eloignement(apres)
-    if (direct || !aPortee(e)) ignores.push(`${g.x} (pas à 10 min à pied au plus)`); else gardees.push(g.x)
+    if (direct || !aPortee(e)) ignores.push(`${g.x} (pas à 10 min à pied au plus)`); else gardees.push(g)
   }
-  return { vues, gardees: distincts(gardees) }
+  return { vues, gardees: gardees.filter((g, i) => gardees.findIndex(x => x.x === g.x) === i) }
 }
 /** « à 5 min de la gare », sans la nommer : celle qui porte le nom de la commune, ou la seule gare de train de la commune. */
 function gareSansNom(T, commune, noms, vues) {
   const m = cherche(T, /\b(?:gare|rer)\b(?! ?(?:routiere|des? |du |d'))(?: (?:sncf|rer|[a-z]\/[a-z]|[a-e]\b))*/g).find(m => !vues.some(v => m.index < v.f && m.index + m[0].length >= v.d - 1)); if (!m) return null
   const phrase = T.slice(0, m.index).split(/[;\n]|\. |, /).at(-1), e = eloignement(phrase) ?? eloignement(T.slice(m.index + m[0].length).split(/[;\n,]|\. /)[0]); if (!e || !aPortee(e)) return null
   const trains = noms.listeGares.filter(g => g.lignes.some(l => l[1] === 2)), nom = simple(commune.nom), porte = trains.filter(g => [nom, debutNom(commune.nom)].includes(simple(g.nom))), dans = trains.filter(g => g.commune === commune.nom)
-  return (porte.length === 1 ? porte : dans.length === 1 ? dans : [])[0]?.nom ?? null
+  const nomme = (porte.length === 1 ? porte : dans.length === 1 ? dans : [])[0]
+  return nomme ? { x: nomme.nom, d: m.index, f: m.index + m[0].length } : null
 }
 
 // --- Commune
 const ROMAINS = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii', 'xiv', 'xv', 'xvi', 'xvii', 'xviii', 'xix', 'xx']
 const LOIN = /(?:\b(?:proche|pres|proximite|minutes?|min|mn|km|direct|vers|rejoindre|acces|limite|limitrophe|direction|deux pas|cote|contre)\b(?: (?:de|du|des|d|a|la|le|les|immediate))*[ ']*)$/
-function lireCommune(texte, T, W, noms, exclus) {
+function lireCommune(texte, T, W, noms, exclus, ou) {
   const libre = (d, f) => !exclus.some(x => d < x.f && f > x.d), arr = new Set(), ville = new Map(), alentour = new Map(), rien = dit => ({ valeur: null, dit })
-  const ajouter = n => { const c = noms.parCode.get(`751${String(n).padStart(2, '0')}`); if (c) arr.add(c) }
-  for (const m of cherche(T, /\b75(?:0(\d\d)|116)\b/g)) if (libre(m.index, m.index + 5)) ajouter(m[1] ? +m[1] : 16)
-  for (const m of cherche(T, /\bparis ?\(?(?:(\d{1,2}|[ivx]+) ?(?:ers?|emes?|e|ieme|\u00e8)\b|(\d{1,2})(?= ?(?:$|[.,;:)\n]| - )))|\b(\d{1,2}|[ivx]+) ?(?:er|eme|e|ieme) arr/g)) if (libre(m.index, m.index + m[0].length)) { const x = m[1] ?? m[2] ?? m[3]; ajouter(/^\d/.test(x) ? +x : ROMAINS.indexOf(x) + 1) }
+  const ajouter = (n, { index: d, 0: { length } }) => { const c = noms.parCode.get(`751${String(n).padStart(2, '0')}`); if (c) { arr.add(c); ou.push({ v: c.code, d, f: d + length }) } }
+  for (const m of cherche(T, /\b75(?:0(\d\d)|116)\b/g)) if (libre(m.index, m.index + 5)) ajouter(m[1] ? +m[1] : 16, m)
+  for (const m of cherche(T, /\bparis ?\(?(?:(\d{1,2}|[ivx]+) ?(?:ers?|emes?|e|ieme|\u00e8)\b|(\d{1,2})(?= ?(?:$|[.,;:)\n]| - )))|\b(\d{1,2}|[ivx]+) ?(?:er|eme|e|ieme) arr/g)) if (libre(m.index, m.index + m[0].length)) { const x = m[1] ?? m[2] ?? m[3]; ajouter(/^\d/.test(x) ? +x : ROMAINS.indexOf(x) + 1, m) }
   const cps = distincts(cherche(T, /\b(7[78]|9[1-5])\d{3}\b(?! ?(?:€|euros))/g).filter(m => libre(m.index, m.index + 5)).map(m => m[1])), minuscules = !/[A-Z]/.test(texte.replace(/\b[A-Z\d]{1,3}\b/g, ''))
   let limite = null
   for (const r of reperer(W, noms.communes, (k, n) => libre(W[k].d, W[k + n - 1].f))) {
@@ -227,6 +230,7 @@ function lireCommune(texte, T, W, noms, exclus) {
     if (/\bporte (?:de |d'|des |du )$/.test(avant)) continue // une porte de Paris
     if (/\blimite /.test(avant.slice(-14))) limite = c[0]
     const loin = LOIN.test(avant.split(/[,;\n]|\. /).at(-1)) || /^[^,.;\n]{0,4}\ben \d+ ?(?:mn|min)/.test(T.slice(r.f, r.f + 20));
+    if (!loin) ou.push({ v: c[0]?.code, d: r.d, f: r.f });
     (loin ? alentour : ville).set(c.map(x => x.code).join(), c)
   }
   const V = [...ville.values()]
@@ -238,15 +242,23 @@ function lireCommune(texte, T, W, noms, exclus) {
   return rien(alentour.size ? `Seulement « près de » ${[...alentour.values()][0][0].nom} : commune non dite.` : 'Commune non trouvée.')
 }
 
-/** Lit le texte d'une annonce. `noms` vient de `preparerNoms`. Rend { loyer: { valeur, charges: 'cc' | 'hc' | '?', detail }, m2, adresse: { texte, numero }, gares: { valeur, deduite }, commune: { valeur: { code, nom } } ; `dit` : alerte du champ }, et `ignores`. */
+/** Le passage du texte autour d'une valeur : [avant, valeur, après], sur une ligne. */
+function extrait(texte, { d, f }) {
+  const net = t => t.replace(/\s+/g, ' '), avant = net(texte.slice(Math.max(0, d - 28), d)), apres = net(texte.slice(f, f + 28))
+  return [d > 28 ? '…' + avant.replace(/^\S*(?= )/, '') : avant.trimStart(), net(texte.slice(d, f)), f + 28 < texte.length ? apres.replace(/(?<= )\S*$/, '').trimEnd() + ' …' : apres.trimEnd()]
+}
+/** Lit le texte d'une annonce. `noms` vient de `preparerNoms`. Rend { loyer: { valeur, charges: 'cc' | 'hc' | '?', detail }, m2, adresse: { texte, numero }, gares: { valeur, deduite }, commune: { valeur: { code, nom } } ; `dit` : alerte du champ, `extraits` : passages d'où vient la valeur (voir `extrait`), pour chaque gare dans `gares` }, et `ignores`. */
 export function lireAnnonce(brut, noms) {
-  const texte = preparer(brut.slice(0, 20000)), T = plat(texte), W = mots(T), ignores = []
-  const loyer = lireLoyer(T, ignores), m2 = lireSurface(T, ignores), G = lireGares(texte, T, W, noms, ignores), A = lireAdresses(texte, T, noms, ignores, G.vues)
+  const texte = preparer(brut.slice(0, 20000)), T = plat(texte), W = mots(T), ignores = [], ouL = [], ouS = [], ouC = [], montrer = (r, ou) => { r.extraits = r.valeur === null ? [] : ou.map(x => extrait(texte, x)); return r }
+  const loyer = lireLoyer(T, ignores, ouL), m2 = lireSurface(T, ignores, ouS), G = lireGares(texte, T, W, noms, ignores), A = lireAdresses(texte, T, noms, ignores, G.vues)
   // la ville écrite après l'adresse d'une agence n'est pas celle du logement
-  const exclus = [...G.vues, ...A.map(a => a.agence ? { d: a.d, f: a.f + T.slice(a.f).split(/\n| - |\. /)[0].length } : a)], commune = lireCommune(texte, T, W, noms, exclus)
+  const exclus = [...G.vues, ...A.map(a => a.agence ? { d: a.d, f: a.f + T.slice(a.f).split(/\n| - |\. /)[0].length } : a)], commune = lireCommune(texte, T, W, noms, exclus, ouC)
   const miennes = A.filter(a => !a.agence && !a.vague), mien = distincts(miennes.map(a => a.texte)), une = miennes[0]
   const adresse = mien.length > 1 ? { valeur: null, dit: `Plusieurs adresses possibles : ${mien.join(' ; ')}.` } : { valeur: une?.texte ?? null, numero: !!une?.numero }
-  const gares = { valeur: G.gardees, deduite: false }
-  if (!G.gardees.length && commune.valeur) { const g = gareSansNom(T, commune.valeur, noms, G.vues); if (g) { gares.valeur = [g]; gares.deduite = true } }
+  let trouvees = G.gardees, deduite = false
+  if (!trouvees.length && commune.valeur) { const g = gareSansNom(T, commune.valeur, noms, G.vues); if (g) { trouvees = [g]; deduite = true } }
+  const gares = { valeur: trouvees.map(g => g.x), deduite, extraits: trouvees.map(g => extrait(texte, g)) }
+  // un montant répété n'est montré qu'une fois ; « 850 € + 60 € » l'est en deux passages
+  montrer(loyer, ouL.filter((x, i) => (loyer.detail || x.v === loyer.valeur) && ouL.findIndex(y => y.v === x.v) === i)); montrer(m2, ouS.filter(x => Math.abs(x.v - m2.valeur) < 1).slice(0, 1)); montrer(adresse, une ? [une] : []); montrer(commune, ouC.filter(x => x.v === commune.valeur?.code).slice(0, 1))
   return { loyer, m2, adresse, gares, commune, ignores }
 }

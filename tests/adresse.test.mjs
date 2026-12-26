@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { complet, chercherGares, developper, evident, numeroPerdu, premierSur, proche, trier } from '../public/src/adresse.mjs'
+import { complet, chercherGares, developper, evident, numeroPerdu, premierSur, proche, reconnaitre, trier } from '../public/src/adresse.mjs'
 
 test('résultats d’adresse : ni lieu sans rapport avec le texte, ni doublon d’une gare', () => {
   const lieu = (nom, la, lo) => ({ nom, la, lo, genre: 'lieu' }), rue = { nom: 'Rue de la Gare, 77167 Bagneaux-sur-Loing', la: 48.23, lo: 2.7, genre: 'adresse' }
@@ -75,4 +75,15 @@ test('un numéro inconnu de l’IGN est signalé, pas un numéro trouvé ni une 
   assert.equal(numeroPerdu({ nom: '12bis Rue Houdan, 92330 Sceaux', genre: 'adresse' }, '12 bis rue Houdan'), null)
   assert.equal(numeroPerdu({ nom: '4 Septembre', genre: 'métro 3' }, '4 septembre'), null)
   assert.equal(numeroPerdu({ nom: 'Rue du 8 Mai 1945, 95200 Sarcelles', genre: 'adresse' }, '8 mai 1945'), null)
+})
+
+test('l’adresse d’une annonce : dans sa commune ou près de sa gare, sans choisir entre deux rues', () => {
+  const x = (nom, la = 48.86, lo = 2.44) => ({ nom, la, lo, genre: 'adresse' }), montreuil = { code: '93048', nom: 'Montreuil' }
+  const L = [x('12 Rue de Montreuil, 75011 Paris', 48.85, 2.39), x('Rue de Paris, 93100 Montreuil'), x('Rue de Paris, 93260 Les Lilas', 48.88, 2.42)]
+  assert.deepEqual(reconnaitre(L, '12 rue de Paris', montreuil, []), { lieu: L[1], numero: '12' })
+  assert.deepEqual(reconnaitre([...L, x('12 Rue de Paris, 93100 Montreuil')], '12 rue de Paris', montreuil, []).numero, null)
+  assert.deepEqual(reconnaitre(L, 'rue de Paris', null, []), { lieu: null, plusieurs: true })
+  assert.equal(reconnaitre(L, 'rue de Paris', null, [{ nom: 'Mairie des Lilas', la: 48.8795, lo: 2.4165 }]).lieu, L[2])
+  assert.deepEqual(reconnaitre(L, 'rue Victor Hugo', montreuil, []), { lieu: null, plusieurs: false })
+  assert.equal(reconnaitre([x('12 Rue de Montreuil, 75011 Paris'), x('12 Rue de Montreuil, 75012 Paris')], '12 rue de Montreuil', { code: '75111', nom: 'Paris 11e' }, []).lieu.nom, '12 Rue de Montreuil, 75011 Paris')
 })

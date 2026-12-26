@@ -39,7 +39,7 @@ function fourchette(lieux, poids, valeur) {
 
 /**
  * Juge une annonce dont on ne connaît que les `lieux` possibles (non vides), face à une recherche (voir `Recherche.evaluer`, avec `limites` et `pire`). `prix` : loyer demandé ; sans lui, le loyer estimé de chaque carré.
- * { carres, a, b, l (fourchettes), hors: { a, b, budget, tout } (carrés qui dépassent chaque limite, ou l'une d'elles), classes: { libre, serre, battu }, verdict, partout }
+ * { carres, a, b, l, estime (fourchettes ; `estime` : loyer estimé), hors: { a, b, budget, tout } (carrés qui dépassent chaque limite, ou l'une d'elles), classes: { libre, serre, battu }, verdict, partout }
  * libre : aucun lieu ne fait mieux ; serre : de trop peu pour en être sûr ; battu : nettement. `verdict` : la classe commune à tous les carrés, null si elle dépend de l'endroit ou si aucun lieu ne tient dans les limites.
  * `partout` : trois lieux au plus qui font mieux que l'annonce où qu'elle soit.
  */
@@ -47,9 +47,9 @@ export function jugerQuartier(R, { A, B, mois, lieux: possibles, front, limites,
   const { maxA = Infinity, maxB = Infinity, budget = Infinity } = limites, loyer = i => prix ?? mois[i], compter = f => lieux.filter(f).length
   const hors = { a: i => pire.a[i] > maxA, b: i => pire.b[i] > maxB, budget: i => loyer(i) > budget }, classes = { libre: 0, serre: 0, battu: 0 }
   for (const i of lieux) { const p = { a: A[i], b: B[i], l: loyer(i) }, mieux = meilleurs(battants(front, p)); classes[!mieux.length ? 'libre' : auNiveau(p, mieux) ? 'serre' : 'battu']++ }
-  const [a, b, l] = [i => A[i], i => B[i], loyer].map(f => fourchette(lieux, R.lieux.locataires, f))
+  const [a, b, l, estime] = [i => A[i], i => B[i], loyer, i => mois[i]].map(f => fourchette(lieux, R.lieux.locataires, f))
   return {
-    carres: lieux.length, a, b, l, classes, hors: { a: compter(hors.a), b: compter(hors.b), budget: compter(hors.budget), tout: compter(i => hors.a(i) || hors.b(i) || hors.budget(i)) },
+    carres: lieux.length, a, b, l, estime, classes, hors: { a: compter(hors.a), b: compter(hors.b), budget: compter(hors.budget), tout: compter(i => hors.a(i) || hors.b(i) || hors.budget(i)) },
     verdict: possibles.length ? Object.keys(classes).find(c => classes[c] === lieux.length) ?? null : null, partout: meilleurs(battants(front, { a: a.min, b: b.min, l: l.min }))
   }
 }
