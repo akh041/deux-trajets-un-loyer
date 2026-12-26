@@ -1,15 +1,21 @@
 // Les annonces suivies : lecture d'une saisie ou d'un lien, écriture dans le lien, noms affichés, doublons.
-// Une annonce : { ici: { la, lo, nom }, prix, m2, nom, url, etat } ; tout sauf `ici` peut être null.
+// Une annonce : { ici: { la, lo, nom }, prix, m2, nom, url, etat, avisA, avisB } ; tout sauf `ici` peut être null.
 
 export const ANNONCES_MAX = 8, NOM_MAX = 60, URL_MAX = 1000
 /** États possibles ; null : à visiter. */
 export const ETATS = { vue: 'Vue', ecartee: 'Écartée' }
-export const vierge = () => ({ ici: null, prix: null, m2: null, nom: null, url: null, etat: null })
+/** Avis de A ou de B sur une annonce ; null : pas encore donné. */
+export const AVIS = { oui: 'Oui', bof: 'Peut-être', non: 'Non' }
+export const vierge = () => ({ ici: null, prix: null, m2: null, nom: null, url: null, etat: null, avisA: null, avisB: null })
+/** Ce que valent une minute et un m² pour chacun, en € par mois ; null : pas encore dit. */
+export const sansValeurs = () => ({ a: { minute: null, m2: null }, b: { minute: null, m2: null } })
 
 /** Loyer tapé à la main (« 1 050 », « 1050,50 € ») en euros par mois ; null si vide ou invraisemblable. */
 export function lirePrix(t) { const v = /^[\d\s.,€]+$/.test(t) ? Math.round(parseFloat(t.replace(/[\s€]/g, '').replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.'))) : NaN; return v >= 100 && v <= 20000 ? v : null }
 /** Surface tapée à la main (« 38 », « 38,5 m² ») en m² ; null si vide ou hors de 10 à 200. */
 export function lireM2(t) { const v = /^\s*\d+([.,]\d+)?\s*(m²|m2)?\s*$/i.test(t) ? Math.round(parseFloat(t.replace(',', '.'))) : NaN; return v >= 10 && v <= 200 ? v : null }
+/** Valeur tapée à la main (« 12 », « 2,50 € ») en € par mois, au dixième ; null si vide ou hors de 0 à 200. */
+export function lireValeur(t) { const v = /^\s*\d+([.,]\d+)?\s*€?\s*$/.test(t) ? Math.round(10 * parseFloat(t.replace(',', '.'))) / 10 : NaN; return v <= 200 ? v : null }
 export const lireNom = t => t.replace(/\s+/g, ' ').trim().slice(0, NOM_MAX).trim() || null
 /** Adresse web de l'annonce, même entourée du texte qu'ajoute le partage d'une application ; null si ce n'en est pas une. Le lien vient parfois d'un inconnu : http et https seulement. */
 export function lireUrl(t) {
@@ -17,7 +23,8 @@ export function lireUrl(t) {
   if (!brut) return null
   try { const u = new URL(brut); return /^https?:$/.test(u.protocol) && u.hostname.includes('.') && !u.username && !u.password && u.href.length <= URL_MAX ? u.href : null } catch { return null }
 }
-const CHAMPS = { prix: lirePrix, m2: lireM2, nom: lireNom, url: lireUrl, etat: t => Object.hasOwn(ETATS, t) ? t : null }
+const parmi = choix => t => Object.hasOwn(choix, t) ? t : null
+const CHAMPS = { prix: lirePrix, m2: lireM2, nom: lireNom, url: lireUrl, etat: parmi(ETATS), avisA: parmi(AVIS), avisB: parmi(AVIS) }
 
 /**
  * Annonces d'un lien : chaque `ici` en ouvre une, les champs qui le suivent sont les siens. `lieu(texte)` lit une adresse.
@@ -30,6 +37,15 @@ export function lireAnnonces(p, lieu) {
   return { annonces: gardees.map(({ perdus, ...x }) => x), horsZone: L.length - bonnes.length, coupees: bonnes.length - gardees.length, perdus: gardees.reduce((s, x) => s + x.perdus, 0) }
 }
 export function ecrireAnnonces(p, L, lieu) { for (const x of L) { p.append('ici', lieu(x.ici)); for (const c in CHAMPS) if (x[c]) p.append(c, x[c]) } }
+
+const PARAMETRES = [['va', 'a', 'minute'], ['sa', 'a', 'm2'], ['vb', 'b', 'minute'], ['sb', 'b', 'm2']]
+/** Valeurs d'un lien : { valeurs, perdues }, `perdues` comptant les illisibles. */
+export function lireValeurs(p) {
+  const valeurs = sansValeurs(); let perdues = 0
+  for (const [c, q, quoi] of PARAMETRES) if (p.get(c)) { valeurs[q][quoi] = lireValeur(p.get(c)); if (valeurs[q][quoi] === null) perdues++ }
+  return { valeurs, perdues }
+}
+export function ecrireValeurs(p, V) { for (const [c, q, quoi] of PARAMETRES) if (V[q][quoi] !== null) p.set(c, V[q][quoi]) }
 
 /** Nom affiché de chaque annonce (Map) : le sien, sinon le début de son adresse ; `detail(x)` puis un numéro séparent les homonymes. */
 export function nommer(L, detail) {

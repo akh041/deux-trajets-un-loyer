@@ -127,3 +127,22 @@ export function arbitrer(L) {
     return { battu: battu[i], ...de < a ? { de, a } : { de: null, a: null } }
   })
 }
+
+/**
+ * Ce que choisiraient A, B, puis les deux ensemble, parmi les logements `L` { a, b, l, m2 }.
+ * `V.a`, `V.b` : { minute, m2 }, ce que chacun paierait de sa poche, par mois, pour une minute de moins sur son propre trajet et pour un m² de plus ; `m2` null compte pour 0, `minute` null : pas d'avis.
+ * Coût pour l'un = moitié du loyer + ses minutes - la surface, à ses prix ; coût commun = somme des deux.
+ * Pour chaque vue { a, b, commun }, null s'il manque un avis : `choix` (rang du coût le plus bas), `ecarts` (€/mois de plus que ce choix, pour chacun), `suivant` (rang du deuxième, null s'il est seul).
+ */
+export function departager(L, V) {
+  const cout = q => V[q].minute === null ? null : L.map(p => p.l / 2 + V[q].minute * p[q] - (V[q].m2 ?? 0) * p.m2)
+  const a = cout('a'), b = cout('b'), commun = a && b && a.map((v, i) => v + b[i]), EGAL = 1e-6
+  // à égalité : le meilleur pour les deux, puis un logement que nul ne bat
+  const vue = C => {
+    if (!C || !L.length) return null
+    const avant = (i, j) => { const e = C[i] - C[j], f = commun ? commun[i] - commun[j] : 0; return Math.abs(e) > EGAL ? e : Math.abs(f) > EGAL ? f : L[i].l - L[j].l || total(L[i]) - total(L[j]) || L[j].m2 - L[i].m2 || i - j }
+    const [choix, suivant = null] = L.map((_, i) => i).sort(avant)
+    return { choix, suivant, ecarts: C.map(v => Math.max(0, v - C[choix])) }
+  }
+  return { a: vue(a), b: vue(b), commun: vue(commun) }
+}

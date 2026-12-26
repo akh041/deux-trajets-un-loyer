@@ -2,13 +2,13 @@
 import { h, remplir } from './dom.mjs'
 import { brancher } from './adresse.mjs'
 import { Carte, TEINTES } from './carte.mjs'
-import { arbitrer } from './compromis.mjs'
-import { ANNONCES_MAX, ETATS, vierge, lirePrix, lireM2, lireNom, lireUrl, lireAnnonces, ecrireAnnonces, nommer, doublon } from './annonces.mjs'
+import { arbitrer, departager } from './compromis.mjs'
+import { ANNONCES_MAX, ETATS, AVIS, vierge, sansValeurs, lirePrix, lireM2, lireNom, lireUrl, lireValeur, lireAnnonces, ecrireAnnonces, lireValeurs, ecrireValeurs, nommer, doublon } from './annonces.mjs'
 import { a_, de_, jours as enJours } from './mots.mjs'
 import { TOLERANCE } from './retards.mjs'
 
 const $ = id => document.getElementById(id), SANS = { budget: 3000, maxA: 125, maxB: 125 } // cette valeur exacte, tout à droite, veut dire « sans limite » ; une limite plus haute reste une limite
-const exemple = () => ({ exemple: true, annonce: vierge(), a: { nom: 'La Défense', la: 48.8919, lo: 2.2385 }, b: { nom: 'Cité Descartes, Champs-sur-Marne', la: 48.8411, lo: 2.5878 }, surface: 45, budget: 1700, maxA: 60, maxB: 60, heure: 32400, retour: false, soir: 64800, critere: null, autres: [] })
+const exemple = () => ({ exemple: true, annonce: vierge(), a: { nom: 'La Défense', la: 48.8919, lo: 2.2385 }, b: { nom: 'Cité Descartes, Champs-sur-Marne', la: 48.8411, lo: 2.5878 }, surface: 45, budget: 1700, maxA: 60, maxB: 60, heure: 32400, retour: false, soir: 64800, critere: null, autres: [], valeurs: sansValeurs() })
 const nombre = new Intl.NumberFormat('fr-FR'), euros = v => nombre.format(Math.round(v)) + '\u00a0€', heure = s => `${Math.floor(s / 3600)} h ${String(Math.floor(s / 60) % 60).padStart(2, '0')}`
 
 // --- Réglages et lien partageable (après le #, donc jamais envoyés au serveur)
@@ -23,9 +23,9 @@ function lireLien() {
   const v = (c, champ, defaut) => { const x = parseFloat(p.get(c)), { min, max, step } = $(champ); return noter(c, champ, x > max && x <= PLAFOND[champ] ? Math.ceil(x / step) * step : Number.isFinite(x) ? Math.min(+max, Math.max(+min, Math.round(x / step) * step)) : defaut) }
   const a = lieu('a'), b = lieu('b')
   const horaire = (c, champ, defaut) => { const t = parseFloat(p.get(c)); return noter(c, champ, Number.isFinite(t) ? [...$(champ).options].map(o => +o.value).reduce((m, o) => Math.abs(o - t) < Math.abs(m - t) ? o : m) : defaut) }
-  const { annonces: [annonce = vierge(), ...autres], horsZone, coupees, perdus } = lireAnnonces(p, t => lieu('ici', t))
+  const { annonces: [annonce = vierge(), ...autres], horsZone, coupees, perdus } = lireAnnonces(p, t => lieu('ici', t)), { valeurs, perdues } = lireValeurs(p)
   if (!a && !b && !refus.length) return null
-  return { a, b, refus, annonce, autres, iciRefus: horsZone > 0, ajustees, coupees, perdus, surface: v('s', 'surface', 45), budget: v('l', 'budget', SANS.budget), maxA: v('ta', 'maxA', SANS.maxA), maxB: v('tb', 'maxB', SANS.maxB), heure: horaire('h', 'heure', 32400), retour: p.has('r'), soir: horaire('r', 'soir', 64800), critere: ['souvent', 'parfois'].find(c => c === p.get('d')) ?? null, i: p.has('v') ? +p.get('v') : null }
+  return { a, b, refus, annonce, autres, iciRefus: horsZone > 0, ajustees, coupees, perdus, valeurs, perdues, surface: v('s', 'surface', 45), budget: v('l', 'budget', SANS.budget), maxA: v('ta', 'maxA', SANS.maxA), maxB: v('tb', 'maxB', SANS.maxB), heure: horaire('h', 'heure', 32400), retour: p.has('r'), soir: horaire('r', 'soir', 64800), critere: ['souvent', 'parfois'].find(c => c === p.get('d')) ?? null, i: p.has('v') ? +p.get('v') : null }
 }
 /** Toutes les annonces, celle du formulaire d'abord. */
 const annonces = () => [...E.annonce.ici ? [E.annonce] : [], ...E.autres]
@@ -39,7 +39,7 @@ function parametres(i = E.i) {
   if (E.a) p.set('a', lieu(E.a)); if (E.b) p.set('b', lieu(E.b))
   for (const [c, v] of [['s', E.surface], ['l', E.budget], ['ta', E.maxA], ['tb', E.maxB], ['h', E.heure], ...E.retour ? [['r', E.soir]] : [], ...E.critere ? [['d', E.critere]] : []]) p.set(c, v)
   if (i != null) p.set('v', i)
-  ecrireAnnonces(p, annonces(), lieu)
+  ecrireValeurs(p, E.valeurs); ecrireAnnonces(p, annonces(), lieu)
   return p
 }
 function ecrireLien(remplacer = false) {
@@ -449,29 +449,72 @@ function verdict(r) {
     !E.autres.length && gestes())
 }
 
-// --- Plusieurs annonces côte à côte : laquelle choisir, selon ce que vaut une minute de trajet
+// --- Plusieurs annonces côte à côte : laquelle choisir, selon ce que valent une minute et un m² pour chacun
 /** Le bouton de chaque annonce qui avait le curseur le retrouve quand le tableau est réécrit : [annonce, rôle]. */
 const porteur = new WeakMap(), porte = (x, role, e) => { porteur.set(e, [x, role]); return e }
-/** État, lien web et retrait d'une annonce. */
+/** État, avis de chacun, lien web et retrait d'une annonce. */
 const suivi = (x, nom, long) => h('div', { class: 'suivi' },
   porte(x, 'etat', h('select', { 'aria-label': `État de « ${nom} »`, onchange: e => { x.etat = e.target.value || null; suivre() } }, [['', 'À visiter'], ...Object.entries(ETATS)].map(([v, dit]) => h('option', { value: v, selected: v === (x.etat ?? '') }, dit)))),
   x.url && porte(x, 'url', h('a', { class: 'texte', href: x.url, target: '_blank', rel: 'noopener noreferrer' }, `Voir sur ${new URL(x.url).hostname.replace(/^www\./, '')}`)),
-  porte(x, 'retirer', h('button', { type: 'button', class: 'texte', 'aria-label': `Retirer « ${nom} »`, onclick: () => retirer(x) }, long ? `Retirer « ${nom} »` : 'Retirer')))
+  porte(x, 'retirer', h('button', { type: 'button', class: 'texte', 'aria-label': `Retirer « ${nom} »`, onclick: () => retirer(x) }, long ? `Retirer « ${nom} »` : 'Retirer')),
+  h('span', { class: 'avis' }, ['a', 'b'].map(q => { const c = 'avis' + q.toUpperCase(); return h('span', {}, lettre(q), porte(x, c, h('select', { 'aria-label': `Avis de ${q.toUpperCase()} sur « ${nom} »`, onchange: e => { x[c] = e.target.value || null; suivre() } }, [['', 'Avis ?'], ...Object.entries(AVIS)].map(([v, dit]) => h('option', { value: v, selected: v === (x[c] ?? '') }, dit))))) })))
 /** Sous le verdict d'une annonce seule, ou sous le tableau dès qu'il y en a d'autres. */
 const gestes = () => h('div', { class: 'gestes' }, !E.autres.length && suivi(E.annonce, noms().get(E.annonce), true), h('div', { class: 'pistes' },
   E.annonce.ici && annonces().length < ANNONCES_MAX && h('button', { type: 'button', onclick: () => { ouvrirAnnonce(vierge(), annonces()); $('ici').focus() } }, E.autres.length ? 'Ajouter une annonce' : 'Comparer à une autre annonce'),
   !E.annonce.ici && h('button', { type: 'button', onclick: () => ouvrirAnnonce(E.autres[0], E.autres.slice(1)) }, 'Ne pas en ajouter')),
   annonces().length >= ANNONCES_MAX && h('p', { class: 'note' }, `${ANNONCES_MAX} annonces au plus : retirez-en une pour en ajouter.`))
+/** Les valeurs de A et de B : ces champs restent en place quand le tableau est réécrit, pour ne pas perdre la frappe. */
+const haut = h('div'), corps = h('div'), accord = h('div', { class: 'accord', role: 'status' }), saisies = {}
+const valeurs = h('div', { class: 'valeurs', role: 'group', 'aria-label': 'Ce que valent une minute et un m² pour chacun' },
+  h('p', {}, 'De votre poche, par mois, combien paieriez-vous pour…'),
+  h('div', { class: 'grille' }, h('span'), h('span', {}, 'une minute de moins sur votre trajet'), h('span', {}, 'un m² de plus'),
+    ['a', 'b'].flatMap(q => [lettre(q), ...['minute', 'm2'].map(quoi => {
+      const aide = h('small', { id: `valeur-${quoi}-${q}-aide` }), champ = h('input', { id: `valeur-${quoi}-${q}`, type: 'text', inputmode: 'decimal', maxlength: 7, placeholder: '€', autocomplete: 'off', 'aria-label': `${q.toUpperCase()} : valeur ${quoi === 'm2' ? 'd’un m² de plus' : 'd’une minute de moins'}, en euros par mois`, 'aria-describedby': aide.id })
+      saisies[quoi + q] = { q, quoi, champ, aide }
+      return h('div', {}, champ, aide)
+    })])))
+const TRAJETS = 40 // par mois : 20 jours, aller et retour
+function aidesValeurs() {
+  for (const { q, quoi, champ, aide } of Object.values(saisies)) {
+    const faux = !!champ.value.trim() && lireValeur(champ.value) === null, v = E.valeurs[q][quoi]; champ.setAttribute('aria-invalid', faux)
+    remplir(aide, faux ? 'Attendu : de 0 à 200 €' : quoi === 'minute' && v > 0 && `soit ${euros(v * 60 / TRAJETS)} l’heure`)
+  }
+}
+const decimal = new Intl.NumberFormat('fr-FR', { useGrouping: false })
+function afficherValeurs() { for (const { q, quoi, champ } of Object.values(saisies)) champ.value = E.valeurs[q][quoi] === null ? '' : decimal.format(E.valeurs[q][quoi]); aidesValeurs() }
+/** Ce que chacun choisirait parmi les annonces départagées `C`, le choix commun, ce qu'il coûte à l'un et à l'autre, et les avis donnés. */
+function direAccord(C, D) {
+  const nom = i => `«\u00a0${C[i].nom}\u00a0»`, choix = q => D[q] && nom(D[q].choix), L = [], commun = D.commun
+  if (commun) {
+    const z = commun.choix, perte = q => D[q].ecarts[z], perdants = ['a', 'b'].filter(q => perte(q) >= .5)
+    if (!perdants.length) L.push(h('p', {}, h('strong', {}, `D’accord à deux : ${nom(z)}`), ', en tête pour A comme pour B.'))
+    else L.push(h('p', {}, D.a.choix === D.b.choix ? '' : `Chacun de son côté, A choisirait ${choix('a')}, B ${choix('b')}. `, h('strong', {}, `À deux : ${nom(z)}`), `. ${enumerer(perdants.map(q => `${q.toUpperCase()} y perd l’équivalent de ${euros(perte(q))} par mois`))} face à son propre choix${perdants.length < 2 ? `, ${perdants[0] === 'a' ? 'B' : 'A'} rien` : ''}.`))
+    // 5 min d'erreur sur un seul trajet : de quoi passer devant ?
+    const { a, b } = E.valeurs, marge = commun.ecarts[commun.suivant], erreur = PRES.minutes * (ensemble() ? a.minute + b.minute : Math.max(a.minute, b.minute))
+    L.push(h('p', { class: 'note' }, marge < .5 ? `À égalité avec ${nom(commun.suivant)}.` : marge <= erreur ? `Choix serré : ${nom(commun.suivant)} suit à ${euros(marge)} par mois, et ${PRES.minutes} min d’erreur sur un trajet suffiraient à l’inverser.` : `${nom(commun.suivant)} suit à ${euros(marge)} par mois.`))
+  } else for (const q of ['a', 'b']) if (D[q]) L.push(h('p', {}, h('strong', {}, `De son côté, ${q.toUpperCase()} choisirait ${choix(q)}`), `. Avec la valeur d’une minute pour ${q === 'a' ? 'B' : 'A'}, vous verrez si vous êtes d’accord.`))
+  for (const q of ['a', 'b']) if (!D[q] && E.valeurs[q].m2 !== null) L.push(h('p', { class: 'note' }, `Il manque la valeur d’une minute pour ${q.toUpperCase()}.`))
+  for (const q of ['a', 'b']) if (D[q] && C[D[q].choix]['avis' + q.toUpperCase()] === 'non') L.push(h('p', { class: 'note' }, `${q.toUpperCase()} a pourtant dit non à ${choix(q)} : une raison que ces chiffres ne voient pas ?`))
+  remplir(accord, L)
+}
+/** Où les avis donnés se rejoignent et où ils s'opposent. */
+function direAvis(X) {
+  const noms = f => { const L = X.filter(f).map(x => `«\u00a0${x.nom}\u00a0»`); return L.length && enumerer(L) }, L = [['Oui de vous deux', x => x.avisA === 'oui' && x.avisB === 'oui'], ['Pas d’accord', x => x.avisA && x.avisB && x.avisA !== x.avisB && [x.avisA, x.avisB].includes('non')], ['Non de vous deux', x => x.avisA === 'non' && x.avisB === 'non']].map(([dit, f]) => [dit, noms(f)]).filter(([, n]) => n)
+  return L.length > 0 && h('p', { class: 'opinions' }, L.map(([dit, n]) => `${dit} : ${n}.`).join(' '))
+}
 /** Écart trop petit pour départager deux annonces. */
 const proches = (x, y) => Math.abs(x.r.l - y.r.l) < PRES.euros && Math.abs(x.r.a + x.r.b - y.r.a - y.r.b) < PRES.minutes && Math.abs(x.m2 - y.m2) < 5
 /** Tableau des annonces `L`, jugées par `r` ; `ouverte` : la première est dans le formulaire. Seules celles qui tiennent dans les limites sont départagées. */
 function comparer({ L, r, ouverte }) {
   const ou = $('comparaison')
   if (!E.autres.length) return remplir(ou)
+  if (!ou.contains(corps)) remplir(ou, haut, valeurs, accord, corps)
   const N = noms(L), court = x => x.ici.nom.split(',')[0], ecartees = L.filter(x => x.etat === 'ecartee').length
   const X = L.map((x, k) => ({ ...x, x, r: r[k], k, m2: surfaceDe(x), nom: N.get(x), ...r[k] && place(r[k]) }))
   const possible = x => x.r && x.r.a < 65535 && x.r.b < 65535, C = X.filter(x => x.etat !== 'ecartee' && possible(x) && !x.depasse.length).sort((x, y) => x.r.l - y.r.l || x.r.a + x.r.b - y.r.a - y.r.b)
   arbitrer(C.map(({ r: { a, b, l }, m2 }) => ({ a, b, l, m2 }))).forEach((v, k) => Object.assign(C[k], v))
+  const D = departager(C.map(({ r: { a, b, l }, m2 }) => ({ a, b, l, m2 })), E.valeurs), vues = [['commun', 'à deux'], ['a', 'pour A'], ['b', 'pour B']].filter(([v]) => D[v])
+  C.forEach((x, k) => { x.rangCommun = D.commun?.ecarts[k] ?? 0 })
   const tetes = C.filter(x => x.de !== null), restantes = C.filter(x => x.battu === null), qs = ensemble() ? ['a'] : ['a', 'b'], prix = v => v < .5 ? '1\u00a0€' : euros(v)
   const seul = (x, f) => restantes.every(y => y === x || f(y) > f(x))
   /** Ce que cette annonce offre de plus que l'autre. */
@@ -483,6 +526,10 @@ function comparer({ L, r, ouverte }) {
     if (x.depasse.length) return `Hors de vos limites : ${enumerer(x.depasse)}.`
     if (C.length < 2) return L.length > 1 && (ecartees ? 'La seule encore dans la comparaison.' : 'La seule dans vos limites.')
     if (x.battu !== null) { const y = C[x.battu]; return `${y.nom} fait mieux sans rien perdre : ${plus(y, x)}.${proches(x, y) ? ' Mais l’écart est trop fin pour l’écarter.' : ''}` }
+    if (vues.length) {
+      const k = C.indexOf(x), tete = vues.filter(([v]) => D[v].choix === k).map(([v]) => ({ commun: 'à deux', a: 'de A', b: 'de B' })[v]), loin = vues.filter(([v]) => D[v].choix !== k)
+      return [tete.length > 0 && h('strong', {}, `Choix ${enumerer(tete)}. `), loin.length > 0 && `Par mois, derrière ${loin.length > 1 ? 'les premiers choix' : 'le premier choix'} : ${enumerer(loin.map(([v, dit]) => `${euros(D[v].ecarts[k])} ${dit}`))}.`]
+    }
     if (x.de === null) {
       const atouts = [seul(x, y => -y.m2) && 'la plus grande', ...qs.map(q => seul(x, y => y.r[q]) && `le trajet le plus court${ensemble() ? '' : ` pour ${q.toUpperCase()}`}`)].filter(Boolean)
       return `Jamais en tête sur le loyer et les minutes${atouts.length ? `, mais ${enumerer(atouts)}` : ''}.`
@@ -491,21 +538,23 @@ function comparer({ L, r, ouverte }) {
     return [h('strong', {}, x.de === 0 && x.a === Infinity ? 'En tête, quel que soit le prix d’une minute' : x.de === 0 ? `À choisir sous ${prix(x.a)} la minute` : x.a === Infinity ? `À choisir au-delà de ${prix(x.de)} la minute`
       : Math.round(x.de) === Math.round(x.a) ? `À choisir autour de ${prix(x.a)} la minute` : `À choisir de ${prix(x.de)} à ${prix(x.a)} la minute`), voisine ? `. Écart trop fin avec ${voisine.nom} pour trancher.` : '.']
   }
-  const rang = x => x.etat === 'ecartee' ? 5 : !x.r ? 4 : !possible(x) ? 3 : x.depasse.length ? 2 : x.battu !== null ? 1 : 0, ordre = [...X].sort((x, y) => rang(x) - rang(y) || (x.r?.l ?? 0) - (y.r?.l ?? 0) || C.indexOf(x) - C.indexOf(y))
-  const garde = viser ? [viser, 'nom'] : ou.contains(document.activeElement) && porteur.get(document.activeElement); viser = null
+  const rang = x => x.etat === 'ecartee' ? 5 : !x.r ? 4 : !possible(x) ? 3 : x.depasse.length ? 2 : x.battu !== null ? 1 : 0, ordre = [...X].sort((x, y) => rang(x) - rang(y) || (x.rangCommun ?? 0) - (y.rangCommun ?? 0) || (x.r?.l ?? 0) - (y.r?.l ?? 0) || C.indexOf(x) - C.indexOf(y))
+  const garde = viser ? [viser, 'nom'] : corps.contains(document.activeElement) && porteur.get(document.activeElement); viser = null
   const semblable = (x, i) => { const d = doublon(x.x, ordre.slice(0, i).map(y => y.x), surfaceDe); return d && h('small', { class: 'semblable' }, `${d.par === 'lien' ? 'Même lien' : 'Même adresse et même surface'} que « ${N.get(d.de)} » : est-ce la même annonce ?`) }
-  remplir(ou, h('h2', {}, L.length > 1 ? `Vos ${L.length} annonces${ecartees ? `, dont ${ecartees} écartée${ecartees > 1 ? 's' : ''}` : ''}` : 'Annonce gardée'),
+  valeurs.hidden = C.length < 2; if (valeurs.hidden) remplir(accord); else direAccord(C, D)
+  remplir(haut, h('h2', {}, L.length > 1 ? `Vos ${L.length} annonces${ecartees ? `, dont ${ecartees} écartée${ecartees > 1 ? 's' : ''}` : ''}` : 'Annonce gardée'),
     E.iciRefus && h('p', { class: 'note' }, 'Une annonce du lien, hors d’Île-de-France ou illisible, n’est pas reprise.'),
     L.length > 1 && !C.length && h('p', {}, ecartees === L.length ? 'Vous les avez toutes écartées.' : `Aucune ${ecartees ? 'des autres ' : ''}ne tient dans vos limites : élargissez-les pour les départager.`),
-    tetes.some(x => x.de > 0) && h('p', {}, `Combien paieriez-vous par mois pour une minute de trajet en moins${ensemble() ? '' : ', pour A ou pour B'} ? Votre réponse désigne l’annonce.`),
-    h('table', {}, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Annonce'), h('th', { scope: 'col' }, 'Loyer'), qs.map(q => h('th', { scope: 'col', 'aria-label': ensemble() ? 'Trajet' : `Trajet de ${q.toUpperCase()}` }, qui(q))))),
+    direAvis(X.filter(x => x.etat !== 'ecartee')))
+  remplir(corps, h('table', {}, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Annonce'), h('th', { scope: 'col' }, 'Loyer'), qs.map(q => h('th', { scope: 'col', 'aria-label': ensemble() ? 'Trajet' : `Trajet de ${q.toUpperCase()}` }, qui(q))))),
       ordre.map((x, i) => { const la = ouverte && x.k === 0, hors = x.etat === 'ecartee'; return h('tbody', { class: [la && 'ouverte', hors && 'ecartee'].filter(Boolean).join(' ') || null },
-        h('tr', {}, h('th', { scope: 'row' }, porte(x.x, 'nom', h('button', { type: 'button', class: 'texte', 'aria-current': la && 'true', onclick: () => la || !annonces().includes(x.x) || ouvrirAnnonce(x.x, annonces().filter(y => y !== x.x)) }, x.nom)), h('small', {}, `${x.x.nom ? `${court(x)}, ` : ''}${x.r && court(x) !== x.r.commune ? `${x.r.commune}, ` : ''}${x.m2} m²`)),
+        h('tr', {}, h('th', { scope: 'row' }, porte(x.x, 'nom', h('button', { type: 'button', class: 'texte', 'aria-current': la && 'true', onclick: () => la || !annonces().includes(x.x) || ouvrirAnnonce(x.x, annonces().filter(y => y !== x.x)) }, x.nom)), h('small', {}, `${x.x.nom ? `${court(x)}, ` : ''}${x.r && court(x) !== x.r.commune ? `${x.r.commune}, ` : ''}${x.m2}\u00a0m²`)),
           h('td', {}, x.r && euros(x.r.l), x.r && !x.prix && h('small', {}, 'estimé')), qs.map(q => h('td', {}, x.r ? duree(x.r[q]) : '—'))),
         h('tr', {}, h('td', { colspan: 2 + qs.length }, h('p', {}, conclure(x)), x.r && !hors && x.titre !== 'Hors de vos limites' && h('small', {}, `Face à la région : ${x.titre[0].toLowerCase()}${x.titre.slice(1)}.`), possible(x) && !hors && h('small', { 'data-releve': x.k }, 'Retards réels : calcul en cours…'), semblable(x, i), suivi(x.x, x.nom)))) })),
-    new Set(C.map(x => x.m2)).size > 1 && tetes.length > 0 && h('p', { class: 'note' }, 'Surfaces différentes : le prix de la minute ne tient compte que du loyer et des trajets.'),
+    new Set(C.map(x => x.m2)).size > 1 && tetes.length > 0 && !vues.length && h('p', { class: 'note' }, 'Surfaces différentes : le prix de la minute ne tient compte que du loyer et des trajets.'),
+    vues.length > 0 && h('p', { class: 'note' }, 'De son côté : la moitié du loyer, son trajet et la surface, à ses propres valeurs. À deux : la somme des deux.'),
     h('p', { class: 'note', id: 'reserve' }), gestes())
-  if (garde) [...ou.querySelectorAll('button, select, a')].find(e => { const p = porteur.get(e); return p && p[0] === garde[0] && p[1] === garde[1] })?.focus()
+  if (garde) [...corps.querySelectorAll('button, select, a')].find(e => { const p = porteur.get(e); return p && p[0] === garde[0] && p[1] === garde[1] })?.focus()
 }
 /** Jours à l'heure de chaque annonce du tableau, une fois rejoués. */
 function releverJours(J) {
@@ -542,15 +591,19 @@ function retirer(x) {
 const ecrireIci = brancher($('ici'), $('liste-ici'), () => donnees?.gares ?? [], l => { E.annonce.ici = l; annoncee() })
 const frappes = new Map() // champ -> lecture en attente : on attend la fin de la frappe
 function valider() { for (const f of [...frappes.values()]) f() }
-for (const c in { ...CHAMPS, ...SUIVI }) $(c).addEventListener('input', () => {
+const ecouter = (c, champ, lire) => champ.addEventListener('input', () => {
   let minuteur = 0
-  const prendre = () => {
-    clearTimeout(minuteur); frappes.delete(c)
-    const v = (CHAMPS[c] ?? SUIVI[c]).lire($(c).value), change = v !== E.annonce[c] || illisible(c) !== ($(c).getAttribute('aria-invalid') === 'true')
-    E.annonce[c] = v
-    if (!change || !E.annonce.ici) aides(); else if (CHAMPS[c]) annoncee(); else suivre()
-  }
+  const prendre = () => { clearTimeout(minuteur); frappes.delete(c); lire() }
   frappes.get(c)?.annuler(); minuteur = setTimeout(prendre, 400); prendre.annuler = () => clearTimeout(minuteur); frappes.set(c, prendre)
+})
+for (const c in { ...CHAMPS, ...SUIVI }) ecouter(c, $(c), () => {
+  const v = (CHAMPS[c] ?? SUIVI[c]).lire($(c).value), change = v !== E.annonce[c] || illisible(c) !== ($(c).getAttribute('aria-invalid') === 'true')
+  E.annonce[c] = v
+  if (!change || !E.annonce.ici) aides(); else if (CHAMPS[c]) annoncee(); else suivre()
+})
+for (const [c, { q, quoi, champ }] of Object.entries(saisies)) ecouter(c, champ, () => {
+  const v = lireValeur(champ.value), change = v !== E.valeurs[q][quoi]
+  E.valeurs[q][quoi] = v; aidesValeurs(); if (change) suivre()
 })
 $('vers-lieux').addEventListener('click', () => $('etat').scrollIntoView({ behavior: 'smooth' }))
 $('formulaire-annonce').addEventListener('submit', e => e.preventDefault())
@@ -600,14 +653,15 @@ $('lien').addEventListener('click', async () => {
   setTimeout(() => { b.textContent = 'Copier le lien' }, 2000)
 })
 function afficherCritere() { $('critere').value = E.critere ?? ''; $('critere-aide').textContent = { souvent: 'La médiane si votre heure varie : une fois sur deux, vous ferez aussi bien ou mieux.', parfois: 'Le mauvais cas si votre heure varie : neuf fois sur dix, vous ferez aussi bien ou mieux.' }[E.critere] ?? '' }
-function afficherReglages() { for (const q of ['a', 'b']) ecrire[q](E[q]?.nom ?? ''); for (const c in lire) { $(c).value = E[c]; lu(c) } $('heure').value = E.heure; afficherCritere(); afficherRetour(); afficherAnnonce(); if (E.annonce.ici || E.autres.length || E.iciRefus) $('annonce').open = true; direPertes() }
+function afficherReglages() { for (const q of ['a', 'b']) ecrire[q](E[q]?.nom ?? ''); for (const c in lire) { $(c).value = E[c]; lu(c) } $('heure').value = E.heure; afficherCritere(); afficherRetour(); afficherAnnonce(); afficherValeurs(); if (E.annonce.ici || E.autres.length || E.iciRefus) $('annonce').open = true; direPertes() }
 /** Ce que le lien demandait et que la page n'a pas repris tel quel. */
 function direPertes() {
   const NOMS = { surface: 'surface', budget: 'loyer maximum', maxA: 'trajet de A', maxB: 'trajet de B', heure: 'arrivée avant', soir: 'départ du soir à' }, L = E.ajustees ?? []
   const lu = (c, t) => !t.trim() || Number.isNaN(+t) ? 'une valeur illisible' : c === 'heure' || c === 'soir' ? heure(+t) : nombre.format(+t)
   remplir($('corrections'), L.length > 0 && h('p', {}, `Ce lien a été ajusté aux réglages de la page : ${L.map(([c, t]) => `${NOMS[c]} ${lire[c]?.(E[c]) ?? heure(E[c])}, au lieu de ${lu(c, t)}`).join(' ; ')}.`),
     E.coupees > 0 && h('p', {}, `Ce lien contient ${E.coupees + ANNONCES_MAX} annonces : seules les ${ANNONCES_MAX} premières sont reprises.`),
-    E.perdus > 0 && h('p', {}, `Dans les annonces de ce lien, ${E.perdus > 1 ? `${E.perdus} valeurs illisibles sont ignorées` : 'une valeur illisible est ignorée'}.`))
+    E.perdus > 0 && h('p', {}, `Dans les annonces de ce lien, ${E.perdus > 1 ? `${E.perdus} valeurs illisibles sont ignorées` : 'une valeur illisible est ignorée'}.`),
+    E.perdues > 0 && h('p', {}, 'Dans ce lien, une valeur illisible pour une minute ou un m² est ignorée.'))
 }
 addEventListener('hashchange', () => { E = lireLien() ?? exemple(); relu = true; remplir($('retrait')); afficherReglages(); chercher(true) })
 function sources() {
