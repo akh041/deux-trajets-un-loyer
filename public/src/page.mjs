@@ -213,7 +213,7 @@ function montrer() {
   remplir(etat, h('h2', {}, P.length > 1 ? `${P.length} lieux à comparer` : possibles > 1 ? 'Un lieu se détache' : 'Un seul lieu possible'),
     h('p', {}, possibles === 1 ? 'Aucun autre ne tient dans vos limites.' : `${nombre.format(possibles)} lieux tiennent dans vos limites`, possibles > 1 && (nonBattus === 1 ? '. Aucun ne fait mieux que celui-ci, ni sur le loyer ni sur les trajets.'
       : nonBattus === possibles && nonBattus === P.length ? '. Les voici, du moins cher au plus cher.'
-        : `, ${nombre.format(nonBattus)} méritent d’être comparés. ${nonBattus === P.length ? 'Les voici' : `En voici ${P.length}`}, du moins cher au plus cher.`), retour && ' Chaque durée est la moyenne de l’aller et du retour.'),
+        : `, ${nombre.format(nonBattus)} méritent d’être comparés. ${nonBattus === P.length ? 'Les voici' : `En voici ${P.length}`}, du moins cher au plus cher.`), ' Loyers estimés.', retour && ' Chaque durée est la moyenne de l’aller et du retour.'),
     P[0].extrapole && h('p', { class: 'exemple' }, `Loyers moins sûrs à ${E.surface}\u00a0m² : l’ANIL n’étudie que 37 et 72\u00a0m².`),
     E.exemple && h('p', { class: 'exemple' }, 'Adresses d’exemple : remplacez-les par les vôtres.'))
   const partage = P.find(p => p.i === etiquettes.long), titres = new Map() // extrêmes cherchés parmi tous les lieux possibles
@@ -232,9 +232,9 @@ function expliquer({ propositions: P, nonBattus, retour, critere }) {
     retour && ['Aller et retour', 'vos durées maximales valent pour l’un et pour l’autre.'],
     ['Souvent', `dans la fiche ouverte, votre durée médiane si l’heure change, ${plages(retour)}.`],
     ['Parfois', 'neuf fois sur dix, vous ferez aussi bien ou mieux.'],
-    ['En retard', `de plus de ${TOLERANCE}\u00a0min, sur 60 vrais jours de 2025 rejoués pour les RER et les Transilien. « 1 jour sur 7 » : un arrondi, le compte est dans la fiche ouverte. « Trains rarement en retard » : moins de ${SOUVENT_TARD} jours sur 60. « Sinon environ » : le retard médian des jours en retard.${critere ? '' : ' La fiche ouverte dit si un autre lieu faisait mieux certains de ces jours.'}`],
+    ['En retard', `de plus de ${TOLERANCE}\u00a0min, sur 60 vrais jours de 2025 rejoués pour les RER et les Transilien. « 1 jour sur 7 » : un arrondi, le compte est dans la fiche ouverte. Rien n’est écrit sous ${SOUVENT_TARD} jours sur 60. « Sinon environ » : le retard médian des jours en retard.${critere ? '' : ' La fiche ouverte dit si un autre lieu faisait mieux certains de ces jours.'}`],
     ['Marge', 'partir d’autant plus tôt évite tout retard neuf jours sur dix.'],
-    ['Minute gagnée', 'le loyer en plus, par mois, pour chaque minute de trajet gagnée en s’installant ailleurs, sans allonger l’autre trajet. Ouvrez la fiche pour voir où.'],
+    ['Temps gagné', 'le loyer en plus, par mois, pour chaque minute de trajet gagnée en s’installant ailleurs, sans allonger l’autre trajet. Ouvrez la fiche pour voir où.'],
     ['Loyers', `appartements non meublés, estimés par commune, et par zone dans Paris. Quelques dizaines d’euros d’écart ne suffisent pas à départager deux lieux.${P[0].extrapole ? ` À ${E.surface}\u00a0m², nous prolongeons les chiffres de l’ANIL : le classement des communes peut en dépendre.` : ''}`]
   ].filter(Boolean)
   remplir($('lecture').querySelector('dl'), L.map(([t, d]) => h('div', {}, h('dt', {}, t), h('dd', {}, d)))); $('lecture').hidden = false
@@ -277,12 +277,12 @@ const reserves = (p, m2 = E.surface) => [p.commune.startsWith('Paris ') && ` ${q
   p.commune.startsWith('Paris ') && [' À Paris, les loyers sont encadrés : ', h('a', { href: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F1314' }, 'vérifiez le plafond légal'), '.']].flat()
 /** Prix d'un gain de temps ailleurs ; tiré d'une ou deux minutes, un prix à la minute serait trompeur : on donne alors l'échange tel quel. */
 const parMinute = m => m.euros / m.minutes < 1 ? 'moins d’1\u00a0€' : euros(m.euros / m.minutes)
-const bref = m => !m.euros ? `${m.minutes}\u00a0min, même loyer` : m.minutes < 3 ? `${m.minutes}\u00a0min : ${euros(m.euros)}` : parMinute(m)
+const bref = m => !m.euros ? `${m.minutes}\u00a0min, même loyer` : m.minutes < 3 ? `${m.minutes}\u00a0min : ${euros(m.euros)}` : `${m.euros / m.minutes < 1 ? `< 1 €` : parMinute(m)}/min`
 /** Une fiche : fermée, l'essentiel en cinq lignes ; ouverte, les durées et les retards au complet, puis ce qu'ajoute `ouvrir`. */
 function fiche(p, n, max, titres = []) {
   const gains = [['a', p.minuteA], ['b', p.minuteB]].filter(([q, m]) => m && !(q === 'b' && ensemble()))
-  const minute = gains.length ? ['Minute gagnée, par mois : ', ...gains.map(([q, m]) => h('span', {}, qui(q), ` ${bref(m)}`))]
-    : p.minuteTotal ? ['Minute gagnée au total, par mois : ', h('span', {}, bref(p.minuteTotal))] : 'Payer plus ne raccourcit pas le total des trajets.'
+  const minute = gains.length ? ['Temps gagné, par mois : ', ...gains.map(([q, m]) => h('span', {}, qui(q), ` ${bref(m)}`))]
+    : p.minuteTotal ? ['Temps gagné au total, par mois : ', h('span', {}, bref(p.minuteTotal))] : 'Payer plus ne raccourcit pas le total des trajets.'
   const lignes = ['a', 'b'].map(q => trajet(p, q, max)), phrase = h('p', { class: 'conclusion' }), dire = () => { const [atout, reserve] = conclure(p, titres); remplir(phrase, h('strong', {}, atout), reserve) }
   if (!p.horaires) demander('selonHeure', { i: p.i }).catch(e => { console.warn(e); return null }).then(H => { p.horaires = H; dire(); lignes.forEach((l, k) => l.replaceWith(trajet(p, 'ab'[k], max))) })
   dire()
@@ -290,7 +290,7 @@ function fiche(p, n, max, titres = []) {
     h('button', { type: 'button', class: 'tete', 'aria-expanded': 'false', onclick: () => E.i === p.i ? fermer() : ouvrir(p.i, 'liste') },
       n ? h('span', { class: 'numero' }, n) : h('span', { class: 'numero libre' }),
       h('span', { class: 'nom' }, h('strong', {}, p.commune), p.repere && h('small', {}, `à ${p.repere.minutes} min à pied ${de_(p.repere.nom)}`)),
-      h('span', { class: 'loyer' }, h('strong', {}, euros(p.loyer)), h('small', {}, 'estimé'))),
+      h('span', { class: 'loyer' }, h('strong', {}, euros(p.loyer)))),
     h('div', { class: 'duo' }, (ensemble() ? ['a'] : ['a', 'b']).map(q => h('span', {}, h('span', {}, qui(q)), barre(p, q, max), h('b', {}, duree(p[q]))))),
     phrase,
     p.minuteA !== undefined && h('p', { class: gains.length || p.minuteTotal ? 'minute repris' : 'minute' }, minute),
@@ -317,6 +317,13 @@ function atout(p, titres) {
 /** Une fréquence arrondie : « 1 jour sur 7 ». */
 const surTant = ({ n, mot }) => n >= 50 ? `presque chaque ${mot}` : n >= 36 ? `2 ${mot}s sur 3` : `1 ${mot} sur ${Math.round(60 / n)}`
 const SOUVENT_TARD = 6 // jours de retard sur 60 : à partir d'un sur dix, la fiche fermée le dit
+/** Qui est en retard au moins un jour sur dix, d'après les jours rejoués `J` ; vide si personne. */
+function tardifs(J) {
+  const qs = ensemble() ? ['a'] : ['a', 'b'], nom = q => ensemble() ? 'A et B' : q.toUpperCase()
+  // le pire des deux sens de chacun
+  const [x, y] = qs.map(q => ({ q, ...J[q].map((s, k) => ({ n: s ? s.jours - s.aTemps : 0, mot: J[q].length > 1 ? k ? 'soir' : 'matin' : 'jour' })).reduce((x, y) => y.n > x.n ? y : x) })).filter(t => t.n >= SOUVENT_TARD).sort((x, y) => y.n - x.n)
+  return !x ? '' : y?.n === x.n && y.mot === x.mot ? `A et B en retard ${surTant(x)}` : `${nom(x.q)} en retard ${surTant(x)}${y ? `, ${nom(y.q)} moins` : ''}`
+}
 /** Le principal défaut des trajets, à la suite de l'atout : durée habituelle hors limite, sinon retards fréquents, sinon mauvaise durée. */
 function reserve(p) {
   const J = resultat.rejoues.get(p.i), qs = ensemble() ? ['a'] : ['a', 'b'], nom = q => ensemble() ? 'A et B' : q.toUpperCase()
@@ -324,15 +331,13 @@ function reserve(p) {
   const longs = durees.filter(({ s, v, max }) => v <= max && s.souvent > max)
   if (longs.length) return longs.length > 1 ? ' ; souvent plus long que vos limites.' : ` ; ${longs[0].s.souvent < 65535 ? `souvent ${longs[0].s.souvent}\u00a0min` : 'souvent aucun trajet'}${sens(longs[0].k)} pour ${nom(longs[0].q)}.`
   if (J === undefined) return ' ; retards : calcul en cours…'
-  if (J === null) return '.'
-  // le pire des deux sens de chacun
-  const tards = qs.map(q => ({ q, ...J[q].map((s, k) => ({ n: s ? s.jours - s.aTemps : 0, mot: J[q].length > 1 ? k ? 'soir' : 'matin' : 'jour' })).reduce((x, y) => y.n > x.n ? y : x) })).filter(t => t.n >= SOUVENT_TARD)
-  if (tards.length > 1 && tards[0].n === tards[1].n && tards[0].mot === tards[1].mot) return ` ; A et B en retard ${surTant(tards[0])}.`
-  if (tards.length) { const [x, y] = tards.sort((x, y) => y.n - x.n); return ` ; ${nom(x.q)} en retard ${surTant(x)}${y ? `, ${nom(y.q)} moins` : ''}.` }
+  if (J === null) return ' ; retards non chargés.'
+  const tard = tardifs(J)
+  if (tard) return ` ; ${tard}.`
   const mauvais = durees.filter(({ s, v }) => s.parfois >= v + 10).sort((x, y) => y.s.parfois - y.v - x.s.parfois + x.v)[0]
   if (mauvais) return ` ; ${mauvais.s.parfois < 65535 ? `parfois ${mauvais.s.parfois}\u00a0min` : 'parfois aucun trajet'}${sens(mauvais.k)} pour ${nom(mauvais.q)}.`
   const connus = qs.flatMap(q => J[q]).filter(Boolean)
-  return connus.some(s => s.connu) ? ' ; trains rarement en retard.' : connus.some(s => s.suppose.horaire.length) ? ' ; retards inconnus.' : '.'
+  return connus.some(s => s.connu) ? '.' : connus.some(s => s.suppose.horaire.length) ? ' ; retards inconnus.' : '.'
 }
 
 // --- Retards : 60 vrais jours de 2025 rejoués (jours.mjs), demandés une fois les fiches affichées et ajoutés à leur arrivée
@@ -682,20 +687,23 @@ const gestes = () => h('div', { class: 'gestes' }, !E.autres.length && suivi(E.a
   annonces().length >= ANNONCES_MAX && h('p', { class: 'note' }, `${ANNONCES_MAX} annonces au plus : retirez-en une pour en ajouter.`))
 /** Les valeurs de A et de B : ces champs restent en place quand le tableau est réécrit, pour ne pas perdre la frappe. */
 const haut = h('div'), corps = h('div'), accord = h('div', { class: 'accord', role: 'status' }), saisies = {}
-const valeurs = h('div', { class: 'valeurs', role: 'group', 'aria-label': 'Ce que valent une minute et un m² pour chacun' },
+const titreValeurs = h('summary'), valeurs = h('details', { class: 'valeurs volet' }, titreValeurs, h('div', { role: 'group', 'aria-label': 'Ce que valent une minute et un m² pour chacun' },
   h('p', {}, 'De votre poche, par mois, combien paieriez-vous pour…'),
   h('div', { class: 'grille' }, h('span'), h('span', {}, 'une minute de moins sur votre trajet'), h('span', {}, 'un m² de plus'),
     ['a', 'b'].flatMap(q => [lettre(q), ...['minute', 'm2'].map(quoi => {
       const aide = h('small', { id: `valeur-${quoi}-${q}-aide` }), champ = h('input', { id: `valeur-${quoi}-${q}`, type: 'text', inputmode: 'decimal', maxlength: 7, placeholder: '€', autocomplete: 'off', 'aria-label': `${q.toUpperCase()} : valeur ${quoi === 'm2' ? 'd’un m² de plus' : 'd’une minute de moins'}, en euros par mois`, 'aria-describedby': aide.id })
       saisies[quoi + q] = { q, quoi, champ, aide }
       return h('div', {}, champ, aide)
-    })])))
+    })])),
+  h('p', { class: 'note' }, 'Pour chacun : la moitié du loyer, son trajet et la surface, à ses propres valeurs. À deux : la somme des deux.')))
 const TRAJETS = 40 // par mois : 20 jours, aller et retour
 function aidesValeurs() {
   for (const { q, quoi, champ, aide } of Object.values(saisies)) {
     const faux = !!champ.value.trim() && lireValeur(champ.value) === null, v = E.valeurs[q][quoi]; champ.setAttribute('aria-invalid', faux)
     remplir(aide, faux ? 'Attendu : de 0 à 200 €' : quoi === 'minute' && v > 0 && `soit ${euros(v * 60 / TRAJETS)} l’heure`)
   }
+  const dites = ['a', 'b'].map(q => [q, [['minute', '/min'], ['m2', '/m²']].filter(([quoi]) => E.valeurs[q][quoi] !== null).map(([quoi, par]) => `${decimal.format(E.valeurs[q][quoi])}\u00a0€${par}`)]).filter(([, L]) => L.length)
+  remplir(titreValeurs, h('span', { class: 'resume' }, dites.length ? ['Vos valeurs :', ...dites.map(([q, L]) => h('span', {}, lettre(q), ` ${L.join(', ')}`))] : 'Dites ce que vaut une minute pour chacun'))
 }
 const decimal = new Intl.NumberFormat('fr-FR', { useGrouping: false })
 function afficherValeurs() { for (const { q, quoi, champ } of Object.values(saisies)) champ.value = E.valeurs[q][quoi] === null ? '' : decimal.format(E.valeurs[q][quoi]); aidesValeurs() }
@@ -721,6 +729,15 @@ function direAvis(X) {
   const noms = f => { const L = X.filter(f).map(x => `«\u00a0${x.nom}\u00a0»`); return L.length && enumerer(L) }, L = [['Oui de vous deux', x => x.avisA === 'oui' && x.avisB === 'oui'], ['Pas d’accord', x => x.avisA && x.avisB && x.avisA !== x.avisB && [x.avisA, x.avisB].includes('non')], ['Non de vous deux', x => x.avisA === 'non' && x.avisB === 'non']].map(([dit, f]) => [dit, noms(f)]).filter(([, n]) => n)
   return L.length > 0 && h('p', { class: 'opinions' }, L.map(([dit, n]) => `${dit} : ${n}.`).join(' '))
 }
+const deplies = new WeakSet() // annonces dont le détail est ouvert, pour le rester quand le tableau est réécrit
+/** Le détail replié d'une ligne du tableau : sa place dans la région, ses jours à l'heure, son état et les avis. */
+function precisions(x) {
+  const avis = ['a', 'b'].filter(q => x['avis' + q.toUpperCase()]), hors = x.etat === 'ecartee'
+  return h('details', { class: 'volet precisions', open: deplies.has(x.x), ontoggle: e => deplies[e.target.open ? 'add' : 'delete'](x.x) },
+    porte(x.x, 'detail', h('summary', {}, h('span', { class: 'resume' }, ETATS[x.etat] ?? 'À visiter', avis.length ? avis.map(q => h('span', {}, lettre(q), ` ${AVIS[x['avis' + q.toUpperCase()]].toLowerCase()}`)) : h('i', {}, 'avis et détails')))),
+    x.titre && !hors && x.titre !== 'Hors de vos limites' && h('small', {}, `Face à la région : ${x.titre[0].toLowerCase()}${x.titre.slice(1)}.`),
+    x.r && !x.r.probleme && !x.r.zone && x.r.a < 65535 && x.r.b < 65535 && !hors && h('small', { 'data-releve': x.k }, 'Retards réels : calcul en cours…'), suivi(x.x, x.nom))
+}
 /** Écart trop petit pour départager deux annonces. */
 const proches = (x, y) => Math.abs(x.r.l - y.r.l) < PRES.euros && Math.abs(x.r.a + x.r.b - y.r.a - y.r.b) < PRES.minutes && Math.abs(x.m2 - y.m2) < 5
 /** Tableau des annonces `L`, jugées par `r` ; `ouverte` : la première est dans le formulaire. Seules celles qui tiennent dans les limites sont départagées. */
@@ -739,6 +756,11 @@ function comparer({ L, r, ouverte }) {
   const seul = (x, f) => restantes.every(y => y === x || f(y) > f(x))
   /** Ce que cette annonce offre de plus que l'autre. */
   const plus = (x, y) => enumerer([y.r.l > x.r.l && `${euros(y.r.l - x.r.l)} de moins`, ...qs.map(q => y.r[q] > x.r[q] && `${y.r[q] - x.r[q]} min de moins${ensemble() ? '' : ` pour ${q.toUpperCase()}`}`), x.m2 > y.m2 && `${x.m2 - y.m2} m² de plus`].filter(Boolean))
+  /** Ce qui sépare une annonce des premiers choix : « À deux, 70 € par mois derrière (A 25 €, B 45 €). » */
+  const derriere = L => {
+    const deux = L.find(([v]) => v === 'commun'), seuls = L.filter(([v]) => v !== 'commun')
+    return deux ? `À deux, ${deux[1]} par mois derrière${seuls.length ? ` (${seuls.map(([v, e]) => `${v.toUpperCase()}\u00a0${e}`).join(', ')})` : ''}.` : seuls.length > 0 && `${enumerer(seuls.map(([v, e]) => `${e} par mois derrière pour ${v.toUpperCase()}`))}.`
+  }
   const conclure = x => {
     if (x.etat === 'ecartee') return 'Écartée : elle ne compte plus dans la comparaison.'
     if (!x.r) return 'Hors de la zone couverte.'
@@ -750,7 +772,7 @@ function comparer({ L, r, ouverte }) {
     if (x.battu !== null) { const y = C[x.battu]; return `${y.nom} fait mieux sans rien perdre : ${plus(y, x)}.${proches(x, y) ? ' Mais l’écart est trop fin pour l’écarter.' : ''}` }
     if (vues.length) {
       const k = C.indexOf(x), tete = vues.filter(([v]) => D[v].choix === k).map(([v]) => ({ commun: 'à deux', a: 'de A', b: 'de B' })[v]), loin = vues.filter(([v]) => D[v].choix !== k)
-      return [tete.length > 0 && h('strong', {}, refusent(x).length ? `En tête ${enumerer(tete.map(t => ({ 'de A': 'pour A', 'de B': 'pour B' })[t] ?? t))}, mais ${enumerer(refusent(x))} ${refusent(x).length > 1 ? 'ont' : 'a'} dit non. ` : `Choix ${enumerer(tete)}. `), loin.length > 0 && `Par mois, derrière ${loin.length > 1 ? 'les premiers choix' : 'le premier choix'} : ${enumerer(loin.map(([v, dit]) => `${euros(D[v].ecarts[k])} ${dit}`))}.`]
+      return [tete.length > 0 && h('strong', {}, refusent(x).length ? `En tête ${enumerer(tete.map(t => ({ 'de A': 'pour A', 'de B': 'pour B' })[t] ?? t))}, mais ${enumerer(refusent(x))} ${refusent(x).length > 1 ? 'ont' : 'a'} dit non. ` : `Choix ${enumerer(tete)}. `), derriere(loin.map(([v]) => [v, euros(D[v].ecarts[k])]))]
     }
     if (x.de === null) {
       const atouts = [seul(x, y => -y.m2) && 'la plus grande', ...qs.map(q => seul(x, y => y.r[q]) && `le trajet le plus court${ensemble() ? '' : ` pour ${q.toUpperCase()}`}`)].filter(Boolean)
@@ -772,14 +794,14 @@ function comparer({ L, r, ouverte }) {
       ordre.map((x, i) => { const la = ouverte && x.k === 0, hors = x.etat === 'ecartee'; return h('tbody', { class: [la && 'ouverte', hors && 'ecartee'].filter(Boolean).join(' ') || null },
         h('tr', {}, h('th', { scope: 'row' }, porte(x.x, 'nom', h('button', { type: 'button', class: 'texte', 'aria-current': la && 'true', onclick: () => la || !annonces().includes(x.x) || ouvrirAnnonce(x.x, annonces().filter(y => y !== x.x)) }, x.nom)), h('small', {}, `${x.x.nom ? `${court(x)}, ` : ''}${x.r && !x.r.zone && court(x) !== x.r.commune ? `${x.r.commune}, ` : ''}${x.m2}\u00a0m²`)),
           h('td', {}, x.r && !x.r.probleme && (x.r.zone ? deA(x.r.l.min, x.r.l.max, euros) : euros(x.r.l)), x.r && !x.r.probleme && !x.prix && h('small', {}, 'estimé')), qs.map(q => h('td', {}, !x.r || x.r.probleme ? '—' : x.r.zone ? courte(x.r[q]) : duree(x.r[q])))),
-        h('tr', {}, h('td', { colspan: 2 + qs.length }, h('p', {}, conclure(x)), x.titre && !hors && x.titre !== 'Hors de vos limites' && h('small', {}, `Face à la région : ${x.titre[0].toLowerCase()}${x.titre.slice(1)}.`), possible(x) && !hors && h('small', { 'data-releve': x.k }, 'Retards réels : calcul en cours…'), semblable(x, i), suivi(x.x, x.nom)))) })),
+        h('tr', {}, h('td', { colspan: 2 + qs.length }, h('p', {}, conclure(x), h('span', { 'data-tard': x.k })), semblable(x, i), precisions(x)))) })),
     new Set(C.map(x => x.m2)).size > 1 && tetes.length > 0 && !vues.length && h('p', { class: 'note' }, 'Surfaces différentes : le prix de la minute ne tient compte que du loyer et des trajets.'),
-    vues.length > 0 && h('p', { class: 'note' }, 'De son côté : la moitié du loyer, son trajet et la surface, à ses propres valeurs. À deux : la somme des deux.'),
     h('p', { class: 'note', id: 'reserve' }), gestes())
-  if (garde) [...corps.querySelectorAll('button, select, a')].find(e => { const p = porteur.get(e); return p && p[0] === garde[0] && p[1] === garde[1] })?.focus()
+  if (garde) [...corps.querySelectorAll('button, select, a, summary')].find(e => { const p = porteur.get(e); return p && p[0] === garde[0] && p[1] === garde[1] })?.focus()
 }
 /** Jours à l'heure de chaque annonce du tableau, une fois rejoués. */
 function releverJours(J) {
+  for (const e of $('comparaison').querySelectorAll('[data-tard]')) { const b = J?.[e.dataset.tard], tard = b && corps.querySelector(`[data-releve="${e.dataset.tard}"]`) && tardifs(b); remplir(e, tard && ` ${tard}.`) }
   const noms = ensemble() ? [['A et B', 'a']] : [['A', 'a'], ['B', 'b']], dire = s => !s ? 'aucun trajet' : !s.connu ? s.suppose.horaire.length ? 'retards inconnus' : 'tout à pied' : `${enJours(s.aTemps)} sur ${s.jours}`
   for (const e of $('comparaison').querySelectorAll('[data-releve]')) {
     const b = J?.[e.dataset.releve]

@@ -7,6 +7,9 @@ h3 { font-size: 1.0625rem; margin: 26px 0 6px; }
 p, li { text-wrap: pretty; } p { margin: 0 0 14px; }
 .chapo { font-size: 1.1875rem; line-height: 1.5; }
 ul { padding-left: 1.2em; margin: 0 0 14px; } li { margin-bottom: 8px; }
+details { border-top: 1px solid var(--trait); } details[open] { padding-bottom: 12px; } details + h2 { margin-top: 36px; } h2 + *, details { scroll-margin-top: 12px; }
+summary { position: relative; padding: 14px 28px 14px 0; cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; } summary h2 { margin: 0; font-size: 1.1875rem; } summary p { margin: 4px 0 0; font-size: .9375rem; line-height: 1.45; color: var(--doux); }
+summary::after { content: ''; position: absolute; right: 6px; top: 22px; width: 8px; height: 8px; border: solid var(--prune); border-width: 0 2px 2px 0; transform: rotate(45deg); } details[open] > summary::after { top: 26px; transform: rotate(225deg); } summary:hover h2 { text-decoration: underline; text-underline-offset: 3px; }
 a { color: var(--prune); text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid #d13c8f; outline-offset: 2px; }
 .defile { overflow-x: auto; margin: 18px 0; }

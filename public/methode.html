@@ -13,8 +13,10 @@
 <p><a href="./">Retour à la carte</a></p>
 <h1>Méthode et limites</h1>
 <p class="chapo">Sur 496 trajets tirés au hasard, la moitié de nos durées tombent à moins de 0,5 minute de celles d’un autre moteur d’itinéraires, et neuf sur dix à moins de 6,1 minutes. Quelques-unes s’en écartent de plus de 20 minutes.</p>
+<p>Les résultats du contrôle et ce que le site ne fait pas sont ouverts. Touchez un autre titre pour lire sa partie.</p>
 
-<h2>Ce que veut dire « 44 min »</h2>
+<details>
+<summary><h2>Ce que veut dire « 44 min »</h2><p>De chez vous à l’heure d’arrivée choisie : marche, attente et avance au bureau comprises.</p></summary>
 <p>C’est le temps entre le départ de chez vous et l’heure d’arrivée choisie, en partant le plus tard possible. L’avance prise au bureau est donc comprise : si le bon train vous dépose à 8 h 52 pour 9 h, les 8 minutes comptent. Le détail du trajet indique cette avance.</p>
 <ul>
 <li>Les horaires sont les horaires théoriques du <time data-horaire>mardi 19 janvier 2027</time>, publiés par Île-de-France Mobilités et téléchargés le <time data-telecharge>26 décembre 2026</time>. Les durées ne comptent ni les retards, traités <a href="#retards">à part</a>, ni les grèves. Ils sont repris à peu près tous les mois, par un programme qui refait les données, les compare aux précédentes et ne les publie que si tous les contrôles passent.</li>
@@ -25,8 +27,10 @@
 <li>La marche suit les rues d’OpenStreetMap, à 4,5 km/h. Les escaliers, les feux et les virages ralentissent.</li>
 <li>Le départ se fait du centre d’un carré de 200 m, pas de votre porte. L’arrivée se fait à l’adresse que vous indiquez.</li>
 </ul>
+</details>
 
-<h2>« Souvent » et « parfois »</h2>
+<details>
+<summary><h2>« Souvent » et « parfois »</h2><p>La durée refaite pour 13 heures voisines : la médiane, puis la deuxième plus longue.</p></summary>
 <p>Un trajet de 44 minutes pour 9 h peut en prendre 60 pour 8 h 45, si le train ne passe que toutes les demi-heures. Chaque fiche refait donc le calcul pour 13 heures, de 5 en 5 minutes : l’heure qui précède votre arrivée, et l’heure qui suit votre départ si le retour est compté.</p>
 <ul>
 <li>« Souvent » est la durée médiane de ces 13 calculs. « Parfois » est leur neuvième décile, donc la deuxième plus longue : 12 heures sur 13 font aussi bien ou mieux. Elle est en gras quand elle dépasse d’au moins 10 minutes la durée de l’heure choisie.</li>
@@ -34,16 +38,20 @@
 <li>Le réglage « Durée » choisit celle qui sert au tri, à vos durées maximales, à la carte, au prix des minutes et au jugement d’une annonce. Avec le retour, c’est la moyenne des deux « souvent », ou des deux « parfois ». Sur quatre recherches à 9 h, avec 60 minutes au plus, « souvent » retire 8 % des lieux possibles et « parfois » 37 %. Dans les deux cas, environ un lieu non écarté sur cinq l’était à l’heure choisie, ou dépassait vos limites.</li>
 <li>Sans ce réglage, tout porte sur l’heure choisie. Un lieu proposé à 60 minutes peut donc en prendre « souvent » 65 : la fiche le signale en gras quand la durée habituelle dépasse votre maximum. Sur quatre recherches à 9 h, 48 des 50 lieux proposés restent sans rival quand on compare les durées médianes. L’un des deux autres y perd 31 minutes au total.</li>
 </ul>
+</details>
 
-<h2>Compter le retour</h2>
+<details>
+<summary><h2>Compter le retour</h2><p>La moyenne de l’aller et du retour, avec vos limites pour chacun des deux.</p></summary>
 <p>Avec la case « Compter le retour », le site calcule aussi le trajet du soir, sur les horaires du même jour, de 17 h 30 à 23 h. Sa durée va de l’heure où vous quittez le travail à l’heure où vous arrivez chez vous : l’attente du premier train est comprise.</p>
 <ul>
 <li>La durée comparée entre les lieux est la moyenne de l’aller et du retour, arrondie à la minute supérieure. La fiche donne les deux.</li>
 <li>Vos durées maximales valent pour chacun des deux. Un lieu à 50 minutes le matin et 65 le soir est écarté si vous acceptez 60 minutes.</li>
 <li>Le prix d’une minute reste celui d’une minute gagnée par trajet, donc de deux minutes par jour.</li>
 </ul>
+</details>
 
-<h2 id="retards">Jours à l’heure et marge : les retards</h2>
+<details>
+<summary><h2 id="retards">Jours à l’heure et marge : les retards</h2><p>60 vrais jours de 2025 rejoués pour les trains. Métro, tram, bus et TER sont supposés à l’heure.</p></summary>
 <p>Le site rejoue 60 vrais jours de 2025. Chaque RER et chaque Transilien de l’horaire prend le retard observé ce jour-là, à chaque gare, sur le train qui lui correspond. Les retards arrivent donc comme dans la réalité : en paquets, le même jour, sur plusieurs trains de suite.</p>
 <ul>
 <li><strong>« À l’heure 51 jours sur 60, sinon environ 7 min de retard »</strong>, par exemple : 51 jours, vous arrivez à l’heure ou avec 5 minutes de retard au plus. Le second chiffre est le retard médian des neuf autres jours. La fiche fermée arrondit : « en retard 1 jour sur 7 ». Un trajet rarement mais très en retard et un trajet souvent un peu en retard se distinguent ainsi.</li>
@@ -76,6 +84,7 @@
 </div>
 <p>Le compte des jours où un autre lieu faisait mieux résiste bien. La marge, moins : dans le cas le plus dur, plus d’un trajet sur cinq change de plus de 5 minutes, et la marge médiane passe de 0 à 5 minutes. Prenez-la comme un minimum.</p>
 <p>Le taux de suppression est celui que l’ART publie pour chaque ligne, de 1 à 9 % des trains. Pour le métro, le tram et le bus, nous avons inventé un ordre de grandeur, sans source : un métro sur dix a au moins 3 minutes de retard, un tram ou un bus sur dix au moins 5. Les résultats lieu par lieu : <a href="mesures/sensibilite.csv">sensibilité</a> (CSV).</p>
+</details>
 
 <h2>Nos durées face à OpenTripPlanner</h2>
 <p>OpenTripPlanner est un moteur d’itinéraires libre, écrit par d’autres. Il a lu lui-même les mêmes horaires et les mêmes rues, et nos temps de marche entre quais d’une même gare. Nous lui avons posé 500 questions « arriver avant 9 h », tirées au hasard, entre 2 et 40 km, puis les mêmes en sens inverse en partant à 18 h. Quatre allers et six retours n’ont pas de réponse d’un côté ou des deux. Cette comparaison et les autres mesures de cette page ont été faites une fois, sur les horaires du 12 janvier 2027. Elles ne sont pas refaites à chaque reprise des horaires : seuls le sont les tests automatiques et un contrôle de dérive sur 10 destinations.</p>
@@ -107,7 +116,8 @@
 </ul>
 <p>Les chiffres, trajet par trajet : <a href="mesures/paires.csv">les 500 paires</a>, les écarts de l’aller <a href="mesures/ecarts-porte-a-porte.csv">de porte à porte</a> et <a href="mesures/ecarts-depuis-le-carre.csv">depuis le carré</a>, ceux du retour <a href="mesures/soir-porte-a-porte.csv">de porte à porte</a> et <a href="mesures/soir-depuis-le-carre.csv">vers le carré</a> (CSV).</p>
 
-<h2>Les loyers</h2>
+<details>
+<summary><h2>Les loyers</h2><p>Des estimations de l’ANIL par commune, ajustées par zone dans Paris. Pas des loyers constatés.</p></summary>
 <p>Ils viennent des estimations 2025 de l’ANIL, par commune et par arrondissement à Paris : loyer d’annonce, charges comprises, appartement non meublé. L’ANIL publie d’autres chiffres pour les maisons : nous ne les utilisons pas, et une maison peut se louer à un autre prix. Dans Paris, nous ajustons les loyers par zone.</p>
 <ul>
 <li><strong>Ce sont des prédictions pour un logement type, pas des moyennes constatées. Hors de Paris, le loyer est le même dans toute la commune</strong> : le site n’y voit pas la différence entre deux quartiers.</li>
@@ -119,15 +129,19 @@
 <li>Sous 37 m² et au-dessus de 72 m², la courbe est prolongée, sans indicateur de l’ANIL pour la contrôler. La page le signale, car le classement des communes peut en dépendre.</li>
 <li>Le site n’applique pas l’encadrement des loyers, en vigueur notamment à Paris. Un loyer estimé peut dépasser le plafond légal : <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F1314">vérifiez-le avant de signer</a>.</li>
 </ul>
+</details>
 
-<h2>Le choix des propositions</h2>
+<details>
+<summary><h2>Le choix des propositions</h2><p>Un lieu est écarté dès qu’un autre fait aussi bien partout, et mieux sur un point.</p></summary>
 <p>Un lieu est écarté dès qu’un autre fait au moins aussi bien sur le loyer et sur les deux trajets, et mieux sur l’un des trois. Les durées sont comparées à la minute et les loyers à 10 € près. Parmi ceux qui restent, la liste en montre 15 au plus, choisis pour convenir à des priorités différentes. Un bouton, sous la liste, montre les autres.</p>
 <p>Trois lieux sont toujours dans la liste, cherchés parmi tous les lieux possibles. « Le moins cher » a le plus petit loyer. « Le moins de trajet au total » désigne la plus petite somme des deux trajets. « Personne au-delà de 42 min » désigne le lieu où le plus long des deux trajets est le plus court : les deux durées peuvent y être inégales.</p>
 <p>Le prix de la minute compare un lieu aux autres lieux non écartés : c’est le supplément de loyer mensuel, divisé par les minutes gagnées, pour l’échange le moins cher qui n’allonge pas le trajet de l’autre. Quand un tel échange n’existe pas, la fiche donne le prix d’une minute sur le total des deux trajets. Ces prix comparent des loyers estimés par commune, ou par zone dans Paris, dont la fourchette est souvent plus large que l’écart : ce sont des ordres de grandeur.</p>
 <p>Seuls sont proposés les carrés où au moins 10 ménages louent dans le privé, soit 18 692 carrés et environ 94 % de ces ménages. Les autres carrés habités restent hors de la liste.</p>
 <p>Ce tri a été comparé à une méthode qui essaie toutes les paires de lieux : aucun écart sur 2 000 petits cas, 4 recherches réelles et 2 autres avec le retour. Le calcul des horaires a été comparé de la même façon à une méthode naïve : aucun écart sur 168 673 trajets le matin et 184 774 le soir. Le choix du trajet le moins pénible aussi : aucun écart sur 111 trajets le matin et 189 le soir. Les durées de « souvent » et « parfois » sont égales à celles d’une recherche complète refaite à chaque heure, pour tous les carrés proposables de deux recherches, dont une avec le retour : 224 304 durées. Le tri sur ces durées a été comparé de la même façon à toutes les paires de lieux. Les jours rejoués ont été refaits par des méthodes naïves : aucun écart sur 5 jours et 66 trajets suivis.</p>
+</details>
 
-<h2>Juger une annonce</h2>
+<details>
+<summary><h2>Juger une annonce</h2><p>L’adresse exacte, une annonce collée, plusieurs annonces, deux avis, le vélo jusqu’à la gare.</p></summary>
 <p>« Et ici ? » part de l’adresse exacte du logement, pas du centre d’un carré. Avec la limite de 30 minutes de marche du site, sur les mêmes 496 trajets, l’écart médian avec OpenTripPlanner est de 0,5 minute et neuf trajets sur dix sont à moins de 6,5 minutes. Le tableau ci-dessus autorise 45 minutes de marche, comme OpenTripPlanner : un des 496 trajets devient impossible avec 30.</p>
 <ul>
 <li>Un lieu « fait mieux » s’il tient dans vos limites, avec un loyer et deux trajets au moins aussi bons, et l’un des trois meilleur. Le nombre affiché compte tous ces lieux. Les trois montrés au plus sont le moins cher, le plus court et celui qui gagne le plus en comptant 10 € par minute.</li>
@@ -177,6 +191,7 @@
 <li>Le verdict, la liste et la carte restent sans vélo. Sur 15 couples d’adresses de travail essayés, le vélo ne faisait presque jamais baisser le loyer des lieux proposés. Il fait surtout gagner des minutes à des adresses loin d’une gare.</li>
 </ul>
 <p>Sur deux tirages de 100 trajets à vélo, l’écart médian avec OpenTripPlanner est de 0,7 minute chaque fois, et de 5,8 minutes au pire. Les vitesses sont les mêmes des deux côtés : cela contrôle le calcul, pas votre allure. Les temps sont préparés depuis le centre des carrés habités, puis corrigés pour l’adresse. Le matin, sur 2 402 trajets jusqu’à une gare, cette correction s’écarte de 22 secondes en médiane d’un calcul fait depuis l’adresse, de 61 secondes au plus neuf fois sur dix, et de 3 min 35 au pire. Le choix de la gare a été comparé à une méthode naïve sur 100 adresses, avec et sans retour : aucun écart.</p>
+</details>
 
 <h2>Ce que le site ne fait pas</h2>
 <ul>
@@ -187,11 +202,14 @@
 <li>Il ne connaît ni les retards du métro, du tram et du bus, ni l’affluence, ni les travaux annoncés après le <time data-telecharge>26 décembre 2026</time>.</li>
 </ul>
 
-<h2>Vos adresses</h2>
+<details>
+<summary><h2>Vos adresses</h2><p>Le calcul se fait dans votre navigateur. Les adresses que vous tapez partent chez l’IGN.</p></summary>
 <p>Le calcul se fait dans votre navigateur. Ce que vous tapez dans les champs d’adresse part chez l’IGN, qui trouve le lieu. Une annonce collée est lue sur votre appareil : seule l’adresse qui y est trouvée, avec sa commune, part aussi chez l’IGN. Le fond de carte vient aussi de l’IGN, et les rues autour de l’adresse sont chargées depuis ce site, par carrés de 1 km. Le lien partageable contient vos deux adresses de travail et les annonces jugées, s’il y en a, avec leur nom, leur lien web, leur état, vos avis et ce que valent pour vous une minute et un m² : la personne qui le reçoit les voit.</p>
 <p>Dès que vous modifiez une recherche, ces mêmes informations sont aussi gardées dans votre navigateur, sur cet appareil, pour la retrouver à la visite suivante. Elles ne sont envoyées nulle part. « Repartir de zéro » les efface. Un lien reçu ne remplace jamais votre recherche gardée sans que vous le demandiez.</p>
+</details>
 
-<h2>Sources et licences</h2>
+<details>
+<summary><h2>Sources et licences</h2><p>Île-de-France Mobilités, OpenStreetMap, ANIL, OLAP, ART, Insee et IGN.</p></summary>
 <ul>
 <li>Contient des informations de <a href="https://transport.data.gouv.fr/datasets/reseau-urbain-et-interurbain-dile-de-france-mobilites">Réseau urbain et interurbain d’Île-de-France Mobilités</a>, présentement mises à disposition aux conditions de la <a href="https://cloud.fabmob.io/s/CJCEzKosfqqNBEx">« Licence Mobilités »</a>. Le réseau d’un matin et d’un soir publié ici reste sous cette licence.</li>
 <li>Rues et temps de marche : © les contributeurs d’<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, sous <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>.</li>
@@ -202,6 +220,13 @@
 <li>Fond de carte et recherche d’adresses : IGN, Géoplateforme.</li>
 </ul>
 <p>Le <a href="https://github.com/akh041/deux-trajets-un-loyer">code</a> est libre, sous licence MIT.</p>
+</details>
+
 </main>
+<script>
+// Un lien vers une partie repliée l'ouvre, dans la page comme à l'arrivée.
+const ouvrir = () => { const e = location.hash && document.getElementById(location.hash.slice(1)), d = e && e.closest('details'); if (d) { d.open = true; e.scrollIntoView() } }
+addEventListener('hashchange', ouvrir); document.addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) setTimeout(ouvrir) }); ouvrir()
+</script>
 </body>
 </html>
