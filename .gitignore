@@ -2,5 +2,5 @@ node_modules/
 *.log
 __pycache__/
 /donnees-brutes/
-public/donnees/reseau.bin
+public/donnees/**/reseau.bin
 construit/

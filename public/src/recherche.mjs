@@ -1,34 +1,23 @@
 // De deux adresses aux propositions : enchaîne marche, transports, loyers et compromis. Sans accès au réseau ni au DOM.
-import { retourner } from './reseau.mjs'
-import { Raptor, departAuPlusTard, moinsPenible } from './raptor.mjs'
-import { departs } from './lieux.mjs'
-import { ruesAutour, tuilesAutour } from './rues.mjs'
+import { MARCHE_MAX, Trajets } from './trajets.mjs'
+import { tuilesAutour } from './rues.mjs'
 import { PAS, plan } from './marche.mjs'
 import { simple } from './adresse.mjs'
 import { PAS_LOYER, battants, choisir, extremes, front, loyer, prixMinute } from './compromis.mjs'
 
-export const MARCHE_MAX = 1800 // secondes à pied au plus, à chaque bout du trajet
 export const LOCATAIRES_MIN = 10 // ménages locataires du privé dans un carreau pour qu'il soit proposé
 
-export class Recherche {
-  /** `reseau` : lire(...) avec ses liens à pied ; `rues` : { index, portes, ouvrir }. */
+/** Les trajets du matin, et tout ce qui en découle ; `soir` : ceux du retour, une fois chargés. */
+export class Recherche extends Trajets {
   constructor({ reseau, lieux, acces, rues }) {
-    Object.assign(this, { reseau, lieux, acces, rues, inverse: new Raptor(retourner(reseau)), rails: rails(reseau) })
-    this.plan = Array.from({ length: lieux.L }, (_, i) => plan(lieux.la[i], lieux.lo[i]))
+    super({ reseau, lieux, acces, rues })
+    this.rails = rails(reseau); this.soir = null
     this.louables = [...lieux.locataires.keys()].filter(i => lieux.locataires[i] >= LOCATAIRES_MIN)
   }
+  /** Ajoute le retour : réseau du soir, avec ses propres numéros d'arrêts, donc ses propres accès et portes. */
+  ajouterSoir({ reseau, acces, portes }) { this.soir = new Trajets({ reseau, lieux: this.lieux, acces, rues: { ...this.rues, portes }, soir: true }) }
   /** L'adresse a-t-elle des rues connues à portée de marche ? Sinon, elle est hors d'Île-de-France. */
   couvre({ la, lo }) { const { index } = this.rues, connues = this.tuiles ??= new Set(index.tuiles); return tuilesAutour(...plan(la, lo), MARCHE_MAX * PAS.vitesse, index.cote).some(n => connues.has(n)) }
-  /** Minutes (arrondies au-dessus, comme l'heure de départ l'est au-dessous) de chaque lieu à l'adresse, pour y être à `heure` (secondes) ; Infinity si hors d'atteinte. */
-  async trajets({ la, lo }, heure) {
-    const R = await ruesAutour(la, lo, MARCHE_MAX, this.rues), t = departs(this.acces, departAuPlusTard(this.inverse, R.arrets(1), heure)) // rien d'asynchrone après : `inverse` est partagé
-    const [x, y] = plan(la, lo), portee = MARCHE_MAX * 1.25
-    return Float64Array.from(t, (d, i) => {
-      const [u, v] = this.plan[i], pied = Math.abs(u - x) < portee && Math.abs(v - y) < portee ? R.vers(this.lieux.la[i], this.lieux.lo[i]) : Infinity
-      const s = Math.min(heure - d, pied)
-      return s < 6 * 3600 ? Math.ceil(s / 60) : Infinity
-    })
-  }
   /** Loyer mensuel par commune (€, arrondi) : { detail, mois (par lieu) }. */
   loyers(surface) {
     const detail = this.lieux.communes.map(c => loyer(c, surface)), arrondi = detail.map(d => Math.round(d.mois / PAS_LOYER) * PAS_LOYER)
@@ -40,29 +29,6 @@ export class Recherche {
     const F = front(a, b, mois, this.lieux.locataires, ok), { choix, regret } = choisir(F, p => this.lieux.commune[p.i])
     const etiquettes = F.length ? Object.fromEntries(Object.entries(extremes(F)).map(([nom, j]) => [nom, F[j].i])) : {}
     return { possibles: ok.length, lieux: ok, front: F, regret, etiquettes, propositions: choix.sort((p, q) => p.l - q.l || (q.i === etiquettes.cher) - (p.i === etiquettes.cher)).map(p => chiffrer(F, p)) } // à loyer égal, le lieu titré « le moins cher » d'abord
-  }
-  /** Point de départ { la, lo, arrets: [[arrêt, secondes à pied]] } : le centre du lieu `i`, ou une adresse exacte. */
-  lieu(i) {
-    const { debut, arret, marche } = this.acces, arrets = []
-    for (let j = debut[i]; j < debut[i + 1]; j++) arrets.push([arret[j], marche[j]])
-    return { la: this.lieux.la[i], lo: this.lieux.lo[i], arrets }
-  }
-  async porte({ la, lo }) { return { la, lo, arrets: (await ruesAutour(la, lo, MARCHE_MAX, this.rues)).arrets(0) } }
-  /**
-   * Trajet d'un départ (`lieu` ou `porte`) à l'adresse, le moins pénible de ceux qui durent les minutes comptées par `trajets` : { depart, minutes, etapes, marches } en secondes de la journée.
-   * marches : secondes à pied au début et à la fin ; etapes vides si tout se fait à pied ; null si hors d'atteinte.
-   */
-  async itineraire({ la, lo }, heure, chez) {
-    const R = await ruesAutour(la, lo, MARCHE_MAX, this.rues), sortie = R.arrets(1), montee = departAuPlusTard(this.inverse, sortie, heure)
-    const pied = R.vers(chez.la, chez.lo)
-    let depart = -Infinity
-    for (const [arret, marche] of chez.arrets) depart = Math.max(depart, montee[arret] - marche)
-    if (pied <= heure - depart) return pied < Infinity ? { depart: heure - pied, minutes: Math.ceil(pied / 60), etapes: [], marches: [pied, 0] } : null
-    if (heure - depart >= 6 * 3600) return null
-    const { reseau } = this, { noms, routes } = reseau.meta, minutes = Math.ceil((heure - depart) / 60)
-    const t = moinsPenible(reseau, montee, chez.arrets, sortie, heure - minutes * 60, heure)
-    const etapes = t.etapes.map(e => ({ ligne: routes[reseau.ligne[e.motif]][0], type: routes[reseau.ligne[e.motif]][1], vers: noms[reseau.arret[reseau.ps0[e.motif] + reseau.n[e.motif] - 1]], de: noms[e.de], a: noms[e.a], dep: e.dep, arr: e.arr }))
-    return { depart: t.depart, minutes, etapes, marches: t.marches }
   }
   /** Numéro de la commune d'une adresse : celle que son nom indique (« …, 93100 Montreuil ») si elle a un carreau habité à moins de 1,5 km, sinon celle du carreau le plus proche ; null si personne n'habite à moins de 1,5 km. */
   commune({ la, lo, nom = '' }) {

@@ -4,16 +4,15 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
+import { construit, donnees, tampon } from './periode.mjs'
 import { rues, enGraphe } from './pietons.mjs'
 import { Marcheur, plan } from '../public/src/marche.mjs'
 import { lire } from '../public/src/reseau.mjs'
 
-const ici = f => fileURLToPath(new URL('../' + f, import.meta.url))
-
 /** Par arrêt, ses entrées [latitude, longitude, secondes pour entrer, pour sortir] ('' : sens interdit) ; à défaut, l'arrêt lui-même. */
 export function lireEntrees(g) {
   const r = Array.from({ length: g.S }, () => [])
-  for (const l of readFileSync(ici('construit/entrees.csv'), 'utf8').trim().split(/\r?\n/).slice(1)) { const [s, la, lo, e, x] = l.split(','); r[+s].push([+la, +lo, e, x]) }
+  for (const l of readFileSync(construit('entrees.csv'), 'utf8').trim().split(/\r?\n/).slice(1)) { const [s, la, lo, e, x] = l.split(','); r[+s].push([+la, +lo, e, x]) }
   return r.map((l, s) => l.length ? l : [[g.la[s] / 1e5, g.lo[s] / 1e5, '0', '0']])
 }
 
@@ -37,13 +36,13 @@ export class Pietons {
   autour(la, lo, max, sens) { return [...this.arrets(this.M.accrocher(...plan(la, lo)), max, sens)].map(([s, t]) => [s, Math.round(t)]) }
 }
 
-export function chargerReseau(marche) { const b = readFileSync(ici('public/donnees/reseau.bin')); return lire(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), marche) }
+export function chargerReseau(marche) { return lire(tampon(readFileSync(donnees('reseau.bin'))), marche) }
 
 /** Liens calculés, morceaux mis bout à bout, limités à `max` secondes : [de, vers, secondes, …]. */
 export function lireLiens(max = Infinity) {
-  const morceaux = readdirSync(ici('construit')).filter(f => f.startsWith('liens-')).sort(), L = []
+  const morceaux = readdirSync(construit()).filter(f => f.startsWith('liens-')).sort(), L = []
   if (morceaux.length !== +morceaux[0]?.match(/-(\d+)\.bin/)[1]) throw new Error('morceaux de liens incomplets ou mélangés : ' + morceaux)
-  for (const f of morceaux) { const b = readFileSync(ici('construit/' + f)), m = new Uint16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); for (let i = 0; i < m.length; i += 3) if (m[i + 2] <= max) L.push(m[i], m[i + 1], m[i + 2]) }
+  for (const f of morceaux) { const m = new Uint16Array(tampon(readFileSync(construit(f)))); for (let i = 0; i < m.length; i += 3) if (m[i + 2] <= max) L.push(m[i], m[i + 1], m[i + 2]) }
   return L
 }
 
@@ -53,13 +52,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const m = lireLiens(+max), L = []
     for (let j = 0; j < m.length; j += 3) if (!g.lienVers.subarray(g.lien0[m[j]], g.lien0[m[j] + 1]).includes(m[j + 1])) L.push(m[j], m[j + 1], m[j + 2])
     const z = gzipSync(Buffer.from(Uint16Array.from(L).buffer), { level: 9 })
-    writeFileSync(ici('public/donnees/marche.bin.gz'), z)
+    writeFileSync(donnees('marche.bin.gz'), z)
     console.log(L.length / 3, 'liens ajoutés à', g.lienVers.length, 'officiels,', z.length, 'octets')
     process.exit()
   }
   const W = new Pietons(g, pbf), T = Date.now(), L = []
   for (let s = Math.floor(g.S * i / n); s < Math.floor(g.S * (i + 1) / n); s++)
     for (const [v, t] of W.arrets(W.portes[1][s], +max)) if (v !== s) L.push(s, v, Math.round(t))
-  writeFileSync(ici(`construit/liens-${i}-${n}.bin`), Buffer.from(Uint16Array.from(L).buffer))
+  writeFileSync(construit(`liens-${i}-${n}.bin`), Buffer.from(Uint16Array.from(L).buffer))
   console.log(part, L.length / 3, 'liens', Date.now() - T, 'ms', 'sans rue', W.portes[1].filter(p => !p.length).length)
 }

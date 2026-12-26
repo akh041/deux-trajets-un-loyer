@@ -1,14 +1,13 @@
 // Découpe le graphe piéton en tuiles pour le navigateur : public/donnees/rues/ et public/donnees/portes.bin.gz.
-// usage : node rues.mjs voies.osm.pbf [--cote=m] [--sortie=dossier] [--essai=1 : mesure sans écrire]
+// PERIODE=soir : seulement public/donnees/soir/portes.bin.gz. usage : node rues.mjs voies.osm.pbf [--cote=m] [--sortie=dossier] [--essai=1 : mesure sans écrire]
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
+import { SOIR, ici } from './periode.mjs'
 import { rues, enGraphe } from './pietons.mjs'
 import { lireEntrees, chargerReseau } from './marche.mjs'
 import { Marcheur, PAS, plan } from '../public/src/marche.mjs'
 import { OP, tuilesAutour } from '../public/src/rues.mjs'
-
-const ici = f => fileURLToPath(new URL('../' + f, import.meta.url))
 
 function conteneur(meta, secs) {
   let tete = Buffer.from(JSON.stringify({ ...meta, secs: secs.map(([a, t, v]) => [a, t, v.length]) }))
@@ -76,6 +75,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const secs = ['tuile', 'arret', 'a', 'b', 'ta', 'tb', 'p', 'entrer', 'sortir'].flatMap((nom, i) => [0, 8].map(d => [nom + d, 'uint8', Uint8Array.from(L, l => l[i] >> d & 255)]))
   const portes = conteneur({ tuiles: noms }, secs)
   const sortie = ici(o.sortie ?? 'public/donnees')
+  if (SOIR) { // les tuiles sont celles du matin
+    if (JSON.parse(readFileSync(sortie + '/rues/index.json')).tuiles.join() !== noms.join()) throw new Error('refaire les tuiles du matin d’abord')
+    writeFileSync(sortie + '/soir/portes.bin.gz', portes)
+    console.log(L.length, 'portes du soir,', portes.length, 'octets')
+    process.exit()
+  }
   mkdirSync(sortie + '/rues', { recursive: true })
   for (const [n, t] of tuiles) writeFileSync(`${sortie}/rues/${n}.bin.gz`, t.gz)
   writeFileSync(sortie + '/rues/index.json', JSON.stringify({ cote, tuiles: noms }))

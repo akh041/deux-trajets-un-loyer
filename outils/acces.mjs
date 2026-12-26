@@ -1,20 +1,21 @@
 // Marche de chaque lieu habité aux arrêts utiles.
 // 1. node acces.mjs voies.osm.pbf i/n : morceau i sur n, dans construit/
 // 2. node acces.mjs assembler : public/donnees/acces.bin.gz, puis comparaison avec la table complète
+// PERIODE=soir : marche des arrêts aux lieux, pour le retour
 // Un arrêt est utile si, pour au moins une course, c'est là qu'il faut la prendre : ailleurs, on partirait de chez soi plus tôt.
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
-import { gzipSync, gunzipSync } from 'node:zlib'
-import { fileURLToPath } from 'node:url'
+import { gzipSync } from 'node:zlib'
+import { SOIR, construit, donnees, ici, ouvrir, tampon } from './periode.mjs'
 import { Pietons, chargerReseau } from './marche.mjs'
 import { lireLieux, lireAcces, departs } from '../public/src/lieux.mjs'
 import { retourner } from '../public/src/reseau.mjs'
 import { Raptor, departAuPlusTard, MARGE } from '../public/src/raptor.mjs'
 
 const MAX = 1800, PAS = 10 // 30 min de marche au plus, durées arrondies à 10 s
-const ici = f => fileURLToPath(new URL('../' + f, import.meta.url))
-const ouvrir = f => { const b = gunzipSync(readFileSync(ici(f))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
-const liens = () => new Uint16Array(ouvrir('public/donnees/marche.bin.gz'))
-const lieux = lireLieux(ouvrir('public/donnees/lieux.bin.gz'))
+// Le soir, tout se calcule sur le réseau à l'envers : quitter le travail à 18 h y devient « arriver avant -18 h », et sortir d'une station, y entrer.
+const LIMITE = SOIR ? -18 * 3600 : 9 * 3600
+const lieux = lireLieux(ouvrir(ici('public/donnees/lieux.bin.gz')))
+const reseau = () => { const g = chargerReseau(new Uint16Array(ouvrir(donnees('marche.bin.gz')))); return SOIR ? retourner(g) : g }
 
 /** Arrêts où il vaut la peine de monter, parmi `proches` (Map arrêt -> secondes de marche). */
 function utiles(g, proches) {
@@ -52,21 +53,21 @@ function utiles(g, proches) {
 if (process.argv[2] === 'assembler') assembler()
 else {
   const [pbf, part] = process.argv.slice(2), [i, n] = part.split('/').map(Number), T = Date.now()
-  const g = chargerReseau(liens()), W = new Pietons(g, pbf), sortie = []
+  const g = reseau(), W = new Pietons(g, pbf), sortie = []
   // un lieu sur n : charge égale entre les morceaux. Par lieu : nombre, puis (arrêt, secondes, utile)
   for (let l = i; l < lieux.L; l += n) {
-    const proches = new Map(W.autour(lieux.la[l], lieux.lo[l], MAX, 0)), u = utiles(g, proches)
+    const proches = new Map(W.autour(lieux.la[l], lieux.lo[l], MAX, +SOIR)), u = utiles(g, proches)
     sortie.push(proches.size)
     for (const [s, w] of [...proches].sort((a, b) => a[0] - b[0])) sortie.push(s, w, +u.has(s))
   }
-  writeFileSync(ici(`construit/acces-${i}-${n}.bin`), Buffer.from(Uint16Array.from(sortie).buffer))
+  writeFileSync(construit(`acces-${i}-${n}.bin`), Buffer.from(Uint16Array.from(sortie).buffer))
   console.log(part, (Date.now() - T) / 1000 | 0, 's')
 }
 
 function assembler() {
-  const noms = readdirSync(ici('construit')).filter(f => /^acces-\d+-\d+\.bin$/.test(f)), n = +noms[0]?.match(/-(\d+)\.bin/)[1]
+  const noms = readdirSync(construit()).filter(f => /^acces-\d+-\d+\.bin$/.test(f)), n = +noms[0]?.match(/-(\d+)\.bin/)[1]
   if (noms.length !== n) throw new Error('morceaux incomplets ou mélangés : ' + noms)
-  const M = Array.from({ length: n }, (_, i) => { const b = readFileSync(ici(`construit/acces-${i}-${n}.bin`)); return new Uint16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }), pos = new Array(n).fill(0)
+  const M = Array.from({ length: n }, (_, i) => new Uint16Array(tampon(readFileSync(construit(`acces-${i}-${n}.bin`))))), pos = new Array(n).fill(0)
   const nombre = [], arret = [], marche = [], tout = { debut: [0], arret: [], marche: [] }
   for (let l = 0; l < lieux.L; l++) {
     const m = M[l % n]; let o = pos[l % n], avant = 0, k = 0
@@ -83,23 +84,23 @@ function assembler() {
   const taille = Buffer.alloc(4); taille.writeUInt32LE(tete.length)
   const brut = Buffer.concat([taille, tete, ...secs.flatMap(([, , v]) => { const b = Buffer.from(v.buffer); return [b, Buffer.alloc(-b.length & 3)] })])
   const z = gzipSync(brut, { level: 9 })
-  writeFileSync(ici('public/donnees/acces.bin.gz'), z)
+  writeFileSync(donnees('acces.bin.gz'), z)
   console.log(tout.arret.length, 'accès, dont', arret.length, 'utiles ;', z.length, 'octets gz ;', nombre.filter(k => !k).length, 'lieux sans arrêt')
 
   // la table publiée donne-t-elle les mêmes heures de départ que la table complète ?
-  const acces = lireAcces(ouvrir('public/donnees/acces.bin.gz'))
-  const g = chargerReseau(liens()), inv = new Raptor(retourner(g)), ecarts = []
+  const acces = lireAcces(ouvrir(donnees('acces.bin.gz')))
+  const g = reseau(), inv = new Raptor(retourner(g)), ecarts = []
   let differents = 0, compares = 0
   for (let b = 0; b < 40; b++) {
     const but = Math.floor(lieux.L * (b + .5) / 40), sortie = []
     for (let j = tout.debut[but]; j < tout.debut[but + 1]; j++) sortie.push([tout.arret[j], tout.marche[j]])
-    const montee = departAuPlusTard(inv, sortie, 9 * 3600), A = departs(tout, montee), B = departs(acces, montee), versBut = new Map(sortie)
+    const montee = departAuPlusTard(inv, sortie, LIMITE), A = departs(tout, montee), B = departs(acces, montee), versBut = new Map(sortie)
     for (let l = 0; l < lieux.L; l++) {
       // marche seule, en passant par un arrêt : l'interface la comptera à part
       let pied = -Infinity
-      for (let j = tout.debut[l]; j < tout.debut[l + 1]; j++) pied = Math.max(pied, 9 * 3600 - tout.marche[j] - (versBut.get(tout.arret[j]) ?? Infinity))
+      for (let j = tout.debut[l]; j < tout.debut[l + 1]; j++) pied = Math.max(pied, LIMITE - tout.marche[j] - (versBut.get(tout.arret[j]) ?? Infinity))
       const a = Math.max(A[l], pied), e = a - Math.max(B[l], pied)
-      if (a < 6 * 3600) continue
+      if (a < LIMITE - 3 * 3600) continue
       compares++
       if (e > 60) differents++
       ecarts.push(Math.abs(e))

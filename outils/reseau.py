@@ -1,4 +1,4 @@
-# GTFS -> reseau compact du matin. usage : python reseau.py gtfs.zip sortie.bin aaaammjj [heure_debut heure_fin]
+# GTFS -> reseau compact du matin, ou du soir avec PERIODE=soir. usage : python reseau.py gtfs.zip sortie.bin aaaammjj [heure_debut heure_fin]
 import sys,zipfile,gzip,json,time,numpy as np,pandas as pd
 T0=time.time();z=zipfile.ZipFile(sys.argv[1]);out=sys.argv[2];s=sys.argv[3];LO,HI=[int(3600*float(v)) for v in (sys.argv[4:6] or (5,10))]
 r=lambda n,**k:pd.read_csv(z.open(n+'.txt'),dtype=str,**k)
@@ -56,7 +56,7 @@ for a,b,v,deux in zip(W.from_stop_id,W.to_stop_id,W.t,W.is_bidirectional):
     if a in ix:L.append((ix[a],b,None,v));L+=[(ix[a],b,v,None)]*(deux=='1')
     if b in ix:L.append((ix[b],a,v,None));L+=[(ix[b],a,None,v)]*(deux=='1')
 E=pd.DataFrame(L,columns=['arret','rue','entrer','sortir']).groupby(['arret','rue'],as_index=False).min();E=E.assign(lat=E.rue.map(A.stop_lat),lon=E.rue.map(A.stop_lon))
-import os;D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','construit');os.makedirs(D,exist_ok=True)
+import os;D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','construit',os.environ.get('PERIODE',''));os.makedirs(D,exist_ok=True)
 E[['arret','lat','lon','entrer','sortir']].to_csv(os.path.join(D,'entrees.csv'),index=False);S.reset_index()[['stop_id']].to_csv(os.path.join(D,'arrets.csv'),index_label='arret');print('arrets avec entrees',E.arret.nunique(),'entrees',len(E))
 # correspondances officielles (paires au-dela du rayon conservees par le JS)
 X=r('transfers');X=X[X.from_stop_id.isin(ix)&X.to_stop_id.isin(ix)&(X.from_stop_id!=X.to_stop_id)]
