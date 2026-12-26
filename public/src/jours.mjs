@@ -16,12 +16,14 @@ export class Jours {
     this.reel = { ...g, arr: g.arr.slice(), dep: g.dep.slice(), melange: new Uint8Array(g.P) }
     this.calcul = signe > 0 ? { ...retourner(g), melange: this.reel.melange } : this.reel // le matin se calcule à l'envers
     this.raptor = new Raptor(this.calcul)
+    this.endroit = signe > 0 ? new Raptor(this.reel) : this.raptor; this.reprises = new Map()
     this.motifs = []; this.liaisons = new Map()
     for (let k = 0, p = 0; k < evenement.length; k += g.n[p] * g.nc[p]) { while (g.ev0[p] !== evenement[k]) p++; this.motifs.push([p, k]) }
   }
   /** Décale tous les trains comme le jour `j`. Un train ne repart pas avant d'être arrivé, ni n'arrive avant d'être parti. */
   poser(j) {
     const { base: g, reel, calcul, retards: { minutes: m }, nombre: J, motifs } = this, { arr, dep, melange } = reel
+    this.reprises.clear()
     for (const [p, debut] of motifs) {
       const N = g.n[p], e0 = g.ev0[p], T = N * g.nc[p]; let double = 0
       for (let x = 0, h = 0; x < T; x++) {
@@ -63,22 +65,43 @@ export class Jours {
   /**
    * Heure d'arrivée, le jour posé, de qui part à `depart` et suit le trajet prévu (`itineraire`) : mêmes arrêts de montée et de descente et, à chacun,
    * le véhicule direct qui arrive le premier parmi ceux qui ne sont pas encore partis. Infinity si aucun n'est connu.
+   * Avec `but` (arrêts autour de l'arrivée, [[arrêt, secondes à pied]]), qui manque un véhicule prévu prend s'il y gagne le meilleur trajet restant depuis la gare atteinte.
    */
-  suivre({ etapes, marches }, depart) {
+  suivre({ etapes, marches }, depart, but = null) {
     const { reel: { arr, dep, melange }, base: { n, nc, ev0, lien0, lienVers, lienDuree } } = this
-    let t = depart + marches[0], ici = null
-    for (const { arrets: [de, a] } of etapes) {
+    let t = depart + marches[0], ici = null, reprise = Infinity
+    for (const { arrets: [de, a], dep: prevu } of etapes) {
+      const descendu = t
       if (ici !== null && ici !== de) { let j = lien0[ici]; while (lienVers[j] !== de) j++; t += lienDuree[j] }
       let mieux = Infinity
       for (const [p, i, k] of this.directs(de, a)) for (let c = 0, e = ev0[p]; c < nc[p]; c++, e += n[p]) if (dep[e + i] >= t) { if (arr[e + k] < mieux) mieux = arr[e + k]; if (!melange[p]) break }
-      if (mieux === Infinity) return mieux
+      if (but && reprise === Infinity && this.manque(de, a, prevu, t)) reprise = this.reprendre(ici ?? de, descendu, but)
+      if (mieux === Infinity) return reprise
       t = mieux; ici = a
     }
-    return t + marches[1]
+    return Math.min(t + marches[1], reprise)
+  }
+  /** Le jour posé, tous les véhicules prévus à `prevu` de l'arrêt `de` vers `a` sont-ils partis avant `t` ? */
+  manque(de, a, prevu, t) {
+    const { base: { dep, n, nc, ev0 }, reel } = this
+    for (const [p, i] of this.directs(de, a)) for (let c = 0, e = ev0[p] + i; c < nc[p]; c++, e += n[p]) if (dep[e] === prevu && reel.dep[e] >= t) return false
+    return true
+  }
+  /** Le jour posé, arrivée au plus tôt à `but` de qui est à l'arrêt `ici` à l'instant `t` : à pied, ou par n'importe quels véhicules, avec la marge habituelle aux changements suivants. */
+  reprendre(ici, t, but) {
+    const { lien0, lienVers, lienDuree } = this.base, cle = ici + ' ' + t; let quai = this.reprises.get(cle)
+    if (!quai) {
+      const entree = [[ici, 0]]
+      for (let j = lien0[ici]; j < lien0[ici + 1]; j++) entree.push([lienVers[j], lienDuree[j]])
+      this.reprises.set(cle, quai = this.endroit.lancer(entree, t).slice())
+    }
+    let mieux = Infinity
+    for (const [s, w] of but) mieux = Math.min(mieux, (s === ici ? Math.min(t, quai[s]) : quai[s]) + w)
+    return mieux < INF ? mieux : Infinity
   }
   /** Le jour posé : { retard, avance } en minutes. `retard` sur `limite` ; `avance` : de combien partir plus tôt pour ne pas en avoir, Infinity au-delà d'une heure. */
-  suivi(trajet, limite) {
-    const retard = d => Math.max(0, Math.ceil((this.suivre(trajet, trajet.depart - 60 * d) - limite) / 60)), r = retard(0)
+  suivi(trajet, limite, but) {
+    const retard = d => Math.max(0, Math.ceil((this.suivre(trajet, trajet.depart - 60 * d, but) - limite) / 60)), r = retard(0)
     if (!r) return { retard: 0, avance: 0 }
     if (retard(AVANCE_MAX)) return { retard: r, avance: Infinity }
     let bas = 1, haut = AVANCE_MAX
@@ -112,7 +135,7 @@ export async function rejouer(R, J, JS, recherche, domiciles, pause = () => {}) 
         domiciles.forEach((d, x) => {
           v[n + x] = minutes(Math.min(limite - quitter(montee, d[cle]), chez[x]))
           const t = (s ? d.retours : d.trajets)[q]
-          if (t) suivis[x][q][s].push(jours.suivi(t, s ? t.arrivee : h))
+          if (t) suivis[x][q][s].push(jours.suivi(t, s ? t.arrivee : h, s ? d[cle].arrets : sortie))
         })
         return v
       })

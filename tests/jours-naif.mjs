@@ -43,17 +43,18 @@ function apres(g, { arr, dep }, entree, heure) {
   }
   return descend
 }
-/** Arrivée de qui suit un trajet : à chaque étape, toutes les courses du réseau qui passent aux deux arrêts. */
-function suivre(g, { arr, dep }, { etapes, marches }, depart) {
-  let t = depart + marches[0]
-  etapes.forEach(({ arrets: [de, a] }, n) => {
-    const ici = n ? etapes[n - 1].arrets[1] : de
+/** Arrivée de qui suit un trajet : à chaque étape, toutes les courses du réseau qui passent aux deux arrêts. `reprendre(arrêt, instant)` : arrivée de qui abandonne le trajet, à la première course prévue manquée. */
+function suivre(g, { arr, dep }, { etapes, marches }, depart, reprendre = null) {
+  let t = depart + marches[0], reprise = Infinity
+  etapes.forEach(({ arrets: [de, a], dep: prevu }, n) => {
+    const ici = n ? etapes[n - 1].arrets[1] : de, descendu = t
     if (ici !== de) t += g.lienDuree[Array.from(g.lienVers.subarray(g.lien0[ici], g.lien0[ici + 1])).indexOf(de) + g.lien0[ici]]
-    let mieux = Infinity
-    courses(g, (o, e, N) => { for (let i = 0; i < N; i++) if (g.arret[o + i] === de && g.droits[o + i] & 1 && dep[e + i] >= t) for (let k = i + 1; k < N; k++) if (g.arret[o + k] === a && g.droits[o + k] & 2) mieux = Math.min(mieux, arr[e + k]) })
+    let mieux = Infinity, attrape = false
+    courses(g, (o, e, N) => { for (let i = 0; i < N; i++) if (g.arret[o + i] === de && g.droits[o + i] & 1 && dep[e + i] >= t) for (let k = i + 1; k < N; k++) if (g.arret[o + k] === a && g.droits[o + k] & 2) { mieux = Math.min(mieux, arr[e + k]); attrape ||= g.dep[e + i] === prevu } })
+    if (reprendre && !attrape && reprise === Infinity && t < Infinity) reprise = reprendre(ici, descendu)
     t = mieux
   })
-  return t + marches[1]
+  return Math.min(t + marches[1], reprise)
 }
 /** Une liaison par motif où un train parti avant un autre arrive après lui : [arrêt de montée, de descente, départ du premier]. */
 function depassements(g, { arr, dep }, melange) {
@@ -74,7 +75,7 @@ export async function verifier(t, { a, b, heure, retour, limites, jours }) {
   // les propositions, puis des lieux battus d'avance
   for (const i of [...propositions.map(p => p.i), ...lieux.filter((_, k) => k % 900 === 0)]) { const chez = R.lieu(i), chezSoir = retour && R.soir.lieu(i); domiciles.push({ i, chez, chezSoir, l: mois[i], ...await R.itineraires({ a, b, heure, retour }, chez, chezSoir) }) }
   const resultat = await rejouer(R, J, JS, { a, b, heure, retour, lieux, mois }, domiciles)
-  let paires = 0, suivis = 0, battus = 0, doubles = 0, depasses = 0; const connus = [0, 0], vus = new Map() // jours à l'heure et en retard, à 5 min près, parmi les jours suivis à la main
+  let paires = 0, suivis = 0, repris = 0, gagnes = 0, battus = 0, doubles = 0, depasses = 0; const connus = [0, 0], vus = new Map() // jours à l'heure et en retard, à 5 min près, parmi les jours suivis à la main
   for (const j of jours) {
     const durees = []
     for (const q of [a, b]) {
@@ -90,7 +91,14 @@ export async function verifier(t, { a, b, heure, retour, limites, jours }) {
         parSens.push(new Map(lieux.map(i => [i, porte(i)])))
         const cote = q === a ? 0 : 1
         for (const d of domiciles.filter((_, x) => x % 4 === j % 4)) {
-          const trajet = (soir ? d.retours : d.trajets)[cote], limite = soir ? trajet.arrivee : h, tard = x => Math.max(0, Math.ceil((suivre(T.reseau, reel, trajet, trajet.depart - 60 * x) - limite) / 60)), v = jr.suivi(trajet, limite)
+          const trajet = (soir ? d.retours : d.trajets)[cote], limite = soir ? trajet.arrivee : h, but = soir ? d.chezSoir.arrets : sortie
+          const reprendre = (s, x) => {
+            const g = T.reseau, liens = Array.from({ length: g.lien0[s + 1] - g.lien0[s] }, (_, k) => [g.lienVers[g.lien0[s] + k], g.lienDuree[g.lien0[s] + k]]), descend = apres(g, reel, [[s, 0], ...liens], x)
+            repris++
+            return Math.min(...but.map(([y, w]) => Math.min(descend[y], y === s ? x : Infinity) + w))
+          }
+          const retard = (x, f) => Math.max(0, Math.ceil((suivre(T.reseau, reel, trajet, trajet.depart - 60 * x, f) - limite) / 60)), tard = x => retard(x, reprendre), v = jr.suivi(trajet, limite, but)
+          if (tard(0) < retard(0)) gagnes++
           assert.equal(v.retard, tard(0)); suivis++; const cle = [domiciles.indexOf(d), cote, +soir].join(), vu = vus.get(cle) ?? [0, 0]; vu[+(tard(0) > 5)]++; vus.set(cle, vu)
           if (v.avance < Infinity) { assert.equal(tard(v.avance), 0); if (v.avance) assert.ok(tard(v.avance - 1) > 0) } else assert.ok(tard(60) > 0)
         }
@@ -116,6 +124,7 @@ export async function verifier(t, { a, b, heure, retour, limites, jours }) {
   })))
   assert.ok(connus[1] > 5)
   for (const r of resultat) for (const s of [...r.a, ...r.b]) assert.ok(s.jours === 60 && s.aTemps <= 60 && s.souvent <= s.parfois)
-  t.diagnostic(`${paires} paires, ${suivis} trajets suivis, ${connus[1]} trajets sur ${connus[0] + connus[1]} avec un train suivi, ${battus} fois battu sur ${jours.length * domiciles.length}, motifs où des trains se doublent : ${doubles}, dépassements suivis : ${depasses}`)
+  t.diagnostic(`${paires} paires, ${suivis} trajets suivis, ${repris} reprises après un véhicule manqué dont ${gagnes} trajets raccourcis, ${connus[1]} trajets sur ${connus[0] + connus[1]} avec un train suivi, ${battus} fois battu sur ${jours.length * domiciles.length}, motifs où des trains se doublent : ${doubles}, dépassements suivis : ${depasses}`)
+  assert.ok(repris > 0)
   assert.ok(paires > 50000 && suivis > 10 && doubles > 0 && depasses > 5 && battus > 0 && battus < jours.length * domiciles.length)
 }
