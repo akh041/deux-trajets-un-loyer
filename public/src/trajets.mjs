@@ -17,6 +17,8 @@ export function resumer(valeurs) {
 }
 export const minutes = s => s < TROP_LONG ? Math.ceil(s / 60) : Infinity
 export const quitter = (montee, { arrets }) => arrets.reduce((d, [arret, marche]) => Math.max(d, montee[arret] - marche), -Infinity)
+/** Marche directe entre un domicile et l'adresse au centre de `rues` ; jamais pour un départ à vélo (velo.mjs), qui passe par une gare. */
+const aPiedDepuis = (chez, rues) => chez.velo ? Infinity : rues.vers(chez.la, chez.lo)
 /** Range `v` dans `memoire`, qui ne garde que les huit derniers résultats demandés. */
 function retenir(memoire, cle, v) {
   memoire.delete(cle); memoire.set(cle, v)
@@ -68,7 +70,7 @@ export class Trajets {
   }
   /** Durées (minutes) entre un domicile (`lieu` ou `porte`) et l'adresse d'une `plage`, à chacune de ses heures : { heures, valeurs, souvent, parfois }. */
   selonHeure({ rues, heures, montees }, chez) {
-    const pied = rues.vers(chez.la, chez.lo)
+    const pied = aPiedDepuis(chez, rues)
     const valeurs = heures.map((h, k) => minutes(Math.min(h * this.signe - quitter(montees[k], chez), pied)))
     return { heures, valeurs, ...resumer(valeurs) }
   }
@@ -99,7 +101,7 @@ export class Trajets {
   async itineraire({ la, lo }, heure, chez) {
     const { signe, reseau } = this, limite = heure * signe
     const { rues, sortie, montee } = await this.but({ la, lo }, heure)
-    const pied = rues.vers(chez.la, chez.lo)
+    const pied = aPiedDepuis(chez, rues)
     const depart = quitter(montee, chez)
     if (pied <= limite - depart) return pied < Infinity ? { ...signe > 0 ? { depart: heure - pied, arrivee: heure } : { depart: heure, arrivee: heure + pied }, minutes: Math.ceil(pied / 60), etapes: [], marches: [pied, 0] } : null
     if (limite - depart >= TROP_LONG) return null

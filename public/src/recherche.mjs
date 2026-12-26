@@ -118,7 +118,7 @@ export class Recherche extends Trajets {
   }
 }
 
-const moyenne = (aller, retour) => Math.ceil((aller + retour) / 2)
+export const moyenne = (aller, retour) => Math.ceil((aller + retour) / 2)
 /** Trajets vers une adresse, avec ou sans retour, par lieu : on compare la `moyenne` des deux (minute supérieure), et les plafonds portent sur le `pire` des deux. */
 export const journee = (aller, retour) => ({ aller, retour, moyenne: retour ? aller.map((v, i) => moyenne(v, retour[i])) : aller, pire: retour ? aller.map((v, i) => Math.max(v, retour[i])) : aller })
 

@@ -50,6 +50,22 @@ const chargerSoir = () => soir ??= (async () => {
   R.ajouterSoir({ reseau: g, acces: lireAcces(acces, R.lieux, g), portes: lirePortes(portes) })
 })().catch(e => { soir = null; throw e })
 
+const velo = new Map()
+/** Charge le vélo, matin et soir séparément : { aVelo, matin, soir } ; un échec n'est pas retenu. */
+async function chargerVelo(R, retour) {
+  const M = await import('./velo.mjs')
+  const table = (dossier, T) => velo.get(dossier) ?? (velo.set(dossier, charger(dossier + 'velo.serre').then(f => M.lireVelo(f, R.lieux, T.reseau)).catch(e => { velo.delete(dossier); throw e })), velo.get(dossier))
+  const [matin, soir] = await Promise.all([table('', R), retour ? table('soir/', R.soir) : null])
+  return { aVelo: M.aVelo, matin, soir }
+}
+/** Trajets à vélo puis en train depuis `ici`, pour chacun de `qui` ('a', 'b') : { a, b } (voir velo.mjs), null si une autre recherche a pris la place. */
+async function parVelo(R, { ici, qui }) {
+  const cas = etat; if (!cas) return null
+  const { aVelo, matin, soir } = await chargerVelo(R, cas.retour), r = {}
+  for (const q of qui) { if (cas !== etat) return null; r[q] = await aVelo(R, matin, soir, cas, cas[q], ici) }
+  return r
+}
+
 const jours = new Map()
 /** Les jours rejoués d'un `Trajets` (`dossier` : '' le matin, 'soir/'), chargés une seule fois ; un échec n'est pas retenu. */
 const chargerJours = (T, dossier) => jours.get(dossier) ?? (jours.set(dossier, charger(dossier + 'retards.bin.gz').then(f => new Jours(T, lireRetards(f, T.reseau))).catch(e => { jours.delete(dossier); throw e })), jours.get(dossier))
@@ -160,5 +176,6 @@ onmessage = ({ data }) => {
   if (data.type === 'adresses') premieres(data.points)
   else if (data.type === 'soir') repondre(data.id, chargerSoir) // hors de la file : la page reste utilisable pendant ce chargement
   else if (data.type === 'rejouer') repondre(data.id, async () => { const R = await pret; await file; return rejouerJours(R, data.lieux) }) // hors de la file aussi : une fiche ouverte pendant ce calcul n'attend pas
+  else if (data.type === 'velo') repondre(data.id, async () => { const R = await pret; await file; return parVelo(R, data) })
   else file = file.then(() => repondre(data.id, async () => reponses[data.type](await pret, data)))
 }
