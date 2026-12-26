@@ -13,4 +13,6 @@ a { color: var(--prune); text-underline-offset: 3px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: .9375rem; line-height: 1.4; }
 th, td { text-align: right; padding: 9px 0 9px 16px; border-bottom: 1px solid var(--trait); vertical-align: bottom; }
 th:first-child { text-align: left; padding-left: 0; font-weight: 400; } thead th { font-weight: 600 !important; }
+thead tr + tr th:first-child { text-align: right; }
 small { font-weight: 400; color: var(--doux); }
+@media (max-width: 480px) { table { font-size: .875rem; } th, td { padding-left: 6px; padding-right: 0; } th:first-child { padding-left: 0; } td { white-space: nowrap; } }

@@ -36,7 +36,8 @@
 <p>OpenTripPlanner est un moteur d’itinéraires libre, écrit par d’autres. Il a lu lui-même les mêmes horaires et les mêmes rues. Nous lui avons posé 500 questions « arriver avant 9 h », tirées au hasard, entre 2 et 40 km, puis les mêmes en sens inverse en partant à 18 h. Quatre allers et six retours n’ont pas de réponse d’un côté ou des deux.</p>
 <div class="defile" tabindex="0" role="region" aria-label="Tableau des écarts">
 <table>
-<thead><tr><th scope="col">Écart avec OpenTripPlanner</th><th scope="col">Aller, de porte à porte<br><small>496 trajets</small></th><th scope="col">Aller, depuis le centre du carré<br><small>387 trajets, comme sur le site</small></th><th scope="col">Retour, de porte à porte<br><small>494 trajets</small></th><th scope="col">Retour, vers le centre du carré<br><small>387 trajets, comme sur le site</small></th></tr></thead>
+<thead><tr><th scope="col" rowspan="2">Écart avec Open­Trip­Planner</th><th scope="colgroup" colspan="2">Aller</th><th scope="colgroup" colspan="2">Retour</th></tr>
+<tr><th scope="col">Porte à porte<br><small>496 trajets</small></th><th scope="col">Centre du carré<br><small>387 trajets</small></th><th scope="col">Porte à porte<br><small>494 trajets</small></th><th scope="col">Centre du carré<br><small>387 trajets</small></th></tr></thead>
 <tbody>
 <tr><th scope="row">1 min au plus</th><td>69 %</td><td>38 %</td><td>69 %</td><td>35 %</td></tr>
 <tr><th scope="row">2 min au plus</th><td>79 %</td><td>68 %</td><td>79 %</td><td>68 %</td></tr>
@@ -47,7 +48,7 @@
 </tbody>
 </table>
 </div>
-<p>Les colonnes « centre du carré » ne gardent que les logements situés à moins de 142 m du centre d’un carré habité.</p>
+<p>Le site mesure les trajets depuis le centre du carré, comme les colonnes « centre du carré ». Elles ne gardent que les logements situés à moins de 142 m du centre d’un carré habité.</p>
 <h3>D’où viennent les gros écarts</h3>
 <p>À l’aller, de porte à porte, 54 trajets s’écartent de plus de 5 minutes : 36 où nous sommes plus longs, 18 où nous sommes plus courts. Dans 22 cas, un train ou un bus est attrapé de justesse par l’un et raté par l’autre : il suffit de décaler l’arrivée de 2 minutes, ou la marge de changement d’une minute, pour que nos réponses encadrent la sienne. Le pire cas vient de notre limite de 5 minutes de marche entre deux arrêts pendant un changement : avec 15 minutes, l’écart tombe à 1,7 minute. Deux des vingt plus gros écarts restent inexpliqués.</p>
 <p>Au retour, 53 trajets s’écartent de plus de 5 minutes : 31 où nous sommes plus longs, 22 où nous sommes plus courts. Pour 13 d’entre eux, nous n’avons pas établi la cause.</p>
