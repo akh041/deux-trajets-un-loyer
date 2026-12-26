@@ -2,11 +2,8 @@
 // node outils/sensibilite.mjs [--csv=public/mesures/sensibilite.csv]
 import { readFileSync, writeFileSync } from 'node:fs'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
-import { ici, ouvrir } from './periode.mjs'
-import { lire } from '../public/src/reseau.mjs'
-import { lireAcces, lireLieux } from '../public/src/lieux.mjs'
-import { lirePortes } from '../public/src/rues.mjs'
-import { Recherche, journee } from '../public/src/recherche.mjs'
+import { publie, recherche } from './publie.mjs'
+import { journee } from '../public/src/recherche.mjs'
 import { lireRetards, INCONNU } from '../public/src/retards.mjs'
 import { Jours, rejouer } from '../public/src/jours.mjs'
 import { INF } from '../public/src/raptor.mjs'
@@ -69,11 +66,8 @@ class JoursVaries extends Jours {
 
 /** Une hypothèse sur FILS : une ligne par proposition, { x, nom, d, r, lieu, sansRival }. */
 async function calculer(fil) {
-  const lu = f => ouvrir(ici('public/donnees/' + f)), periode = d => ({ reseau: lire(lu(d + 'reseau.bin.gz'), new Uint16Array(lu(d + 'marche.bin.gz'))), acces: lireAcces(lu(d + 'acces.bin.gz')), portes: lirePortes(lu(d + 'portes.bin.gz')) })
-  const { reseau, acces, portes } = periode('')
-  const R = new Recherche({ reseau, acces, lieux: lireLieux(lu('lieux.bin.gz')), rues: { index: JSON.parse(readFileSync(ici('public/donnees/rues/index.json'))), portes, ouvrir: async n => lu(`rues/${n}.bin.gz`) } })
-  R.ajouterSoir(periode('soir/'))
-  const retards = [lireRetards(lu('retards.bin.gz'), R.reseau), lireRetards(lu('soir/retards.bin.gz'), R.soir.reseau)]
+  const R = recherche()
+  const retards = [lireRetards(publie('retards.bin.gz'), R.reseau), lireRetards(publie('soir/retards.bin.gz'), R.soir.reseau)]
 
   const recherches = []
   for (const [nom, a, b, maxA, maxB, budget] of CAS) {

@@ -1,19 +1,10 @@
 // Une recherche qui compte l'aller et le retour, comparée à un examen de toutes les paires de lieux.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
-import { lire } from '../public/src/reseau.mjs'
-import { lireAcces, lireLieux } from '../public/src/lieux.mjs'
-import { lirePortes } from '../public/src/rues.mjs'
-import { Recherche, journee } from '../public/src/recherche.mjs'
+import { recherche as charger } from '../outils/publie.mjs'
+import { journee } from '../public/src/recherche.mjs'
 
-const brut = f => readFileSync(new URL('../public/donnees/' + f, import.meta.url))
-const ouvrir = f => { const b = gunzipSync(brut(f)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
-const periode = d => ({ reseau: lire(ouvrir(d + 'reseau.bin.gz'), new Uint16Array(ouvrir(d + 'marche.bin.gz'))), acces: lireAcces(ouvrir(d + 'acces.bin.gz')), portes: lirePortes(ouvrir(d + 'portes.bin.gz')) })
-const { reseau, acces, portes } = periode('')
-const R = new Recherche({ reseau, acces, lieux: lireLieux(ouvrir('lieux.bin.gz')), rues: { index: JSON.parse(brut('rues/index.json')), portes, ouvrir: async n => ouvrir(`rues/${n}.bin.gz`) } })
-R.ajouterSoir(periode('soir/'))
+const R = charger()
 
 const defense = { la: 48.8919, lo: 2.2385 }, champs = { la: 48.8433, lo: 2.5837 }, massy = { la: 48.7247, lo: 2.2590 }, denis = { la: 48.9362, lo: 2.3574 }
 const recherche = async (a, b, heure, retour, limites) => {

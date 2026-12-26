@@ -1,16 +1,9 @@
 // Front de Pareto, propositions et prix de la minute, comparés à la force brute sur de petits cas puis sur les vraies données.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
-import { lire } from '../public/src/reseau.mjs'
-import { lireLieux, lireAcces } from '../public/src/lieux.mjs'
-import { lirePortes } from '../public/src/rues.mjs'
-import { Recherche } from '../public/src/recherche.mjs'
+import { lieux, recherche } from '../outils/publie.mjs'
 import { GOUTS, PAS_LOYER, choisir, cout, front, loyer, prixMinute } from '../public/src/compromis.mjs'
 
-const brut = f => readFileSync(new URL('../public/donnees/' + f, import.meta.url))
-const ouvrir = f => { const b = gunzipSync(brut(f)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
 let graine = 20270112
 const hasard = n => { graine = Math.imul(graine ^ graine >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return (graine >>> 0) % n }
 
@@ -39,7 +32,7 @@ test('exemple calculé à la main', () => {
 })
 
 test('loyer : passe par les deux estimations de l’ANIL et croît avec la surface', () => {
-  const L = lireLieux(ouvrir('lieux.bin.gz'))
+  const L = lieux()
   for (const c of L.communes) {
     assert.ok(Math.abs(loyer(c, 37).m2 - c.petit.m2) < 1e-9 && Math.abs(loyer(c, 72).m2 - c.grand.m2) < 1e-9)
     for (let s = 20, avant = 0; s <= 100; s++) { const x = loyer(c, s); assert.ok(x.mois > avant && x.bas < x.mois && x.mois < x.haut, `${c.nom} ${s}`); avant = x.mois }
@@ -47,10 +40,7 @@ test('loyer : passe par les deux estimations de l’ANIL et croît avec la surfa
 })
 
 test('sur les vraies données : front exact, propositions non dominées, perte annoncée juste', async t => {
-  const R = new Recherche({
-    reseau: lire(ouvrir('reseau.bin.gz'), new Uint16Array(ouvrir('marche.bin.gz'))), lieux: lireLieux(ouvrir('lieux.bin.gz')), acces: lireAcces(ouvrir('acces.bin.gz')),
-    rues: { index: JSON.parse(brut('rues/index.json')), portes: lirePortes(ouvrir('portes.bin.gz')), ouvrir: async n => ouvrir(`rues/${n}.bin.gz`) }
-  })
+  const R = recherche(false)
   const adresses = [[48.8919, 2.2385], [48.8433, 2.5837], [48.7105, 2.1657], [48.8713, 2.3325], [49.0036, 2.5709]].map(([la, lo]) => ({ la, lo }))
   const T = await Promise.all(adresses.map(p => R.trajets(p, 9 * 3600)))
   for (const [x, y, surface, plafonds] of [[0, 1, 45, {}], [2, 3, 60, { maxA: 60, maxB: 50 }], [3, 0, 30, { budget: 900 }], [4, 2, 70, {}]]) {

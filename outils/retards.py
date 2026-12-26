@@ -1,9 +1,9 @@
 # Retards réels de 2025 (ART) reportés sur les trains de l'horaire du site : chaque course reçoit, pour chaque jour rejoué, le retard du train le plus
-# comparable de ce jour-là (même ligne, mêmes gares, même sens, heure la plus proche). usage : python -I retards.py passages.npz dossier_donnees mesures.csv [jours]
+# comparable de ce jour-là (même ligne, mêmes gares, même sens, heure la plus proche). usage : python -I retards.py passages.npz dossier_construit dossier_donnees mesures.csv [jours]
 # Les jours déjà publiés sont gardés tant qu'ils redonnent les taux de l'année à 1 point près : d'un horaire à l'autre, seuls les trains changent.
 import sys, json, re, gzip, time, unicodedata, numpy as np, pandas as pd
 LIGNES = dict(zip('TBA TBB TBC TBD TBE TBN TBS TBV TBR TBM TBT TBL TBQ TBW'.split(), 'A B C D E H J K L N P R U V'.split()))
-JOURS = int(sys.argv[4]) if len(sys.argv) > 4 else 60
+JOURS = int(sys.argv[5]) if len(sys.argv) > 5 else 60
 FENETRE = 1800 # secondes d'écart d'horaire au plus entre le train du site et celui de 2025
 AMPLEUR = (.7, .3) # jours gardés : au moins 70 % des trains habituels en tout, et 30 % sur chaque ligne (écarte fériés, ponts, grèves)
 # nom de l'ART -> nom du site, quand la mise en forme commune (`cle`) ne suffit pas
@@ -24,7 +24,7 @@ def cle(nom):
     return re.sub(r'[^a-z0-9]', '', re.sub(r'\b(gare|de|du|des|la|le|les|d|l|rer|sur|en)\b', ' ', x))
 
 def lire_reseau(f):
-    b = gzip.open(f).read(); n = int.from_bytes(b[:4], 'little'); m = json.loads(b[4:4 + n]); o = 4 + n; s = {}
+    b = open(f, 'rb').read(); n = int.from_bytes(b[:4], 'little'); m = json.loads(b[4:4 + n]); o = 4 + n; s = {}
     for nom, t, c in m['secs']: s[nom] = np.frombuffer(b, t, c, o); o += -(-c * np.dtype(t).itemsize // 4) * 4
     return m, s
 
@@ -146,8 +146,8 @@ def ecrire(f, T, jours, F, sorte):
     z = gzip.compress(b, 9, mtime=0); open(f, 'wb').write(z); return len(z)
 
 if __name__ == '__main__':
-    sys.stdout.reconfigure(encoding='utf8'); T0 = time.time(); passages, donnees, mesures = sys.argv[1:4]
-    T = [Periode(f'{donnees}/{x}reseau.bin.gz', passages, bool(x)) for x in ('', 'soir/')]
+    sys.stdout.reconfigure(encoding='utf8'); T0 = time.time(); passages, construit, donnees, mesures = sys.argv[1:5]
+    T = [Periode(f'{construit}/{x}reseau.bin', passages, bool(x)) for x in ('', 'soir/')]
     J = np.intersect1d(*[ordinaires(p.d) for p in T]); parJour = []; cibles = []
     for p in T:
         p.rattacher(J); print('soir' if p.soir else 'matin', 'passages rattachés (%)', (100 * pd.Series((~np.isnan(p.R[:, p.vue])).mean(axis=0)).groupby(p.P.ligne[p.vue].to_numpy()).mean()).round(1).to_dict(), 'en tout', round(100 * float((~np.isnan(p.R[:, p.vue])).mean()), 1), 'écart d’horaire moyen %.0f s' % np.nanmean(p.E))

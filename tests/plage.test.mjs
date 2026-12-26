@@ -1,20 +1,10 @@
 // Durée habituelle et mauvaise : la plage d'une heure, comparée à treize recherches complètes et indépendantes.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
-import { lire } from '../public/src/reseau.mjs'
-import { lireAcces, lireLieux } from '../public/src/lieux.mjs'
-import { lirePortes } from '../public/src/rues.mjs'
-import { Recherche } from '../public/src/recherche.mjs'
+import { recherche } from '../outils/publie.mjs'
 import { resumer } from '../public/src/trajets.mjs'
 
-const brut = f => readFileSync(new URL('../public/donnees/' + f, import.meta.url))
-const ouvrir = f => { const b = gunzipSync(brut(f)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
-const periode = d => ({ reseau: lire(ouvrir(d + 'reseau.bin.gz'), new Uint16Array(ouvrir(d + 'marche.bin.gz'))), acces: lireAcces(ouvrir(d + 'acces.bin.gz')), portes: lirePortes(ouvrir(d + 'portes.bin.gz')) })
-const { reseau, acces, portes } = periode('')
-const R = new Recherche({ reseau, acces, lieux: lireLieux(ouvrir('lieux.bin.gz')), rues: { index: JSON.parse(brut('rues/index.json')), portes, ouvrir: async n => ouvrir(`rues/${n}.bin.gz`) } })
-R.ajouterSoir(periode('soir/'))
+const R = recherche()
 
 test('résumé d’une plage : médiane et neuvième décile', () => {
   assert.deepEqual(resumer([13, 1, 12, 2, 11, 3, 10, 4, 9, 5, 8, 6, 7]), { souvent: 7, parfois: 12 })

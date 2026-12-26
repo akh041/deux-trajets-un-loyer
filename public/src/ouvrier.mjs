@@ -11,7 +11,7 @@ const DONNEES = new URL('../donnees/', import.meta.url)
 async function charger(nom) {
   const r = await fetch(new URL(nom, DONNEES))
   if (!r.ok) throw new Error(`${nom} : ${r.status}`)
-  return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  return nom.endsWith('.gz') ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : r.arrayBuffer()
 }
 const tuiles = new Map()
 /** Une tuile déjà demandée n'est pas rechargée ; un échec n'est pas retenu. */
@@ -21,10 +21,11 @@ const pret = (async () => {
   let lus = 0
   const suivre = p => p.then(v => { postMessage({ type: 'progres', part: ++lus / 6 }); return v })
   const [reseau, marche, lieux, acces, portes, index] = await Promise.all([
-    ...['reseau.bin.gz', 'marche.bin.gz', 'lieux.bin.gz', 'acces.bin.gz', 'portes.bin.gz'].map(charger),
+    ...['reseau.serre', 'marche.bin.gz', 'lieux.bin.gz', 'acces.serre', 'portes.bin.gz'].map(charger),
     fetch(new URL('rues/index.json', DONNEES)).then(r => r.json())
   ].map(suivre))
-  const R = new Recherche({ reseau: lire(reseau, new Uint16Array(marche)), lieux: lireLieux(lieux), acces: lireAcces(acces), rues: { index, portes: lirePortes(portes), ouvrir: tuile } })
+  const g = lire(reseau, new Uint16Array(marche)), L = lireLieux(lieux)
+  const R = new Recherche({ reseau: g, lieux: L, acces: lireAcces(acces, L, g), rues: { index, portes: lirePortes(portes), ouvrir: tuile } })
   const { est, nord, commune, communes } = R.lieux, n = R.louables.length, coins = new Float64Array(n * 8)
   R.louables.forEach((i, k) => [[-100, -100], [100, -100], [100, 100], [-100, 100]].forEach(([x, y], c) => { const [la, lo] = versDegres(est[i] + x, nord[i] + y); coins[8 * k + 2 * c] = lo; coins[8 * k + 2 * c + 1] = la }))
   postMessage({
@@ -40,8 +41,9 @@ let soir = null
 /** Charge le retour, une seule fois ; un échec n'est pas retenu. */
 const chargerSoir = () => soir ??= (async () => {
   let lus = 0
-  const R = await pret, [reseau, marche, acces, portes] = await Promise.all(['reseau', 'marche', 'acces', 'portes'].map(n => charger(`soir/${n}.bin.gz`).then(v => { postMessage({ type: 'progres', soir: true, part: ++lus / 4 }); return v })))
-  R.ajouterSoir({ reseau: lire(reseau, new Uint16Array(marche)), acces: lireAcces(acces), portes: lirePortes(portes) })
+  const R = await pret, [reseau, marche, acces, portes] = await Promise.all(['reseau.serre', 'marche.bin.gz', 'acces.serre', 'portes.bin.gz'].map(n => charger('soir/' + n).then(v => { postMessage({ type: 'progres', soir: true, part: ++lus / 4 }); return v })))
+  const g = lire(reseau, new Uint16Array(marche))
+  R.ajouterSoir({ reseau: g, acces: lireAcces(acces, R.lieux, g), portes: lirePortes(portes) })
 })().catch(e => { soir = null; throw e })
 
 const jours = new Map()

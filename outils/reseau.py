@@ -89,6 +89,6 @@ j=json.dumps(meta,ensure_ascii=False,separators=(',',':')).encode();j+=b' '*(-(l
 b=len(j).to_bytes(4,'little')+j
 for n,v in secs:
     y=v.tobytes();y+=b'\0'*(-len(y)%4);b+=y;print(f'{n:3} n={len(v):8} brut={len(y)/1e6:6.2f} gz={len(gzip.compress(y,9))/1e6:6.3f} Mo')
-open(out,'wb').write(b);gz=gzip.compress(b,9);open(out+'.gz','wb').write(gz)
+open(out,'wb').write(b)
 print(f'arrets={len(S)} motifs={len(pats)} courses={len(ts)} profils={len(plist)} evenements={nev} non_monotones={mono} meta_gz={len(gzip.compress(j,9))/1e6:.2f}')
-print(f'TOTAL brut={len(b)/1e6:.2f} gz={len(gz)/1e6:.2f} Mo  {time.time()-T0:.0f}s')
+print(f'TOTAL {len(b)/1e6:.2f} Mo  {time.time()-T0:.0f}s')

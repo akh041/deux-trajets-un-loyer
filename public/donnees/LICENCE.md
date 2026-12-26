@@ -4,11 +4,11 @@ Le code du site est sous licence MIT. Les données de ce dossier gardent les con
 
 | Fichier | Contenu | Conditions |
 |---|---|---|
-| `reseau.bin.gz` | Horaires d'un matin (5 h à 10 h), base dérivée du GTFS d'Île-de-France Mobilités | [Licence Mobilités](https://cloud.fabmob.io/s/CJCEzKosfqqNBEx) |
+| `reseau.serre` | Horaires d'un matin (5 h à 10 h), base dérivée du GTFS d'Île-de-France Mobilités | [Licence Mobilités](https://cloud.fabmob.io/s/CJCEzKosfqqNBEx) |
 | `rues/` | Rues praticables à pied, base dérivée d'OpenStreetMap | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
-| `marche.bin.gz`, `acces.bin.gz`, `portes.bin.gz` | Temps de marche calculés sur les rues d'OpenStreetMap, vers les arrêts d'Île-de-France Mobilités, et entre les quais d'une même gare | ODbL 1.0 |
+| `marche.bin.gz`, `acces.serre`, `portes.bin.gz` | Temps de marche calculés sur les rues d'OpenStreetMap, vers les arrêts d'Île-de-France Mobilités, et entre les quais d'une même gare | ODbL 1.0 |
 | `../mesures/changements.csv` | Marche entre les quais de 72 gares, calculée sur les couloirs et escaliers d'OpenStreetMap | ODbL 1.0 |
-| `soir/` | Les mêmes fichiers pour le retour : horaires de 17 h 30 à 23 h (`reseau.bin.gz`) et temps de marche (les autres) | Licence Mobilités pour `reseau.bin.gz`, Licence Ouverte 2.0 pour `retards.bin.gz`, ODbL 1.0 pour les autres |
+| `soir/` | Les mêmes fichiers pour le retour : horaires de 17 h 30 à 23 h (`reseau.serre`) et temps de marche (les autres) | Licence Mobilités pour `reseau.serre`, Licence Ouverte 2.0 pour `retards.bin.gz`, ODbL 1.0 pour les autres |
 | `retards.bin.gz`, `soir/retards.bin.gz` | Retards de 60 jours de 2025, tirés des circulations ferroviaires de l'ART et reportés sur les trains de l'horaire | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
 | `lieux.bin.gz` | Population par carré de 200 m et loyers par commune, par zone dans Paris | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
 

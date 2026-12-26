@@ -1,13 +1,11 @@
 // « Arriver avant » comparé à une méthode naïve qui ne retourne rien : relaxation répétée de toutes les connexions.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
+import { publie } from '../outils/publie.mjs'
 import { lire, retourner } from '../public/src/reseau.mjs'
 import { Raptor, departAuPlusTard, moinsPenible, CHANGEMENT, INF, MARGE } from '../public/src/raptor.mjs'
 
-const donnees = f => { const b = gunzipSync(readFileSync(new URL('../public/donnees/' + f, import.meta.url))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }
-const marche = new Uint16Array(donnees('marche.bin.gz')), g = lire(donnees('reseau.bin.gz'), marche)
+const marche = new Uint16Array(publie('marche.bin.gz')), g = lire(publie('reseau.serre'), marche)
 const inverse = new Raptor(retourner(g)), LIMITE = 9 * 3600
 
 function naif(sortie, limite) {
@@ -49,7 +47,7 @@ const buts = Array.from({ length: 8 }, () => hasard(g.S)).map(s => acces(g, g.la
 const atteint = d => d > -INF / 2
 
 test('les liens à pied s’ajoutent aux correspondances officielles, sans doublon', () => {
-  const officiels = lire(donnees('reseau.bin.gz'))
+  const officiels = lire(publie('reseau.serre'))
   assert.ok(marche.length > 0); assert.equal(g.lienVers.length, officiels.lienVers.length + marche.length / 3)
 })
 

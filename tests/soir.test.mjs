@@ -1,22 +1,13 @@
 // Le retour du soir, calculé sur le réseau retourné, comparé à une méthode naïve qui ne retourne rien et avance dans le temps.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
-import { lire } from '../public/src/reseau.mjs'
+import { lieux as charger, periode, rues } from '../outils/publie.mjs'
 import { INF, MARGE } from '../public/src/raptor.mjs'
-import { lireAcces, lireLieux } from '../public/src/lieux.mjs'
-import { lirePortes, ruesAutour } from '../public/src/rues.mjs'
+import { ruesAutour } from '../public/src/rues.mjs'
 import { MARCHE_MAX, Trajets } from '../public/src/trajets.mjs'
 import { LOCATAIRES_MIN } from '../public/src/recherche.mjs'
 
-const brut = f => readFileSync(new URL('../public/donnees/' + f, import.meta.url))
-const ouvrir = f => { const b = gunzipSync(brut(f)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
-const g = lire(ouvrir('soir/reseau.bin.gz'), new Uint16Array(ouvrir('soir/marche.bin.gz'))), lieux = lireLieux(ouvrir('lieux.bin.gz'))
-const S = new Trajets({
-  reseau: g, lieux, acces: lireAcces(ouvrir('soir/acces.bin.gz')), soir: true,
-  rues: { index: JSON.parse(brut('rues/index.json')), portes: lirePortes(ouvrir('soir/portes.bin.gz')), ouvrir: async n => ouvrir(`rues/${n}.bin.gz`) }
-})
+const { portes, ...P } = periode(charger(), 'soir/'), g = P.reseau, { lieux } = P, S = new Trajets({ ...P, soir: true, rues: rues(portes) })
 const buts = [
   [{ la: 48.8919, lo: 2.2385 }, 18 * 3600], [{ la: 48.8433, lo: 2.5837 }, 17.5 * 3600], [{ la: 48.7256, lo: 2.2586 }, 19 * 3600],
   [{ la: 48.8674, lo: 2.3636 }, 19.5 * 3600], [{ la: 48.9358, lo: 2.3580 }, 18.25 * 3600],

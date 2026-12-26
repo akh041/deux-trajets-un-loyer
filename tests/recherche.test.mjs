@@ -1,18 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
-import { lire } from '../public/src/reseau.mjs'
-import { lireAcces, lireLieux } from '../public/src/lieux.mjs'
-import { lirePortes } from '../public/src/rues.mjs'
-import { Recherche } from '../public/src/recherche.mjs'
+import { recherche } from '../outils/publie.mjs'
 
-const brut = f => readFileSync(new URL('../public/donnees/' + f, import.meta.url))
-const ouvrir = f => { const b = gunzipSync(brut(f)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
-const R = new Recherche({
-  reseau: lire(ouvrir('reseau.bin.gz'), new Uint16Array(ouvrir('marche.bin.gz'))), lieux: lireLieux(ouvrir('lieux.bin.gz')), acces: lireAcces(ouvrir('acces.bin.gz')),
-  rues: { index: JSON.parse(brut('rues/index.json')), portes: lirePortes(ouvrir('portes.bin.gz')), ouvrir: async n => ouvrir(`rues/${n}.bin.gz`) }
-})
+const R = recherche(false)
 const defense = { la: 48.8919, lo: 2.2385 }, champs = { la: 48.8433, lo: 2.5837 }
 
 test('l’itinéraire affiché dure ce que la carte annonce, et ses étapes s’enchaînent', async () => {

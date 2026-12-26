@@ -1,17 +1,11 @@
 // Jours rejoués, refaits sans rien emprunter à jours.mjs : retards posés course par course, puis relaxation répétée de toutes les courses.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { ici, ouvrir } from '../outils/periode.mjs'
-import { lire } from '../public/src/reseau.mjs'
+import { publie, recherche } from '../outils/publie.mjs'
 import { MARGE } from '../public/src/raptor.mjs'
-import { lireAcces, lireLieux } from '../public/src/lieux.mjs'
-import { lirePortes } from '../public/src/rues.mjs'
 import { lireRetards } from '../public/src/retards.mjs'
-import { Recherche, journee } from '../public/src/recherche.mjs'
+import { journee } from '../public/src/recherche.mjs'
 import { Jours, rejouer } from '../public/src/jours.mjs'
 
-const lu = f => ouvrir(ici('public/donnees/' + f))
-const periode = d => ({ reseau: lire(lu(d + 'reseau.bin.gz'), new Uint16Array(lu(d + 'marche.bin.gz'))), acces: lireAcces(lu(d + 'acces.bin.gz')), portes: lirePortes(lu(d + 'portes.bin.gz')) })
 
 /** Horaires du jour j : { arr, dep }. */
 function decaler(g, r, j) {
@@ -73,9 +67,8 @@ function depassements(g, { arr, dep }, melange) {
 
 /** Compare un cas réel, aux jours `jours`, à ces méthodes naïves. */
 export async function verifier(t, { a, b, heure, retour, limites, jours }) {
-  const { reseau, acces, portes } = periode(''), R = new Recherche({ reseau, acces, lieux: lireLieux(lu('lieux.bin.gz')), rues: { index: JSON.parse(readFileSync(ici('public/donnees/rues/index.json'))), portes, ouvrir: async n => lu(`rues/${n}.bin.gz`) } })
-  if (retour) R.ajouterSoir(periode('soir/'))
-  const retards = [lireRetards(lu('retards.bin.gz'), R.reseau), retour && lireRetards(lu('soir/retards.bin.gz'), R.soir.reseau)], J = new Jours(R, retards[0]), JS = retour && new Jours(R.soir, retards[1])
+  const R = recherche(!!retour)
+  const retards = [lireRetards(publie('retards.bin.gz'), R.reseau), retour && lireRetards(publie('soir/retards.bin.gz'), R.soir.reseau)], J = new Jours(R, retards[0]), JS = retour && new Jours(R.soir, retards[1])
   const JA = journee(await R.trajets(a, heure), retour ? await R.soir.trajets(a, retour) : null), JB = journee(await R.trajets(b, heure), retour ? await R.soir.trajets(b, retour) : null), { mois } = R.loyers(45)
   const { lieux, propositions } = R.comparer(JA.moyenne, JB.moyenne, mois, limites, { a: JA.pire, b: JB.pire }), domiciles = []
   // les propositions, puis des lieux battus d'avance

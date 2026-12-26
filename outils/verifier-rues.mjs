@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 import { Pietons, chargerReseau } from './marche.mjs'
+import { construit, tampon } from './periode.mjs'
 import { plan } from '../public/src/marche.mjs'
 import { lireLieux } from '../public/src/lieux.mjs'
 import { ruesAutour, lirePortes } from '../public/src/rues.mjs'
@@ -16,7 +17,7 @@ const ouvrir = f => { const z = brut(f), b = gunzipSync(z); octets += z.length; 
 const lieux = lireLieux(ouvrir('lieux.bin.gz')), portes = lirePortes(ouvrir('portes.bin.gz')), index = JSON.parse(brut('rues/index.json'))
 const W = new Pietons(chargerReseau(null), process.argv[2])
 let graine = 20270112; const hasard = () => { graine = (graine + 0x6D2B79F5) | 0; let t = Math.imul(graine ^ graine >>> 15, 1 | graine); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 2 ** 32 }
-const cumul = []; let H = 0; for (const h of lieux.habitants) cumul.push(H += h)
+const cumul = []; let H = 0; for (const h of new Uint16Array(tampon(readFileSync(construit('habitants.bin'))))) cumul.push(H += h)
 
 /** Écarts entre deux Map : trouvés d'un seul côté (loin de la limite MAX ou non) et différences. */
 const bilan = () => ({ communs: 0, ecarts: [], absents: 0, limite: 0, pires: [] })

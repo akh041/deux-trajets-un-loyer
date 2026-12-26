@@ -1,5 +1,5 @@
 // Réseau de transport compact : lecture, liens à pied et retournement du temps.
-const TYPES = { int32: Int32Array, uint16: Uint16Array, uint8: Uint8Array }
+import { TYPES, desserrer, modeleReseau } from './serre.mjs'
 
 /** Fichier compact : longueur de l'en-tête, en-tête JSON, puis les tableaux décrits par meta.secs, alignés sur 4 octets. */
 export function sections(ab) {
@@ -14,9 +14,11 @@ export function sections(ab) {
   return { meta, s }
 }
 
-/** Lit le fichier produit par outils/reseau.py (ArrayBuffer non compressé). */
-export function lire(ab, marche) {
-  const { meta, s } = sections(ab)
+/** Lit reseau.serre. */
+export const lire = (ab, marche) => monter(desserrer(ab, modeleReseau), marche)
+
+/** Horaires complets à partir des tableaux de outils/reseau.py. */
+export function monter({ meta, s }, marche) {
   const S = s.la.length, P = s.pr.length
   const { ps0, ev0, tr0 } = debuts(s.pn, s.pt)
   const arr = new Int32Array(ev0[P]), dep = new Int32Array(ev0[P])

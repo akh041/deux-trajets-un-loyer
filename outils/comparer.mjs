@@ -16,7 +16,7 @@ const [pbf, fp, fr] = process.argv.slice(2).filter(a => !a.startsWith('--')), LI
 const ACCES = +(o.acces ?? 2700) // 45 min de marche au plus, comme OTP
 const lignes = f => readFileSync(f, 'utf8').trim().split(/\r?\n/).slice(1).map(l => l.split(','))
 const g = chargerReseau(null), W = new Pietons(g, pbf)
-const lieux = o.carreaux && lireLieux(ouvrir(ici('public/donnees/lieux.bin.gz'))), acces = o.carreaux && lireAcces(ouvrir(construit('acces.bin.gz')))
+const lieux = o.carreaux && lireLieux(ouvrir(ici('public/donnees/lieux.bin.gz'))), acces = o.carreaux && lireAcces(ouvrir(construit('acces.serre')), lieux, g)
 function carreau(la, lo) {
   const [x, y] = plan(la, lo); let d = 142, l = -1
   for (let i = 0; i < lieux.L; i++) { const [u, v] = plan(lieux.la[i], lieux.lo[i]), e = Math.hypot(u - x, v - y); if (e < d) { d = e; l = i } }

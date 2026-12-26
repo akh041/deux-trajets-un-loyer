@@ -1,4 +1,4 @@
-# Carreaux habités (Insee, Filosofi 2021, 200 m), loyers d'annonce par commune (ANIL 2025) et par zone dans Paris (OLAP 2025) -> public/donnees/lieux.bin.gz, public/mesures/loyers-paris.csv
+# Carreaux habités (Insee, Filosofi 2021, 200 m), loyers d'annonce par commune (ANIL 2025) et par zone dans Paris (OLAP 2025) -> public/donnees/lieux.bin.gz, public/mesures/loyers-paris.csv, construit/habitants.bin (pour verifier-rues.mjs)
 # usage : python -I lieux.py Filosofi2021_carreaux_200m_csv.zip app12.csv app3.csv Base_OP_2025_L7501.zip
 import sys, zipfile, gzip, json, os
 import numpy as np, pandas as pd
@@ -47,8 +47,9 @@ t['facteur_min'], t['facteur_max'] = (pd.Series(facteur).groupby(q.com.to_numpy(
 t.round({c: 3 if 'facteur' in c else 1 if 'ecart' in c else 2 for c in t}).to_csv(os.path.join(ICI, '../public/mesures/loyers-paris.csv'), index_label='arrondissement', lineterminator='\n')
 n, e = d.n.to_numpy(), d.e.to_numpy()
 dn = np.diff(n, prepend=n[0]); de = np.where(dn > 0, e - e.min(), np.diff(e, prepend=e.min()))
-secs = [('dn', dn.astype(np.uint8)), ('de', de.astype(np.uint16)), ('commune', pd.Series(cle).map({k: i for i, k in enumerate(secteurs)}).to_numpy().astype(np.uint16)), ('habitants', np.round(d.ind).clip(1).to_numpy().astype(np.uint16)),
+secs = [('dn', dn.astype(np.uint8)), ('de', de.astype(np.uint16)), ('commune', pd.Series(cle).map({k: i for i, k in enumerate(secteurs)}).to_numpy().astype(np.uint16)),
         ('locataires', libre.to_numpy().astype(np.uint16))]
+np.round(d.ind).clip(1).to_numpy().astype(np.uint16).tofile(os.path.join(ICI, '../construit/habitants.bin'))
 assert dn.max() < 256
 meta = {'n0': int(n[0]), 'e0': int(e.min()), 'communes': communes, 'secs': [[k, v.dtype.name, len(v)] for k, v in secs]}
 j = json.dumps(meta, ensure_ascii=False, separators=(',', ':')).encode(); j += b' ' * (-(len(j) + 4) % 4)

@@ -1,14 +1,15 @@
 // Marche de chaque lieu habité aux arrêts utiles.
 // 1. node acces.mjs voies.osm.pbf i/n : morceau i sur n, dans construit/
-// 2. node acces.mjs assembler : public/donnees/acces.bin.gz (lieux proposables seulement) et construit/acces.bin.gz (tous, pour comparer.mjs), puis comparaison avec la marche à tous les arrêts
+// 2. node acces.mjs assembler : public/donnees/acces.serre (lieux proposables seulement) et construit/acces.serre (tous, pour comparer.mjs), puis comparaison avec la marche à tous les arrêts
 // PERIODE=soir : marche des arrêts aux lieux, pour le retour
 // Un arrêt est utile si, pour au moins une course, c'est là qu'il faut la prendre : ailleurs, on partirait de chez soi plus tôt.
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
-import { gzipSync } from 'node:zlib'
 import { SOIR, construit, donnees, ici, ouvrir, tampon } from './periode.mjs'
 import { Pietons, chargerReseau } from './marche.mjs'
+import { ecrire } from './serrer.mjs'
 import { lireLieux, lireAcces, departs } from '../public/src/lieux.mjs'
 import { retourner } from '../public/src/reseau.mjs'
+import { modeleAcces } from '../public/src/serre.mjs'
 import { Raptor, departAuPlusTard, MARGE } from '../public/src/raptor.mjs'
 import { LOCATAIRES_MIN } from '../public/src/recherche.mjs'
 
@@ -71,38 +72,26 @@ function assembler() {
   const M = Array.from({ length: n }, (_, i) => new Uint16Array(tampon(readFileSync(construit(`acces-${i}-${n}.bin`))))), pos = new Array(n).fill(0)
   const nombre = [], arret = [], marche = [], tout = { debut: [0], arret: [], marche: [] }
   for (let l = 0; l < lieux.L; l++) {
-    const m = M[l % n]; let o = pos[l % n], avant = 0, k = 0
+    const m = M[l % n]; let o = pos[l % n], k = 0
     for (let q = m[o++]; q > 0; q--, o += 3) {
       tout.arret.push(m[o]); tout.marche.push(m[o + 1])
-      if (m[o + 2]) { arret.push(m[o] - avant); avant = m[o]; marche.push(Math.round(m[o + 1] / PAS)); k++ }
+      if (m[o + 2]) { arret.push(m[o]); marche.push(Math.round(m[o + 1] / PAS)); k++ }
     }
     pos[l % n] = o; nombre.push(k); tout.debut.push(tout.arret.length)
   }
-  ecrire(construit('acces.bin.gz'), nombre, arret, marche)
+  if (Math.max(...nombre) > 255) throw new Error('trop d’arrêts utiles pour un octet : ' + Math.max(...nombre))
+  const modele = modeleAcces(lieux, chargerReseau(null)), table = (f, min, n, a, m) => ecrire(f, { pas: PAS, max: MAX, min }, { nombre: Uint8Array.from(n), arret: Uint16Array.from(a), marche: Uint8Array.from(m) }, modele)
+  table(construit('acces.serre'), 0, nombre, arret, marche)
   const garde = [...nombre.keys()].filter(l => lieux.locataires[l] >= LOCATAIRES_MIN), debut = [0]; nombre.forEach((k, l) => debut.push(debut[l] + k))
   const extrait = T => garde.flatMap(l => T.slice(debut[l], debut[l + 1]))
-  const taille = ecrire(donnees('acces.bin.gz'), nombre.map((k, l) => lieux.locataires[l] >= LOCATAIRES_MIN ? k : 0), extrait(arret), extrait(marche))
-  console.log(tout.arret.length, 'accès, dont', arret.length, 'utiles ;', taille, 'octets gz pour', garde.length, 'lieux proposables ;', garde.filter(l => !nombre[l]).length, 'd’entre eux sans arrêt')
+  const taille = table(donnees('acces.serre'), LOCATAIRES_MIN, nombre.map((k, l) => lieux.locataires[l] >= LOCATAIRES_MIN ? k : 0), extrait(arret), extrait(marche))
+  console.log(tout.arret.length, 'accès, dont', arret.length, 'utiles ;', taille, 'octets pour', garde.length, 'lieux proposables ;', garde.filter(l => !nombre[l]).length, 'd’entre eux sans arrêt')
   comparer(tout, garde)
-}
-
-/** Écrit une table d'accès ; renvoie sa taille compressée. */
-function ecrire(fichier, nombre, arret, marche) {
-  if (Math.max(...nombre) > 255) throw new Error('trop d’arrêts utiles pour un octet : ' + Math.max(...nombre))
-  const secs = [['nombre', 'uint8', Uint8Array.from(nombre)], ['arret', 'uint16', Uint16Array.from(arret)], ['marche', 'uint8', Uint8Array.from(marche)]]
-  let tete = Buffer.from(JSON.stringify({ pas: PAS, max: MAX, secs: secs.map(([a, t, v]) => [a, t, v.length]) }))
-  tete = Buffer.concat([tete, Buffer.alloc(-(tete.length + 4) & 3, 32)])
-  const taille = Buffer.alloc(4); taille.writeUInt32LE(tete.length)
-  const brut = Buffer.concat([taille, tete, ...secs.flatMap(([, , v]) => { const b = Buffer.from(v.buffer); return [b, Buffer.alloc(-b.length & 3)] })])
-  const z = gzipSync(brut, { level: 9 })
-  writeFileSync(fichier, z)
-  return z.length
 }
 
 /** La table publiée donne-t-elle, pour les lieux proposables, les mêmes heures de départ que la marche à tous les arrêts ? */
 function comparer(tout, garde) {
-  const acces = lireAcces(ouvrir(donnees('acces.bin.gz')))
-  const g = reseau(), inv = new Raptor(retourner(g)), ecarts = []
+  const g = reseau(), acces = lireAcces(ouvrir(donnees('acces.serre')), lieux, g), inv = new Raptor(retourner(g)), ecarts = []
   let differents = 0, compares = 0
   for (let b = 0; b < 40; b++) {
     const but = Math.floor(lieux.L * (b + .5) / 40), sortie = []

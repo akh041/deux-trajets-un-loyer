@@ -1,12 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
-import { lireLieux, lireAcces, departs, versDegres } from '../public/src/lieux.mjs'
-import { lire } from '../public/src/reseau.mjs'
+import { lieux as charger, periode } from '../outils/publie.mjs'
+import { departs, versDegres } from '../public/src/lieux.mjs'
 
-const donnees = f => { const b = gunzipSync(readFileSync(new URL('../public/donnees/' + f, import.meta.url))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }
-const lieux = lireLieux(donnees('lieux.bin.gz')), acces = lireAcces(donnees('acces.bin.gz')), g = lire(donnees('reseau.bin.gz'))
+const lieux = charger(), { acces, reseau: g } = periode(lieux)
 
 test('projection : point de contrôle publié par l’EPSG', () => {
   const [la, lo] = versDegres(3962799.45, 2999718.85)

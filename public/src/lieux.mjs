@@ -1,5 +1,6 @@
 // Lieux où habiter : carreaux de 200 m de l'Insee, loyers de leur commune, marche jusqu'aux arrêts utiles.
 import { sections } from './reseau.mjs'
+import { desserrer, modeleAcces } from './serre.mjs'
 
 /** Projection inverse de la grille de l'Insee (EPSG:3035, Lambert azimutale équivalente sur GRS80) : [latitude, longitude] en degrés. */
 export function versDegres(est, nord) {
@@ -16,7 +17,7 @@ export function versDegres(est, nord) {
   return [la / rad, lo / rad]
 }
 
-/** Lit lieux.bin ; `communes` : secteurs de loyer, un par commune, plusieurs de même nom par arrondissement de Paris (`facteur` : loyer du secteur rapporté à l'arrondissement). { L, communes, est, nord (m, centre du carreau), la, lo, commune, habitants, locataires (ménages, hors logement social) }. */
+/** Lit lieux.bin ; `communes` : secteurs de loyer, un par commune, plusieurs de même nom par arrondissement de Paris (`facteur` : loyer du secteur rapporté à l'arrondissement). { L, communes, est, nord (m, centre du carreau), la, lo, commune, locataires (ménages, hors logement social) }. */
 export function lireLieux(ab) {
   const { meta, s } = sections(ab), L = s.dn.length
   const est = new Int32Array(L), nord = new Int32Array(L), la = new Float32Array(L), lo = new Float32Array(L)
@@ -27,17 +28,14 @@ export function lireLieux(ab) {
   }
   const loyer = ([m2, bas, haut, voisines, annonces], f) => ({ m2: m2 * f, bas: bas * f, haut: haut * f, voisines: !!voisines, annonces })
   const communes = meta.communes.map(([code, nom, petit, grand, facteur = 1]) => ({ code, nom, facteur, petit: loyer(petit, facteur), grand: loyer(grand, facteur) }))
-  return { L, communes, est, nord, la, lo, commune: s.commune, habitants: s.habitants, locataires: s.locataires }
+  return { L, communes, est, nord, la, lo, commune: s.commune, locataires: s.locataires }
 }
 
-/** Lit acces.bin : pour le lieu i, arrêts et secondes de marche aux indices debut[i] à debut[i + 1]. */
-export function lireAcces(ab) {
-  const { meta, s } = sections(ab), L = s.nombre.length, debut = new Int32Array(L + 1), arret = new Uint16Array(s.arret.length), marche = new Uint16Array(arret.length)
-  for (let i = 0; i < L; i++) {
-    debut[i + 1] = debut[i] + s.nombre[i]
-    for (let j = debut[i], v = 0; j < debut[i + 1]; j++) { arret[j] = v += s.arret[j]; marche[j] = s.marche[j] * meta.pas }
-  }
-  return { debut, arret, marche }
+/** Lit acces.serre, codé d'après les lieux et les arrêts du réseau : pour le lieu i, arrêts et secondes de marche aux indices debut[i] à debut[i + 1]. */
+export function lireAcces(ab, lieux, reseau) {
+  const { meta, s } = desserrer(ab, modeleAcces(lieux, reseau)), L = s.nombre.length, debut = new Int32Array(L + 1)
+  for (let i = 0; i < L; i++) debut[i + 1] = debut[i] + s.nombre[i]
+  return { debut, arret: s.arret, marche: Uint16Array.from(s.marche, m => m * meta.pas) }
 }
 
 /** Heure limite pour quitter chaque lieu en transports, d'après l'heure limite de montée à chaque arrêt ; -Infinity si aucun arrêt n'est à portée. */

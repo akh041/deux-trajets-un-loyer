@@ -5,10 +5,10 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
-import { construit, donnees, tampon } from './periode.mjs'
+import { construit, donnees, ouvrir, tampon } from './periode.mjs'
 import { rues, enGraphe } from './pietons.mjs'
 import { Marcheur, plan } from '../public/src/marche.mjs'
-import { lire } from '../public/src/reseau.mjs'
+import { monter, sections } from '../public/src/reseau.mjs'
 
 /** Par arrêt, ses entrées [latitude, longitude, secondes pour entrer, pour sortir] ('' : sens interdit) ; à défaut, l'arrêt lui-même. */
 export function lireEntrees(g) {
@@ -37,7 +37,7 @@ export class Pietons {
   autour(la, lo, max, sens) { return [...this.arrets(this.M.accrocher(...plan(la, lo)), max, sens)].map(([s, t]) => [s, Math.round(t)]) }
 }
 
-export function chargerReseau(marche) { return lire(tampon(readFileSync(donnees('reseau.bin'))), marche) }
+export function chargerReseau(marche) { return monter(sections(ouvrir(construit('reseau.bin'))), marche) }
 
 /** Liens calculés, morceaux mis bout à bout, limités à `max` secondes sauf entre quais d'une même gare : [de, vers, secondes, …], trié par `de`. */
 export function lireLiens(max = Infinity) {

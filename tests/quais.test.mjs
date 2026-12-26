@@ -2,14 +2,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { gunzipSync } from 'node:zlib'
+import { publie } from '../outils/publie.mjs'
 import { lire, retourner } from '../public/src/reseau.mjs'
 
-const lu = f => readFileSync(new URL('../public/' + f, import.meta.url)), ouvrir = f => { const b = gunzipSync(lu(f)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
+const lu = f => readFileSync(new URL('../public/' + f, import.meta.url))
 const table = lu('mesures/changements.csv').toString().trim().split(/\r?\n/).slice(1).map(l => l.match(/^(\d+),"(.*)",(\w+),(\w+),(\d+),(\w+)$/).slice(2)).map(([gare, a, b, s]) => ({ gare, a, b, s: +s }))
 
 for (const dossier of ['', 'soir/']) test('marche entre quais ' + (dossier ? 'le soir' : 'le matin'), t => {
-  const g = lire(ouvrir(`donnees/${dossier}reseau.bin.gz`), new Uint16Array(ouvrir(`donnees/${dossier}marche.bin.gz`))), inverse = retourner(g), arrets = new Map() // « gare|ligne » -> arrêts où passe ce train
+  const g = lire(publie(dossier + 'reseau.serre'), new Uint16Array(publie(dossier + 'marche.bin.gz'))), inverse = retourner(g), arrets = new Map() // « gare|ligne » -> arrêts où passe ce train
   for (let p = 0; p < g.P; p++) { const [ligne, type] = g.meta.routes[g.ligne[p]]; if (type === 2) for (let i = g.ps0[p]; i < g.ps0[p] + g.n[p]; i++) { const k = g.meta.noms[g.arret[i]] + '|' + ligne; if (!arrets.has(k)) arrets.set(k, new Set()); arrets.get(k).add(g.arret[i]) } }
   const duree = (r, x, y) => { for (let j = r.lien0[x]; j < r.lien0[x + 1]; j++) if (r.lienVers[j] === y) return r.lienDuree[j] }
   let marches = 0, communs = 0

@@ -1,14 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
+import { tampon } from '../outils/periode.mjs'
+import { publie, rues } from '../outils/publie.mjs'
 import { Marcheur, relier } from '../public/src/marche.mjs'
 import { assembler, lirePortes, ruesAutour } from '../public/src/rues.mjs'
 import { decouper } from '../outils/rues.mjs'
 
-const lire = f => readFileSync(new URL('../public/donnees/' + f, import.meta.url))
-const degonfler = z => { const b = gunzipSync(z); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }
-const reseau = { index: JSON.parse(lire('rues/index.json')), portes: lirePortes(degonfler(lire('portes.bin.gz'))), ouvrir: async n => degonfler(lire(`rues/${n}.bin.gz`)) }
+const reseau = rues(lirePortes(publie('portes.bin.gz')))
 
 test('temps de marche calculé à la main : rue, virage, feu, escalier', () => {
   // 100 m vers l'est, angle droit au feu, puis 20 m d'escalier vers le nord
@@ -25,7 +24,7 @@ test('découper puis assembler rend les mêmes rues, de part et d’autre des li
   for (let i = 0; i < n * n; i++) { if (i % n < n - 1) E.push(i, i + 1, i % 7 ? 0 : 1); if (i < n * (n - 1)) E.push(i, i + n, i % 11 ? 0 : 2) }
   const s = { X, Y, E, feu: X.map((_, i) => i % 13 ? 0 : 1), quantum: .2 }, tuiles = decouper(s, 1000)
   assert.equal(tuiles.size, 4)
-  const g = assembler([...tuiles].map(([nom, t]) => [nom, degonfler(t.gz)]))
+  const g = assembler([...tuiles].map(([nom, t]) => [nom, tampon(gunzipSync(t.gz))]))
   assert.equal(g.x.length, n * n)
   const cle = (x, y, f) => [Math.round(x * 5), Math.round(y * 5), f].join(), arc = (a, b, p, t) => [a, b].sort().join('|') + '|' + p + '|' + t.toFixed(2)
   const lus = [], voulus = []
