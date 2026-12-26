@@ -12,7 +12,7 @@ export function ecrire(coffre, carnet) {
 }
 /** Deux liens disent-ils la même recherche ? L'ordre des annonces ne compte pas : en ouvrir une la met en tête. */
 export function memeRecherche(x, y) {
-  const forme = t => { const [reglages, ...L] = t.split(/(?:^|&)ici=/); return JSON.stringify([reglages, L.sort()]) } // un « & » écrit dans un nom est codé
+  const forme = t => { const [reglages, ...L] = t.replace(/&n=\d+/, '').split(/(?:^|&)ici=/); return JSON.stringify([reglages, L.sort()]) } // un « & » écrit dans un nom est codé
   return forme(x) === forme(y)
 }
 

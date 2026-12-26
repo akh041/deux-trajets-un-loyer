@@ -22,6 +22,23 @@ test('annonce collée : tournures relevées en revue', () => {
   assert.deepEqual(lire('Rent 1450 € charges included, deposit 2700 €. 45 m², Courbevoie'), [1450, 'cc', 45, 'Courbevoie'])
   assert.deepEqual(lire('T3 Massy 1190 € cc, séjour 24 m², chambres 11 m² et 10 m²'), [1190, 'cc', null, 'Massy'])
   assert.equal(lireAnnonce('T2 40 m² 12 rue de la République 69003 Lyon 900 € cc', noms).commune.hors, true)
+  // charges au mois, régularisées chaque année
+  assert.deepEqual(lire('Loyer 900 € HC, charges 80 €/mois (régularisation annuelle). T2 40 m² à Vincennes.'), [980, 'cc', 40, 'Vincennes'])
+  assert.deepEqual(lire('Loyer 900 € HC, charges 80 € par mois avec régularisation annuelle. T2 40 m² à Vincennes.'), [980, 'cc', 40, 'Vincennes'])
+  const an = lireAnnonce('Loyer 900 € HC, charges 960 €/an. T2 40 m² à Vincennes.', noms).loyer; assert.equal(an.valeur, 980); assert.match(an.dit, /ramenées au mois/)
+  // une chambre en colocation n'est pas un logement ; un logement où l'on peut vivre en colocation en est un
+  for (const t of ['Chambre de 12 m² dans coloc de 85 m² à Cachan, 620 € charges comprises', 'Chambre meublée 11 m², Cachan, colocation de 4 personnes, 590 € cc']) assert.deepEqual(lire(t), [null, null, null, 'Cachan'])
+  assert.deepEqual(lire('T3 65 m² à Cachan, une chambre donnant sur cour, idéal colocation, 1300 € cc'), [1300, 'cc', 65, 'Cachan'])
+  // une rue voisine n'est pas l'adresse
+  const rue = t => lireAnnonce(`T2 38 m² Bois-Colombes, ${t}, 980 € cc`, noms).adresse.valeur
+  assert.equal(rue('proche des commerces de la rue des Bourguignons'), null); assert.equal(rue('à deux pas de la rue des Bourguignons'), null)
+  assert.equal(rue('proche commerces, rue des Bourguignons'), 'rue des Bourguignons')
+  // une station lue sans être retenue se dit
+  const garesDe = t => { const r = lireAnnonce(t, noms); return [r.gares.valeur, r.ignores] }
+  assert.deepEqual(garesDe('F2 46 m² Maisons-Alfort 990 € CC, 2 min à pied du métro École Vétérinaire.'), [['École Vétérinaire de Maisons-Alfort'], []])
+  assert.deepEqual(garesDe('T2 45 m² Massy 990 € CC. À 7 minutes de Massy - Palaiseau'), [[], ['Massy - Palaiseau (station citée, non retenue)']])
+  assert.deepEqual(garesDe('T2 45 m² Vincennes 990 € CC. Métro Truc Machin à 3 min'), [[], ['Truc Machin (station non reconnue)']])
+  assert.deepEqual(garesDe('T2 45 m² Bussy-Saint-Georges 990 € CC'), [[], []])
 })
 
 test('annonce collée : texte vide, sans rapport ou très long, sans erreur ni valeur inventée', () => {

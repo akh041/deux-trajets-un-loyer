@@ -29,15 +29,21 @@ const CHAMPS = { prix: lirePrix, m2: lireM2, nom: lireNom, url: lireUrl, etat: p
 
 /**
  * Annonces d'un lien : chaque `ici` en ouvre une, les champs qui le suivent sont les siens. `lieu(texte)` lit une adresse.
- * { annonces, horsZone, coupees, perdus } : `horsZone`, adresses illisibles ou hors d'Île-de-France ; `coupees`, annonces au-delà du maximum ; `perdus`, champs illisibles des annonces gardées.
+ * { annonces, horsZone, coupees, perdus, tronque } : `tronque`, le texte des annonces est plus court que `n`, écrit avec elles : le lien a perdu sa fin ; `horsZone`, adresses illisibles ou hors d'Île-de-France ; `coupees`, annonces au-delà du maximum ; `perdus`, champs illisibles des annonces gardées.
  */
 export function lireAnnonces(p, lieu) {
   const L = []
   for (const [c, t] of p) if (c === 'ici') L.push({ ...vierge(), ici: lieu(t), perdus: 0 }); else if (L.length && Object.hasOwn(CHAMPS, c) && t) { const v = CHAMPS[c](t); v === null ? L.at(-1).perdus++ : L.at(-1)[c] = v }
   const bonnes = L.filter(x => x.ici), gardees = bonnes.slice(0, ANNONCES_MAX)
-  return { annonces: gardees.map(({ perdus, ...x }) => x), horsZone: L.length - bonnes.length, coupees: bonnes.length - gardees.length, perdus: gardees.reduce((s, x) => s + x.perdus, 0) }
+  let reste = +p.get('n') || 0; for (const [c, t] of p) if (c === 'ici' || Object.hasOwn(CHAMPS, c)) reste -= t.length + 1
+  return { tronque: reste > 0, annonces: gardees.map(({ perdus, ...x }) => x), horsZone: L.length - bonnes.length, coupees: bonnes.length - gardees.length, perdus: gardees.reduce((s, x) => s + x.perdus, 0) }
 }
-export function ecrireAnnonces(p, L, lieu) { for (const x of L) { p.append('ici', lieu(x.ici)); for (const c in CHAMPS) if (x[c]) p.append(c, x[c]) } }
+/** `n` : longueur de tout ce qui suit, pour reconnaître un lien coupé. */
+export function ecrireAnnonces(p, L, lieu) {
+  const T = L.flatMap(x => [['ici', lieu(x.ici)], ...Object.keys(CHAMPS).filter(c => x[c]).map(c => [c, String(x[c])])])
+  if (T.length) p.set('n', T.reduce((s, [, t]) => s + t.length + 1, 0))
+  for (const [c, t] of T) p.append(c, t)
+}
 
 /** Une annonce sans adresse, dans un lien : « zone,93048,Croix de Chavaux|Robespierre,nom affiché ». */
 export const ecrireZone = ({ zone: { gares, commune }, nom }) => ['zone', commune ?? '', gares.join('|'), nom].join()

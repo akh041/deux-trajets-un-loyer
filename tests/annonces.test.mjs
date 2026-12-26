@@ -15,7 +15,11 @@ test('lien web d’une annonce : http et https seulement, même dans un texte pa
 test('annonces : écrites puis relues à l’identique, quels que soient les caractères', () => {
   const L = [annonce('12 Rue du Midi, 94300 Vincennes', { prix: 1300, m2: 45, nom: 'T2 & balcon = « top » #1 + 100 %', url: 'https://exemple.fr/a?id=3&ici=48.9,2.3,Pi%C3%A8ge&etat=vue#b', etat: 'vue', avisA: 'oui', avisB: 'non' }), annonce('Nation', { etat: 'ecartee' }), annonce('Seule')]
   const p = new URLSearchParams([['s', 45]]); ecrireAnnonces(p, L, ecrireLieu)
-  assert.deepEqual(lireAnnonces(new URLSearchParams(p.toString()), lieu), { annonces: L, horsZone: 0, coupees: 0, perdus: 0 })
+  assert.deepEqual(lireAnnonces(new URLSearchParams(p.toString()), lieu), { annonces: L, horsZone: 0, coupees: 0, perdus: 0, tronque: false })
+  // coupé n'importe où après la première annonce, le lien le dit ; un ancien lien, sans `n`, ne dit rien
+  const t = p.toString(), debut = t.indexOf('&ici=') + 5
+  for (let k = debut; k < t.length; k++) assert.equal(lireAnnonces(new URLSearchParams(t.slice(0, k)), lieu).tronque, true, t.slice(0, k).slice(-30))
+  assert.equal(lireAnnonces(new URLSearchParams(t.replace(/&n=\d+/, '')), lieu).tronque, false)
   assert.equal(lireNom('  a \n b  '), 'a b')
 })
 

@@ -28,12 +28,12 @@ function lireLien(texte = location.hash.slice(1)) {
   const v = (c, champ, defaut) => { const x = parseFloat(p.get(c)), { min, max, step } = $(champ); return noter(c, champ, x > max && x <= PLAFOND[champ] ? Math.ceil(x / step) * step : Number.isFinite(x) ? Math.min(+max, Math.max(+min, Math.round(x / step) * step)) : defaut) }
   const a = lieu('a'), b = lieu('b')
   const horaire = (c, champ, defaut) => { const t = parseFloat(p.get(c)); return noter(c, champ, Number.isFinite(t) ? [...$(champ).options].map(o => +o.value).reduce((m, o) => Math.abs(o - t) < Math.abs(m - t) ? o : m) : defaut) }
-  const { annonces: [annonce = vierge(), ...autres], horsZone, coupees, perdus } = lireAnnonces(p, t => lireZone(t) ?? lieu('ici', t)), { valeurs, perdues } = lireValeurs(p)
+  const { annonces: [annonce = vierge(), ...autres], horsZone, coupees, perdus, tronque } = lireAnnonces(p, t => lireZone(t) ?? lieu('ici', t)), { valeurs, perdues } = lireValeurs(p)
   if (!a && !b && !refus.length) return null
   // les liens de la page donnent toujours tout ceci : ce qui manque a été perdu en route
   const manque = [['a', 'le lieu de A'], ['b', 'le lieu de B']].filter(([c]) => !p.get(c)).map(([, n]) => n).concat(['a', 'b'].filter(c => lieu(c) && !p.get(c).split(',').slice(2).join('').trim()).map(c => `le nom du lieu de ${c.toUpperCase()}`), [['s', 'la surface'], ['l', 'le loyer maximum'], ['ta', 'le trajet maximum de A'], ['tb', 'le trajet maximum de B'], ['h', 'l’heure d’arrivée']].filter(([c]) => !p.has(c)).map(([, n]) => n))
   if (['s', 'l', 'ta', 'tb', 'h'].every(c => p.has(c)) && a?.nom !== `${a?.la}, ${a?.lo}` && b?.nom !== `${b?.la}, ${b?.lo}`) manque.length = 0 // une recherche à un seul lieu n'est pas un lien coupé
-  return { a, b, refus, annonce, autres, iciRefus: horsZone > 0, manque, ajustees, coupees, perdus, valeurs, perdues, surface: v('s', 'surface', 45), budget: v('l', 'budget', SANS.budget), maxA: v('ta', 'maxA', SANS.maxA), maxB: v('tb', 'maxB', SANS.maxB), heure: horaire('h', 'heure', 32400), retour: p.has('r'), soir: horaire('r', 'soir', 64800), critere: ['souvent', 'parfois'].find(c => c === p.get('d')) ?? null, velo: ['a', 'b', 'ab'].find(v => v === p.get('velo')) ?? '', i: p.has('v') ? +p.get('v') : null }
+  return { a, b, refus, annonce, autres, iciRefus: horsZone > 0, manque, ajustees, coupees, perdus, tronque, valeurs, perdues, surface: v('s', 'surface', 45), budget: v('l', 'budget', SANS.budget), maxA: v('ta', 'maxA', SANS.maxA), maxB: v('tb', 'maxB', SANS.maxB), heure: horaire('h', 'heure', 32400), retour: p.has('r'), soir: horaire('r', 'soir', 64800), critere: ['souvent', 'parfois'].find(c => c === p.get('d')) ?? null, velo: ['a', 'b', 'ab'].find(v => v === p.get('velo')) ?? '', i: p.has('v') ? +p.get('v') : null }
 }
 /** Toutes les annonces, celle du formulaire d'abord. */
 const annonces = () => [...E.annonce.ici ? [E.annonce] : [], ...E.autres]
@@ -217,7 +217,7 @@ function montrer() {
     P[0].extrapole && h('p', { class: 'exemple' }, `Loyers moins sûrs à ${E.surface}\u00a0m² : l’ANIL n’étudie que 37 et 72\u00a0m².`),
     E.exemple && h('p', { class: 'exemple' }, 'Adresses d’exemple : remplacez-les par les vôtres.'))
   const partage = P.find(p => p.i === etiquettes.long), titres = new Map() // extrêmes cherchés parmi tous les lieux possibles
-  if (P.length > 2) for (const [i, t] of [[etiquettes.cher, 'Le moins cher'], [etiquettes.total, 'Le moins de trajet'], [etiquettes.long, `${Math.max(partage.a, partage.b)}\u00a0min au plus`]].slice(0, ensemble() ? 2 : 3)) titres.set(i, [...(titres.get(i) ?? []), t])
+  if (P.length > 2) for (const [i, t] of [[etiquettes.cher, 'Le moins cher'], [etiquettes.total, 'Le moins de trajet'], [etiquettes.long, `${Math.max(partage.a, partage.b)}\u00a0min au plus chacun`]].slice(0, ensemble() ? 2 : 3)) titres.set(i, [...(titres.get(i) ?? []), t])
   const max = Math.max(...P.map(p => Math.max(p.a, p.b)))
   vider(); expliquer(resultat); versLieux(P.length > 1 ? `Voir les ${P.length} lieux, dès ${euros(Math.min(...P.map(p => p.loyer)))}` : 'Voir le lieu')
   if (nonBattus > P.length) $('autres').append(h('button', { type: 'button', class: 'plus', onclick: montrerAutres }, `Voir aussi ${nonBattus - P.length > 1 ? `les ${nonBattus - P.length} autres lieux restants` : 'l’autre lieu restant'}`))
@@ -234,7 +234,7 @@ function expliquer({ propositions: P, nonBattus, retour, critere }) {
     ['Parfois', 'neuf fois sur dix, vous ferez aussi bien ou mieux.'],
     ['En retard', `de plus de ${TOLERANCE}\u00a0min, sur 60 vrais jours de 2025 rejoués pour les RER et les Transilien. « 1 jour sur 7 » : un arrondi, le compte est dans la fiche ouverte. Rien n’est écrit sous ${SOUVENT_TARD} jours sur 60. « Sinon environ » : le retard médian des jours en retard.${critere ? '' : ' La fiche ouverte dit si un autre lieu faisait mieux certains de ces jours.'}`],
     ['Marge', 'partir d’autant plus tôt évite tout retard neuf jours sur dix.'],
-    ['Une minute de moins', 'le loyer en plus, par mois, pour chaque minute de trajet gagnée en s’installant ailleurs, sans allonger l’autre trajet. Ouvrez la fiche pour voir où.'],
+    ['Gagner 1\u00a0min coûte', 'le loyer en plus, par mois, pour chaque minute de trajet gagnée en s’installant ailleurs, sans allonger l’autre trajet. « À deux » : sur la somme des deux trajets. Ouvrez la fiche pour voir où.'],
     ['Loyers', `appartements non meublés, estimés par commune, et par zone dans Paris. Quelques dizaines d’euros d’écart ne suffisent pas à départager deux lieux.${P[0].extrapole ? ` À ${E.surface}\u00a0m², nous prolongeons les chiffres de l’ANIL : le classement des communes peut en dépendre.` : ''}`]
   ].filter(Boolean)
   remplir($('lecture').querySelector('dl'), L.map(([t, d]) => h('div', {}, h('dt', {}, t), h('dd', {}, d)))); $('lecture').hidden = false
@@ -275,14 +275,14 @@ const VASTE = ' Une zone réunit plusieurs quartiers : une rue peut s’en écar
 /** Précisions et réserves à joindre à un loyer estimé. */
 const reserves = (p, m2 = E.surface) => [p.commune.startsWith('Paris ') && ` ${quartier(p)}${VASTE}`, (m2 < 72 && p.voisines[0] || m2 > 37 && p.voisines[1]) && ' Peu d’annonces ici : estimation tirée des communes voisines.', p.extrapole && ' Surface hors des deux tailles étudiées par l’ANIL : estimation prolongée.',
   p.commune.startsWith('Paris ') && [' À Paris, les loyers sont encadrés : ', h('a', { href: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F1314' }, 'vérifiez le plafond légal'), '.']].flat()
-/** Prix d'un gain de temps ailleurs ; tiré d'une ou deux minutes, un prix à la minute serait trompeur : on donne alors l'échange tel quel. */
+/** Prix d'un gain de temps ailleurs ; tiré d'une ou deux minutes, le prix à la minute est peu sûr : la fiche ouverte dit l'échange exact. */
 const parMinute = m => m.euros / m.minutes < 1 ? 'moins d’1\u00a0€' : euros(m.euros / m.minutes)
-const bref = m => !m.euros ? `${m.minutes}\u00a0min, même loyer` : m.minutes < 3 ? `${m.minutes}\u00a0min : + ${euros(m.euros)}/mois` : `${m.euros < m.minutes ? '' : '+ '}${parMinute(m)}/mois`
+const bref = m => !m.euros ? 'rien (même loyer)' : `${parMinute(m)}/mois`
 /** Une fiche : fermée, l'essentiel en cinq lignes ; ouverte, les durées et les retards au complet, puis ce qu'ajoute `ouvrir`. */
 function fiche(p, n, max, titres = []) {
   const gains = [['a', p.minuteA], ['b', p.minuteB]].filter(([q, m]) => m && !(q === 'b' && ensemble()))
-  const minute = gains.length ? ['Une minute de moins : ', ...gains.map(([q, m]) => h('span', {}, qui(q), ` ${bref(m)}`))]
-    : p.minuteTotal ? ['Une minute de moins au total : ', h('span', {}, bref(p.minuteTotal))] : 'Payer plus ne raccourcit pas le total des trajets.'
+  const minute = gains.length ? ['Gagner 1\u00a0min coûte : ', ...gains.map(([q, m]) => h('span', {}, qui(q), ` ${bref(m)}`))]
+    : p.minuteTotal ? p.minuteTotal.euros ? ['Gagner 1\u00a0min à deux coûte : ', h('span', {}, bref(p.minuteTotal))] : `Au même loyer, un autre lieu fait gagner ${p.minuteTotal.minutes}\u00a0min à deux.` : 'Même plus cher, aucun lieu ne fait moins de trajet à deux.'
   const lignes = ['a', 'b'].map(q => trajet(p, q, max)), phrase = h('p', { class: 'conclusion' }), dire = () => { const [atout, reserve] = conclure(p, titres); remplir(phrase, h('strong', {}, atout), reserve) }
   if (!p.horaires) demander('selonHeure', { i: p.i }).catch(e => { console.warn(e); return null }).then(H => { p.horaires = H; dire(); lignes.forEach((l, k) => l.replaceWith(trajet(p, 'ab'[k], max))) })
   dire()
@@ -947,6 +947,7 @@ function direPertes() {
   const lu = (c, t) => !t.trim() || Number.isNaN(+t) ? null : c === 'heure' || c === 'soir' ? heure(+t) : nombre.format(+t)
   remplir($('corrections'), E.manque?.length > 0 && h('p', {}, h('strong', {}, 'Ce lien semble coupé. '), `Il y manque : ${enumerer(E.manque)}. Demandez-le à nouveau, ou réglez la recherche ici.`),
     L.length > 0 && h('p', {}, `Ce lien a été ajusté aux réglages de la page : ${L.map(([c, t]) => `${NOMS[c]} ${lire[c]?.(E[c]) ?? heure(E[c])}, ${lu(c, t) ? `au lieu de ${lu(c, t)}` : 'car la valeur du lien est illisible'}`).join(' ; ')}.`),
+    E.tronque && !E.manque?.length && h('p', {}, h('strong', {}, 'Ce lien semble coupé. '), 'La fin des annonces manque : une annonce, un loyer ou un avis a pu se perdre. Demandez-le à nouveau.'),
     E.coupees > 0 && h('p', {}, `Ce lien contient ${E.coupees + ANNONCES_MAX} annonces : seules les ${ANNONCES_MAX} premières sont reprises.`),
     E.perdus > 0 && h('p', {}, `Dans les annonces de ce lien, ${E.perdus > 1 ? `${E.perdus} valeurs illisibles sont ignorées` : 'une valeur illisible est ignorée'}.`),
     E.perdues > 0 && h('p', {}, 'Dans ce lien, une valeur illisible pour une minute ou un m² est ignorée.'))

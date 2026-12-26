@@ -15,6 +15,9 @@ const cherche = (t, re) => [...t.matchAll(re)]
 const pasUneOffre = T => /^\s*(?:loue |location |a louer )?(?:un |une )?(?:parking|box|garage|cave|place de stationnement|bureaux?)\b|\blocal (?:de|commercial|professionnel|d'activite)\b|\bbail (?:commercial|professionnel)|\bht\b ?(?:\/|par|et|hc)/.test(T) ? 'Le texte ne semble pas décrire un logement.'
   : /\b(?:cherche|cherchons|recherche|recherchons) (?:a louer|activement|(?:un |une |des )?(?:\d|deux|trois|appart|studio|logement|maison|location|[tf]\d))|\bbudget\b/.test(T) ? 'Le texte semble être une recherche de logement, pas une offre.' : null
 
+/** Une chambre chez quelqu'un ou en colocation : ni le prix ni la surface ne sont ceux d'un logement entier. */
+const uneChambre = T => /\bchambre\b[^.\n]{0,40} dans un|\bcolocation ?:|\bchambre\b[^.,\n]{0,40} (?:dans|en|pour)(?: (?:une|la|notre|belle|grande|petite))* coloc|\bchez l'habitant|\bchambre\b[^.\n]{0,60} dans (?:notre|mon) |^[^a-z\d]*(?:(?:a louer|loue|location|belle|grande|jolie|petite|dispo(?:nible)?)[ :,-]*)*chambre\b(?! (?:de (?:bonne|service)|parentale))[^]*\bcoloc/.test(T)
+
 // --- Loyer
 const MONTANT = /(?<![\w,.])(\d{1,3}(?:[ .]\d{3})+|\d+)(?:,(\d{1,2}))? ?(?:€|euros?\b|eur\b|(?<=\d{3} ?)e(?= *(?:cc|tcc|hc|c\.c|h\.c|ttc|charges|par mois|\/ ?mois))|(?<=\d{3} ?)(?=(?:t?cc|hc)\b|\+ ?\d{2,3} ?(?:€|eur|(?:de )?ch))|(?<=\+ ?\d{2,3} ?)(?=(?:de )?ch(?:arges?)?\b))(?! ?(?:\/|par|le|du) ?(?:m2|m²|metre))/g
 const INCLUS = /\bt?c\.? ?c\b|loyer \+ (?:les )?charges|charges? comp\b|charges? (?:locatives )?(?:et \w+ )?(?:sont )?(?:comprises?|incluses?|inclus)|(?:tout|toutes charges) (?:compris|comprises|inclus)|charges[^.;\n]{0,45}\b(?:inclus|incluses|comprises|compris)\b(?! :? ?non)|\bch\.? (?:comprises?|incluses?)|(?<!not )\b(?:charges|bills|utilities|everything|all) (?:are )?(?:all )?included|\bincl(?:uding|usive|udes|\.)? (?:of )?(?:all )?(?:charges|bills|utilities|service charges)|\ball[ -]in(?:clusive|cluded)?\b/
@@ -34,9 +37,9 @@ function lireLoyer(T, ignores, ou) {
   if (/\b(?:a vendre|vends?|vente|prix de vente|frais de notaire)\b/.test(T) || M.some(m => m.v >= 50000)) return douteux('Le texte ressemble à une vente, pas à une location.')
   if (/(?:€|\b(?:euros?|eur|tarif|loyer|prix)\b)[^.\n]{0,30}\b(?:la|par|per|a) (?:semaine|nuit|nuitee|week|night)\b|\bweekly\b|\/ ?(?:semaine|nuit)\b|location saisonniere/.test(T)) return douteux('Le prix semble donné à la semaine ou à la nuit.')
   const horsSujet = pasUneOffre(T); if (horsSujet) return douteux(horsSujet)
-  if (/\bchambre[^.\n]{0,40} dans un|\bcolocation ?:|\bchambre (?:a louer )?en coloc|\bchez l'habitant|\bchambre[^.\n]{0,60} dans (?:notre|mon) |\bcolocataires? (?:pour|recherche)/.test(T)) return douteux('Colocation : le prix semble celui d’une chambre.')
+  if (uneChambre(T) || /\bcolocataires? (?:pour|recherche)/.test(T)) return douteux('Colocation : le prix semble celui d’une chambre.')
   if (/\bentre \d[\d ]* ?(?:€|euros)? et \d[\d ]* ?(?:€|euros)[^.\n]{0,60}/.test(T.replace(/[^\n.;]*(?:energie|depenses)[^\n;]*/g, '')) || /a partir de \d|des \d[\d ]* ?(?:€|euros)/.test(T)) return douteux('Le texte donne une fourchette de prix, pas un loyer.')
-  const vus = { cc: [], hc: [], ch: [], seul: [] }; let dont = false, plus = false, muette = false, annuel = false, precedente = null
+  const vus = { cc: [], hc: [], ch: [], seul: [] }; let dont = false, plus = false, muette = false, annuel = false, ramenees, precedente = null
   for (const [k, m] of M.entries()) {
     // « 890 € HC / 985 € CC » : ce qui suit aussitôt un montant est à lui, pas au suivant
     const avantT = T.slice(M[k - 1]?.f ?? 0, m.d).replace(k ? /^ ?(?:\/ ?mois |par mois |mensuels? )?\(?(?:[hc]\.? ?c\b\.?|hors charges?\b)\)?/ : /^$/, x => ' '.repeat(x.length)).replace(/\([^()]*\)(?= ?:)/g, x => ' '.repeat(x.length)), avant = avantT.split(/[;\n]|\. |[()](?=[^()]*$)/).at(-1), entier = T.slice(m.f, M[k + 1]?.d ?? T.length)
@@ -52,8 +55,8 @@ function lireLoyer(T, ignores, ou) {
     // « 890 € + 60 € » : une petite somme ajoutée sans être nommée
     if (/^ *\+ ?$/.test(avantT) && k && m.v < M[k - 1].v * .4 && !/^ ?(?:de |d'|pour )?[a-z]/.test(apres.replace(/^ ?(?:\/ ?mois|par mois|(?:de )?ch(?:arges?)?\b|cc\b)/, ''))) { vus.ch.push(m.v); plus = true; muette = !/^ ?(?:de )?ch/.test(apres); continue }
     if (!somme && (/^ ?de (?:provisions?|charges?) ?:/.test(apres) || /^ ?(?:\/ ?mois |par mois |mensuels? )?(?:de |d'|for )?(?:provisions?|charges?|ch|bills|utilities)\b(?!\.? ?(?:are )?(?:locatives )?(?:comp\b|comprises?|incluses?|inclus|included|excluded|extra|not|non|en sus|:))/.test(apres) || /(?:charges?|provisions?)[^,]{0,50}$/.test(pres) && !/loyer[^;\d]*charges?|total|soit/.test(pres))) {
-      const mois = /^[^,;+]{0,30}\b(?:trimestre|trimestriel|trimestrielles?)\b/.test(apres) || /\btrimestriel/.test(pres) ? 3 : /^[^,;+]{0,30}\b(?:annuel|annuelles?|(?:par|\/) ?an)\b/.test(apres) || /charges? annuel/.test(pres) ? 12 : 1
-      vus.ch.push(Math.round(m.v / mois)); if (/\b(?:dont|comprises|incluses|inclus)\b/.test(pres) || /^ ?(?:de |d')?[^.,]*\bcomprises/.test(apres)) dont = true; if (/\+|plus/.test(avantT)) plus = true; continue
+      const parMois = /^ ?(?:(?:de |d'|pour )?(?:les )?(?:charges?|provisions?) ?)?\(?(?:\/ ?|par |chaque )?(?:mois|mensuel)/.test(apres), dites = apres.replace(/regularis[a-z]*(?: (?:des charges|est|sera))? ?(?:une fois )?(?:annuel\w*|(?:par|\/|l') ?an\b|trimestriel\w*)/g, ''), mois = parMois ? 1 : /^[^,;+]{0,30}\b(?:trimestre|trimestriel|trimestrielles?)\b/.test(dites) || /\btrimestriel/.test(pres) ? 3 : /^[^,;+]{0,30}(?:\bannuel|\bannuelles?|\bpar an|\/ ?an)\b/.test(dites) || /charges? annuel/.test(pres) ? 12 : 1
+      vus.ch.push(Math.round(m.v / mois)); if (mois > 1) ramenees = `Charges ${mois === 3 ? 'au trimestre' : 'à l’année'} ramenées au mois : ${euros(m.v)} ÷ ${mois}.`; if (/\b(?:dont|comprises|incluses|inclus)\b/.test(pres) || /^ ?(?:de |d')?[^.,]*\bcomprises/.test(apres)) dont = true; if (/\+|plus/.test(avantT)) plus = true; continue
     }
     const inclus = INCLUS.test(pres) || INCLUS.test(apres.split(/ dont /)[0]), exclus = EXCLUS.test(pres) || /^[^,.;\n(]*\+ ?(?:les )?charges\b/.test(entier) || !INCLUS.test(pres) && EXCLUS.test(apres.replace(/^ ?(?:\/ ?mois|par mois|mensuels?)?,/, '').split(/[,(]/)[0])
     const total = somme || /\b(?:total|soit)\b[^,]*$/.test(pres)
@@ -70,10 +73,10 @@ function lireLoyer(T, ignores, ou) {
     if (somme && Math.abs(somme - cc[0]) > 2 || seul.some(v => !connus.includes(v)) || hc[0] > cc[0]) return plusieurs()
     return borner({ valeur: cc[0], charges: 'cc' })
   }
-  if (hc.length) return seul.some(v => v !== hc[0]) ? plusieurs() : borner(somme ? { dit: muette ? AJOUT : undefined, valeur: somme, charges: 'cc', detail: `${euros(hc[0])} + ${euros(ch[0])} de charges` } : { valeur: hc[0], charges: 'hc' })
+  if (hc.length) return seul.some(v => v !== hc[0]) ? plusieurs() : borner(somme ? { dit: muette ? AJOUT : ramenees, valeur: somme, charges: 'cc', detail: `${euros(hc[0])} + ${euros(ch[0])} de charges` } : { valeur: hc[0], charges: 'hc' })
   if (seul.length === 1 && ch.length === 1) {
     if (dont) return borner({ valeur: seul[0], charges: 'cc' })
-    return borner({ valeur: seul[0] + ch[0], charges: 'cc', detail: `${euros(seul[0])} + ${euros(ch[0])} de charges`, dit: muette ? AJOUT : plus ? undefined : 'Charges ajoutées au loyer : à vérifier.' })
+    return borner({ valeur: seul[0] + ch[0], charges: 'cc', detail: `${euros(seul[0])} + ${euros(ch[0])} de charges`, dit: muette ? AJOUT : ramenees ? ramenees : plus ? undefined : 'Charges ajoutées au loyer : à vérifier.' })
   }
   if (seul.length === 1) return borner({ valeur: seul[0], charges: '?', dit: 'Le texte ne dit pas si les charges sont comprises.' })
   return seul.length ? plusieurs() : douteux('Aucun loyer trouvé dans le texte.')
@@ -94,7 +97,7 @@ function lireSurface(T, ignores, ou) {
   if (annexes.length) ignores.push(`${distincts(annexes).map(v => `${v.toLocaleString('fr-FR')} m²`).join(', ')} (une partie du logement ou une annexe)`)
   // 38 m² et 38,45 m² : la même surface, une fois arrondie
   const L = distincts(vus).filter((v, _, D) => !D.some(w => w !== v && Math.abs(w - v) < 1 && Number.isInteger(v))), rien = dit => ({ valeur: null, dit })
-  if (/\bcolocation ?:|\bchambre[^.\n]{0,40} dans un|\bchez l'habitant|\bchambre[^.\n]{0,60} dans (?:notre|mon) /.test(T)) return rien('Colocation : la surface de la chambre n’est pas celle du logement.')
+  if (uneChambre(T)) return rien('Colocation : la surface de la chambre n’est pas celle du logement.')
   const horsSujet = pasUneOffre(T); if (horsSujet) return rien(horsSujet)
   if (!L.length) return rien('Aucune surface de logement trouvée.')
   if (L.length > 1) return rien(`Plusieurs surfaces possibles : ${L.map(v => `${v.toLocaleString('fr-FR')} m²`).join(', ')}.`)
@@ -142,6 +145,8 @@ export function preparerNoms(communes, gares) {
   for (const nom of uniques.keys()) { const t = simple(nom.split(' - ')[0]); if (nom.includes(' - ') && t.includes(' ') && !deja.has(t) && !noms.has(t)) range(tetes, t, nom) }
   // « métro Lucie Aubrac » pour « Bagneux - Lucie Aubrac »
   for (const nom of uniques.keys()) { const t = simple(nom.split(' - ').slice(1).join(' ')); if (t.includes(' ') && !deja.has(t) && !noms.has(t)) range(tetes, t, nom) }
+  // « métro École Vétérinaire » pour « École Vétérinaire de Maisons-Alfort »
+  for (const nom of uniques.keys()) { const m = simple(nom).match(/^(.+? .+?) (?:de|d) (.+)$/); if (m && noms.has(m[2]) && !/ (?:de|du|la|le)$|^(?:gare|mairie|porte|pont|eglise|hopital|centre|place) /.test(m[1]) && !deja.has(m[1]) && !noms.has(m[1])) range(tetes, m[1], nom) }
   for (const [t, L] of tetes) if (L.length === 1) G.push([t, L[0]])
   // « gare d'Asnières » pour Asnières-sur-Seine, si une seule gare commence ainsi
   const courts = new Map(), connus = new Set([...uniques.keys()].map(simple))
@@ -156,6 +161,8 @@ const FAIBLE = /^(?:place|pl\.?|cours|passage|square|villa|route|cite|promenade|
 const ARTICLE = /^(?:de|du|des|la|le|les|l|d|au|aux|a|et|sur|en)$/, ARRET = /^(?:metro|rer|tram|gare|proche|pres|quartier|au|a|appartement|studio|loyer|libre|ref|etage|secteur|residence)$/, MOIS = /^(?:janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)$/
 // « L'agence X vous propose, 7 rue Dalayrac… » : après ce verbe, c'est du logement qu'on parle
 const PROPOSE = /\b(?:propose(?:nt)?|presente(?:nt)?|loue(?:nt)?|offre(?:nt)?|met(?:tent)? en location|a louer|en exclusivite)\b/
+// « proche des commerces de la rue X », « à deux pas de la rue X » : une rue voisine, pas l'adresse
+const VOISINE = /\b(?:commerces?|commercants?|boutiques|restaurants?|marches?|proches?|pres|proximite|pas|cote|loin|min|mn|minutes?|pied|metres|m|perpendiculaire|parallele|derriere|entre|vers)(?: (?:de|du|des|la|le|les|l|a|d|et)| de l| pied| immediate| commercante)*[ ']+(?:tres |celebre |fameuse |commercante )*$/
 const AGENCE = /\bagences?\b|\bcabinet\b|\bimmobilier|\bimmo\b|diffuse par|\bsiege\b|\betude\b|\bcontact/
 function lireAdresses(texte, T, noms, ignores, vues) {
   const R = [], capitales = /[a-z]/.test(texte) ? null : true
@@ -182,6 +189,7 @@ function lireAdresses(texte, T, noms, ignores, vues) {
     const arrondi = m[1] && /\bparis $/.test(T.slice(0, m.index)), apres = !m[1] && T.slice(f).match(/^,? (?:au )?(?:numero|n°) ?(\d{1,4})\b/)?.[1], n = arrondi ? undefined : m[1] ?? (apres || undefined)
     const x = { d: arrondi ? m.index + m[1].length : m.index, f, numero: !!n, texte: [n, m[2], ENTIER[type] ?? texte.slice(m.index, debut).trim().split(' ').at(-1).toLowerCase(), original].filter(Boolean).join(' ') }
     if (FAIBLE.test(type) && !n && !/^,? ?\(?(?:7[578]|9[1-5])\d{3}\b/.test(T.slice(f))) x.vague = true // « place des Lilas » : trop vague pour une adresse, mais ce n'est pas la commune
+    else if (!n && VOISINE.test(T.slice(0, m.index).split(/[,;\n(]|\. /).at(-1))) { x.vague = true; ignores.push(`${x.texte} (rue voisine, semble-t-il)`) }
     else if (AGENCE.test(phrase)) { x.agence = true; ignores.push(`${x.texte} (adresse de l’agence)`) }
     R.push(x)
   }
@@ -199,6 +207,7 @@ function eloignement(t) {
   if (k) return { m: k[2] === 'km' ? nombre(k[1].replace('.', ',')) * 1000 : +k[1] }
   return null
 }
+const DANS_RUE = /\b(?:rue|avenue|av\.?|boulevard|bd|quai|allees?|place|square|impasse|chemin|cours|residence)(?: (?:de|du|des|la|le|les|d'|l'))*[ ']*$/
 const aPortee = e => !e || !e.loin && !(e.min > 10) && !(e.m > 800)
 function lireGares(texte, T, W, noms, ignores) {
   const minuscules = !/[A-Z]/.test(texte.replace(/\b[A-Z\d]{1,3}\b/g, '')), pris = new Set()
@@ -229,6 +238,11 @@ function lireGares(texte, T, W, noms, ignores) {
     const direct = /\b(?:direct|directe?ment|vers|jusqu|rejoindre)\b/.test(avant) || /^ ?(?:(?:en )?direct|en (?:train|rer|metro|transilien)\b)/.test(apres), e = eloignement(avant.match(/\d+ ?(?:mn|min|minutes?|m|metres|km)\b(?!.*(?:\)| ou | et )).*$/)?.[0] ?? '') ?? eloignement(apres)
     if (direct || !aPortee(e)) ignores.push(`${g.x} (pas à 10 min à pied au plus)`); else gardees.push(g)
   }
+  // une station lue sans être retenue se dit : son temps à pied manque, ou elle n'est pas dans nos horaires
+  const villes = reperer(W, noms.communes), dansVille = (d, f) => villes.some(v => d < v.f && f > v.d && (v.d < d || v.f > f)) // « Bussy-Saint-Georges » n'est pas la station Saint-Georges
+  const libre = (d, f) => !vues.some(v => d < v.f && f > v.d), citees = reperer(W, noms.gares, (k, n) => n > 1 && libre(W[k].d, W[k + n - 1].f) && !dansVille(W[k].d, W[k + n - 1].f) && (minuscules || /[A-ZÀ-Ý]/.test(texte[W[k].d])) && !noms.communes.get(W[k].m)?.some(e => e.m.length === n && e.m.every((m, i) => W[k + i].m === m)) && !DANS_RUE.test(T.slice(0, W[k].d)))
+  for (const x of distincts(citees.map(g => g.x))) if (!gardees.some(g => g.x === x)) ignores.push(`${x} (station citée, non retenue)`)
+  if (!minuscules && /[a-z]/.test(texte)) for (const m of cherche(texte, /(?<![\p{L}\d])(?:[Mm]étro|[Mm]etro|[Ss]tation)(?: (?:de |d'|: ?)?)((?!RER|SNCF|RATP|Ligne|Lignes|Métro|Gare|Bus|Tram)\p{Lu}[\p{Ll}'-][\p{L}'-]*(?: (?:de |du |des |la |le |d'|et )*\p{Lu}[\p{L}'-]+)*)/gu)) { const f = m.index + m[0].length, d = f - m[1].length; if (libre(d, f) && !citees.some(g => d < g.f && f > g.d)) ignores.push(`${m[1]} (station non reconnue)`) }
   return { vues, gardees: gardees.filter((g, i) => gardees.findIndex(x => x.x === g.x) === i) }
 }
 /** « à 5 min de la gare », sans la nommer : celle qui porte le nom de la commune, ou la seule gare de train de la commune. */
