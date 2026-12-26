@@ -60,7 +60,7 @@
 <li>Rien ne dit que 2027 ressemblera à 2025.</li>
 </ul>
 <h3>Si ces hypothèses sont fausses</h3>
-<p>Nous avons refait le calcul en changeant une hypothèse à la fois, sur 8 recherches choisies par nous, avec le retour : 96 lieux proposés, 192 trajets dans chaque sens.</p>
+<p>Nous avons refait le calcul en changeant une hypothèse à la fois, sur 8 recherches choisies par nous, avec le retour : 95 lieux proposés, 190 trajets dans chaque sens.</p>
 <div class="defile" tabindex="0" role="region" aria-label="Tableau de sensibilité">
 <table>
 <thead><tr><th scope="col">Hypothèse changée</th><th scope="col">À l’heure le matin<br><small>jours sur 60, en moyenne</small></th><th scope="col">Marge changée de plus de 5 min<br><small>part des trajets</small></th><th scope="col">« Un autre lieu faisait mieux » changé de plus de 5 jours<br><small>part des lieux</small></th></tr></thead>
@@ -70,7 +70,7 @@
 <tr><th scope="row">Métro, tram et bus parfois en retard</th><td>42</td><td>3 %</td><td>2 %</td></tr>
 <tr><th scope="row">Aucun retard dans les gares sans horaires observés</th><td>52</td><td>4 %</td><td>6 %</td></tr>
 <tr><th scope="row">Retards doublés dans ces gares</th><td>46</td><td>8 %</td><td>4 %</td></tr>
-<tr><th scope="row">Suppressions, métro et bus en retard, retards doublés dans ces gares</th><td>39</td><td>23 %</td><td>9 %</td></tr>
+<tr><th scope="row">Suppressions, métro et bus en retard, retards doublés dans ces gares</th><td>39</td><td>24 %</td><td>9 %</td></tr>
 </tbody>
 </table>
 </div>
@@ -84,9 +84,9 @@
 <thead><tr><th scope="col" rowspan="2">Écart avec Open­Trip­Planner</th><th scope="colgroup" colspan="2">Aller</th><th scope="colgroup" colspan="2">Retour</th></tr>
 <tr><th scope="col">Porte à porte<br><small>496 trajets</small></th><th scope="col">Centre du carré<br><small>387 trajets</small></th><th scope="col">Porte à porte<br><small>494 trajets</small></th><th scope="col">Centre du carré<br><small>387 trajets</small></th></tr></thead>
 <tbody>
-<tr><th scope="row">1 min au plus</th><td>66 %</td><td>36 %</td><td>68 %</td><td>36 %</td></tr>
-<tr><th scope="row">2 min au plus</th><td>77 %</td><td>67 %</td><td>78 %</td><td>66 %</td></tr>
-<tr><th scope="row">5 min au plus</th><td>88 %</td><td>87 %</td><td>89 %</td><td>88 %</td></tr>
+<tr><th scope="row">1 min au plus</th><td>66 %</td><td>36 %</td><td>67 %</td><td>36 %</td></tr>
+<tr><th scope="row">2 min au plus</th><td>77 %</td><td>66 %</td><td>78 %</td><td>66 %</td></tr>
+<tr><th scope="row">5 min au plus</th><td>88 %</td><td>87 %</td><td>89 %</td><td>89 %</td></tr>
 <tr><th scope="row">10 min au plus</th><td>94 %</td><td>94 %</td><td>96 %</td><td>96 %</td></tr>
 <tr><th scope="row">Écart médian</th><td>0,5 min</td><td>1,4 min</td><td>0,5 min</td><td>1,4 min</td></tr>
 <tr><th scope="row">Pire écart</th><td>26,8 min</td><td>26,7 min</td><td>31,0 min</td><td>35,4 min</td></tr>
@@ -96,7 +96,7 @@
 <p>Le site mesure les trajets depuis le centre du carré, comme les colonnes « centre du carré ». Elles ne gardent que les logements situés à moins de 142 m du centre d’un carré habité.</p>
 <h3>D’où viennent les gros écarts</h3>
 <p>À l’aller, de porte à porte, 60 trajets s’écartent de plus de 5 minutes : 41 où nous sommes plus longs, 19 où nous sommes plus courts. Dans 25 cas, un train ou un bus est attrapé de justesse par l’un et raté par l’autre : il suffit de décaler l’arrivée de 2 minutes, ou la marge de changement d’une minute, pour que nos réponses encadrent la sienne. Le pire cas vient de notre limite de 5 minutes de marche entre deux arrêts pendant un changement : avec 15 minutes, l’écart tombe à 1,7 minute. Deux des vingt plus gros écarts restent inexpliqués, l’un en entier, l’autre en partie.</p>
-<p>Au retour, 52 trajets s’écartent de plus de 5 minutes : 29 où nous sommes plus longs, 23 où nous sommes plus courts. Les mêmes essais en encadrent 18, et la limite de 5 minutes de marche en explique 10 autres. Nous n’avons pas établi la cause des 24 restants, dont le pire, à 31 minutes.</p>
+<p>Au retour, 53 trajets s’écartent de plus de 5 minutes : 30 où nous sommes plus longs, 23 où nous sommes plus courts. Les mêmes essais en encadrent 18, et la limite de 5 minutes de marche en explique 10 autres. Nous n’avons pas établi la cause des 25 restants, dont le pire, à 31 minutes.</p>
 <h3>Ce que cette comparaison ne prouve pas</h3>
 <ul>
 <li>Nous avons corrigé le moteur en regardant certains des trajets de l’aller. Ce n’est donc pas un test sur des cas jamais vus. Le retour n’a servi à aucune correction, mais il relie les mêmes adresses.</li>

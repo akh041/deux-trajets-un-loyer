@@ -70,10 +70,10 @@ gare_id,gare,ligne_a,ligne_b,secondes,source
 45102,"Châtelet - Les Halles",B,D,63,osm
 462388,"Viroflay Rive Gauche",C,N,66,osm
 46736,"Dammartin - Juilly - Saint-Mard",K,TER,0,osm
-470195,"Gare de Lyon",A,D,0,osm
-470195,"Gare de Lyon",A,R,209,osm
+470195,"Gare de Lyon",A,D,34,osm
+470195,"Gare de Lyon",A,R,222,osm
 470195,"Gare de Lyon",D,R,209,osm
-470195,"Gare de Lyon",A,TER,209,estime
+470195,"Gare de Lyon",A,TER,222,estime
 470195,"Gare de Lyon",D,TER,209,estime
 470195,"Gare de Lyon",R,TER,0,estime
 473109,"Maisons-Laffitte",A,J,0,osm

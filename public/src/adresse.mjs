@@ -17,7 +17,7 @@ export const developper = texte => texte.replace(/^\s*(chu|chru?)\b/i, 'Hôpital
 const rang = x => { const d = x.nom.match(/\b(\d\d)\d{3}\b/)?.[1]; return d === '75' ? 0 : /^9[234]$/.test(d) ? 1 : 2 }
 /** Le nom, avec ou sans sa commune, est exactement le texte. */
 const nomme = (nom, texte) => [nom, nom.split(',')[0]].some(n => simple(n) === simple(texte))
-/** Écarte les lieux dont le nom n'a aucun mot du texte (« Pont, Guyancourt » pour « technocentre Guyancourt ») et ceux qui répètent une gare déjà proposée ou un autre résultat. Les noms exacts passent devant, Paris puis la petite couronne d'abord. */
+/** Écarte les lieux dont le nom n'a aucun mot du texte (« Pont, Guyancourt » pour « technocentre Guyancourt ») et ceux qui répètent une gare déjà proposée ou un autre résultat. Les noms exacts passent devant, Paris puis la petite couronne d'abord ; ensuite ceux qui reprennent le plus de mots du texte. */
 export function trier(trouves, locales, texte) {
   const mots = simple(texte).split(' ').filter(m => m.length > 2), gardes = []
   const pres = (p, q) => Math.hypot(p.la - q.la, (p.lo - q.lo) * .66) < .0045 // 500 m
@@ -25,10 +25,13 @@ export function trier(trouves, locales, texte) {
     const nom = simple(x.nom.split(',')[0])
     if (x.genre === 'lieu' && mots.length && !mots.some(m => nom.includes(m))) continue
     if (x.genre === 'lieu' && locales.some(g => simple(g.nom) === nom && pres(g, x)) || gardes.some(g => simple(g.nom.split(',')[0]) === nom && pres(g, x))) continue
+    if (x.genre === 'lieu' && gardes.some(g => g.nom === x.nom)) continue // rien ne les distinguerait dans la liste
     gardes.push(x)
   }
+  const communs = nom => { const M = simple(nom).split(' '); return mots.filter(m => M.some(n => n.startsWith(m))).length }
+  const reprend = new Map(gardes.map(x => [x, communs(x.nom) * 10 + communs(x.nom.split(',')[0])]))
   const exacts = gardes.filter(x => nomme(x.nom, texte)).sort((p, q) => rang(p) - rang(q))
-  return [...exacts, ...gardes.filter(x => !exacts.includes(x))]
+  return [...exacts, ...gardes.filter(x => !exacts.includes(x)).sort((p, q) => reprend.get(q) - reprend.get(p))]
 }
 
 const ABREGES = new Set(['ave', 'bld', 'blvd', 'rue', 'les', 'des', 'sur'])
@@ -39,18 +42,34 @@ export function proche(nom, texte) {
 }
 /** « gare de X » et « X gare » : X. */
 const sansGare = t => simple(t).replace(/^gare( (de la|de l|des|du|de|d))?( |$)| gare$/, '')
+const sansArticle = t => sansGare(t).replace(/^((la|le|les|l|saint|sainte) )+/, '')
+/** Assez sûr pour être pris sans confirmation : un seul mot doit être tout le nom, ou le début d'une gare. « Chartres » n'est pas « Pont de Chartres, Massy », ni « Orléans gare » la porte d'Orléans. */
+export function sur(c, texte) {
+  const court = sansGare(texte), mots = court.split(' ').filter(m => m.length > 2 && !ABREGES.has(m))
+  if (nomme(c.nom, texte) || nomme(c.nom, court)) return true
+  if (!mots.length || !proche(c.lignes ? alias(c.nom) : c.nom, court)) return false
+  return mots.length > 1 || (c.lignes ? sansArticle(c.nom).startsWith(sansArticle(court)) : sansArticle(c.nom.split(',')[0]) === sansArticle(court))
+}
+/** Le résultat à présélectionner, que la touche Entrée prendra ; undefined s'il faut choisir. « Roissy » peut être Roissy-en-Brie ou l'aéroport. */
+export function premierSur(choix, texte) {
+  const c = evident(choix, texte) ?? choix.find(c => sur(c, texte)), court = sansArticle(texte)
+  return c?.lignes && !court.includes(' ') && sansArticle(c.nom).startsWith(court + ' ') && choix.some(x => x !== c && x.lignes && proche(alias(x.nom), court)) ? undefined : c
+}
 /** Le seul résultat que le texte peut désigner, à prendre sans demander ; undefined s'il y en a plusieurs (« 22 avenue Montaigne » existe dans huit communes) ou aucun. */
 export function evident(choix, texte) {
   const seul = L => L.length === 1 ? L[0] : undefined
   const gares = choix.filter(c => c.lignes && (nomme(c.nom, texte) || nomme(c.nom, sansGare(texte)))), exacts = choix.filter(c => nomme(c.nom, texte))
-  return seul(gares.length ? gares : exacts.length ? exacts : choix.filter(c => proche(c.nom, texte)))
+  if (!gares.length && choix.some(c => c.lignes && simple(c.nom).startsWith(simple(texte)))) return // « Charles de Gaulle » : l'Étoile, ou un lieu de ce nom à Thiais ?
+  return seul(gares.length ? gares : exacts.length ? exacts : choix.filter(c => proche(c.nom, texte)).length > 1 ? [] : choix.filter(c => sur(c, texte)))
 }
+/** Noms d'usage des gares de l'aéroport : « Roissy », « CDG », « Charles de Gaulle ». */
+const alias = nom => simple(nom).replace(/^aeroport (cdg|charles de gaulle)/, 'aeroport roissy charles de gaulle cdg')
 /** Les trois gares ou stations qui répondent le mieux au texte ; « gare de X » trouve aussi la gare nommée « X », trains d'abord. */
 export function chercherGares(gares, texte) {
   const t = simple(texte), court = sansGare(t), textes = court.length > 1 && court !== t ? [t, court] : [t]
-  const train = g => textes.length > 1 && g.lignes.some(l => l[1] === 2), exact = g => textes.includes(simple(g.nom)), debut = g => textes.some(x => simple(g.nom).startsWith(x))
-  return gares.filter(g => textes.some(x => (' ' + simple(g.nom)).includes(' ' + x)))
-    .sort((a, b) => train(b) - train(a) || exact(b) - exact(a) || debut(b) - debut(a) || b.lignes.length - a.lignes.length || a.nom.length - b.nom.length).slice(0, 3)
+  const train = g => textes.length > 1 && g.lignes.some(l => l[1] === 2), contient = g => textes.some(x => (' ' + simple(g.nom)).includes(' ' + x)), exact = g => textes.includes(simple(g.nom)), debut = g => textes.some(x => simple(g.nom).startsWith(x))
+  return gares.filter(g => contient(g) || court.length > 2 && proche(alias(g.nom), court))
+    .sort((a, b) => contient(b) - contient(a) || train(b) - train(a) || exact(b) - exact(a) || debut(b) - debut(a) || b.lignes.length - a.lignes.length || a.nom.length - b.nom.length).slice(0, 3)
 }
 
 /** Branche `champ` (input) ; `gares()` : liste connue à cet instant ; `choisir({ nom, la, lo })`. Rend `ecrire(nom)`. Un texte quitté sans choix n'est jamais effacé en silence : pris s'il ne désigne qu'un lieu, signalé sinon. */
@@ -72,8 +91,8 @@ export function brancher(champ, liste, gares, choisir) {
     if (!choix.length) liste.append(h('li', { class: 'vide' }, enCours ? 'Recherche…' : enPanne ? 'Le service d’adresses ne répond pas. Essayez le nom d’une gare ou d’une station.' : `Aucun lieu trouvé en Île-de-France.${valide ? ` La recherche garde « ${valide} ».` : ''}`))
     else if (enPanne) liste.append(h('li', { class: 'vide' }, 'Service d’adresses indisponible : gares et stations seulement.'))
     liste.hidden = false; champ.setAttribute('aria-expanded', 'true')
-    const sur = choix.findIndex(c => c.lignes || proche(c.nom, developper(champ.value)))
-    if (sur >= 0) activer(sur)
+    const premier = choix.indexOf(premierSur(choix, developper(champ.value)))
+    if (premier >= 0) activer(premier)
     else if (choix.length) { actif = -1; champ.removeAttribute('aria-activedescendant'); if (!enCours) liste.prepend(h('li', { class: 'vide' }, 'Rien d’exact en Île-de-France. Choisissez un résultat approchant, ou précisez :')) }
   }
   /** Le champ est quitté avec un texte que personne n'a choisi. */
@@ -83,7 +102,7 @@ export function brancher(champ, liste, gares, choisir) {
     fermer()
     const reste = valide ? ` En attendant, le calcul garde « ${valide} ».` : ''
     // après le clic en cours : le message décale la page, et le bouton visé ne doit pas bouger sous le doigt
-    retard = setTimeout(() => dire((choix.length ? `${choix.some(x => proche(x.nom, developper(texte))) ? 'Plusieurs lieux répondent à' : 'Aucun lieu exact pour'} « ${texte} » : revenez dans ce champ pour choisir.` : enPanne ? `Le service d’adresses ne répond pas : « ${texte} » n’a pas pu être cherché.` : `Aucun lieu trouvé en Île-de-France pour « ${texte} ».`) + reste), 250)
+    retard = setTimeout(() => dire((choix.length ? `${choix.filter(x => proche(x.nom, developper(texte))).length > 1 ? 'Plusieurs lieux répondent à' : 'Aucun lieu exact pour'} « ${texte} » : revenez dans ce champ pour choisir.` : enPanne ? `Le service d’adresses ne répond pas : « ${texte} » n’a pas pu être cherché.` : `Aucun lieu trouvé en Île-de-France pour « ${texte} ».`) + reste), 250)
   }
   const chercher = () => {
     annuler(); clearTimeout(retard); designe = false
@@ -109,7 +128,7 @@ export function brancher(champ, liste, gares, choisir) {
   champ.addEventListener('keydown', e => {
     if (liste.hidden) return
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (choix.length) { designe = true; activer(actif < 0 ? e.key === 'ArrowDown' ? 0 : choix.length - 1 : (actif + (e.key === 'ArrowDown' ? 1 : -1) + choix.length) % choix.length) } }
-    else if (e.key === 'Enter') { e.preventDefault(); if (choix[actif]) prendre(choix[actif]); else if (enCours) conclure = true; else if (choix.length) { designe = true; activer(0) } }
+    else if (e.key === 'Enter') { e.preventDefault(); if (choix[actif]) prendre(choix[actif]); else if (enCours) conclure = true; else if (choix.length) activer(0) } // montré, pas choisi : une seconde Entrée le prend
     else if (e.key === 'Escape') { annuler(); champ.value = valide; fermer(); dire('') }
   })
   champ.addEventListener('focus', () => { champ.select(); if (champ.value !== valide) chercher() })

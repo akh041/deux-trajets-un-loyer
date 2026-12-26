@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { chercherGares, developper, evident, proche, trier } from '../public/src/adresse.mjs'
+import { chercherGares, developper, evident, premierSur, proche, trier } from '../public/src/adresse.mjs'
 
 test('résultats d’adresse : ni lieu sans rapport avec le texte, ni doublon d’une gare', () => {
   const lieu = (nom, la, lo) => ({ nom, la, lo, genre: 'lieu' }), rue = { nom: 'Rue de la Gare, 77167 Bagneaux-sur-Loing', la: 48.23, lo: 2.7, genre: 'adresse' }
@@ -37,4 +37,25 @@ test('à nom égal, Paris puis la petite couronne ; « CHU » cherche un hôpita
   assert.deepEqual(trier([autre, loin, pres, paris], [], '22 avenue montaigne'), [paris, pres, loin, autre])
   assert.equal(developper('CHU Bicêtre'), 'Hôpital Bicêtre'); assert.equal(developper('Chuelles'), 'Chuelles')
   const provins = { nom: 'Provins', lignes: [['P', 2]] }; assert.deepEqual(chercherGares([provins], 'provins gare'), [provins]); assert.equal(evident([provins, { nom: 'Rue Garnier Pagés, 77160 Provins' }], 'provins gare'), provins)
+})
+
+test('une ville hors d’Île-de-France n’est pas remplacée par une rue ou une station de ce nom', () => {
+  const g = (nom, ...lignes) => ({ nom, lignes }), n = (...noms) => noms.map(nom => ({ nom })), orleans = g("Porte d'Orléans", ['4', 1]), defense = g('La Défense', ['A', 2])
+  assert.equal(premierSur([orleans, ...n("Avenue d'Orléans, 93190 Livry-Gargan")], 'Orléans gare'), undefined)
+  for (const f of [premierSur, evident]) assert.equal(f(n('Pont de Chartres, 91300 Massy'), 'Chartres'), undefined)
+  assert.equal(premierSur([orleans], "porte d'orl"), orleans)
+  assert.equal(premierSur([g('Esplanade de la Défense', ['1', 1]), defense], 'défense'), defense)
+  assert.equal(premierSur([orleans], '92'), undefined)
+})
+
+test('« Roissy » et « CDG » trouvent les gares de l’aéroport, sans choisir à la place de l’utilisateur', () => {
+  const g = (nom, ...lignes) => ({ nom, lignes }), brie = g('Roissy-en-Brie', ['E', 2]), un = g('Aéroport CDG 1 (Terminal 3) - RER', ['B', 2]), deux = g('Aéroport Charles de Gaulle 2 (Terminal 2)', ['B', 2]), etoile = g('Charles de Gaulle - Étoile', ['A', 2]), L = [brie, etoile, deux, un]
+  assert.deepEqual(chercherGares(L, 'Roissy'), [brie, un, deux]); assert.deepEqual(chercherGares(L, 'Roissy Charles de Gaulle'), [un, deux]); assert.deepEqual(chercherGares(L, 'cdg'), [un, deux])
+  assert.equal(premierSur([brie, un, deux], 'Roissy'), undefined)
+  assert.equal(evident([etoile, deux, { nom: 'Charles de Gaulle, 94320 Thiais' }], 'charles de gaulle'), undefined)
+})
+
+test('deux lieux que rien ne distingue n’apparaissent qu’une fois, et le plus de mots communs passe devant', () => {
+  const x = (nom, la) => ({ nom, la, lo: 2.1, genre: 'lieu' }), eau = x("Château d'eau, 78000 Versailles", 48.7), autre = x("Château d'eau, 78000 Versailles", 48.9), roi = x('Château de Versailles, 78000 Versailles', 48.8)
+  assert.deepEqual(trier([eau, autre, roi], [], 'Versailles château'), [roi, eau])
 })

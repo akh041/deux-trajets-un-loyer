@@ -15,7 +15,7 @@ Indiquez deux adresses de travail, une surface et un loyer maximum. Le site calc
 | Durées de porte à porte, arrivée avant 9 h | OpenTripPlanner 2.10, 496 trajets tirés au hasard | écart médian 0,5 min, 9 sur 10 sous 5,8 min, pire 26,8 min |
 | Durées depuis le centre du carré, comme sur le site | la même référence, 387 trajets | écart médian 1,4 min, 9 sur 10 sous 6,2 min |
 | Trajets d'une annonce, depuis son adresse exacte (30 min de marche au plus) | OpenTripPlanner, les mêmes 496 trajets | écart médian 0,5 min, 9 sur 10 sous 6,5 min, 1 trajet introuvable |
-| Retour, départ à 18 h, de porte à porte | OpenTripPlanner, les mêmes adresses en sens inverse, 494 trajets | écart médian 0,5 min, 9 sur 10 sous 5,1 min, pire 31,0 min |
+| Retour, départ à 18 h, de porte à porte | OpenTripPlanner, les mêmes adresses en sens inverse, 494 trajets | écart médian 0,5 min, 9 sur 10 sous 5,3 min, pire 31,0 min |
 | Recherche d'horaires | méthode naïve, 168 673 trajets le matin et 184 774 le soir | 0 écart |
 | Trajet le moins pénible à départ égal (un changement compte comme 5 min à pied) | méthode naïve, 111 trajets le matin et 189 le soir | 0 écart |
 | Durées selon l'heure (« souvent », « parfois ») | recherche complète refaite à chacune des 13 heures, 224 304 durées | 0 écart |
@@ -28,7 +28,7 @@ OpenTripPlanner a reçu de nous les temps de marche entre quais d'une même gare
 
 - Horaires théoriques d'un seul mardi, dont le site donne la date. Les comparaisons ci-dessus ont été faites sur celui du 12 janvier 2027 et ne sont pas refaites à chaque renouvellement.
 - Changer de train dans une grande gare : les horaires publiés ne disent pas combien de temps sépare les quais. Nous l'avons calculé sur les couloirs et escaliers d'OpenStreetMap pour 127 changements dans 72 gares (`public/mesures/changements.csv`). Personne ne les a chronométrés, et 20 sont estimés en tout ou partie.
-- Retards : seulement ceux des RER et des Transilien. Métro, tram, bus et TER sont supposés à l'heure, les trains supprimés aussi, et les retards sont estimés dans 67 gares sans horaires observés pour une ligne (RER A, B ou E) ; chaque fiche concernée le signale. Avec des hypothèses plus dures, la marge change de plus de 5 min pour près d'un trajet sur quatre (`outils/sensibilite.mjs`, 96 lieux) ; le nombre de jours où un autre lieu fait mieux change de plus de 5 pour un lieu sur dix.
+- Retards : seulement ceux des RER et des Transilien. Métro, tram, bus et TER sont supposés à l'heure, les trains supprimés aussi, et les retards sont estimés dans 67 gares sans horaires observés pour une ligne (RER A, B ou E) ; chaque fiche concernée le signale. Avec des hypothèses plus dures, la marge change de plus de 5 min pour près d'un trajet sur quatre (`outils/sensibilite.mjs`, 95 lieux) ; le nombre de jours où un autre lieu fait mieux change de plus de 5 pour un lieu sur dix.
 - Loyers d'appartements non meublés : une maison peut se louer à un autre prix.
 - Hors de Paris, un seul loyer estimé par commune : pas de différence entre quartiers. Dans Paris, l'écart entre quartiers vient des 14 zones de l'OLAP, appliqué au niveau de l'ANIL : une hypothèse contrôlée entre arrondissements (2 % d'écart médian), pas à l'intérieur.
 - Ni voiture, ni vélo.
