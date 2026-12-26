@@ -58,7 +58,7 @@ class Carres {
   }
 }
 
-const MARGES = { top: 40, left: 40, right: 50, bottom: 40 }
+const MARGES = { top: 64, left: 40, right: 50, bottom: 40 }
 const cadre = points => points.reduce((b, { la, lo }) => b.extend([lo, la]), new ml.LngLatBounds())
 
 export class Carte {
@@ -191,7 +191,7 @@ export class Carte {
   /** Centres des carrés colorés. */
   zone() { const L = []; for (let k = 0; k < (this.carres?.n ?? 0); k++) if (this.carres.couleur[4 * k + 3]) L.push(this.centre(k)); return L }
   /** Vrai si la zone colorée sort du cadre, sauf si la personne a déplacé la carte. */
-  deborde() { const vue = this.m.getBounds(); return !this.bougee && this.zone().some(p => !vue.contains(p)) }
+  deborde(points) { const vue = this.m.getBounds(); return !this.bougee && [...points.map(({ la, lo }) => [lo, la]), ...this.zone()].some(p => !vue.contains(p)) }
   /** Montre les points et toute la zone colorée, au plus près ; `cache` : { large, haut } de la légende posée dans le coin en bas à gauche, qui ne doit rien couvrir. */
   cadrer(points, cache) {
     const L = [...points.map(({ la, lo }) => [lo, la]), ...this.zone()]

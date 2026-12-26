@@ -154,7 +154,7 @@ export function brancher(champ, liste, gares, choisir) {
   champ.addEventListener('keydown', e => {
     if (liste.hidden) return
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (choix.length) { designe = true; activer(actif < 0 ? e.key === 'ArrowDown' ? 0 : choix.length - 1 : (actif + (e.key === 'ArrowDown' ? 1 : -1) + choix.length) % choix.length) } }
-    else if (e.key === 'Enter') { e.preventDefault(); if (choix[actif]) prendre(choix[actif]); else if (enCours) conclure = true; else if (choix.length) activer(0) } // montré, pas choisi : une seconde Entrée le prend
+    else if (e.key === 'Enter') { e.preventDefault(); if (choix[actif]) prendre(choix[actif]); else if (enCours) conclure = true; else if (choix.length) { activer(0); const t = liste.querySelector('.vide'); if (t) t.textContent = 'Pas encore choisi. Entrée encore une fois pour prendre le premier, ou les flèches.' } } // montré, pas choisi : une seconde Entrée le prend
     else if (e.key === 'Escape') { annuler(); champ.value = valide; fermer(); rappeler() }
   })
   champ.addEventListener('focus', () => { champ.select(); if (champ.value !== valide) chercher() })

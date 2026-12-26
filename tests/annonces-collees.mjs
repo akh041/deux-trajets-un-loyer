@@ -58,7 +58,7 @@ Métro Créteil - Université`, { m2: 45, gares: ['Créteil - Université'], com
 A(`Bel appartement familial de quatre pièces, 82 m2, avenue de Paris à Versailles, à 10 min à pied de la gare Versailles Chantiers. Loyer : 1950 € + 210 € charges = 2160 €.`, { loyer: 2160, ch: 'cc', m2: 82, adresse: 'avenue de Paris', gares: ['Versailles Chantiers'], commune: 'Versailles' })
 A(`F2 a louer aubervilliers 93300, 40 m2, 850 euros cc, metro fort d'aubervilliers 10 min a pieds, pas serieux s'abstenir`, { loyer: 850, ch: 'cc', m2: 40, gares: ["Fort d'Aubervilliers"], commune: 'Aubervilliers' })
 A(`Studio 18m² Rue de Vaugirard 75006, 720€/mois + 45€ charges. Kitchenette, douche, wc séparés. Proche Luxembourg et Odéon.`, { loyer: 765, ch: 'cc', m2: 18, adresse: 'rue de Vaugirard', commune: '75106' })
-A(`Nogent-sur-Marne, secteur gare RER E. Dans immeuble de standing, 3 pièces de 67 m² au sol (61,4 m² Carrez). Loyer mensuel charges comprises : 1 640 €. Honoraires : 13 €/m².`, { loyer: 1640, ch: 'cc', commune: 'Nogent-sur-Marne', doute: ['m2'] })
+A(`Nogent-sur-Marne, secteur gare RER E. Dans immeuble de standing, 3 pièces de 67 m² au sol (61,4 m² Carrez). Loyer mensuel charges comprises : 1 640 €. Honoraires : 13 €/m².`, { loyer: 1640, ch: 'cc', m2: 61.4, commune: 'Nogent-sur-Marne' })
 A(`Je sous-loue mon T1 bis de 31 m² du 1er mars au 30 juin, 41 bd Voltaire Paris 11. 990 euros par mois, charges et wifi inclus.`, { loyer: 990, ch: 'cc', m2: 31, adresse: '41 boulevard Voltaire', commune: '75111' })
 A(`Cergy Le Haut, appartement 3 pièces 60 m², loyer 930 € dont 130 € de provisions sur charges. RER A Cergy le Haut à 300 m. Parking inclus.`, { loyer: 930, ch: 'cc', m2: 60, gares: ['Cergy le Haut'], commune: 'Cergy' })
 A(`Appartement T2 Asnières-sur-Seine
@@ -115,7 +115,7 @@ A(`Location saisonnière : 2 pièces de 35 m² à Paris 10e, 720 € la semaine,
 A(`Bail mobilité, T2 38 m2 Bobigny, 920 €/mois CC, tram T1 et métro 5 Bobigny Pablo Picasso à 6 min`, { loyer: 920, ch: 'cc', m2: 38, gares: ['Bobigny Pablo Picasso'], commune: 'Bobigny' })
 A(`Étampes, 3 pièces 65 m² duplex, 770€ charges comprises. RER C à 15 min en voiture, bus à la porte.`, { loyer: 770, ch: 'cc', m2: 65, commune: 'Étampes' })
 A(`Proche Porte de Versailles, à Vanves, 2 pièces de 42 m². Loyer : 1 160 € par mois (charges comprises : 90 €). T3a à 4 min, Malakoff - Plateau de Vanves à 7 min à pied.`, { loyer: 1160, ch: 'cc', m2: 42, gares: ['Malakoff - Plateau de Vanves'], commune: 'Vanves', })
-A(`Deux pièces, Paris 17e, rue Legendre. 36 m2, 3e sans asc. 1 270 € + 80 €. Métro Brochant 4 min.`, { m2: 36, adresse: 'rue Legendre', gares: ['Brochant'], commune: '75117', doute: ['loyer'] })
+A(`Deux pièces, Paris 17e, rue Legendre. 36 m2, 3e sans asc. 1 270 € + 80 €. Métro Brochant 4 min.`, { loyer: 1350, ch: 'cc', m2: 36, adresse: 'rue Legendre', gares: ['Brochant'], commune: '75117', doute: ['loyer'] })
 A(`Rueil Malmaison : grand studio de 32 m² + terrasse 15 m², 860 € CC, RER A Rueil-Malmaison à 1,2 km. Chien accepté.`, { loyer: 860, ch: 'cc', m2: 32, commune: 'Rueil-Malmaison' })
 A(`Appartement 2 pièces à Corbeil-Essonnes, 40 m2. Loyer charges comprises 690€. Loyer hors charges 620€. RER D.`, { loyer: 690, ch: 'cc', m2: 40, commune: 'Corbeil-Essonnes' })
 A(`Location vide - Saint-Germain-en-Laye - T3 70 m² - rue au Pain - 1 720 € cc - 5 min à pied RER A Saint-Germain-en-Laye - garant exigé - taxe ordures ménagères 160 €/an`, { loyer: 1720, ch: 'cc', m2: 70, adresse: 'rue au Pain', gares: ['Saint-Germain-en-Laye'], commune: 'Saint-Germain-en-Laye' })
