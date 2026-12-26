@@ -43,24 +43,24 @@ const chargerSoir = () => soir ??= (async () => {
 })().catch(e => { soir = null; throw e })
 
 const memoire = new Map()
-/** Trajets vers une adresse (`R`) ou depuis elle (`R.soir`), gardés pour les vingt derniers calculs. */
-async function trajets(R, adresse, heure) {
-  const cle = [adresse.la, adresse.lo, heure, R.signe].join()
-  const t = memoire.get(cle) ?? await R.trajets(adresse, heure)
+/** Durées vers une adresse (`T` : `R`) ou depuis elle (`R.soir`), gardées pour les vingt derniers calculs. `critere` : null à l'heure choisie, sinon 'souvent' ou 'parfois', pour les lieux de `choix`. */
+async function trajets(T, adresse, heure, critere, choix) {
+  const cle = [adresse.la, adresse.lo, heure, T.signe, !!critere].join()
+  const t = memoire.get(cle) ?? await (critere ? T.resumes(adresse, heure, choix) : T.trajets(adresse, heure))
   memoire.delete(cle); memoire.set(cle, t)
   if (memoire.size > 20) memoire.delete(memoire.keys().next().value)
-  return t
+  return critere ? t[critere] : t
 }
 
 const reponses = {
-  /** `retour` : heure de départ du travail, ou null pour ne compter que l'aller. */
-  async chercher(R, { a, b, heure, retour, surface, limites }) {
-    const debut = performance.now(), vers = async q => journee(await trajets(R, q, heure), retour ? await trajets(R.soir, q, retour) : null), JA = await vers(a), JB = await vers(b), A = JA.moyenne, B = JB.moyenne, { detail, mois } = R.loyers(surface)
+  /** `retour` : heure de départ du travail, ou null pour ne compter que l'aller. `critere` : voir `trajets`. */
+  async chercher(R, { a, b, heure, retour, critere, surface, limites }) {
+    const debut = performance.now(), vers = async q => journee(await trajets(R, q, heure, critere, R.louables), retour ? await trajets(R.soir, q, retour, critere, R.louables) : null), JA = await vers(a), JB = await vers(b), A = JA.moyenne, B = JB.moyenne, { detail, mois } = R.loyers(surface)
     const r = R.comparer(A, B, mois, limites, { a: JA.pire, b: JB.pire }), voir = p => decrire(R, p, detail)
-    etat = { a, b, heure, retour, surface, limites, pire: { a: JA.pire, b: JB.pire }, A, B, JA, JB, detail, mois, lieux: r.lieux, front: r.front, choix: new Set(r.propositions.map(p => p.i)) }
+    etat = { a, b, heure, retour, critere, surface, limites, pire: { a: JA.pire, b: JB.pire }, A, B, JA, JB, detail, mois, lieux: r.lieux, front: r.front, choix: new Set(r.propositions.map(p => p.i)) }
     const minutes = T => Uint16Array.from(R.louables, i => Math.min(T[i], 65535))
     return {
-      retour, pire: retour ? { a: minutes(JA.pire), b: minutes(JB.pire) } : null, possibles: r.possibles, nonBattus: r.front.length, etiquettes: r.etiquettes, propositions: r.propositions.map(voir), a: minutes(A), b: minutes(B), loyer: Uint16Array.from(R.louables, i => mois[i]),
+      retour, critere, pire: retour ? { a: minutes(JA.pire), b: minutes(JB.pire) } : null, possibles: r.possibles, nonBattus: r.front.length, etiquettes: r.etiquettes, propositions: r.propositions.map(voir), a: minutes(A), b: minutes(B), loyer: Uint16Array.from(R.louables, i => mois[i]),
       couverts: [a, b].map(q => R.couvre(q)), joignables: [A, B].map(T => R.louables.some(i => T[i] < Infinity)), debloquer: r.possibles ? null : R.debloquer(JA.pire, JB.pire, mois, limites), duree: performance.now() - debut
     }
   },
@@ -77,8 +77,8 @@ const reponses = {
   async evaluer(R, { ici, prix, surface }) {
     const cas = surface === etat.surface ? etat : R.aSurface(etat, surface), r = await R.evaluer(cas, ici, prix)
     if (!r) return null
-    const { p, jours, commune, estime, chez, chezSoir, trajets, retours, nombre, mieux } = r
-    return { ...p, jours, estime, trajets, retours, horaires: await R.horaires(etat, chez, chezSoir), nombre, possibles: cas.lieux.length, repere: R.repere(chez), ...loyerDe(R, commune, cas.detail), mieux: mieux.map(q => decrire(R, q, cas.detail)) }
+    const { p, jours, commune, estime, chez, trajets, retours, horaires, nombre, mieux } = r
+    return { ...p, jours, estime, trajets, retours, horaires, nombre, possibles: cas.lieux.length, repere: R.repere(chez), ...loyerDe(R, commune, cas.detail), mieux: mieux.map(q => decrire(R, q, cas.detail)) }
   }
 }
 let etat = null

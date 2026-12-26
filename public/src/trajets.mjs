@@ -9,11 +9,13 @@ export const MARCHE_MAX = 1800 // secondes à pied au plus, à chaque bout du tr
 const TROP_LONG = 6 * 3600
 export const PLAGE = { pas: 300, nombre: 13 } // une heure, de 5 en 5 minutes
 
+const rang = (part, n) => Math.ceil(part * n) - 1, SOUVENT = .5, PARFOIS = .9
 /** Durée habituelle (médiane) et mauvaise (9e décile : au moins neuf valeurs sur dix font aussi bien ou mieux). */
 export function resumer(valeurs) {
-  const v = Float64Array.from(valeurs).sort(), rang = p => v[Math.ceil(p * v.length) - 1]
-  return { souvent: rang(.5), parfois: rang(.9) }
+  const v = Float64Array.from(valeurs).sort()
+  return { souvent: v[rang(SOUVENT, v.length)], parfois: v[rang(PARFOIS, v.length)] }
 }
+const minutes = s => s < TROP_LONG ? Math.ceil(s / 60) : Infinity
 const quitter = (montee, { arrets }) => arrets.reduce((d, [arret, marche]) => Math.max(d, montee[arret] - marche), -Infinity)
 
 /**
@@ -32,12 +34,13 @@ export class Trajets {
   /** Minutes (arrondies au-dessus) entre l'adresse et chaque lieu, attente comprise ; Infinity si hors d'atteinte. `heure` en secondes : arrivée voulue le matin, départ le soir. */
   async trajets({ la, lo }, heure) {
     const limite = heure * this.signe, R = await ruesAutour(la, lo, MARCHE_MAX, this.rues), t = departs(this.acces, departAuPlusTard(this.inverse, R.arrets(this.sens.adresse), limite)) // rien d'asynchrone après : `inverse` est partagé
+    const pied = this.aPied({ la, lo }, R)
+    return Float64Array.from(t, (d, i) => minutes(Math.min(limite - d, pied(i))))
+  }
+  /** Secondes de marche directe entre l'adresse et le lieu `i`, Infinity si c'est trop loin. */
+  aPied({ la, lo }, rues) {
     const [x, y] = plan(la, lo), portee = MARCHE_MAX * 1.25
-    return Float64Array.from(t, (d, i) => {
-      const [u, v] = this.plan[i], pied = Math.abs(u - x) < portee && Math.abs(v - y) < portee ? R.vers(this.lieux.la[i], this.lieux.lo[i]) : Infinity
-      const s = Math.min(limite - d, pied)
-      return s < TROP_LONG ? Math.ceil(s / 60) : Infinity
-    })
+    return i => { const [u, v] = this.plan[i]; return Math.abs(u - x) < portee && Math.abs(v - y) < portee ? rues.vers(this.lieux.la[i], this.lieux.lo[i]) : Infinity }
   }
   /** Dernières montées pour chaque heure autour de `heure` : l'heure qui précède l'arrivée le matin, l'heure qui suit le départ le soir. Gardé pour les huit dernières adresses. */
   async plage({ la, lo }, heure) {
@@ -54,8 +57,21 @@ export class Trajets {
   /** Durées (minutes) entre un domicile (`lieu` ou `porte`) et l'adresse d'une `plage`, à chacune de ses heures : { heures, valeurs, souvent, parfois }. */
   selonHeure({ rues, heures, montees }, chez) {
     const pied = rues.vers(chez.la, chez.lo)
-    const valeurs = heures.map((h, k) => { const s = Math.min(h * this.signe - quitter(montees[k], chez), pied); return s < TROP_LONG ? Math.ceil(s / 60) : Infinity })
+    const valeurs = heures.map((h, k) => minutes(Math.min(h * this.signe - quitter(montees[k], chez), pied)))
     return { heures, valeurs, ...resumer(valeurs) }
+  }
+  /** Le même résumé pour tous les lieux de `choix`, en un seul passage sur leurs accès : { souvent, parfois }, minutes par lieu, Infinity pour les autres lieux. */
+  async resumes(adresse, heure, choix) {
+    const { rues, heures, montees } = await this.plage(adresse, heure), { debut, arret, marche } = this.acces, K = heures.length, S = montees[0].length, pied = this.aPied(adresse, rues)
+    const reste = new Float64Array(S * K), v = new Float64Array(K) // secondes entre la montée à chaque arrêt et l'heure voulue, les treize heures côte à côte
+    montees.forEach((m, k) => { const h = heures[k] * this.signe; for (let s = 0; s < S; s++) reste[s * K + k] = h - m[s] })
+    const r = { souvent: new Float64Array(this.lieux.L).fill(Infinity), parfois: new Float64Array(this.lieux.L).fill(Infinity) }
+    for (const i of choix) {
+      v.fill(pied(i))
+      for (let j = debut[i]; j < debut[i + 1]; j++) for (let k = 0, o = arret[j] * K, w = marche[j]; k < K; k++) { const s = reste[o + k] + w; if (s < v[k]) v[k] = s }
+      v.sort(); r.souvent[i] = minutes(v[rang(SOUVENT, K)]); r.parfois[i] = minutes(v[rang(PARFOIS, K)])
+    }
+    return r
   }
   /** Domicile { la, lo, arrets: [[arrêt, secondes à pied]] } : le centre du lieu `i`, ou une adresse exacte. */
   lieu(i) {
