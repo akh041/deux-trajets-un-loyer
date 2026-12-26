@@ -48,7 +48,7 @@ npm test
 - `public/src/ouvrier.mjs` : le calcul, dans un Web Worker. `page.mjs` et `carte.mjs` : l'interface, avec MapLibre GL.
 - `outils/` : préparation des données. Chaque fichier commence par sa commande d'utilisation.
 
-Pour reconstruire les données, il faut le GTFS d'Île-de-France Mobilités, un extrait OpenStreetMap de la région, les carreaux Filosofi 2021 de l'Insee, les indicateurs de loyers de l'ANIL et les résultats de l'OLAP pour Paris (L7501). Lancer ensuite, dans l'ordre, `reseau.py`, `marche.mjs`, `lieux.py`, `acces.mjs` et `rues.mjs`.
+Pour reconstruire les données, il faut le GTFS d'Île-de-France Mobilités, un extrait OpenStreetMap de la région, les carreaux Filosofi 2021 de l'Insee, les indicateurs de loyers de l'ANIL et les résultats de l'OLAP pour Paris (L7501). Lancer ensuite, dans l'ordre, `reseau.py`, `marche.mjs`, `lieux.py`, `acces.mjs` et `rues.mjs`. `retards.py` reporte ensuite sur chaque train les retards de 60 jours de 2025 (ART) ; la page ne s'en sert pas encore.
 
 ## Licences
 
