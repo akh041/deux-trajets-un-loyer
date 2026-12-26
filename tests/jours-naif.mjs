@@ -81,7 +81,7 @@ export async function verifier(t, { a, b, heure, retour, limites, jours }) {
   // les propositions, puis des lieux battus d'avance
   for (const i of [...propositions.map(p => p.i), ...lieux.filter((_, k) => k % 900 === 0)]) { const chez = R.lieu(i), chezSoir = retour && R.soir.lieu(i); domiciles.push({ i, chez, chezSoir, l: mois[i], ...await R.itineraires({ a, b, heure, retour }, chez, chezSoir) }) }
   const resultat = await rejouer(R, J, JS, { a, b, heure, retour, lieux, mois }, domiciles)
-  let paires = 0, suivis = 0, battus = 0, doubles = 0, depasses = 0; const connus = [0, 0]
+  let paires = 0, suivis = 0, battus = 0, doubles = 0, depasses = 0; const connus = [0, 0], vus = new Map() // jours à l'heure et en retard, à 5 min près, parmi les jours suivis à la main
   for (const j of jours) {
     const durees = []
     for (const q of [a, b]) {
@@ -98,7 +98,7 @@ export async function verifier(t, { a, b, heure, retour, limites, jours }) {
         const cote = q === a ? 0 : 1
         for (const d of domiciles.filter((_, x) => x % 4 === j % 4)) {
           const trajet = (soir ? d.retours : d.trajets)[cote], limite = soir ? trajet.arrivee : h, tard = x => Math.max(0, Math.ceil((suivre(T.reseau, reel, trajet, trajet.depart - 60 * x) - limite) / 60)), v = jr.suivi(trajet, limite)
-          assert.equal(v.retard, tard(0)); suivis++
+          assert.equal(v.retard, tard(0)); suivis++; const cle = [domiciles.indexOf(d), cote, +soir].join(), vu = vus.get(cle) ?? [0, 0]; vu[+(tard(0) > 5)]++; vus.set(cle, vu)
           if (v.avance < Infinity) { assert.equal(tard(v.avance), 0); if (v.avance) assert.ok(tard(v.avance - 1) > 0) } else assert.ok(tard(60) > 0)
         }
       }
@@ -118,7 +118,7 @@ export async function verifier(t, { a, b, heure, retour, limites, jours }) {
     const absente = (ligne, gare) => (retards[n].nonVues[ligne] ?? []).includes(g.meta.noms[gare]), horaire = new Set(), estime = new Set()
     for (const { ligne, type, arrets } of etapes) if (type !== 2 || ligne === 'TER') horaire.add(`${ligne} ${type}`); else if (arrets.some(x => absente(ligne, x))) estime.add(ligne)
     assert.deepEqual([s.suppose.horaire.map(x => x.join(' ')).sort(), s.suppose.estime.toSorted()], [[...horaire].sort(), [...estime].sort()])
-    assert.ok(s.aTemps === 60 ? s.enRetard === 0 : s.enRetard >= 1); if (s.aTemps < 30) assert.ok(s.enRetard >= s.souvent)
+    assert.ok(s.aTemps === 60 ? s.enRetard === 0 : s.enRetard >= 6); const [bons, tards] = vus.get([x, k, n].join()) ?? [0, 0]; assert.ok(s.aTemps >= bons && 60 - s.aTemps >= tards); if (s.aTemps < 30) assert.ok(s.enRetard >= s.souvent)
     assert.equal(s.connu, connu); connus[+connu]++; if (!connu) assert.ok(s.aTemps === 60 && s.parfois === 0 && s.avance === 0)
   })))
   assert.ok(connus[1] > 5)

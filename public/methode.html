@@ -46,8 +46,8 @@
 <h2 id="retards">Jours à l’heure et marge : les retards</h2>
 <p>Le site rejoue 60 vrais jours de 2025. Chaque RER et chaque Transilien de l’horaire prend le retard observé ce jour-là, à chaque gare, sur le train qui lui correspond. Les retards arrivent donc comme dans la réalité : en paquets, le même jour, sur plusieurs trains de suite.</p>
 <ul>
-<li><strong>« À l’heure 53 jours sur 60, sinon environ 24 min de retard »</strong>, par exemple : le second chiffre est le retard médian des sept autres jours. Un trajet rarement mais très en retard et un trajet souvent un peu en retard se distinguent ainsi.</li>
-<li><strong>« Marge »</strong> : partir d’autant plus tôt suffit pour être à l’heure neuf jours sur dix. Vous suivez le trajet prévu, avec les mêmes gares. À chacune, vous prenez le train direct qui arrive le premier. Une correspondance est attrapée si le temps de marche suffit, sans les 2 minutes de sécurité.</li>
+<li><strong>« À l’heure 51 jours sur 60, sinon environ 7 min de retard »</strong>, par exemple : 51 jours, vous arrivez à l’heure ou avec 5 minutes de retard au plus. Le second chiffre est le retard médian des neuf autres jours. La fiche fermée arrondit : « en retard 1 jour sur 7 ». Un trajet rarement mais très en retard et un trajet souvent un peu en retard se distinguent ainsi.</li>
+<li><strong>« Marge »</strong> : partir d’autant plus tôt évite tout retard, même d’une minute, neuf jours sur dix. La fiche n’en parle que si le retard dépasse 5 minutes plus d’un jour sur dix. Vous suivez le trajet prévu, avec les mêmes gares. À chacune, vous prenez le train direct qui arrive le premier. Une correspondance est attrapée si le temps de marche suffit, sans les 2 minutes de sécurité.</li>
 <li><strong>Le soir</strong>, le retard se compte sur l’heure prévue d’arrivée chez soi.</li>
 <li><strong>« Un autre lieu faisait mieux 7 jours sur 60 »</strong> : ces jours-là, un autre lieu possible faisait au moins aussi bien partout, et mieux sur un point. Sans cette phrase, ce n’est jamais arrivé, ou le lieu est déjà battu en théorie. Chaque lieu prend alors son meilleur trajet du jour, comme si tous les retards étaient connus d’avance. Ce compte porte toujours sur l’heure choisie.</li>
 </ul>
@@ -63,18 +63,18 @@
 <p>Nous avons refait le calcul en changeant une hypothèse à la fois, sur 8 recherches choisies par nous, avec le retour : 95 lieux proposés, 190 trajets dans chaque sens.</p>
 <div class="defile" tabindex="0" role="region" aria-label="Tableau de sensibilité">
 <table>
-<thead><tr><th scope="col">Hypothèse changée</th><th scope="col">À l’heure le matin<br><small>jours sur 60, en moyenne</small></th><th scope="col">Marge changée de plus de 5 min<br><small>part des trajets</small></th><th scope="col">« Un autre lieu faisait mieux » changé de plus de 5 jours<br><small>part des lieux</small></th></tr></thead>
+<thead><tr><th scope="col">Hypothèse changée</th><th scope="col">À l’heure le matin, à 5 min près<br><small>jours sur 60, en moyenne</small></th><th scope="col">Marge changée de plus de 5 min<br><small>part des trajets</small></th><th scope="col">« Un autre lieu faisait mieux » changé de plus de 5 jours<br><small>part des lieux</small></th></tr></thead>
 <tbody>
-<tr><th scope="row">Aucune</th><td>48</td><td></td><td></td></tr>
-<tr><th scope="row">Trains supprimés au hasard, au taux de 2025</th><td>46</td><td>14 %</td><td>0 %</td></tr>
-<tr><th scope="row">Métro, tram et bus parfois en retard</th><td>42</td><td>3 %</td><td>2 %</td></tr>
-<tr><th scope="row">Aucun retard dans les gares sans horaires observés</th><td>52</td><td>4 %</td><td>6 %</td></tr>
-<tr><th scope="row">Retards doublés dans ces gares</th><td>46</td><td>8 %</td><td>4 %</td></tr>
-<tr><th scope="row">Suppressions, métro et bus en retard, retards doublés dans ces gares</th><td>39</td><td>24 %</td><td>9 %</td></tr>
+<tr><th scope="row">Aucune</th><td>57</td><td></td><td></td></tr>
+<tr><th scope="row">Trains supprimés au hasard, au taux de 2025</th><td>56</td><td>12 %</td><td>0 %</td></tr>
+<tr><th scope="row">Métro, tram et bus parfois en retard</th><td>57</td><td>2 %</td><td>2 %</td></tr>
+<tr><th scope="row">Aucun retard dans les gares sans horaires observés</th><td>58</td><td>4 %</td><td>6 %</td></tr>
+<tr><th scope="row">Retards doublés dans ces gares</th><td>55</td><td>8 %</td><td>4 %</td></tr>
+<tr><th scope="row">Suppressions, métro et bus en retard, retards doublés dans ces gares</th><td>54</td><td>22 %</td><td>9 %</td></tr>
 </tbody>
 </table>
 </div>
-<p>Le compte des jours où un autre lieu faisait mieux résiste bien. La marge, moins : dans le cas le plus dur, près d’un trajet sur quatre change de plus de 5 minutes, et la marge médiane passe de 0 à 5 minutes. Prenez-la comme un minimum.</p>
+<p>Le compte des jours où un autre lieu faisait mieux résiste bien. La marge, moins : dans le cas le plus dur, plus d’un trajet sur cinq change de plus de 5 minutes, et la marge médiane passe de 0 à 5 minutes. Prenez-la comme un minimum.</p>
 <p>Le taux de suppression est celui que l’ART publie pour chaque ligne, de 1 à 9 % des trains. Pour le métro, le tram et le bus, nous avons inventé un ordre de grandeur, sans source : un métro sur dix a au moins 3 minutes de retard, un tram ou un bus sur dix au moins 5. Les résultats lieu par lieu : <a href="mesures/sensibilite.csv">sensibilité</a> (CSV).</p>
 
 <h2>Nos durées face à OpenTripPlanner</h2>

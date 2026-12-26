@@ -1,7 +1,7 @@
 // Vrais jours de 2025 rejoués : l'horaire du site, chaque train décalé du retard observé ce jour-là (retards.mjs). Métro, tram et bus restent à l'heure prévue.
 import { retourner } from './reseau.mjs'
 import { Raptor, INF, departAuPlusTard } from './raptor.mjs'
-import { INCONNU } from './retards.mjs'
+import { INCONNU, TOLERANCE } from './retards.mjs'
 import { minutes, quitter, resumer } from './trajets.mjs'
 
 const AVANCE_MAX = 60 // minutes : au-delà, partir plus tôt ne suffit pas
@@ -127,10 +127,10 @@ export async function rejouer(R, J, JS, recherche, domiciles, pause = () => {}) 
 }
 
 /**
- * Bilan d'un trajet suivi chaque jour : { jours, aTemps, enRetard, souvent, parfois, avance } ; `rejouer` y ajoute `connu` et `suppose` (voir `Jours`). `aTemps` : jours sans retard ; `enRetard` : retard médian des autres jours, 0 s'il n'y en a pas ; `souvent`, `parfois` : retard médian et 9e décile (minutes) ;
- * `avance` : minutes d'avance qui suffisent neuf jours sur dix. Le retard se compte sur l'heure d'arrivée voulue le matin, sur l'arrivée prévue le soir.
+ * Bilan d'un trajet suivi chaque jour : { jours, aTemps, enRetard, souvent, parfois, avance } ; `rejouer` y ajoute `connu` et `suppose` (voir `Jours`). `aTemps` : jours à l'heure, à `TOLERANCE` près ; `enRetard` : retard médian des autres jours, 0 s'il n'y en a pas ; `souvent`, `parfois` : retard médian et 9e décile (minutes) ;
+ * `avance` : minutes d'avance qui évitent tout retard neuf jours sur dix. Le retard se compte sur l'heure d'arrivée voulue le matin, sur l'arrivée prévue le soir.
  */
 function bilan(S) {
-  const tard = S.map(s => s.retard).filter(r => r)
+  const tard = S.map(s => s.retard).filter(r => r > TOLERANCE)
   return { jours: S.length, aTemps: S.length - tard.length, enRetard: tard.length ? resumer(tard).souvent : 0, ...resumer(S.map(s => s.retard)), avance: resumer(S.map(s => s.avance)).parfois }
 }

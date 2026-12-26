@@ -1,6 +1,7 @@
 // Jours rejoués : le retard de chaque train de l'horaire, minute par minute, pour de vrais jours de 2025 (outils/retards.py).
 import { sections } from './reseau.mjs'
 
+export const TOLERANCE = 5 // minutes : on est « à l'heure » jusque-là, le seuil des taux de ponctualité publiés pour les trains
 export const INCONNU = 63 // minutes : aucun train comparable observé
 export const OBSERVEE = 0, EMPRUNTEE = 1 // d'où viennent les retards d'une course ; 2 : aucune donnée
 
