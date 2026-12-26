@@ -48,6 +48,8 @@ export class Jours {
     this.liaisons.set(cle, r)
     return r
   }
+  /** Un trajet prend-il au moins un train dont les retards sont connus ? Sinon, il est toujours à l'heure par hypothèse. */
+  connu({ etapes }) { const trains = this.trains ??= new Set(this.motifs.map(([p]) => p)); return etapes.some(({ arrets }) => this.directs(...arrets).some(([p]) => trains.has(p))) }
   /**
    * Heure d'arrivée, le jour posé, de qui part à `depart` et suit le trajet prévu (`itineraire`) : mêmes arrêts de montée et de descente et, à chacun,
    * le véhicule direct qui arrive le premier parmi ceux qui ne sont pas encore partis. Infinity si aucun n'est connu.
@@ -79,7 +81,7 @@ export class Jours {
  * Rejoue chaque jour pour des `domiciles` [{ chez, chezSoir, l, trajets, retours }] (voir `Recherche.itineraires`) face aux lieux possibles de `recherche`.
  * `J` : les `Jours` du matin ; `JS` : ceux du soir, si la recherche compte un retour. `pause` : attendue entre deux jours, pour laisser passer d'autres calculs.
  * Renvoie pour chacun { battus, a: [aller, retour], b } : `battus[j]` = 1 si, le jour j, un lieu possible faisait mieux (mêmes règles que le front, à l'heure choisie,
- * chacun prenant le meilleur trajet de ce jour-là) ; aller et retour : voir `bilan`.
+ * chacun prenant le meilleur trajet de ce jour-là) ; aller et retour : voir `bilan`, null sans trajet.
  */
 export async function rejouer(R, J, JS, recherche, domiciles, pause = () => {}) {
   const { a, b, heure, retour, lieux, mois } = recherche, sens = [[R, J, heure, 'chez'], ...retour ? [[R.soir, JS, retour, 'chezSoir']] : []]
@@ -111,14 +113,13 @@ export async function rejouer(R, J, JS, recherche, domiciles, pause = () => {}) 
       for (let y = 0; y < n; y++) { const m = mois[lieux[y]]; if (A[y] <= pa && B[y] <= pb && m <= l && (A[y] < pa || B[y] < pb || m < l)) { battus[x][j] = 1; break } }
     })
   }
-  return domiciles.map((_, x) => ({ battus: battus[x], ...Object.fromEntries(['a', 'b'].map((q, k) => [q, suivis[x][k].map(bilan)])) }))
+  return domiciles.map((_, x) => ({ battus: battus[x], ...Object.fromEntries(['a', 'b'].map((q, k) => [q, suivis[x][k].map((S, s) => S.length ? { ...bilan(S), connu: sens[s][1].connu((s ? domiciles[x].retours : domiciles[x].trajets)[k]) } : null)])) }))
 }
 
 /**
- * Bilan d'un trajet suivi chaque jour : { jours, aTemps, souvent, parfois, avance }. `aTemps` : jours sans retard ; `souvent`, `parfois` : retard médian et 9e décile (minutes) ;
- * `avance` : minutes d'avance qui suffisent neuf jours sur dix. Le retard se compte sur l'heure d'arrivée voulue le matin, sur l'arrivée prévue le soir. Null sans trajet.
+ * Bilan d'un trajet suivi chaque jour : { jours, aTemps, souvent, parfois, avance } ; `rejouer` y ajoute `connu` (voir `Jours`). `aTemps` : jours sans retard ; `souvent`, `parfois` : retard médian et 9e décile (minutes) ;
+ * `avance` : minutes d'avance qui suffisent neuf jours sur dix. Le retard se compte sur l'heure d'arrivée voulue le matin, sur l'arrivée prévue le soir.
  */
 function bilan(S) {
-  if (!S.length) return null
   return { jours: S.length, aTemps: S.filter(s => !s.retard).length, ...resumer(S.map(s => s.retard)), avance: resumer(S.map(s => s.avance)).parfois }
 }

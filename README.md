@@ -16,7 +16,7 @@ Indiquez deux adresses de travail, une surface et un loyer maximum. Le site calc
 | Durées depuis le centre du carré, comme sur le site | la même référence, 387 trajets | écart médian 1,4 min, 9 sur 10 sous 5,4 min |
 | Trajets d'une annonce, depuis son adresse exacte (30 min de marche au plus) | OpenTripPlanner, les mêmes 496 trajets | écart médian 0,5 min, 9 sur 10 sous 5,8 min, 1 trajet introuvable |
 | Retour, départ à 18 h, de porte à porte | OpenTripPlanner, les mêmes adresses en sens inverse, 494 trajets | écart médian 0,5 min, 9 sur 10 sous 5,6 min, pire 31,0 min, 1 trajet introuvable |
-| Recherche d'horaires | méthode naïve, 197 027 trajets le matin et 242 299 le soir | 0 écart |
+| Recherche d'horaires | méthode naïve, 195 709 trajets le matin et 184 778 le soir | 0 écart |
 | Trajet le moins pénible à départ égal (un changement compte comme 5 min à pied) | méthode naïve, 116 trajets | 0 écart |
 | Durées selon l'heure (« souvent », « parfois ») | recherche complète refaite à chacune des 13 heures, 224 304 durées | 0 écart |
 | Choix des lieux non battus | force brute, 2 000 petits cas, 4 recherches réelles et 2 avec le retour | 0 écart |

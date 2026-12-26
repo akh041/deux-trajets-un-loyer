@@ -9,14 +9,14 @@ import { Raptor, departAuPlusTard, moinsPenible } from '../public/src/raptor.mjs
 import { Pietons, chargerReseau, lireLiens } from './marche.mjs'
 import { plan } from '../public/src/marche.mjs'
 import { lireLieux, lireAcces } from '../public/src/lieux.mjs'
-import { SOIR, donnees, ici, ouvrir } from './periode.mjs'
+import { SOIR, construit, ici, ouvrir } from './periode.mjs'
 
 const o = Object.fromEntries(process.argv.filter(a => a.startsWith('--')).map(a => a.slice(2).split('=')))
 const [pbf, fp, fr] = process.argv.slice(2).filter(a => !a.startsWith('--')), LIMITE = (SOIR ? -18 : 9) * 3600, TROP_LONG = 9 * 3600
 const ACCES = +(o.acces ?? 2700) // 45 min de marche au plus, comme OTP
 const lignes = f => readFileSync(f, 'utf8').trim().split(/\r?\n/).slice(1).map(l => l.split(','))
 const g = chargerReseau(null), W = new Pietons(g, pbf)
-const lieux = o.carreaux && lireLieux(ouvrir(ici('public/donnees/lieux.bin.gz'))), acces = o.carreaux && lireAcces(ouvrir(donnees('acces.bin.gz')))
+const lieux = o.carreaux && lireLieux(ouvrir(ici('public/donnees/lieux.bin.gz'))), acces = o.carreaux && lireAcces(ouvrir(construit('acces.bin.gz')))
 function carreau(la, lo) {
   const [x, y] = plan(la, lo); let d = 142, l = -1
   for (let i = 0; i < lieux.L; i++) { const [u, v] = plan(lieux.la[i], lieux.lo[i]), e = Math.hypot(u - x, v - y); if (e < d) { d = e; l = i } }

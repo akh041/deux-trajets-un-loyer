@@ -8,6 +8,7 @@ import { INF, MARGE } from '../public/src/raptor.mjs'
 import { lireAcces, lireLieux } from '../public/src/lieux.mjs'
 import { lirePortes, ruesAutour } from '../public/src/rues.mjs'
 import { MARCHE_MAX, Trajets } from '../public/src/trajets.mjs'
+import { LOCATAIRES_MIN } from '../public/src/recherche.mjs'
 
 const brut = f => readFileSync(new URL('../public/donnees/' + f, import.meta.url))
 const ouvrir = f => { const b = gunzipSync(brut(f)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }
@@ -18,8 +19,9 @@ const S = new Trajets({
 })
 const buts = [
   [{ la: 48.8919, lo: 2.2385 }, 18 * 3600], [{ la: 48.8433, lo: 2.5837 }, 17.5 * 3600], [{ la: 48.7256, lo: 2.2586 }, 19 * 3600],
-  [{ la: 48.8674, lo: 2.3636 }, 19.5 * 3600], [{ la: 48.9358, lo: 2.3580 }, 18.25 * 3600]
-]
+  [{ la: 48.8674, lo: 2.3636 }, 19.5 * 3600], [{ la: 48.9358, lo: 2.3580 }, 18.25 * 3600],
+  [{ la: 48.8443, lo: 2.3744 }, 18 * 3600], [{ la: 49.0040, lo: 2.5711 }, 18.5 * 3600], [{ la: 48.8014, lo: 2.1301 }, 17.75 * 3600], [{ la: 48.5396, lo: 2.6553 }, 17.5 * 3600], [{ la: 48.8404, lo: 2.3198 }, 19 * 3600]
+], proposables = [...lieux.locataires.keys()].filter(i => lieux.locataires[i] >= LOCATAIRES_MIN) // les seuls lieux dont la marche est publiée
 
 /** Descente de véhicule au plus tôt à chaque arrêt : relaxation répétée de toutes les courses. */
 function naif(entree, t0) {
@@ -43,11 +45,11 @@ function naif(entree, t0) {
   return quai
 }
 
-test('retour : 0 écart avec la méthode naïve, de l’adresse à chaque lieu habité, sur plus de 100 000 trajets', async t => {
+test('retour : 0 écart avec la méthode naïve, de l’adresse à chaque lieu proposable, sur plus de 100 000 trajets', async t => {
   let vus = 0, ecarts = 0
   for (const [q, heure] of buts) {
     const T = await S.trajets(q, heure), R = await ruesAutour(q.la, q.lo, MARCHE_MAX, S.rues), quai = naif(R.arrets(0), heure)
-    for (let i = 0; i < lieux.L; i++) {
+    for (const i of proposables) {
       let fin = heure + R.vers(lieux.la[i], lieux.lo[i])
       for (const [s, w] of S.lieu(i).arrets) fin = Math.min(fin, quai[s] + w)
       const d = fin - heure < 6 * 3600 ? Math.ceil((fin - heure) / 60) : Infinity
@@ -64,7 +66,7 @@ test('retour détaillé : part après l’heure dite, étapes possibles dans le 
   for (const [q, heure] of buts) {
     const T = await S.trajets(q, heure), numero = new Map()
     g.meta.noms.forEach((n, s) => numero.has(n) ? numero.get(n).push(s) : numero.set(n, [s]))
-    for (let i = 137; i < lieux.L; i += 2003) {
+    for (const i of proposables.filter((_, k) => k % 1009 === 137)) {
       const r = await S.itineraire(q, heure, S.lieu(i))
       assert.equal(r ? r.minutes : Infinity, T[i])
       if (!r?.etapes.length) continue

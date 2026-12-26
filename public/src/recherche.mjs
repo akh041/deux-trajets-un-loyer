@@ -48,7 +48,7 @@ export class Recherche extends Trajets {
     return { ...recherche, detail, mois, lieux, front }
   }
   /**
-   * Juge une annonce à l'adresse `ici` : { p: { a, b, l }, jours, commune, estime, chez, trajets, retours, horaires, nombre, mieux }, ou null hors de la zone couverte.
+   * Juge une annonce à l'adresse `ici` : { p: { a, b, l }, jours, commune, estime, chez, chezSoir, trajets, retours, horaires, nombre, mieux }, ou null hors de la zone couverte.
    * `prix` : loyer demandé (€/mois) ; sans lui, l'estimation de la commune. `nombre` : lieux possibles qui la battent ;
    * `mieux` : trois au plus, parmi les non battus (celui qui la bat du plus, le moins cher, le plus court), du moins cher au plus cher.
    * `recherche` : { a, b (adresses), heure, retour, critere, detail, lieux, front, A, B, mois } ; avec un retour, p.a, p.b, A et B sont des moyennes, et `jours` donne { a: [aller, retour], b }.
@@ -63,7 +63,7 @@ export class Recherche extends Trajets {
     const estime = Math.round(detail[commune].mois / PAS_LOYER) * PAS_LOYER, p = { a: jours ? moyenne(...a) : a[0], b: jours ? moyenne(...b) : b[0], l: prix ?? estime }
     const M = battants(F, p), min = f => M.reduce((m, q) => f(q) < f(m) ? q : m)
     const mieux = M.length ? [...new Set([M[0], min(q => q.l), min(q => q.a + q.b)])].sort((q, r) => q.l - r.l) : []
-    return { p, jours, commune, estime, chez, trajets, retours, horaires, mieux, nombre: battants(lieux.map(i => ({ a: A[i], b: B[i], l: mois[i] })), p).length }
+    return { p, jours, commune, estime, chez, chezSoir, trajets, retours, horaires, mieux, nombre: battants(lieux.map(i => ({ a: A[i], b: B[i], l: mois[i] })), p).length }
   }
   /** Trajets détaillés de A et de B : { trajets, retours }, `retours` valant null sans heure de `retour`. `chezSoir` : le même domicile, vu par `this.soir`. */
   async itineraires({ a, b, heure, retour }, chez, chezSoir) {

@@ -51,14 +51,15 @@ const { port1, port2 } = new MessageChannel(), attente = []
 port1.onmessage = () => attente.shift()()
 /** Laisse passer les messages en attente. */
 const souffler = () => new Promise(r => { attente.push(r); port2.postMessage(null) })
-/** Bilan des jours rejoués pour chaque proposition de la dernière recherche : [{ i, jours, battus, a: [aller, retour], b }] (voir jours.mjs) ; null si une autre recherche l'a remplacée entre-temps. */
-async function rejouerPropositions(R) {
-  const cas = etat, domiciles = []
+/** Bilan des jours rejoués de chacun des `lieux` face à la dernière recherche, ou de l'annonce jugée si `lieux` manque : [{ jours, battus, a: [aller, retour], b }] (voir jours.mjs) ; null si une autre demande l'a remplacée entre-temps. */
+async function rejouerJours(R, lieux) {
+  const cas = lieux ? etat : annonce?.cas, jugee = annonce, change = () => lieux ? cas !== etat : jugee !== annonce
   if (!cas) return null
-  const J = await chargerJours(R, ''), JS = cas.retour ? await chargerJours(R.soir, 'soir/') : null
-  for (const i of cas.choix) { const chez = R.lieu(i), chezSoir = cas.retour && R.soir.lieu(i); domiciles.push({ i, chez, chezSoir, l: cas.mois[i], ...await R.itineraires(cas, chez, chezSoir) }) }
-  const r = await rejouer(R, J, JS, cas, domiciles, async () => { await souffler(); if (cas !== etat) throw REMPLACEE }).catch(e => { if (e !== REMPLACEE) throw e })
-  return r ? r.map(({ battus, a, b }, x) => ({ i: domiciles[x].i, jours: battus.length, battus: battus.reduce((s, v) => s + v, 0), a, b })) : null
+  const J = await chargerJours(R, ''), JS = cas.retour ? await chargerJours(R.soir, 'soir/') : null, domiciles = lieux ? [] : [jugee.domicile]
+  if (change()) return null
+  for (const i of lieux ?? []) { const chez = R.lieu(i), chezSoir = cas.retour && R.soir.lieu(i); domiciles.push({ chez, chezSoir, l: cas.mois[i], ...await R.itineraires(cas, chez, chezSoir) }) }
+  const r = await rejouer(R, J, JS, cas, domiciles, async () => { await souffler(); if (change()) throw REMPLACEE }).catch(e => { if (e !== REMPLACEE) throw e })
+  return r ? r.map(({ battus, a, b }) => ({ jours: battus.length, battus: battus.reduce((s, v) => s + v, 0), a, b })) : null
 }
 const REMPLACEE = Symbol('recherche remplacée')
 
@@ -96,12 +97,13 @@ const reponses = {
   /** Une annonce face à la dernière recherche ; null hors de la zone couverte. */
   async evaluer(R, { ici, prix, surface }) {
     const cas = surface === etat.surface ? etat : R.aSurface(etat, surface), r = await R.evaluer(cas, ici, prix)
+    annonce = r && { cas, domicile: { chez: r.chez, chezSoir: r.chezSoir, l: r.p.l, trajets: r.trajets, retours: r.retours } }
     if (!r) return null
     const { p, jours, commune, estime, chez, trajets, retours, horaires, nombre, mieux } = r
     return { ...p, jours, estime, trajets, retours, horaires, nombre, possibles: cas.lieux.length, repere: R.repere(chez), ...loyerDe(R, commune, cas.detail), mieux: mieux.map(q => decrire(R, q, cas.detail)) }
   }
 }
-let etat = null
+let etat = null, annonce = null // dernière recherche, dernière annonce jugée
 const domicile = (R, i) => [R.lieu(i), etat.retour && R.soir.lieu(i)]
 
 /** Nom d'une commune, fourchette de son loyer et provenance de l'estimation. */
@@ -126,6 +128,6 @@ const repondre = async (id, travail) => {
 }
 onmessage = ({ data }) => {
   if (data.type === 'soir') repondre(data.id, chargerSoir) // hors de la file : la page reste utilisable pendant ce chargement
-  else if (data.type === 'rejouer') repondre(data.id, async () => { const R = await pret; await file; return rejouerPropositions(R) }) // hors de la file aussi : une fiche ouverte pendant ce calcul n'attend pas
+  else if (data.type === 'rejouer') repondre(data.id, async () => { const R = await pret; await file; return rejouerJours(R, data.lieux) }) // hors de la file aussi : une fiche ouverte pendant ce calcul n'attend pas
   else file = file.then(() => repondre(data.id, async () => reponses[data.type](await pret, data)))
 }

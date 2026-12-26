@@ -1,6 +1,6 @@
 // Marche de chaque lieu habité aux arrêts utiles.
 // 1. node acces.mjs voies.osm.pbf i/n : morceau i sur n, dans construit/
-// 2. node acces.mjs assembler : public/donnees/acces.bin.gz, puis comparaison avec la table complète
+// 2. node acces.mjs assembler : public/donnees/acces.bin.gz (lieux proposables seulement) et construit/acces.bin.gz (tous, pour comparer.mjs), puis comparaison avec la marche à tous les arrêts
 // PERIODE=soir : marche des arrêts aux lieux, pour le retour
 // Un arrêt est utile si, pour au moins une course, c'est là qu'il faut la prendre : ailleurs, on partirait de chez soi plus tôt.
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
@@ -10,6 +10,7 @@ import { Pietons, chargerReseau } from './marche.mjs'
 import { lireLieux, lireAcces, departs } from '../public/src/lieux.mjs'
 import { retourner } from '../public/src/reseau.mjs'
 import { Raptor, departAuPlusTard, MARGE } from '../public/src/raptor.mjs'
+import { LOCATAIRES_MIN } from '../public/src/recherche.mjs'
 
 const MAX = 1800, PAS = 10 // 30 min de marche au plus, durées arrondies à 10 s
 // Le soir, tout se calcule sur le réseau à l'envers : quitter le travail à 18 h y devient « arriver avant -18 h », et sortir d'une station, y entrer.
@@ -77,6 +78,16 @@ function assembler() {
     }
     pos[l % n] = o; nombre.push(k); tout.debut.push(tout.arret.length)
   }
+  ecrire(construit('acces.bin.gz'), nombre, arret, marche)
+  const garde = [...nombre.keys()].filter(l => lieux.locataires[l] >= LOCATAIRES_MIN), debut = [0]; nombre.forEach((k, l) => debut.push(debut[l] + k))
+  const extrait = T => garde.flatMap(l => T.slice(debut[l], debut[l + 1]))
+  const taille = ecrire(donnees('acces.bin.gz'), nombre.map((k, l) => lieux.locataires[l] >= LOCATAIRES_MIN ? k : 0), extrait(arret), extrait(marche))
+  console.log(tout.arret.length, 'accès, dont', arret.length, 'utiles ;', taille, 'octets gz pour', garde.length, 'lieux proposables ;', garde.filter(l => !nombre[l]).length, 'd’entre eux sans arrêt')
+  comparer(tout, garde)
+}
+
+/** Écrit une table d'accès ; renvoie sa taille compressée. */
+function ecrire(fichier, nombre, arret, marche) {
   if (Math.max(...nombre) > 255) throw new Error('trop d’arrêts utiles pour un octet : ' + Math.max(...nombre))
   const secs = [['nombre', 'uint8', Uint8Array.from(nombre)], ['arret', 'uint16', Uint16Array.from(arret)], ['marche', 'uint8', Uint8Array.from(marche)]]
   let tete = Buffer.from(JSON.stringify({ pas: PAS, max: MAX, secs: secs.map(([a, t, v]) => [a, t, v.length]) }))
@@ -84,10 +95,12 @@ function assembler() {
   const taille = Buffer.alloc(4); taille.writeUInt32LE(tete.length)
   const brut = Buffer.concat([taille, tete, ...secs.flatMap(([, , v]) => { const b = Buffer.from(v.buffer); return [b, Buffer.alloc(-b.length & 3)] })])
   const z = gzipSync(brut, { level: 9 })
-  writeFileSync(donnees('acces.bin.gz'), z)
-  console.log(tout.arret.length, 'accès, dont', arret.length, 'utiles ;', z.length, 'octets gz ;', nombre.filter(k => !k).length, 'lieux sans arrêt')
+  writeFileSync(fichier, z)
+  return z.length
+}
 
-  // la table publiée donne-t-elle les mêmes heures de départ que la table complète ?
+/** La table publiée donne-t-elle, pour les lieux proposables, les mêmes heures de départ que la marche à tous les arrêts ? */
+function comparer(tout, garde) {
   const acces = lireAcces(ouvrir(donnees('acces.bin.gz')))
   const g = reseau(), inv = new Raptor(retourner(g)), ecarts = []
   let differents = 0, compares = 0
@@ -95,7 +108,7 @@ function assembler() {
     const but = Math.floor(lieux.L * (b + .5) / 40), sortie = []
     for (let j = tout.debut[but]; j < tout.debut[but + 1]; j++) sortie.push([tout.arret[j], tout.marche[j]])
     const montee = departAuPlusTard(inv, sortie, LIMITE), A = departs(tout, montee), B = departs(acces, montee), versBut = new Map(sortie)
-    for (let l = 0; l < lieux.L; l++) {
+    for (const l of garde) {
       // marche seule, en passant par un arrêt : l'interface la comptera à part
       let pied = -Infinity
       for (let j = tout.debut[l]; j < tout.debut[l + 1]; j++) pied = Math.max(pied, LIMITE - tout.marche[j] - (versBut.get(tout.arret[j]) ?? Infinity))

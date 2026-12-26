@@ -81,7 +81,7 @@ export async function verifier(t, { a, b, heure, retour, limites, jours }) {
   // les propositions, puis des lieux battus d'avance
   for (const i of [...propositions.map(p => p.i), ...lieux.filter((_, k) => k % 900 === 0)]) { const chez = R.lieu(i), chezSoir = retour && R.soir.lieu(i); domiciles.push({ i, chez, chezSoir, l: mois[i], ...await R.itineraires({ a, b, heure, retour }, chez, chezSoir) }) }
   const resultat = await rejouer(R, J, JS, { a, b, heure, retour, lieux, mois }, domiciles)
-  let paires = 0, suivis = 0, battus = 0, doubles = 0, depasses = 0
+  let paires = 0, suivis = 0, battus = 0, doubles = 0, depasses = 0; const connus = [0, 0]
   for (const j of jours) {
     const durees = []
     for (const q of [a, b]) {
@@ -110,7 +110,14 @@ export async function verifier(t, { a, b, heure, retour, limites, jours }) {
       assert.equal(!!resultat[x].battus[j], bat, `jour ${j}, lieu ${d.i}`); battus += bat
     })
   }
+  // un trajet est « connu » s'il prend un train des lignes suivies ; sinon, rien ne peut le retarder
+  resultat.forEach((r, x) => ['a', 'b'].forEach((q, k) => r[q].forEach((s, n) => {
+    const { reseau: g } = n ? R.soir : R, suivies = new Set(Array.from(retards[n].evenement)), { etapes } = (n ? domiciles[x].retours : domiciles[x].trajets)[k]; let connu = false
+    for (const { arrets: [de, a] } of etapes) courses(g, (o, e, N) => { if (!connu && suivies.has(e)) for (let i = 0; i < N; i++) if (g.arret[o + i] === de && g.droits[o + i] & 1) for (let m = i + 1; m < N; m++) if (g.arret[o + m] === a && g.droits[o + m] & 2) connu = true })
+    assert.equal(s.connu, connu); connus[+connu]++; if (!connu) assert.ok(s.aTemps === 60 && s.parfois === 0 && s.avance === 0)
+  })))
+  assert.ok(connus[1] > 5)
   for (const r of resultat) for (const s of [...r.a, ...r.b]) assert.ok(s.jours === 60 && s.aTemps <= 60 && s.souvent <= s.parfois)
-  t.diagnostic(`${paires} paires, ${suivis} trajets suivis, ${battus} fois battu sur ${jours.length * domiciles.length}, motifs où des trains se doublent : ${doubles}, dépassements suivis : ${depasses}`)
+  t.diagnostic(`${paires} paires, ${suivis} trajets suivis, ${connus[1]} trajets sur ${connus[0] + connus[1]} avec un train suivi, ${battus} fois battu sur ${jours.length * domiciles.length}, motifs où des trains se doublent : ${doubles}, dépassements suivis : ${depasses}`)
   assert.ok(paires > 50000 && suivis > 10 && doubles > 0 && depasses > 5 && battus > 0 && battus < jours.length * domiciles.length)
 }
