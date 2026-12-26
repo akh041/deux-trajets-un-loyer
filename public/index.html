@@ -38,6 +38,9 @@
     <div class="heure retour"><input id="retour" type="checkbox" aria-describedby="retour-etat"><label for="retour">Compter le retour, en partant à</label>
       <select id="soir" aria-label="Heure de départ du travail"><option value="63000">17 h 30</option><option value="64800">18 h</option><option value="66600">18 h 30</option><option value="68400">19 h</option><option value="70200">19 h 30</option></select>
       <span id="retour-etat" role="status"></span></div>
+    <div class="heure"><label for="critere">Comparer les lieux sur leur durée</label>
+      <select id="critere"><option value="">à l’heure choisie</option><option value="souvent">« souvent », l’habituelle</option><option value="parfois">« parfois », la prudente</option></select>
+      <span id="critere-aide"></span></div>
     <button type="button" id="vers-lieux" hidden></button>
   </form>
 </section>

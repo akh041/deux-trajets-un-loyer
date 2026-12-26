@@ -29,7 +29,8 @@
 <ul>
 <li>« Souvent » est la durée médiane de ces 13 calculs. « Parfois » est leur neuvième décile, donc la deuxième plus longue : 12 heures sur 13 font aussi bien ou mieux. Elle est en gras quand elle dépasse d’au moins 10 minutes la durée de l’heure choisie.</li>
 <li><strong>Ce ne sont pas des retards.</strong> Tout vient des horaires théoriques : un jour de panne peut être bien pire que « parfois ».</li>
-<li>Le tri des lieux et vos durées maximales portent toujours sur l’heure choisie. Un lieu proposé à 60 minutes peut donc en prendre « souvent » 65 : la fiche le signale en gras quand la durée habituelle dépasse votre maximum. Sur quatre recherches à 9 h, 48 des 50 lieux proposés restent sans rival quand on compare les durées médianes. L’un des deux autres y perd 31 minutes au total.</li>
+<li>Le réglage « Comparer les lieux sur leur durée » choisit celle qui sert au tri, à vos durées maximales, à la carte, au prix des minutes et au jugement d’une annonce. Avec le retour, c’est la moyenne des deux « souvent », ou des deux « parfois ». Sur quatre recherches à 9 h, avec 60 minutes au plus, « souvent » retire 9 % des lieux possibles et « parfois » 40 %. Dans les deux cas, environ un lieu non écarté sur cinq l’était à l’heure choisie, ou dépassait vos limites.</li>
+<li>Sans ce réglage, tout porte sur l’heure choisie. Un lieu proposé à 60 minutes peut donc en prendre « souvent » 65 : la fiche le signale en gras quand la durée habituelle dépasse votre maximum. Sur quatre recherches à 9 h, 48 des 50 lieux proposés restent sans rival quand on compare les durées médianes. L’un des deux autres y perd 31 minutes au total.</li>
 </ul>
 
 <h2>Compter le retour</h2>
@@ -86,7 +87,7 @@
 <p>Trois lieux sont toujours dans la liste, cherchés parmi tous les lieux possibles. « Le moins cher » a le plus petit loyer. « Le moins de trajet au total » désigne la plus petite somme des deux trajets. « Personne au-delà de 42 min » désigne le lieu où le plus long des deux trajets est le plus court : les deux durées peuvent y être inégales.</p>
 <p>Le prix de la minute compare un lieu aux autres lieux non écartés : c’est le supplément de loyer mensuel, divisé par les minutes gagnées, pour l’échange le moins cher qui n’allonge pas le trajet de l’autre. Quand un tel échange n’existe pas, la fiche donne le prix d’une minute sur le total des deux trajets. Ces prix comparent des loyers estimés par commune, ou par zone dans Paris, dont la fourchette est souvent plus large que l’écart : ce sont des ordres de grandeur.</p>
 <p>Seuls sont proposés les carrés où au moins 10 ménages louent dans le privé, soit 18 692 carrés et environ 94 % de ces ménages. Les autres carrés habités restent hors de la liste.</p>
-<p>Ce tri a été comparé à une méthode qui essaie toutes les paires de lieux : aucun écart sur 2 000 petits cas, 4 recherches réelles et 2 autres avec le retour. Le calcul des horaires a été comparé de la même façon à une méthode naïve : aucun écart sur 197 027 trajets le matin et 242 299 le soir. Le choix du trajet le moins pénible aussi : aucun écart sur 116 trajets. Les durées de « souvent » et « parfois » sont égales à celles d’une recherche complète refaite à chaque heure, sur 10 036 durées.</p>
+<p>Ce tri a été comparé à une méthode qui essaie toutes les paires de lieux : aucun écart sur 2 000 petits cas, 4 recherches réelles et 2 autres avec le retour. Le calcul des horaires a été comparé de la même façon à une méthode naïve : aucun écart sur 197 027 trajets le matin et 242 299 le soir. Le choix du trajet le moins pénible aussi : aucun écart sur 116 trajets. Les durées de « souvent » et « parfois » sont égales à celles d’une recherche complète refaite à chaque heure, pour tous les carrés proposables de deux recherches, dont une avec le retour : 224 304 durées. Le tri sur ces durées a été comparé de la même façon à toutes les paires de lieux.</p>
 
 <h2>Juger une annonce</h2>
 <p>« Et ici ? » part de l’adresse exacte du logement, pas du centre d’un carré. Avec la limite de 30 minutes de marche du site, sur les mêmes 496 trajets, l’écart médian avec OpenTripPlanner est de 0,5 minute et neuf trajets sur dix sont à moins de 5,8 minutes. Le tableau ci-dessus autorise 45 minutes de marche, comme OpenTripPlanner : un des 496 trajets devient impossible avec 30.</p>
@@ -102,7 +103,7 @@
 <ul>
 <li>Il ne montre pas d’annonces et ne sait pas si un logement est libre.</li>
 <li>Il ignore la voiture, le vélo et le transport à la demande.</li>
-<li>Il trie les lieux pour une seule heure d’arrivée et une seule heure de départ. « Souvent » et « parfois » disent ce que devient la durée autour de ces heures, sans changer le tri.</li>
+<li>Il ne connaît que les horaires d’un mardi, et « souvent » et « parfois » ne couvrent qu’une heure avant votre arrivée et une heure après votre départ.</li>
 <li>Il ne compte pas les lignes absentes des horaires du 12 janvier 2027, comme la ligne 15 Sud du métro. Près d’une future gare, les trajets peuvent changer nettement.</li>
 <li>Il ne connaît ni les retards, ni l’affluence, ni les travaux annoncés après le 25 décembre 2026.</li>
 </ul>
