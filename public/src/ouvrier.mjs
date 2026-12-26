@@ -69,17 +69,20 @@ const reponses = {
   /** Trajets détaillés d'un lieu et, s'il n'est pas proposé, sa place par rapport au front. */
   async detailler(R, { i }) {
     const { A, B, detail, mois, front, choix } = etat, p = { a: A[i], b: B[i], l: mois[i], i }, [mieux] = battants(front, p)
-    return { lieu: decrire(R, p, detail), propose: choix.has(i), mieux: mieux && decrire(R, mieux, detail), ...await R.itineraires(etat, R.lieu(i), etat.retour && R.soir.lieu(i)) }
+    return { lieu: decrire(R, p, detail), propose: choix.has(i), mieux: mieux && decrire(R, mieux, detail), ...await R.itineraires(etat, ...domicile(R, i)), horaires: await R.horaires(etat, ...domicile(R, i)) }
   },
+  /** Durées d'un lieu selon l'heure : demandées une fois sa fiche affichée, pour ne pas la retarder. */
+  async selonHeure(R, { i }) { return R.horaires(etat, ...domicile(R, i)) },
   /** Une annonce face à la dernière recherche ; null hors de la zone couverte. */
   async evaluer(R, { ici, prix }) {
     const r = await R.evaluer(etat, ici, prix)
     if (!r) return null
-    const { p, jours, commune, estime, chez, trajets, retours, nombre, mieux } = r
-    return { ...p, jours, estime, trajets, retours, nombre, repere: R.repere(chez), ...loyerDe(R, commune, etat.detail), mieux: mieux.map(q => decrire(R, q, etat.detail)) }
+    const { p, jours, commune, estime, chez, chezSoir, trajets, retours, nombre, mieux } = r
+    return { ...p, jours, estime, trajets, retours, horaires: await R.horaires(etat, chez, chezSoir), nombre, repere: R.repere(chez), ...loyerDe(R, commune, etat.detail), mieux: mieux.map(q => decrire(R, q, etat.detail)) }
   }
 }
 let etat = null
+const domicile = (R, i) => [R.lieu(i), etat.retour && R.soir.lieu(i)]
 
 /** Nom d'une commune, fourchette de son loyer et provenance de l'estimation. */
 function loyerDe(R, c, detail) {

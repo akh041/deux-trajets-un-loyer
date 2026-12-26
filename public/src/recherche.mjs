@@ -43,7 +43,7 @@ export class Recherche extends Trajets {
     return r
   }
   /**
-   * Juge une annonce à l'adresse `ici` : { p: { a, b, l }, jours, commune, estime, chez, trajets, retours, nombre, mieux }, ou null hors de la zone couverte.
+   * Juge une annonce à l'adresse `ici` : { p: { a, b, l }, jours, commune, estime, chez, chezSoir, trajets, retours, nombre, mieux }, ou null hors de la zone couverte.
    * `prix` : loyer demandé (€/mois) ; sans lui, l'estimation de la commune. `nombre` : lieux possibles qui la battent ;
    * `mieux` : trois au plus, parmi les non battus (celui qui la bat du plus, le moins cher, le plus court), du moins cher au plus cher.
    * `recherche` : { a, b (adresses), heure, retour, detail, lieux, front, A, B, mois } ; avec un retour, p.a, p.b, A et B sont des moyennes, et `jours` donne { a: [aller, retour], b }.
@@ -52,17 +52,22 @@ export class Recherche extends Trajets {
     const { detail, lieux, front: F, A, B, mois } = recherche
     const commune = this.couvre(ici) ? this.commune(ici) : null
     if (commune === null) return null
-    const chez = await this.porte(ici), { trajets, retours } = await this.itineraires(recherche, chez, recherche.retour && await this.soir.porte(ici))
+    const chez = await this.porte(ici), chezSoir = recherche.retour && await this.soir.porte(ici), { trajets, retours } = await this.itineraires(recherche, chez, chezSoir)
     const minutes = t => t?.minutes ?? Infinity, jours = retours && { a: [trajets[0], retours[0]].map(minutes), b: [trajets[1], retours[1]].map(minutes) }
     const estime = Math.round(detail[commune].mois / PAS_LOYER) * PAS_LOYER, p = { a: jours ? moyenne(...jours.a) : minutes(trajets[0]), b: jours ? moyenne(...jours.b) : minutes(trajets[1]), l: prix ?? estime }
     const M = battants(F, p), min = f => M.reduce((m, q) => f(q) < f(m) ? q : m)
     const mieux = M.length ? [...new Set([M[0], min(q => q.l), min(q => q.a + q.b)])].sort((q, r) => q.l - r.l) : []
-    return { p, jours, commune, estime, chez, trajets, retours, mieux, nombre: battants(lieux.map(i => ({ a: A[i], b: B[i], l: mois[i] })), p).length }
+    return { p, jours, commune, estime, chez, chezSoir, trajets, retours, mieux, nombre: battants(lieux.map(i => ({ a: A[i], b: B[i], l: mois[i] })), p).length }
   }
   /** Trajets détaillés de A et de B : { trajets, retours }, `retours` valant null sans heure de `retour`. `chezSoir` : le même domicile, vu par `this.soir`. */
   async itineraires({ a, b, heure, retour }, chez, chezSoir) {
     const deux = async (T, h, c) => [await T.itineraire(a, h, c), await T.itineraire(b, h, c)]
     return { trajets: await deux(this, heure, chez), retours: retour ? await deux(this.soir, retour, chezSoir) : null }
+  }
+  /** Durées selon l'heure, sur la plage d'une heure de `Trajets.plage` : { a: [aller, retour], b }, sans second élément si le retour n'est pas compté. */
+  async horaires({ a, b, heure, retour }, chez, chezSoir) {
+    const vers = async q => [this.selonHeure(await this.plage(q, heure), chez), ...retour ? [this.soir.selonHeure(await this.soir.plage(q, retour), chezSoir)] : []]
+    return { a: await vers(a), b: await vers(b) }
   }
   /** Repère pour nommer un départ (`lieu` ou `porte`) : { nom, lignes, minutes } de la gare ou station la plus proche à pied, sinon de l'arrêt le plus proche. */
   repere({ arrets }) {

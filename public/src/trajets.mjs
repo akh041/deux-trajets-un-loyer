@@ -7,6 +7,14 @@ import { plan } from './marche.mjs'
 
 export const MARCHE_MAX = 1800 // secondes à pied au plus, à chaque bout du trajet
 const TROP_LONG = 6 * 3600
+export const PLAGE = { pas: 300, nombre: 13 } // une heure, de 5 en 5 minutes
+
+/** Durée habituelle (médiane) et mauvaise (9e décile : au moins neuf valeurs sur dix font aussi bien ou mieux). */
+export function resumer(valeurs) {
+  const v = Float64Array.from(valeurs).sort(), rang = p => v[Math.ceil(p * v.length) - 1]
+  return { souvent: rang(.5), parfois: rang(.9) }
+}
+const quitter = (montee, { arrets }) => arrets.reduce((d, [arret, marche]) => Math.max(d, montee[arret] - marche), -Infinity)
 
 /**
  * Le soir est le matin d'un monde où le temps va à l'envers : quitter l'adresse à 18 h y devient « y être avant -18 h ».
@@ -18,6 +26,7 @@ export class Trajets {
     const envers = retourner(reseau)
     Object.assign(this, { reseau, lieux, acces, rues, signe: soir ? -1 : 1, calcul: soir ? envers : reseau, inverse: new Raptor(soir ? reseau : envers) })
     this.sens = soir ? { adresse: 0, chez: 1 } : { adresse: 1, chez: 0 } // 0 : on va prendre un véhicule, 1 : on en descend
+    this.plages = new Map()
     this.plan = lieux.plan ??= Array.from({ length: lieux.L }, (_, i) => plan(lieux.la[i], lieux.lo[i]))
   }
   /** Minutes (arrondies au-dessus) entre l'adresse et chaque lieu, attente comprise ; Infinity si hors d'atteinte. `heure` en secondes : arrivée voulue le matin, départ le soir. */
@@ -29,6 +38,24 @@ export class Trajets {
       const s = Math.min(limite - d, pied)
       return s < TROP_LONG ? Math.ceil(s / 60) : Infinity
     })
+  }
+  /** Dernières montées pour chaque heure autour de `heure` : l'heure qui précède l'arrivée le matin, l'heure qui suit le départ le soir. Gardé pour les huit dernières adresses. */
+  async plage({ la, lo }, heure) {
+    const cle = [la, lo, heure].join(); let p = this.plages.get(cle)
+    if (!p) {
+      const rues = await ruesAutour(la, lo, MARCHE_MAX, this.rues), sortie = rues.arrets(this.sens.adresse)
+      const heures = Array.from({ length: PLAGE.nombre }, (_, k) => heure + PLAGE.pas * (this.signe > 0 ? k + 1 - PLAGE.nombre : k))
+      p = { rues, heures, montees: heures.map(h => departAuPlusTard(this.inverse, sortie, h * this.signe)) }
+    }
+    this.plages.delete(cle); this.plages.set(cle, p)
+    if (this.plages.size > 8) this.plages.delete(this.plages.keys().next().value)
+    return p
+  }
+  /** Durées (minutes) entre un domicile (`lieu` ou `porte`) et l'adresse d'une `plage`, à chacune de ses heures : { heures, valeurs, souvent, parfois }. */
+  selonHeure({ rues, heures, montees }, chez) {
+    const pied = rues.vers(chez.la, chez.lo)
+    const valeurs = heures.map((h, k) => { const s = Math.min(h * this.signe - quitter(montees[k], chez), pied); return s < TROP_LONG ? Math.ceil(s / 60) : Infinity })
+    return { heures, valeurs, ...resumer(valeurs) }
   }
   /** Domicile { la, lo, arrets: [[arrêt, secondes à pied]] } : le centre du lieu `i`, ou une adresse exacte. */
   lieu(i) {
@@ -45,8 +72,7 @@ export class Trajets {
     const { signe, reseau } = this, limite = heure * signe
     const R = await ruesAutour(la, lo, MARCHE_MAX, this.rues), sortie = R.arrets(this.sens.adresse), montee = departAuPlusTard(this.inverse, sortie, limite)
     const pied = R.vers(chez.la, chez.lo)
-    let depart = -Infinity
-    for (const [arret, marche] of chez.arrets) depart = Math.max(depart, montee[arret] - marche)
+    const depart = quitter(montee, chez)
     if (pied <= limite - depart) return pied < Infinity ? { ...signe > 0 ? { depart: heure - pied, arrivee: heure } : { depart: heure, arrivee: heure + pied }, minutes: Math.ceil(pied / 60), etapes: [], marches: [pied, 0] } : null
     if (limite - depart >= TROP_LONG) return null
     const minutes = Math.ceil((limite - depart) / 60), t = moinsPenible(this.calcul, montee, chez.arrets, sortie, limite - minutes * 60, limite)

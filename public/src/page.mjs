@@ -123,6 +123,7 @@ function montrer() {
     h('p', {}, possibles === 1 ? 'Aucun autre ne tient dans vos limites.' : `${nombre.format(possibles)} lieux tiennent dans vos limites. `, possibles > 1 && (nonBattus === 1 ? 'Aucun ne fait mieux que celui-ci, ni sur le loyer ni sur les trajets.'
       : nonBattus === possibles ? 'Les voici, du moins cher au plus cher.'
         : `Nous écartons un lieu quand un autre fait au moins aussi bien sur le loyer et les deux trajets, et mieux sur l’un des trois : il en reste ${nombre.format(nonBattus)}. ${nonBattus === P.length ? 'Les voici' : `En voici ${P.length}, pour des priorités différentes`}, du moins cher au plus cher.`)),
+    h('p', { class: 'reserve' }, `« Souvent » : votre durée médiane si l’heure change, ${plages(retour)}. « Parfois » : neuf fois sur dix, vous ferez aussi bien ou mieux.`),
     retour && h('p', { class: 'reserve' }, 'Chaque durée est la moyenne de l’aller et du retour. Vos durées maximales valent pour l’un et pour l’autre.'),
     P.length > 1 && h('p', { class: 'reserve' }, 'Les loyers sont estimés par commune : quelques dizaines d’euros d’écart ne suffisent pas à départager deux lieux.'),
     P[0].extrapole ? h('p', { class: 'exemple' }, `Loyers moins sûrs à ${E.surface}\u00a0m² : l’ANIL n’étudie que 37 et 72\u00a0m², nous prolongeons ses chiffres. Le classement des communes peut en dépendre.`) : '')
@@ -142,7 +143,12 @@ const ensemble = () => E.a.la === E.b.la && E.a.lo === E.b.lo
 const qui = q => ensemble() ? [lettre('a'), ' ', lettre('b')] : lettre(q)
 const duree = v => v < 65535 ? `${v} min` : '—'
 const trajet = (p, q, max) => h('div', { class: 'trajet' }, lettre(q), h('span', { class: 'barre' }, h('span', { class: q, style: `width:${p[q] < 65535 ? Math.max(2, 100 * p[q] / max) : 0}%` })), h('b', {}, duree(p[q])),
-  p.jours && h('small', {}, ['aller', 'retour'].map((nom, k) => `${nom} ${p.jours[q][k] < 65535 ? `${p.jours[q][k]} min` : 'impossible'}`).join(', ')))
+  (p.jours?.[q] ?? [p[q]]).map((v, k) => h('small', {}, p.jours && `${k ? 'retour' : 'aller'} ${v < 65535 ? `${v} min` : 'impossible'}, `, p.horaires ? souvent(p.horaires[q][k], v) : p.horaires === null ? 'autres heures non calculées' : '…')))
+/** Les deux heures balayées, en toutes lettres. */
+const plages = retour => `avec une arrivée entre ${heure(E.heure - 3600)} et ${heure(E.heure)}${retour ? ` et un départ entre ${heure(retour)} et ${heure(retour + 3600)}` : ''}`
+const enMin = v => v < 65535 ? `${v} min` : 'aucun trajet'
+/** Durée habituelle et mauvaise ; la mauvaise ressort si elle dépasse d'au moins 10 min celle de l'heure choisie. */
+const souvent = (s, choisie) => s.valeurs.every(v => v === s.souvent) ? 'la même à toute heure testée' : [`souvent ${enMin(s.souvent)}, `, h(s.parfois >= choisie + 10 ? 'strong' : 'span', {}, `parfois ${enMin(s.parfois)}`)]
 const enumerer = L => L.join(', ').replace(/, (?=[^,]*$)/, ' et ')
 const depassements = (p, l) => [l > limite('budget') && 'le loyer', ...['a', 'b'].flatMap(q => (p.jours?.[q] ?? [p[q]]).map((v, k) => v > limite('max' + q.toUpperCase()) && `${!p.jours ? 'le trajet' : k ? 'le retour' : 'l’aller'} de ${q.toUpperCase()}`))].filter(Boolean)
 const situe = m => m.repere && m.repere.nom !== m.commune ? `${m.commune} (${m.repere.nom})` : m.commune, aller = (m, texte) => h('button', { type: 'button', class: 'texte', onclick: () => ouvrir(m.i, 'lien') }, texte)
@@ -155,13 +161,15 @@ function fiche(p, n, max, titres = []) {
   const gains = [['a', p.minuteA], ['b', p.minuteB]].filter(([q, m]) => m && !(q === 'b' && ensemble()))
   const minute = gains.length ? gains.map(([q, m]) => h('span', {}, qui(q), ` ${taux(m)}`))
     : p.minuteTotal ? ['Raccourcir un trajet allonge l’autre. ', h('span', {}, `Au total : ${taux(p.minuteTotal)}`)] : 'Payer plus ne raccourcit pas le total des deux trajets, dans vos limites.'
+  const lignes = ['a', 'b'].map(q => trajet(p, q, max))
+  if (!p.horaires) demander('selonHeure', { i: p.i }).catch(e => { console.warn(e); return null }).then(H => { p.horaires = H; lignes.forEach((l, k) => l.replaceWith(trajet(p, 'ab'[k], max))) })
   return h('li', { class: 'fiche', 'data-i': p.i },
     h('button', { type: 'button', class: 'tete', 'aria-expanded': 'false', onclick: () => E.i === p.i ? fermer() : ouvrir(p.i, 'liste') },
       n ? h('span', { class: 'numero' }, n) : h('span', { class: 'numero libre' }),
       h('span', { class: 'nom' }, h('strong', {}, p.commune), p.repere && h('small', {}, `à ${p.repere.minutes} min à pied de ${p.repere.nom}`)),
       h('span', { class: 'loyer' }, h('strong', {}, euros(p.loyer)), h('small', {}, `entre ${euros(Math.round(p.bas / 10) * 10)} et ${euros(Math.round(p.haut / 10) * 10)}`), p.extrapole && h('small', {}, 'estimation prolongée'))),
     titres.length > 0 && h('p', { class: 'titres' }, titres.map(t => h('span', {}, t))),
-    trajet(p, 'a', max), trajet(p, 'b', max),
+    lignes,
     p.minuteA !== undefined && h('p', { class: gains.length ? 'minute repris' : 'minute' }, gains.length ? 'Gagner du temps ailleurs, prix par mois :' : '', minute),
     h('div', { class: 'detail', hidden: true }))
 }
@@ -195,7 +203,24 @@ function itineraireRetour(q, t) {
     ? h('ol', {}, h('li', { class: 'pied' }, `Quitter le travail à ${heure(t.depart)}, ${pied(minute(E1.dep) - minute(t.depart))}`), etapes(t), h('li', { class: 'pied' }, `${pied(minute(fin) - minute(t.etapes.at(-1).arr))}, chez soi à ${heure(fin)}`))
     : h('p', {}, 'Tout à pied.'))
 }
-const itineraires = r => ['a', ...ensemble() ? [] : ['b']].flatMap((q, k) => [itineraire(q, r.trajets[k]), r.retours && itineraireRetour(q, r.retours[k])])
+const itineraires = r => ['a', ...ensemble() ? [] : ['b']].flatMap((q, k) => [itineraire(q, r.trajets[k]), barres(q, r.horaires[q][0], false), r.retours && itineraireRetour(q, r.retours[k]), r.retours && barres(q, r.horaires[q][1], true)])
+/** Durée du trajet pour chaque heure de la plage : une phrase si elle varie peu, sinon une barre toutes les 5 minutes, l'heure choisie en couleur pleine. */
+function barres(q, { heures, valeurs }, retour) {
+  const finies = valeurs.filter(v => v < 65535)
+  if (!finies.length || finies.length === valeurs.length && finies.every(v => v === finies[0])) return null
+  const max = Math.max(...finies), min = Math.min(...finies), choisie = retour ? 0 : heures.length - 1, mieux = valeurs.indexOf(min)
+  const quand = k => `${retour ? 'Partir à' : 'Arriver avant'} ${heure(heures[k])}`, dire = k => `${quand(k)} : ${enMin(valeurs[k])}`
+  if (finies.length === valeurs.length && max - min < 10) return h('p', { class: 'heures' }, `Entre ${heure(heures[0])} et ${heure(heures.at(-1))} : de ${min} à ${max} min selon l’heure.`)
+  const lu = h('p', {}), marquer = b => { boite.querySelector('.lue')?.classList.remove('lue'); b?.classList.add('lue') }
+  const repos = () => remplir(lu, valeurs[choisie] === min ? `${dire(choisie)}, le plus court de cette heure-là.` : `Le plus court : ${quand(mieux).toLowerCase()}, ${min} min.`)
+  const montrer = e => { const b = e.target.closest('[data-k]'); if (b) { marquer(b); remplir(lu, `${dire(+b.dataset.k)}.`) } }
+  repos()
+  const boite = h('div', { class: 'heures' }, h('h4', {}, retour ? 'Durée selon l’heure de départ' : 'Durée selon l’heure d’arrivée'),
+    h('div', { class: 'barres ' + q, role: 'img', 'aria-label': valeurs.map((_, k) => dire(k)).join(', '), onpointerover: montrer, onclick: montrer, onpointerleave: () => { marquer(); repos() } },
+      valeurs.map((v, k) => h('span', { 'data-k': k, class: k === choisie && 'choisie' }, h('i', { style: `height:${v < 65535 ? 100 * v / max : 0}%` })))),
+    h('div', { class: 'bornes' }, h('span', {}, heure(heures[0])), h('span', {}, heure(heures.at(-1)))), lu)
+  return boite
+}
 /** Ouvre la fiche du lieu `i`. `depuis` : 'liste' (la fiche est sous les yeux), 'carte', 'lien' (d'une autre fiche), ou false (rien ne doit bouger). */
 async function ouvrir(i, depuis = 'carte') {
   const r = await demander('detailler', { i })
