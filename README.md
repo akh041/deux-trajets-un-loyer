@@ -6,7 +6,7 @@ Où habiter à deux en Île-de-France quand on ne travaille pas au même endroit
 
 ![La carte et les propositions pour La Défense et Champs-sur-Marne](apercu.png)
 
-Indiquez deux adresses de travail, une surface et un loyer maximum. Le site calcule les deux trajets du matin depuis chaque carré habité de 200 m, écarte les lieux battus à la fois sur le loyer et sur les deux trajets, et propose au plus 15 lieux parmi ceux qui restent. Une case ajoute le retour du soir : les lieux sont alors comparés sur la moyenne de l'aller et du retour. Chaque fiche donne aussi la durée habituelle (« souvent ») et la mauvaise (« parfois ») quand l'heure varie, et un réglage compare les lieux sur l'une ou l'autre. « Et ici ? » juge une annonce, à sa propre surface : ses deux trajets, son loyer face à l'estimation de la commune, et les lieux qui font mieux. Tout le calcul se fait dans le navigateur, sans serveur ni compte.
+Indiquez deux adresses de travail, une surface et un loyer maximum. Le site calcule les deux trajets du matin depuis chaque carré habité de 200 m, écarte les lieux battus à la fois sur le loyer et sur les deux trajets, et propose au plus 15 lieux parmi ceux qui restent. Une case ajoute le retour du soir : les lieux sont alors comparés sur la moyenne de l'aller et du retour. Chaque fiche donne aussi la durée habituelle (« souvent ») et la mauvaise (« parfois ») quand l'heure varie, et un réglage compare les lieux sur l'une ou l'autre. Soixante vrais jours de 2025 sont rejoués avec les retards de chaque RER et Transilien : la fiche donne la marge à prendre et le nombre de jours où le lieu reste sans rival. « Et ici ? » juge une annonce, à sa propre surface : ses deux trajets, son loyer face à l'estimation de la commune, et les lieux qui font mieux. Tout le calcul se fait dans le navigateur, sans serveur ni compte.
 
 ## Ce qui est vérifié
 
@@ -19,13 +19,15 @@ Indiquez deux adresses de travail, une surface et un loyer maximum. Le site calc
 | Recherche d'horaires | méthode naïve, 195 709 trajets le matin et 184 778 le soir | 0 écart |
 | Trajet le moins pénible à départ égal (un changement compte comme 5 min à pied) | méthode naïve, 116 trajets | 0 écart |
 | Durées selon l'heure (« souvent », « parfois ») | recherche complète refaite à chacune des 13 heures, 224 304 durées | 0 écart |
+| Jours rejoués avec les retards réels | méthodes naïves, 5 jours, 126 trajets suivis | 0 écart |
 | Choix des lieux non battus | force brute, 2 000 petits cas, 4 recherches réelles et 2 avec le retour | 0 écart |
 
 Certains des trajets du matin ont servi à corriger le moteur : ce n'est pas une validation sur des cas jamais vus. Ceux du soir n'ont servi à aucune correction, mais ils relient les mêmes adresses. La [page de méthode](https://akh041.github.io/deux-trajets-un-loyer/methode.html) détaille les écarts et les limites, et `public/mesures/` les donne trajet par trajet.
 
 ## Limites principales
 
-- Horaires théoriques d'un seul jour (mardi 12 janvier 2027), sans les retards.
+- Horaires théoriques d'un seul jour (mardi 12 janvier 2027).
+- Retards : seulement ceux des RER et des Transilien. Métro, tram, bus et TER sont supposés à l'heure, les trains supprimés aussi, et les retards sont prolongés sur les parties RATP des RER A et B. Avec des hypothèses plus dures, la marge change de plus de 5 min pour un trajet sur quatre (`outils/sensibilite.mjs`, 101 lieux) ; le nombre de jours sans rival change de plus de 5 pour un lieu sur dix.
 - Loyers d'appartements non meublés : une maison peut se louer à un autre prix.
 - Hors de Paris, un seul loyer estimé par commune : pas de différence entre quartiers. Dans Paris, l'écart entre quartiers vient des 14 zones de l'OLAP, appliqué au niveau de l'ANIL : une hypothèse contrôlée entre arrondissements (2 % d'écart médian), pas à l'intérieur.
 - Ni voiture, ni vélo.
@@ -45,10 +47,11 @@ npm test
 - `public/src/raptor.mjs` : algorithme RAPTOR sur le réseau retourné dans le temps, qui donne l'heure de départ la plus tardive depuis chaque arrêt, puis le trajet le moins pénible qui part à cette minute.
 - `public/src/marche.mjs`, `rues.mjs` : marche par les rues d'OpenStreetMap, chargées par tuiles de 1 km autour des deux adresses.
 - `public/src/compromis.mjs` : loyer selon la surface, front de Pareto, choix des propositions, prix de la minute.
+- `public/src/jours.mjs`, `retards.mjs` : les 60 jours de 2025 rejoués.
 - `public/src/ouvrier.mjs` : le calcul, dans un Web Worker. `page.mjs` et `carte.mjs` : l'interface, avec MapLibre GL.
 - `outils/` : préparation des données. Chaque fichier commence par sa commande d'utilisation.
 
-Pour reconstruire les données, il faut le GTFS d'Île-de-France Mobilités, un extrait OpenStreetMap de la région, les carreaux Filosofi 2021 de l'Insee, les indicateurs de loyers de l'ANIL et les résultats de l'OLAP pour Paris (L7501). Lancer ensuite, dans l'ordre, `reseau.py`, `marche.mjs`, `lieux.py`, `acces.mjs` et `rues.mjs`. `retards.py` reporte ensuite sur chaque train les retards de 60 jours de 2025 (ART) ; la page ne s'en sert pas encore.
+Pour reconstruire les données, il faut le GTFS d'Île-de-France Mobilités, un extrait OpenStreetMap de la région, les carreaux Filosofi 2021 de l'Insee, les indicateurs de loyers de l'ANIL et les résultats de l'OLAP pour Paris (L7501). Lancer ensuite, dans l'ordre, `reseau.py`, `marche.mjs`, `lieux.py`, `acces.mjs` et `rues.mjs`. `retards.py` reporte ensuite sur chaque train les retards de 60 jours de 2025 (ART).
 
 ## Licences
 

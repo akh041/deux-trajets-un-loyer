@@ -17,7 +17,7 @@
 <h2>Ce que veut dire « 44 min »</h2>
 <p>C’est le temps entre le départ de chez vous et l’heure d’arrivée choisie, en partant le plus tard possible. L’avance prise au bureau est donc comprise : si le bon train vous dépose à 8 h 52 pour 9 h, les 8 minutes comptent. Le détail du trajet indique cette avance.</p>
 <ul>
-<li>Les horaires sont les horaires théoriques du mardi 12 janvier 2027, publiés par Île-de-France Mobilités et téléchargés le 25 décembre 2026. Ils ne tiennent pas compte des retards ni des grèves.</li>
+<li>Les horaires sont les horaires théoriques du mardi 12 janvier 2027, publiés par Île-de-France Mobilités et téléchargés le 25 décembre 2026. Les durées ne comptent ni les retards, traités <a href="#retards">à part</a>, ni les grèves.</li>
 <li>Chaque changement garde 2 minutes de marge, en plus de la marche.</li>
 <li>Souvent, plusieurs trajets partent à la même minute et arrivent à temps. La fiche montre le moins pénible : le moins de marche, en comptant un changement comme 5 minutes à pied. Cette valeur est un choix de notre part. Sur les 496 trajets ci-dessous, la marche baisse en moyenne de 31 à 27 minutes par rapport au premier trajet trouvé, avec 0,2 changement de plus et la même durée.</li>
 <li>La marche suit les rues d’OpenStreetMap, à 4,5 km/h. Les escaliers, les feux et les virages ralentissent.</li>
@@ -28,7 +28,7 @@
 <p>Un trajet de 44 minutes pour 9 h peut en prendre 60 pour 8 h 45, si le train ne passe que toutes les demi-heures. Chaque fiche refait donc le calcul pour 13 heures, de 5 en 5 minutes : l’heure qui précède votre arrivée, et l’heure qui suit votre départ si le retour est compté.</p>
 <ul>
 <li>« Souvent » est la durée médiane de ces 13 calculs. « Parfois » est leur neuvième décile, donc la deuxième plus longue : 12 heures sur 13 font aussi bien ou mieux. Elle est en gras quand elle dépasse d’au moins 10 minutes la durée de l’heure choisie.</li>
-<li><strong>Ce ne sont pas des retards.</strong> Tout vient des horaires théoriques : un jour de panne peut être bien pire que « parfois ».</li>
+<li><strong>Ce ne sont pas des retards.</strong> Tout vient des horaires théoriques. Les retards sont comptés <a href="#retards">à part</a>.</li>
 <li>Le réglage « Comparer les lieux sur leur durée » choisit celle qui sert au tri, à vos durées maximales, à la carte, au prix des minutes et au jugement d’une annonce. Avec le retour, c’est la moyenne des deux « souvent », ou des deux « parfois ». Sur quatre recherches à 9 h, avec 60 minutes au plus, « souvent » retire 9 % des lieux possibles et « parfois » 40 %. Dans les deux cas, environ un lieu non écarté sur cinq l’était à l’heure choisie, ou dépassait vos limites.</li>
 <li>Sans ce réglage, tout porte sur l’heure choisie. Un lieu proposé à 60 minutes peut donc en prendre « souvent » 65 : la fiche le signale en gras quand la durée habituelle dépasse votre maximum. Sur quatre recherches à 9 h, 48 des 50 lieux proposés restent sans rival quand on compare les durées médianes. L’un des deux autres y perd 31 minutes au total.</li>
 </ul>
@@ -40,6 +40,39 @@
 <li>Vos durées maximales valent pour chacun des deux. Un lieu à 50 minutes le matin et 65 le soir est écarté si vous acceptez 60 minutes.</li>
 <li>Le prix d’une minute reste celui d’une minute gagnée par trajet, donc de deux minutes par jour.</li>
 </ul>
+
+<h2 id="retards">« Marge » et « sans rival » : les retards</h2>
+<p>Le site rejoue 60 vrais jours de 2025. Chaque RER et chaque Transilien de l’horaire prend le retard observé ce jour-là, à chaque gare, sur le train qui lui correspond. Les retards arrivent donc comme dans la réalité : en paquets, le même jour, sur plusieurs trains de suite.</p>
+<ul>
+<li><strong>« Marge »</strong> : partir d’autant plus tôt suffit pour être à l’heure neuf jours sur dix. Vous suivez le trajet prévu, avec les mêmes gares. À chacune, vous prenez le train direct qui arrive le premier. Une correspondance est attrapée si le temps de marche suffit, sans les 2 minutes de sécurité.</li>
+<li><strong>« Retard possible le soir »</strong> : neuf jours sur dix, vous n’arrivez pas chez vous avec plus de retard que cela.</li>
+<li><strong>« Sans rival »</strong> : le nombre de jours où aucun autre lieu possible ne faisait au moins aussi bien partout, et mieux sur un point. Chaque lieu prend alors son meilleur trajet du jour, comme si tous les retards étaient connus d’avance. Ce compte porte toujours sur l’heure choisie.</li>
+</ul>
+<h3>Ce qui est supposé</h3>
+<ul>
+<li><strong>Métro, tram, bus et TER roulent toujours à l’heure</strong>, faute de données libres. Une marge de 0 minute sur un trajet en métro ne prouve donc rien.</li>
+<li>Les gares tenues par la RATP n’ont pas d’horaires observés : le RER A hors des branches de Cergy et de Poissy, et le RER B au sud de la gare du Nord. Les trains y gardent le dernier retard connu, ou prennent celui d’un train voisin.</li>
+<li>Un train supprimé ce jour-là manque dans les données. Le site le compte à l’heure. Le tableau ci-dessous montre ce que cela change.</li>
+<li>Les 60 jours ont été choisis pour que la part de trains en retard soit celle de l’année, à 1 point près sur chaque ligne. Retrouver ce taux n’est donc pas une preuve. Voir <a href="mesures/retards-2025.csv">les taux par ligne</a>.</li>
+<li>Rien ne dit que 2027 ressemblera à 2025.</li>
+</ul>
+<h3>Si ces hypothèses sont fausses</h3>
+<p>Nous avons refait le calcul en changeant une hypothèse à la fois, sur 8 recherches choisies par nous, avec le retour : 101 lieux proposés, 202 trajets dans chaque sens.</p>
+<div class="defile" tabindex="0" role="region" aria-label="Tableau de sensibilité">
+<table>
+<thead><tr><th scope="col">Hypothèse changée</th><th scope="col">À l’heure le matin<br><small>jours sur 60, en moyenne</small></th><th scope="col">Marge changée de plus de 5 min<br><small>part des trajets</small></th><th scope="col">« Sans rival » changé de plus de 5 jours<br><small>part des lieux</small></th></tr></thead>
+<tbody>
+<tr><th scope="row">Aucune</th><td>47</td><td></td><td></td></tr>
+<tr><th scope="row">Trains supprimés au hasard, au taux de 2025</th><td>45</td><td>10 %</td><td>1 %</td></tr>
+<tr><th scope="row">Métro, tram et bus parfois en retard</th><td>42</td><td>3 %</td><td>2 %</td></tr>
+<tr><th scope="row">Aucun retard sur les parties RATP</th><td>52</td><td>5 %</td><td>5 %</td></tr>
+<tr><th scope="row">Retards doublés sur les parties RATP</th><td>45</td><td>14 %</td><td>3 %</td></tr>
+<tr><th scope="row">Suppressions, métro et bus en retard, parties RATP doublées</th><td>38</td><td>26 %</td><td>10 %</td></tr>
+</tbody>
+</table>
+</div>
+<p>« Sans rival » résiste bien. La marge, moins : dans le cas le plus dur, un trajet sur quatre change de plus de 5 minutes, et la marge médiane passe de 0 à 6 minutes. Prenez-la comme un minimum.</p>
+<p>Le taux de suppression est celui que l’ART publie pour chaque ligne, de 1 à 9 % des trains. Pour le métro, le tram et le bus, nous avons inventé un ordre de grandeur, sans source : un métro sur dix a au moins 3 minutes de retard, un tram ou un bus sur dix au moins 5. Les résultats lieu par lieu : <a href="mesures/sensibilite.csv">sensibilité</a> (CSV).</p>
 
 <h2>Nos durées face à OpenTripPlanner</h2>
 <p>OpenTripPlanner est un moteur d’itinéraires libre, écrit par d’autres. Il a lu lui-même les mêmes horaires et les mêmes rues. Nous lui avons posé 500 questions « arriver avant 9 h », tirées au hasard, entre 2 et 40 km, puis les mêmes en sens inverse en partant à 18 h. Quatre allers et six retours n’ont pas de réponse d’un côté ou des deux.</p>
@@ -87,7 +120,7 @@
 <p>Trois lieux sont toujours dans la liste, cherchés parmi tous les lieux possibles. « Le moins cher » a le plus petit loyer. « Le moins de trajet au total » désigne la plus petite somme des deux trajets. « Personne au-delà de 42 min » désigne le lieu où le plus long des deux trajets est le plus court : les deux durées peuvent y être inégales.</p>
 <p>Le prix de la minute compare un lieu aux autres lieux non écartés : c’est le supplément de loyer mensuel, divisé par les minutes gagnées, pour l’échange le moins cher qui n’allonge pas le trajet de l’autre. Quand un tel échange n’existe pas, la fiche donne le prix d’une minute sur le total des deux trajets. Ces prix comparent des loyers estimés par commune, ou par zone dans Paris, dont la fourchette est souvent plus large que l’écart : ce sont des ordres de grandeur.</p>
 <p>Seuls sont proposés les carrés où au moins 10 ménages louent dans le privé, soit 18 692 carrés et environ 94 % de ces ménages. Les autres carrés habités restent hors de la liste.</p>
-<p>Ce tri a été comparé à une méthode qui essaie toutes les paires de lieux : aucun écart sur 2 000 petits cas, 4 recherches réelles et 2 autres avec le retour. Le calcul des horaires a été comparé de la même façon à une méthode naïve : aucun écart sur 197 027 trajets le matin et 242 299 le soir. Le choix du trajet le moins pénible aussi : aucun écart sur 116 trajets. Les durées de « souvent » et « parfois » sont égales à celles d’une recherche complète refaite à chaque heure, pour tous les carrés proposables de deux recherches, dont une avec le retour : 224 304 durées. Le tri sur ces durées a été comparé de la même façon à toutes les paires de lieux.</p>
+<p>Ce tri a été comparé à une méthode qui essaie toutes les paires de lieux : aucun écart sur 2 000 petits cas, 4 recherches réelles et 2 autres avec le retour. Le calcul des horaires a été comparé de la même façon à une méthode naïve : aucun écart sur 195 709 trajets le matin et 184 778 le soir. Le choix du trajet le moins pénible aussi : aucun écart sur 116 trajets. Les durées de « souvent » et « parfois » sont égales à celles d’une recherche complète refaite à chaque heure, pour tous les carrés proposables de deux recherches, dont une avec le retour : 224 304 durées. Le tri sur ces durées a été comparé de la même façon à toutes les paires de lieux. Les jours rejoués ont été refaits par des méthodes naïves : aucun écart sur 5 jours et 126 trajets suivis.</p>
 
 <h2>Juger une annonce</h2>
 <p>« Et ici ? » part de l’adresse exacte du logement, pas du centre d’un carré. Avec la limite de 30 minutes de marche du site, sur les mêmes 496 trajets, l’écart médian avec OpenTripPlanner est de 0,5 minute et neuf trajets sur dix sont à moins de 5,8 minutes. Le tableau ci-dessus autorise 45 minutes de marche, comme OpenTripPlanner : un des 496 trajets devient impossible avec 30.</p>
@@ -105,7 +138,7 @@
 <li>Il ignore la voiture, le vélo et le transport à la demande.</li>
 <li>Il ne connaît que les horaires d’un mardi, et « souvent » et « parfois » ne couvrent qu’une heure avant votre arrivée et une heure après votre départ.</li>
 <li>Il ne compte pas les lignes absentes des horaires du 12 janvier 2027, comme la ligne 15 Sud du métro. Près d’une future gare, les trajets peuvent changer nettement.</li>
-<li>Il ne connaît ni les retards, ni l’affluence, ni les travaux annoncés après le 25 décembre 2026.</li>
+<li>Il ne connaît ni les retards du métro, du tram et du bus, ni l’affluence, ni les travaux annoncés après le 25 décembre 2026.</li>
 </ul>
 
 <h2>Vos adresses</h2>
@@ -116,6 +149,7 @@
 <li>Contient des informations de <a href="https://transport.data.gouv.fr/datasets/reseau-urbain-et-interurbain-dile-de-france-mobilites">Réseau urbain et interurbain d’Île-de-France Mobilités</a>, présentement mises à disposition aux conditions de la <a href="https://cloud.fabmob.io/s/CJCEzKosfqqNBEx">« Licence Mobilités »</a>. Le réseau d’un matin et d’un soir publié ici reste sous cette licence.</li>
 <li>Rues et temps de marche : © les contributeurs d’<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, sous <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>.</li>
 <li>Loyers : Estimations ANIL, à partir des données du Groupe SeLoger et de leboncoin. Écarts entre quartiers de Paris : <a href="https://www.data.gouv.fr/datasets/56fd90e8c751df174ac485cb/">OLAP, résultats 2025</a> (Licence Ouverte 2.0).</li>
+<li>Retards et suppressions de trains : Source : Autorité de régulation des transports, <a href="https://www.autorite-transports.fr/observatoire-et-numerique/jeux-de-donnees-en-open-data/">circulations ferroviaires 2025</a> (Licence Ouverte 2.0), mises à jour en 2026.</li>
 <li>Population et locataires : Source : Insee, Filosofi 2021, carrés de 200 m.</li>
 <li>Fond de carte et recherche d’adresses : IGN, Géoplateforme.</li>
 </ul>
