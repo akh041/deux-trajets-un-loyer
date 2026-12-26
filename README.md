@@ -27,6 +27,7 @@ Certains des trajets du matin ont servi à corriger le moteur : ce n'est pas une
 ## Limites principales
 
 - Horaires théoriques d'un seul jour (mardi 12 janvier 2027).
+- Défaut connu, en cours de correction : dans 83 gares où plusieurs lignes de train partagent un seul arrêt dans les horaires publiés (Gare du Nord, La Défense, Saint-Michel...), un changement entre trains ne compte que 2 minutes, sans la marche entre les quais.
 - Retards : seulement ceux des RER et des Transilien. Métro, tram, bus et TER sont supposés à l'heure, les trains supprimés aussi, et les retards sont prolongés sur les parties RATP des RER A et B. Avec des hypothèses plus dures, la marge change de plus de 5 min pour un trajet sur quatre (`outils/sensibilite.mjs`, 101 lieux) ; le nombre de jours sans rival change de plus de 5 pour un lieu sur dix.
 - Loyers d'appartements non meublés : une maison peut se louer à un autre prix.
 - Hors de Paris, un seul loyer estimé par commune : pas de différence entre quartiers. Dans Paris, l'écart entre quartiers vient des 14 zones de l'OLAP, appliqué au niveau de l'ANIL : une hypothèse contrôlée entre arrondissements (2 % d'écart médian), pas à l'intérieur.
