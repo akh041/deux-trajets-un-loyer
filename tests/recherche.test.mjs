@@ -79,3 +79,16 @@ test('repères et gares', () => {
   assert.deepEqual(chatelet[0].lignes.map(l => l[0]), ['1', '4', '7', '11', '14'])
   for (let k = 0; k < R.louables.length; k += 500) assert.ok(R.repere(R.lieu(R.louables[k]))?.nom)
 })
+
+test('une annonce d’une autre surface est jugée face aux loyers de cette surface', async () => {
+  const A = await R.trajets(defense, 32400), B = await R.trajets(champs, 32400), limites = { maxA: 60, maxB: 60, budget: 1100 }, { detail, mois } = R.loyers(45)
+  const r = R.comparer(A, B, mois, limites), etat = { a: defense, b: champs, heure: 32400, detail, lieux: r.lieux, front: r.front, A, B, mois, limites, pire: { a: A, b: B } }
+  const petit = R.loyers(25).mois, cas = R.aSurface(etat, 25)
+  assert.ok(cas.lieux.length > r.lieux.length, 'plus petit, donc plus de lieux dans le budget')
+  for (const i of r.front.slice(0, 5).map(p => p.i)) {
+    const { p, nombre, estime } = await R.evaluer(cas, { la: R.lieux.la[i], lo: R.lieux.lo[i] })
+    let n = 0
+    for (const j of R.louables) if (A[j] <= 60 && B[j] <= 60 && petit[j] <= 1100 && A[j] <= p.a && B[j] <= p.b && petit[j] <= p.l && (A[j] < p.a || B[j] < p.b || petit[j] < p.l)) n++
+    assert.equal(estime, petit[i]); assert.equal(nombre, n)
+  }
+})

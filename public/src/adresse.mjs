@@ -1,7 +1,7 @@
 // Saisie d'une adresse : gares du réseau (locales) et géocodeur de l'IGN, dans une liste accessible au clavier.
 import { h } from './dom.mjs'
 
-const GEOCODEUR = 'https://data.geopf.fr/geocodage/completion/?type=StreetAddress,PositionOfInterest&maximumResponses=8&bbox=1.44,48.12,3.56,49.24&text='
+const GEOCODEUR = 'https://data.geopf.fr/geocodage/completion/?type=StreetAddress,PositionOfInterest&maximumResponses=15&bbox=1.44,48.12,3.56,49.24&text='
 export const simple = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 const MODES = ['tram', 'métro', 'train', 'bus']
 
@@ -12,7 +12,12 @@ async function geocoder(texte, signal) {
   if (!r.ok) throw new Error(r.status)
   return (await r.json()).results.filter(x => /^(75|77|78|91|92|93|94|95)/.test(x.zipcode ?? '')).map(x => ({ nom: x.fulltext, la: x.y, lo: x.x, genre: x.country === 'PositionOfInterest' ? 'lieu' : 'adresse' }))
 }
-/** Écarte les lieux dont le nom n'a aucun mot du texte (« Pont, Guyancourt » pour « technocentre Guyancourt ») et ceux qui répètent une gare déjà proposée ou un autre résultat. */
+/** « CHU Bicêtre » : l'IGN n'a que « Hôpital Bicêtre ». */
+export const developper = texte => texte.replace(/^\s*(chu|chru?)\b/i, 'Hôpital')
+const rang = x => { const d = x.nom.match(/\b(\d\d)\d{3}\b/)?.[1]; return d === '75' ? 0 : /^9[234]$/.test(d) ? 1 : 2 }
+/** Le nom, avec ou sans sa commune, est exactement le texte. */
+const nomme = (nom, texte) => [nom, nom.split(',')[0]].some(n => simple(n) === simple(texte))
+/** Écarte les lieux dont le nom n'a aucun mot du texte (« Pont, Guyancourt » pour « technocentre Guyancourt ») et ceux qui répètent une gare déjà proposée ou un autre résultat. Les noms exacts passent devant, Paris puis la petite couronne d'abord. */
 export function trier(trouves, locales, texte) {
   const mots = simple(texte).split(' ').filter(m => m.length > 2), gardes = []
   const pres = (p, q) => Math.hypot(p.la - q.la, (p.lo - q.lo) * .66) < .0045 // 500 m
@@ -22,7 +27,8 @@ export function trier(trouves, locales, texte) {
     if (x.genre === 'lieu' && locales.some(g => simple(g.nom) === nom && pres(g, x)) || gardes.some(g => simple(g.nom.split(',')[0]) === nom && pres(g, x))) continue
     gardes.push(x)
   }
-  return gardes
+  const exacts = gardes.filter(x => nomme(x.nom, texte)).sort((p, q) => rang(p) - rang(q))
+  return [...exacts, ...gardes.filter(x => !exacts.includes(x))]
 }
 
 const ABREGES = new Set(['ave', 'bld', 'blvd', 'rue', 'les', 'des', 'sur'])
@@ -31,56 +37,87 @@ export function proche(nom, texte) {
   const mots = simple(nom).split(' ')
   return simple(texte).split(' ').every(m => m.length < 3 && !/\d/.test(m) || ABREGES.has(m) || mots.some(n => n.startsWith(m)))
 }
+/** « gare de X » et « X gare » : X. */
+const sansGare = t => simple(t).replace(/^gare( (de la|de l|des|du|de|d))?( |$)| gare$/, '')
+/** Le seul résultat que le texte peut désigner, à prendre sans demander ; undefined s'il y en a plusieurs (« 22 avenue Montaigne » existe dans huit communes) ou aucun. */
+export function evident(choix, texte) {
+  const seul = L => L.length === 1 ? L[0] : undefined
+  const gares = choix.filter(c => c.lignes && (nomme(c.nom, texte) || nomme(c.nom, sansGare(texte)))), exacts = choix.filter(c => nomme(c.nom, texte))
+  return seul(gares.length ? gares : exacts.length ? exacts : choix.filter(c => proche(c.nom, texte)))
+}
 /** Les trois gares ou stations qui répondent le mieux au texte ; « gare de X » trouve aussi la gare nommée « X », trains d'abord. */
 export function chercherGares(gares, texte) {
-  const t = simple(texte), court = t.replace(/^gare( (de la|de l|des|du|de|d))?( |$)/, ''), textes = court.length > 1 && court !== t ? [t, court] : [t]
+  const t = simple(texte), court = sansGare(t), textes = court.length > 1 && court !== t ? [t, court] : [t]
   const train = g => textes.length > 1 && g.lignes.some(l => l[1] === 2), exact = g => textes.includes(simple(g.nom)), debut = g => textes.some(x => simple(g.nom).startsWith(x))
   return gares.filter(g => textes.some(x => (' ' + simple(g.nom)).includes(' ' + x)))
     .sort((a, b) => train(b) - train(a) || exact(b) - exact(a) || debut(b) - debut(a) || b.lignes.length - a.lignes.length || a.nom.length - b.nom.length).slice(0, 3)
 }
 
-/** Branche `champ` (input) ; `gares()` : liste connue à cet instant ; `choisir({ nom, la, lo })`. Rend `ecrire(nom)`. */
+/** Branche `champ` (input) ; `gares()` : liste connue à cet instant ; `choisir({ nom, la, lo })`. Rend `ecrire(nom)`. Un texte quitté sans choix n'est jamais effacé en silence : pris s'il ne désigne qu'un lieu, signalé sinon. */
 export function brancher(champ, liste, gares, choisir) {
   let choix = [], actif = -1, attente = 0, requete = null, valide = '', enPanne = false, enCours = false
+  let designe = false, conclure = false, retard = 0 // choix fait aux flèches ; conclure dès la fin de la recherche ; message en attente
+  const note = h('p', { class: 'a-choisir', id: `${champ.id}-note`, role: 'status' })
+  champ.parentElement.append(note); champ.setAttribute('aria-describedby', note.id)
+  const dire = texte => { clearTimeout(retard); note.textContent = texte; champ.setAttribute('aria-invalid', !!texte) }
   const fermer = () => { liste.hidden = true; champ.setAttribute('aria-expanded', 'false'); champ.removeAttribute('aria-activedescendant'); actif = -1 }
-  const prendre = c => { annuler(); valide = champ.value = c.nom; fermer(); choisir({ nom: c.nom, la: +c.la.toFixed(5), lo: +c.lo.toFixed(5) }) }
-  const annuler = () => { clearTimeout(attente); requete?.abort(); requete = null }
+  const annuler = () => { clearTimeout(attente); requete?.abort(); requete = null; enCours = conclure = false }
+  const prendre = c => { annuler(); valide = champ.value = c.nom; fermer(); dire(''); choisir({ nom: c.nom, la: +c.la.toFixed(5), lo: +c.lo.toFixed(5) }) }
   const activer = k => {
     actif = k
     liste.querySelectorAll('[role=option]').forEach((e, j) => { e.setAttribute('aria-selected', j === k); if (j === k) { champ.setAttribute('aria-activedescendant', e.id); e.scrollIntoView({ block: 'nearest' }) } })
   }
-  const montrer = cherche => {
-    enCours = cherche
+  const montrer = () => {
     liste.replaceChildren(...choix.map((c, k) => h('li', { role: 'option', id: `${liste.id}-${k}`, 'aria-selected': 'false', onpointerdown: e => { e.preventDefault(); prendre(c) } }, h('span', {}, c.nom), h('small', {}, c.genre))))
-    if (!choix.length) liste.append(h('li', { class: 'vide' }, cherche ? 'Recherche…' : enPanne ? 'Le service d’adresses ne répond pas. Essayez le nom d’une gare ou d’une station.' : `Aucun lieu trouvé en Île-de-France.${valide ? ` La recherche garde « ${valide} ».` : ''}`))
+    if (!choix.length) liste.append(h('li', { class: 'vide' }, enCours ? 'Recherche…' : enPanne ? 'Le service d’adresses ne répond pas. Essayez le nom d’une gare ou d’une station.' : `Aucun lieu trouvé en Île-de-France.${valide ? ` La recherche garde « ${valide} ».` : ''}`))
     else if (enPanne) liste.append(h('li', { class: 'vide' }, 'Service d’adresses indisponible : gares et stations seulement.'))
     liste.hidden = false; champ.setAttribute('aria-expanded', 'true')
-    const sur = choix.findIndex(c => c.lignes || proche(c.nom, champ.value))
+    const sur = choix.findIndex(c => c.lignes || proche(c.nom, developper(champ.value)))
     if (sur >= 0) activer(sur)
-    else if (choix.length) { actif = -1; champ.removeAttribute('aria-activedescendant'); if (!cherche) liste.prepend(h('li', { class: 'vide' }, 'Rien d’exact en Île-de-France. Choisissez un résultat approchant, ou précisez :')) }
+    else if (choix.length) { actif = -1; champ.removeAttribute('aria-activedescendant'); if (!enCours) liste.prepend(h('li', { class: 'vide' }, 'Rien d’exact en Île-de-France. Choisissez un résultat approchant, ou précisez :')) }
   }
-  champ.addEventListener('input', () => {
-    annuler()
-    const texte = champ.value.trim(), t = simple(texte)
-    if (t.length < 2) return fermer()
+  /** Le champ est quitté avec un texte que personne n'a choisi. */
+  const trancher = () => {
+    const texte = champ.value.trim(), c = designe ? choix[actif] : evident(choix, developper(texte))
+    if (c) return prendre(c)
+    fermer()
+    const reste = valide ? ` En attendant, le calcul garde « ${valide} ».` : ''
+    // après le clic en cours : le message décale la page, et le bouton visé ne doit pas bouger sous le doigt
+    retard = setTimeout(() => dire((choix.length ? `${choix.some(x => proche(x.nom, developper(texte))) ? 'Plusieurs lieux répondent à' : 'Aucun lieu exact pour'} « ${texte} » : revenez dans ce champ pour choisir.` : enPanne ? `Le service d’adresses ne répond pas : « ${texte} » n’a pas pu être cherché.` : `Aucun lieu trouvé en Île-de-France pour « ${texte} ».`) + reste), 250)
+  }
+  const chercher = () => {
+    annuler(); clearTimeout(retard); designe = false
+    const texte = developper(champ.value.trim()), t = simple(texte)
+    if (t.length < 2) { choix = []; return fermer() }
     const locales = chercherGares(gares(), texte)
       .map(g => ({ ...g, genre: `${MODES[g.lignes[0][1]]} ${g.lignes.map(l => l[0]).slice(0, 4).join(', ')}` }))
-    choix = locales; enPanne = false; montrer(texte.length > 2)
-    if (texte.length < 3) return
+    choix = locales; enPanne = false; enCours = texte.length > 2; montrer()
+    if (!enCours) return
     attente = setTimeout(async () => {
       const r = requete = new AbortController(), limite = setTimeout(() => r.abort('lent'), 6000)
-      try { choix = [...locales, ...trier(await geocoder(texte, r.signal), locales, texte)].slice(0, 8) } catch { if (requete !== r) return; enPanne = true }
+      try { const trouves = await geocoder(texte, r.signal); if (requete === r) choix = [...locales, ...trier(trouves, locales, texte)].slice(0, 8) } catch { enPanne = requete === r }
       clearTimeout(limite)
-      if (requete === r && document.activeElement === champ) { const garde = actif; montrer(false); if (garde > 0 && garde < choix.length) activer(garde) }
+      if (requete !== r) return
+      const vise = choix[actif], presse = conclure; enCours = conclure = false
+      if (document.activeElement !== champ) return trancher()
+      const c = presse && evident(choix, texte)
+      if (c) return prendre(c)
+      montrer(); if (designe && choix.includes(vise)) activer(choix.indexOf(vise))
     }, 250)
-  })
+  }
+  champ.addEventListener('input', () => { dire(''); chercher() })
   champ.addEventListener('keydown', e => {
     if (liste.hidden) return
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (choix.length) activer(actif < 0 ? e.key === 'ArrowDown' ? 0 : choix.length - 1 : (actif + (e.key === 'ArrowDown' ? 1 : -1) + choix.length) % choix.length) }
-    else if (e.key === 'Enter') { e.preventDefault(); if (choix[actif]) prendre(choix[actif]); else if (!enCours && !choix.length) champ.value = valide }
-    else if (e.key === 'Escape') { annuler(); champ.value = valide; fermer() }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (choix.length) { designe = true; activer(actif < 0 ? e.key === 'ArrowDown' ? 0 : choix.length - 1 : (actif + (e.key === 'ArrowDown' ? 1 : -1) + choix.length) % choix.length) } }
+    else if (e.key === 'Enter') { e.preventDefault(); if (choix[actif]) prendre(choix[actif]); else if (enCours) conclure = true; else if (choix.length) { designe = true; activer(0) } }
+    else if (e.key === 'Escape') { annuler(); champ.value = valide; fermer(); dire('') }
   })
-  champ.addEventListener('focus', () => champ.select())
-  champ.addEventListener('blur', () => { annuler(); champ.value = valide; fermer() })
-  return nom => { valide = champ.value = nom }
+  champ.addEventListener('focus', () => { champ.select(); if (champ.value !== valide) chercher() })
+  champ.addEventListener('blur', () => {
+    if (champ.value.trim() === valide || !champ.value.trim()) { annuler(); champ.value = valide; fermer(); return dire('') }
+    if (!enCours) return trancher()
+    if (designe) return prendre(choix[actif])
+    fermer() // la recherche en cours tranchera
+  })
+  return nom => { annuler(); valide = champ.value = nom; dire('') }
 }

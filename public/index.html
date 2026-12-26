@@ -38,6 +38,7 @@
     <div class="heure retour"><input id="retour" type="checkbox" aria-describedby="retour-etat"><label for="retour">Compter le retour, en partant à</label>
       <select id="soir" aria-label="Heure de départ du travail"><option value="63000">17 h 30</option><option value="64800">18 h</option><option value="66600">18 h 30</option><option value="68400">19 h</option><option value="70200">19 h 30</option></select>
       <span id="retour-etat" role="status"></span></div>
+    <button type="button" id="vers-lieux" hidden></button>
   </form>
 </section>
 <section class="vue" aria-label="Carte">
@@ -60,6 +61,11 @@
         <label for="ici">Adresse</label>
         <input id="ici" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="liste-ici" placeholder="Adresse du logement, ou gare" spellcheck="false">
         <ul id="liste-ici" role="listbox" aria-label="Lieux trouvés pour l’annonce" hidden></ul>
+      </div>
+      <div class="champ prix">
+        <label for="m2">Surface</label>
+        <input id="m2" type="text" inputmode="numeric" maxlength="6" aria-describedby="m2-aide">
+        <span id="m2-aide"></span>
       </div>
       <div class="champ prix">
         <label for="prix">Loyer demandé</label>

@@ -57,7 +57,7 @@ const reponses = {
   async chercher(R, { a, b, heure, retour, surface, limites }) {
     const debut = performance.now(), vers = async q => journee(await trajets(R, q, heure), retour ? await trajets(R.soir, q, retour) : null), JA = await vers(a), JB = await vers(b), A = JA.moyenne, B = JB.moyenne, { detail, mois } = R.loyers(surface)
     const r = R.comparer(A, B, mois, limites, { a: JA.pire, b: JB.pire }), voir = p => decrire(R, p, detail)
-    etat = { a, b, heure, retour, A, B, JA, JB, detail, mois, lieux: r.lieux, front: r.front, choix: new Set(r.propositions.map(p => p.i)) }
+    etat = { a, b, heure, retour, surface, limites, pire: { a: JA.pire, b: JB.pire }, A, B, JA, JB, detail, mois, lieux: r.lieux, front: r.front, choix: new Set(r.propositions.map(p => p.i)) }
     const minutes = T => Uint16Array.from(R.louables, i => Math.min(T[i], 65535))
     return {
       retour, pire: retour ? { a: minutes(JA.pire), b: minutes(JB.pire) } : null, possibles: r.possibles, nonBattus: r.front.length, etiquettes: r.etiquettes, propositions: r.propositions.map(voir), a: minutes(A), b: minutes(B), loyer: Uint16Array.from(R.louables, i => mois[i]),
@@ -74,11 +74,11 @@ const reponses = {
   /** Durées d'un lieu selon l'heure : demandées une fois sa fiche affichée, pour ne pas la retarder. */
   async selonHeure(R, { i }) { return R.horaires(etat, ...domicile(R, i)) },
   /** Une annonce face à la dernière recherche ; null hors de la zone couverte. */
-  async evaluer(R, { ici, prix }) {
-    const r = await R.evaluer(etat, ici, prix)
+  async evaluer(R, { ici, prix, surface }) {
+    const cas = surface === etat.surface ? etat : R.aSurface(etat, surface), r = await R.evaluer(cas, ici, prix)
     if (!r) return null
     const { p, jours, commune, estime, chez, chezSoir, trajets, retours, nombre, mieux } = r
-    return { ...p, jours, estime, trajets, retours, horaires: await R.horaires(etat, chez, chezSoir), nombre, repere: R.repere(chez), ...loyerDe(R, commune, etat.detail), mieux: mieux.map(q => decrire(R, q, etat.detail)) }
+    return { ...p, jours, estime, trajets, retours, horaires: await R.horaires(etat, chez, chezSoir), nombre, possibles: cas.lieux.length, repere: R.repere(chez), ...loyerDe(R, commune, cas.detail), mieux: mieux.map(q => decrire(R, q, cas.detail)) }
   }
 }
 let etat = null

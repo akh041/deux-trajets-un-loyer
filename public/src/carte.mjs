@@ -57,7 +57,7 @@ class Carres {
   }
 }
 
-const MARGES = { padding: { top: 40, left: 40, right: 50, bottom: 130 }, maxZoom: 13 }
+const marges = () => ({ padding: { top: 40, left: 40, right: 50, bottom: matchMedia('(max-width: 899px)').matches ? 40 : 130 }, maxZoom: 13 }) // en bas : la légende, sous la carte sur téléphone
 const cadre = points => points.reduce((b, { la, lo }) => b.extend([lo, la]), new ml.LngLatBounds())
 
 export class Carte {
@@ -66,7 +66,7 @@ export class Carte {
   async preparer(element, { auSurvol, auClic, autour = [] }) {
     const doigt = matchMedia('(pointer: coarse)').matches // pas de survol au doigt : l'infobulle posée par `annoncer` reste
     const m = this.m = new ml.Map({
-      container: element, style: await style(), bounds: autour.length > 1 ? cadre(autour) : [[1.95, 48.62], [2.75, 49.05]], fitBoundsOptions: MARGES, minZoom: 7, maxZoom: 16, maxBounds: [[0.6, 47.5], [4.4, 49.9]],
+      container: element, style: await style(), bounds: autour.length > 1 ? cadre(autour) : [[1.95, 48.62], [2.75, 49.05]], fitBoundsOptions: marges(), minZoom: 7, maxZoom: 16, maxBounds: [[0.6, 47.5], [4.4, 49.9]],
       dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: doigt, attributionControl: false,
       locale: { 'CooperativeGesturesHandler.MobileHelpText': 'Utilisez deux doigts pour déplacer la carte', 'NavigationControl.ZoomIn': 'Zoomer', 'NavigationControl.ZoomOut': 'Dézoomer', 'AttributionControl.ToggleAttribution': 'Afficher les sources', 'Map.Title': 'Carte des lieux possibles', 'Popup.Close': 'Fermer' }
     })
@@ -152,7 +152,8 @@ export class Carte {
     for (const { r } of this.reperes) r.remove()
     this.reperes = P.map((p, n) => {
       const e = document.createElement('button')
-      e.className = 'repere'; e.textContent = n + 1; e.setAttribute('aria-label', `Proposition ${n + 1}, ${p.commune}`)
+      e.className = 'repere'; e.tabIndex = -1; e.textContent = n + 1; // au clavier, la liste mène aux mêmes fiches
+      e.setAttribute('aria-label', `Proposition ${n + 1}, ${p.commune}`)
       e.addEventListener('click', v => { v.stopPropagation(); choisir(p.i) })
       return { i: p.i, r: new ml.Marker({ element: e }).setLngLat([p.lo, p.la]).addTo(this.m) }
     })
@@ -172,6 +173,6 @@ export class Carte {
   annoncer({ la, lo }, contenu) { this.bulle.setLngLat([lo, la]).setDOMContent(contenu).addTo(this.m) }
   cadrer(points) {
     if (!points.length) return
-    this.m.fitBounds(cadre(points), { ...MARGES, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500 })
+    this.m.fitBounds(cadre(points), { ...marges(), duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500 })
   }
 }

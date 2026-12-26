@@ -6,7 +6,7 @@ Où habiter à deux en Île-de-France quand on ne travaille pas au même endroit
 
 ![La carte et les propositions pour La Défense et Champs-sur-Marne](apercu.png)
 
-Indiquez deux adresses de travail, une surface et un loyer maximum. Le site calcule les deux trajets du matin depuis chaque carré habité de 200 m, écarte les lieux battus à la fois sur le loyer et sur les deux trajets, et propose au plus 15 lieux parmi ceux qui restent. Une case ajoute le retour du soir : les lieux sont alors comparés sur la moyenne de l'aller et du retour. Chaque fiche donne aussi la durée habituelle et la mauvaise quand l'heure varie. « Et ici ? » juge une annonce : ses deux trajets, son loyer face à l'estimation de la commune, et les lieux qui font mieux. Tout le calcul se fait dans le navigateur, sans serveur ni compte.
+Indiquez deux adresses de travail, une surface et un loyer maximum. Le site calcule les deux trajets du matin depuis chaque carré habité de 200 m, écarte les lieux battus à la fois sur le loyer et sur les deux trajets, et propose au plus 15 lieux parmi ceux qui restent. Une case ajoute le retour du soir : les lieux sont alors comparés sur la moyenne de l'aller et du retour. Chaque fiche donne aussi la durée habituelle et la mauvaise quand l'heure varie. « Et ici ? » juge une annonce, à sa propre surface : ses deux trajets, son loyer face à l'estimation de la commune, et les lieux qui font mieux. Tout le calcul se fait dans le navigateur, sans serveur ni compte.
 
 ## Ce qui est vérifié
 
@@ -26,6 +26,7 @@ Certains des trajets du matin ont servi à corriger le moteur : ce n'est pas une
 ## Limites principales
 
 - Horaires théoriques d'un seul jour (mardi 12 janvier 2027), sans les retards.
+- Loyers d'appartements non meublés : une maison peut se louer à un autre prix.
 - Hors de Paris, un seul loyer estimé par commune : pas de différence entre quartiers. Dans Paris, l'écart entre quartiers vient des 14 zones de l'OLAP, appliqué au niveau de l'ANIL : une hypothèse contrôlée entre arrondissements (2 % d'écart médian), pas à l'intérieur.
 - Ni voiture, ni vélo.
 - Les lieux sont triés pour une seule heure d'arrivée et une seule heure de départ. « Souvent » et « parfois » décrivent les horaires théoriques autour de ces heures, pas les retards.

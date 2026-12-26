@@ -42,6 +42,11 @@ export class Recherche extends Trajets {
     })
     return r
   }
+  /** La même recherche pour une autre surface : tous les loyers changent, donc aussi les lieux possibles et le front. `limites` et `pire` : voir `comparer`. */
+  aSurface(recherche, surface) {
+    const { A, B, limites, pire } = recherche, { detail, mois } = this.loyers(surface), { lieux, front } = this.comparer(A, B, mois, limites, pire)
+    return { ...recherche, detail, mois, lieux, front }
+  }
   /**
    * Juge une annonce à l'adresse `ici` : { p: { a, b, l }, jours, commune, estime, chez, chezSoir, trajets, retours, nombre, mieux }, ou null hors de la zone couverte.
    * `prix` : loyer demandé (€/mois) ; sans lui, l'estimation de la commune. `nombre` : lieux possibles qui la battent ;

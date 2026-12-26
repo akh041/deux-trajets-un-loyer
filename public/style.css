@@ -8,7 +8,7 @@ body { margin: 0; display: grid; grid-template: "demande vue" auto "resultats vu
 .demande { grid-area: demande; padding: 24px 24px 20px; border-bottom: 1px solid var(--trait); min-width: 0; }
 .resultats { grid-area: resultats; padding: 20px 24px 32px; min-width: 0; }
 .vue { grid-area: vue; position: sticky; top: 0; height: 100dvh; }
-#carte { position: absolute; inset: 0; background: #eceae6; }
+#carte { position: absolute; inset: 0; isolation: isolate; background: #eceae6; }
 h1 { font-size: 1.75rem; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 6px; font-weight: 700; }
 h2 { font-size: 1.25rem; line-height: 1.25; letter-spacing: -.01em; margin: 0 0 4px; }
 h3 { font-size: .9375rem; margin: 0 0 6px; font-weight: 600; }
@@ -27,6 +27,8 @@ form { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14p
 .champ li small { color: var(--doux); white-space: nowrap; }
 .champ li[aria-selected=true], .champ li[role=option]:hover { background: var(--rose); }
 .champ li.vide { color: var(--doux); cursor: default; }
+.champ input[aria-invalid=true] { border: 2px solid #b3261e; }
+.a-choisir { grid-column: 2; margin: 6px 0 0; font-size: .8125rem; line-height: 1.35; color: #b3261e; } .a-choisir:empty { display: none; }
 .lettre { display: inline-grid; place-items: center; width: 1.375rem; height: 1.375rem; border-radius: 50%; color: #fff; font-size: .8125rem; font-weight: 700; line-height: 1; }
 .lettre.a { background: var(--a); } .lettre.b { background: var(--b); }
 
@@ -45,7 +47,7 @@ form { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14p
 .heure button:hover, .pistes button:hover { border-color: var(--prune); background: var(--rose); }
 .pistes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
-#prix[aria-invalid=true] { border: 2px solid #b3261e; }
+#vers-lieux { display: none; }
 #annonce { margin: 0 0 20px; border: 1px solid #a79dab; border-radius: 10px; background: var(--plan); }
 #annonce[open] { border-color: var(--prune); }
 summary { cursor: pointer; font-weight: 600; padding: 11px 14px; border-radius: 10px; }
@@ -142,8 +144,11 @@ footer a { color: var(--prune); font-weight: 600; text-underline-offset: 3px; } 
 @media (max-width: 899px) {
   body { grid-template: "demande" auto "vue" auto "resultats" auto / minmax(0, 1fr); }
   .demande, .resultats { padding-left: 16px; padding-right: 16px; }
-  .vue { position: relative; height: 62vh; height: 62svh; min-height: 340px; }
-  .legende { left: 8px; bottom: 8px; }
+  .vue { position: static; height: auto; }
+  #carte { position: relative; height: 56vh; height: 56svh; min-height: 320px; }
+  .legende { position: static; width: auto; max-width: none; padding: 12px 16px; border-radius: 0; border-bottom: 1px solid var(--trait); box-shadow: none; background: var(--plan); }
+  #vers-lieux { display: block; grid-column: 1 / -1; position: sticky; bottom: 12px; z-index: 4; min-height: 48px; border: 0; border-radius: 10px; background: var(--prune); color: #fff; font-weight: 600; box-shadow: 0 2px 10px #221a2659; }
+  .a-choisir { grid-column: 1; margin-top: 0; }
   .champ { grid-template-columns: 1fr; gap: 4px; } .champ ul { left: 0; top: 74px; }
   .prix { grid-template-columns: 132px 1fr; } .prix label { grid-column: 1 / -1; }
   .reglage { grid-template-columns: 1fr; } .reglage output { text-align: left; }
@@ -151,5 +156,5 @@ footer a { color: var(--prune); font-weight: 600; text-underline-offset: 3px; } 
   .titres, .trajet, .minute, .detail { margin-left: 0; }
   .vers-carte { display: block; }
 }
-@media (pointer: coarse) { .texte { padding: 10px 0; margin: -4px 0; } footer a { display: inline-block; padding: 12px 0; } .modes button { height: 40px; } }
+@media (pointer: coarse) { .retour input { width: 24px; height: 24px; } .texte { padding: 10px 0; margin: -4px 0; } footer a { display: inline-block; padding: 12px 0; } .modes button { height: 40px; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
