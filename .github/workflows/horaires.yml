@@ -1,0 +1,81 @@
+# Refait les données quand l'horaire publié a plus de 25 jours, contrôle, teste, puis publie. Un échec ne change rien au site ; nouvel essai la semaine suivante.
+name: Renouveler les horaires
+on:
+  schedule:
+    - cron: '23 3 * * 3'
+  workflow_dispatch:
+    inputs:
+      forcer:
+        description: Refaire même si l'horaire est récent
+        type: boolean
+        default: false
+permissions: {}
+concurrency:
+  group: horaires
+jobs:
+  reconstruire: # lit des fichiers extérieurs : aucun droit d'écriture sur le dépôt
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions: { contents: read }
+    outputs:
+      nouveau: ${{ steps.refaire.outputs.nouveau }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - id: age
+        env:
+          FORCER: ${{ inputs.forcer }}
+        run: |
+          jours=$(( ($(date +%s) - $(date -d "$(jq -r .telecharge public/donnees/horaire.json)" +%s)) / 86400 ))
+          echo "horaire téléchargé il y a $jours jours"
+          if [ "$jours" -ge 25 ] || [ "$FORCER" = true ]; then echo faire=oui >> "$GITHUB_OUTPUT"; fi
+      - if: steps.age.outputs.faire
+        uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - if: steps.age.outputs.faire
+        uses: actions/setup-python@v7
+        with: { python-version: '3.14' }
+      - if: steps.age.outputs.faire
+        name: Télécharger les entrées
+        run: |
+          pip install --only-binary :all: numpy==2.4.2 pandas==3.0.1
+          mkdir -p construit/entrees && cd construit/entrees
+          for f in passages.npz rues-0.5-0.2.bin.gz; do curl -fsSL --retry 3 -O "https://github.com/$GITHUB_REPOSITORY/releases/download/entrees/$f"; done
+          sha256sum -c <<'SOMMES'
+          ad878d4d80a4459929a2b835ffec428826a379b007cfb91adba85915b5f868e5  passages.npz
+          7e63d54a4e2f76f5483696c39d35ee683ef73a7a61f475f5231d7970bd86409c  rues-0.5-0.2.bin.gz
+          SOMMES
+          gunzip -c rues-0.5-0.2.bin.gz > ../rues-0.5-0.2.bin
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/gtfs.zip" https://eu.ftp.opendatasoft.com/stif/GTFS/IDFM-gtfs.zip
+      - if: steps.age.outputs.faire
+        id: refaire
+        name: Reconstruire et contrôler
+        run: |
+          (while sleep 1; do free -m | awk '/^Mem/ { print $3 }'; done > "$RUNNER_TEMP/memoire") & temoin=$!
+          time FILS=4 bash outils/actualiser.sh "$RUNNER_TEMP/gtfs.zip"
+          kill $temoin; echo "mémoire occupée au plus : $(sort -n "$RUNNER_TEMP/memoire" | tail -1) Mo"
+          if [ -n "$(git status --porcelain public/donnees/horaire.json)" ]; then echo nouveau=oui >> "$GITHUB_OUTPUT"; fi
+      - if: steps.refaire.outputs.nouveau
+        run: npm test
+      - if: steps.refaire.outputs.nouveau
+        run: git status --short && git diff --name-only -z -- public | xargs -0 tar cf "$RUNNER_TEMP/public.tar"
+      - if: steps.refaire.outputs.nouveau
+        uses: actions/upload-artifact@v7
+        with: { name: public, path: '${{ runner.temp }}/public.tar', retention-days: 5 }
+  enregistrer:
+    needs: reconstruire
+    if: needs.reconstruire.outputs.nouveau
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: public, path: '${{ runner.temp }}' }
+      - run: |
+          tar xf "$RUNNER_TEMP/public.tar" public
+          git add public
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Horaires du $(jq -r .date public/donnees/horaire.json)"
+          git push
+      - run: gh workflow run publier.yml # un envoi fait par ce jeton ne lance pas la publication
+        env:
+          GH_TOKEN: ${{ github.token }}

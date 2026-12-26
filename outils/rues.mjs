@@ -1,5 +1,5 @@
 // Découpe le graphe piéton en tuiles pour le navigateur : public/donnees/rues/ et public/donnees/portes.bin.gz.
-// PERIODE=soir : seulement public/donnees/soir/portes.bin.gz. usage : node rues.mjs voies.osm.pbf [--cote=m] [--sortie=dossier] [--essai=1 : mesure sans écrire]
+// PERIODE=soir : seulement public/donnees/soir/portes.bin.gz ; --portes=1 : seulement les portes, quand les horaires changent et pas les rues. usage : node rues.mjs voies.osm.pbf [--portes=1] [--cote=m] [--sortie=dossier] [--essai=1 : mesure sans écrire]
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
@@ -75,10 +75,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const secs = ['tuile', 'arret', 'a', 'b', 'ta', 'tb', 'p', 'entrer', 'sortir'].flatMap((nom, i) => [0, 8].map(d => [nom + d, 'uint8', Uint8Array.from(L, l => l[i] >> d & 255)]))
   const portes = conteneur({ tuiles: noms }, secs)
   const sortie = ici(o.sortie ?? 'public/donnees')
-  if (SOIR) { // les tuiles sont celles du matin
-    if (JSON.parse(readFileSync(sortie + '/rues/index.json')).tuiles.join() !== noms.join()) throw new Error('refaire les tuiles du matin d’abord')
-    writeFileSync(sortie + '/soir/portes.bin.gz', portes)
-    console.log(L.length, 'portes du soir,', portes.length, 'octets')
+  if (SOIR || o.portes) { // les tuiles sont déjà là
+    if (JSON.parse(readFileSync(sortie + '/rues/index.json')).tuiles.join() !== noms.join()) throw new Error('refaire les tuiles d’abord : sans PERIODE ni --portes')
+    writeFileSync(sortie + (SOIR ? '/soir' : '') + '/portes.bin.gz', portes)
+    console.log(L.length, 'portes,', portes.length, 'octets')
     process.exit()
   }
   mkdirSync(sortie + '/rues', { recursive: true })

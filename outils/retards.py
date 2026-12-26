@@ -1,8 +1,9 @@
 # Retards réels de 2025 (ART) reportés sur les trains de l'horaire du site : chaque course reçoit, pour chaque jour rejoué, le retard du train le plus
-# comparable de ce jour-là (même ligne, mêmes gares, même sens, heure la plus proche). usage : python -I retards.py passages.pkl noms.json dossier_donnees mesures.csv [jours]
+# comparable de ce jour-là (même ligne, mêmes gares, même sens, heure la plus proche). usage : python -I retards.py passages.npz dossier_donnees mesures.csv [jours]
+# Les jours déjà publiés sont gardés tant qu'ils redonnent les taux de l'année à 1 point près : d'un horaire à l'autre, seuls les trains changent.
 import sys, json, re, gzip, time, unicodedata, numpy as np, pandas as pd
 LIGNES = dict(zip('TBA TBB TBC TBD TBE TBN TBS TBV TBR TBM TBT TBL TBQ TBW'.split(), 'A B C D E H J K L N P R U V'.split()))
-JOURS = int(sys.argv[5]) if len(sys.argv) > 5 else 60
+JOURS = int(sys.argv[4]) if len(sys.argv) > 4 else 60
 FENETRE = 1800 # secondes d'écart d'horaire au plus entre le train du site et celui de 2025
 AMPLEUR = (.7, .3) # jours gardés : au moins 70 % des trains habituels en tout, et 30 % sur chaque ligne (écarte fériés, ponts, grèves)
 # nom de l'ART -> nom du site, quand la mise en forme commune (`cle`) ne suffit pas
@@ -40,10 +41,9 @@ def courses(f):
             L += [(k, ligne, i, noms[i], int(t[i])) for i in range(len(noms))]; k += 1
     return m, pd.DataFrame(L, columns=['course', 'ligne', 'rang', 'nom', 't'])
 
-def observes(f, noms, heures, utiles):
-    d = pd.read_pickle(f); d = d[d.tct.isin(LIGNES) & (d.th >= heures[0] - FENETRE) & (d.th < heures[1] + FENETRE) & (d.est.abs() < 90000)]
-    vers = {int(c): utiles.get(cle(NOMS.get(n, n)), -1) for c, n in noms.items() if c.isdigit()}
-    d = d.assign(ligne=d.tct.astype(str).map(LIGNES), g=d.gare.map(vers).fillna(-1).astype(int))
+def observes(f, heures, utiles):
+    z = np.load(f); th = z['th']; ok = (th >= heures[0] - FENETRE) & (th < heures[1] + FENETRE); d = pd.DataFrame({c: z[c][ok] for c in ('jour', 'train', 'th', 'est')}).assign(dep=z['dep'][ok] == 1)
+    vers = np.array([utiles.get(cle(NOMS.get(str(n), str(n))), -1) for n in z['gare_noms']]); d = d.assign(ligne=np.array([LIGNES[c] for c in z['tct_noms']], object)[z['tct'][ok]], g=vers[z['gare'][ok]])
     print('passages de 2025 hors des gares du site', round(100 * float((d.g < 0).mean()), 2), '%')
     return d[d.g >= 0]
 
@@ -114,15 +114,23 @@ def choisir(parJour, cibles, n, essais=30):
         if c < mieux[0]: mieux = (c, np.sort(I))
     return mieux[1]
 
+def garder(donnees, J, parJour, cibles, n):
+    """Rangs dans J des jours du fichier publié, ou None s'il faut en choisir d'autres."""
+    try: b = gzip.open(f'{donnees}/retards.bin.gz').read()
+    except FileNotFoundError: return None
+    I = np.flatnonzero(np.isin(J, [pd.Timestamp(d).dayofyear for d in json.loads(b[4:4 + int.from_bytes(b[:4], 'little')])['jours']]))
+    ecart = max(abs(r[I].mean() - c) for taux, cible in zip(parJour, cibles) for r, c in zip(taux, cible[:2])); print(f'jours publiés retrouvés {len(I)}, écart {ecart:.2f} point')
+    return I if len(I) == n and ecart <= 1 else None
+
 def coder(P, F):
     """Minutes entières (0 à 62, arrondi en dessous), 63 = sans donnée ; par course et par arrêt puis par jour, en différence avec l'arrêt précédent."""
     M = np.where(np.isnan(F), 63, np.clip(np.floor(F / 60), 0, 62)).astype(np.uint8); rang = P.rang.to_numpy(); D = M.copy(); suite = np.flatnonzero(rang); D[:, suite] = M[:, suite] - M[:, suite - 1]
     return M, D
 
 class Periode:
-    def __init__(self, reseau, passages, noms, soir):
+    def __init__(self, reseau, passages, soir):
         self.soir = soir; self.meta, P = courses(reseau); utiles = {c: k for k, c in enumerate(sorted({cle(n) for n in P.nom}))}; P['g'] = [utiles[cle(n)] for n in P.nom]; self.P = P
-        self.d = d = observes(passages, noms, (self.meta['lo'], self.meta['hi']), utiles); n = d.groupby(['ligne', 'g']).size(); vues = set(n.index[n > 500])
+        self.d = d = observes(passages, (self.meta['lo'], self.meta['hi']), utiles); n = d.groupby(['ligne', 'g']).size(); vues = set(n.index[n > 500])
         self.vue = np.array([x in vues for x in zip(P.ligne, P.g)]) # gares où la ligne a été observée en 2025
         q = P[~self.vue]; self.nonVues = {l: sorted(set(g)) for l, g in q.nom.groupby(q.ligne)} # la page signale les trajets qui passent par ces gares
         a, b = (63000, 73800) if soir else (25200, 36000); q = d[(d.th >= a) & (d.th < b) & (d.dep == soir)] # départs de 17 h 30 à 20 h 30, arrivées de 7 h à 10 h
@@ -138,14 +146,16 @@ def ecrire(f, T, jours, F, sorte):
     z = gzip.compress(b, 9, mtime=0); open(f, 'wb').write(z); return len(z)
 
 if __name__ == '__main__':
-    sys.stdout.reconfigure(encoding='utf8'); T0 = time.time(); passages, noms, donnees, mesures = sys.argv[1:5]; noms = json.load(open(noms, encoding='utf8'))['gares']
-    T = [Periode(f'{donnees}/{x}reseau.bin.gz', passages, noms, bool(x)) for x in ('', 'soir/')]
+    sys.stdout.reconfigure(encoding='utf8'); T0 = time.time(); passages, donnees, mesures = sys.argv[1:4]
+    T = [Periode(f'{donnees}/{x}reseau.bin.gz', passages, bool(x)) for x in ('', 'soir/')]
     J = np.intersect1d(*[ordinaires(p.d) for p in T]); parJour = []; cibles = []
     for p in T:
         p.rattacher(J); print('soir' if p.soir else 'matin', 'passages rattachés (%)', (100 * pd.Series((~np.isnan(p.R[:, p.vue])).mean(axis=0)).groupby(p.P.ligne[p.vue].to_numpy()).mean()).round(1).to_dict(), 'en tout', round(100 * float((~np.isnan(p.R[:, p.vue])).mean()), 1), 'écart d’horaire moyen %.0f s' % np.nanmean(p.E))
         for l, ix in p.rangees.items():
             v = p.R[:, ix]; n = np.maximum((~np.isnan(v)).sum(axis=1), 1); parJour.append(((v >= 300).sum(axis=1) / n * 100, (v >= 600).sum(axis=1) / n * 100)); cibles.append(p.annee[l])
-    K = choisir(parJour, cibles, JOURS); jours = [str((pd.Timestamp('2024-12-31') + pd.Timedelta(days=int(j))).date()) for j in J[K]]; print(f'jours ordinaires {len(J)}, rejoués {len(K)}, {time.time() - T0:.0f}s'); print(*jours)
+    K = garder(donnees, J, parJour, cibles, JOURS)
+    if K is None: K = choisir(parJour, cibles, JOURS)
+    jours = [str((pd.Timestamp('2024-12-31') + pd.Timedelta(days=int(j))).date()) for j in J[K]]; print(f'jours ordinaires {len(J)}, rejoués {len(K)}, {time.time() - T0:.0f}s'); print(*jours)
     L = []
     for p in T:
         F, sorte = completer(p.P, p.R[K]); print('courses observées, empruntées, sans donnée', np.bincount(sorte, minlength=3), 'octets', ecrire(f'{donnees}/{"soir/" if p.soir else ""}retards.bin.gz', p, jours, F, sorte))

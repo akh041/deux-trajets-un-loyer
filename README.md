@@ -26,7 +26,7 @@ OpenTripPlanner a reçu de nous les temps de marche entre quais d'une même gare
 
 ## Limites principales
 
-- Horaires théoriques d'un seul jour (mardi 12 janvier 2027).
+- Horaires théoriques d'un seul mardi, dont le site donne la date. Les comparaisons ci-dessus ont été faites sur celui du 12 janvier 2027 et ne sont pas refaites à chaque renouvellement.
 - Changer de train dans une grande gare : les horaires publiés ne disent pas combien de temps sépare les quais. Nous l'avons calculé sur les couloirs et escaliers d'OpenStreetMap pour 127 changements dans 72 gares (`public/mesures/changements.csv`). Personne ne les a chronométrés, et 20 sont estimés en tout ou partie.
 - Retards : seulement ceux des RER et des Transilien. Métro, tram, bus et TER sont supposés à l'heure, les trains supprimés aussi, et les retards sont estimés dans 67 gares sans horaires observés pour une ligne (RER A, B ou E) ; chaque fiche concernée le signale. Avec des hypothèses plus dures, la marge change de plus de 5 min pour près d'un trajet sur quatre (`outils/sensibilite.mjs`, 96 lieux) ; le nombre de jours où un autre lieu fait mieux change de plus de 5 pour un lieu sur dix.
 - Loyers d'appartements non meublés : une maison peut se louer à un autre prix.
@@ -53,6 +53,17 @@ npm test
 - `outils/` : préparation des données. Chaque fichier commence par sa commande d'utilisation.
 
 Pour reconstruire les données, il faut le GTFS d'Île-de-France Mobilités, un extrait OpenStreetMap de la région, les carreaux Filosofi 2021 de l'Insee, les indicateurs de loyers de l'ANIL et les résultats de l'OLAP pour Paris (L7501). `reseau.py` lit aussi `public/mesures/changements.csv`, pour séparer les quais d'une même gare. Lancer ensuite, dans l'ordre, `reseau.py`, `marche.mjs`, `lieux.py`, `acces.mjs` et `rues.mjs`. `retards.py` reporte ensuite sur chaque train les retards de 60 jours de 2025 (ART).
+
+## Renouvellement des horaires
+
+`.github/workflows/horaires.yml` regarde chaque mercredi si l'horaire publié a plus de 25 jours. Si oui, il :
+
+1. télécharge le GTFS du jour et choisit le dernier mardi en service normal ; pendant les vacances, il garde l'horaire en place ;
+2. refait le réseau, les marches, les accès et les retards (`outils/actualiser.sh`). Les rues (24 décembre 2026) et les retards de 2025 viennent de la version [« entrees »](https://github.com/akh041/deux-trajets-un-loyer/releases/tag/entrees) ;
+3. compare les durées aux précédentes depuis tous les lieux, vers 10 destinations (`outils/derive.mjs`), et s'arrête si elles changent trop ;
+4. lance les tests, enregistre les données et publie.
+
+Un échec laisse le site tel quel, et l'essai recommence la semaine suivante. Une nouvelle ligne, ou une ligne renommée, dans une gare dont les quais sont séparés arrête tout exprès : il faut alors compléter `public/mesures/changements.csv` à la main.
 
 ## Licences
 

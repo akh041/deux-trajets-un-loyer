@@ -17,7 +17,7 @@
 <h2>Ce que veut dire « 44 min »</h2>
 <p>C’est le temps entre le départ de chez vous et l’heure d’arrivée choisie, en partant le plus tard possible. L’avance prise au bureau est donc comprise : si le bon train vous dépose à 8 h 52 pour 9 h, les 8 minutes comptent. Le détail du trajet indique cette avance.</p>
 <ul>
-<li>Les horaires sont les horaires théoriques du mardi 12 janvier 2027, publiés par Île-de-France Mobilités et téléchargés le 25 décembre 2026. Les durées ne comptent ni les retards, traités <a href="#retards">à part</a>, ni les grèves.</li>
+<li>Les horaires sont les horaires théoriques du <time data-horaire>mardi 12 janvier 2027</time>, publiés par Île-de-France Mobilités et téléchargés le <time data-telecharge>25 décembre 2026</time>. Les durées ne comptent ni les retards, traités <a href="#retards">à part</a>, ni les grèves. Ils sont repris à peu près tous les mois, par un programme qui refait les données, les compare aux précédentes et ne les publie que si tous les contrôles passent.</li>
 <li>Chaque changement garde 2 minutes de marge, en plus de la marche.</li>
 <li><strong>Dans une grande gare, la marche entre deux trains est mesurée sur une carte, pas chronométrée.</strong> Les horaires publiés y réunissent souvent plusieurs lignes en un seul arrêt, sans dire combien de temps sépare les quais. Nous l’avons calculé dans 72 gares, sur les couloirs et les escaliers d’OpenStreetMap : 1 min 40 du B au C à Saint-Michel, 3 minutes du A au E à La Défense, plus les 2 minutes de marge. Sur 127 changements possibles, 7 sont en partie estimés et 13 le sont entièrement, faute de plan : gare de Lyon vers un TER, par exemple. Quand les deux trains partagent un quai, nous ne comptons que ces 2 minutes, même s’il faut changer de sens. Seul contrôle possible : trois changements dont Île-de-France Mobilités a saisi le temps à la main. Nous y sommes entre 1 minute plus courts et 2 min 30 plus longs. Voir <a href="mesures/changements.csv">les 127 temps</a>.</li>
 <li>Entre deux arrêts voisins, nous prenons le temps de marche d’Île-de-France Mobilités quand il existe. Il vaut souvent 4 minutes et contient sans doute déjà une marge : ces changements sont comptés larges.</li>
@@ -78,7 +78,7 @@
 <p>Le taux de suppression est celui que l’ART publie pour chaque ligne, de 1 à 9 % des trains. Pour le métro, le tram et le bus, nous avons inventé un ordre de grandeur, sans source : un métro sur dix a au moins 3 minutes de retard, un tram ou un bus sur dix au moins 5. Les résultats lieu par lieu : <a href="mesures/sensibilite.csv">sensibilité</a> (CSV).</p>
 
 <h2>Nos durées face à OpenTripPlanner</h2>
-<p>OpenTripPlanner est un moteur d’itinéraires libre, écrit par d’autres. Il a lu lui-même les mêmes horaires et les mêmes rues, et nos temps de marche entre quais d’une même gare. Nous lui avons posé 500 questions « arriver avant 9 h », tirées au hasard, entre 2 et 40 km, puis les mêmes en sens inverse en partant à 18 h. Quatre allers et six retours n’ont pas de réponse d’un côté ou des deux.</p>
+<p>OpenTripPlanner est un moteur d’itinéraires libre, écrit par d’autres. Il a lu lui-même les mêmes horaires et les mêmes rues, et nos temps de marche entre quais d’une même gare. Nous lui avons posé 500 questions « arriver avant 9 h », tirées au hasard, entre 2 et 40 km, puis les mêmes en sens inverse en partant à 18 h. Quatre allers et six retours n’ont pas de réponse d’un côté ou des deux. Cette comparaison et les autres mesures de cette page ont été faites une fois, sur les horaires du 12 janvier 2027. Elles ne sont pas refaites à chaque reprise des horaires : seuls le sont les tests automatiques et un contrôle de dérive sur 10 destinations.</p>
 <div class="defile" tabindex="0" role="region" aria-label="Tableau des écarts">
 <table>
 <thead><tr><th scope="col" rowspan="2">Écart avec Open­Trip­Planner</th><th scope="colgroup" colspan="2">Aller</th><th scope="colgroup" colspan="2">Retour</th></tr>
@@ -142,8 +142,8 @@
 <li>Il ne montre pas d’annonces et ne sait pas si un logement est libre.</li>
 <li>Il ignore la voiture, le vélo et le transport à la demande.</li>
 <li>Il ne connaît que les horaires d’un mardi, et « souvent » et « parfois » ne couvrent qu’une heure avant votre arrivée et une heure après votre départ.</li>
-<li>Il ne compte pas les lignes absentes des horaires du 12 janvier 2027, comme la ligne 15 Sud du métro. Près d’une future gare, les trajets peuvent changer nettement.</li>
-<li>Il ne connaît ni les retards du métro, du tram et du bus, ni l’affluence, ni les travaux annoncés après le 25 décembre 2026.</li>
+<li>Il ne compte pas les lignes absentes de ses horaires, comme celles du Grand Paris Express qui restent à ouvrir. Près d’une future gare, les trajets peuvent changer nettement.</li>
+<li>Il ne connaît ni les retards du métro, du tram et du bus, ni l’affluence, ni les travaux annoncés après le <time data-telecharge>25 décembre 2026</time>.</li>
 </ul>
 
 <h2>Vos adresses</h2>
