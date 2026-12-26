@@ -1,7 +1,8 @@
 // Web Worker : charge les données une fois, puis répond aux recherches sans bloquer la page.
 import { lire } from './reseau.mjs'
 import { lireAcces, lireLieux, versDegres } from './lieux.mjs'
-import { lirePortes } from './rues.mjs'
+import { lirePortes, tuilesDe } from './rues.mjs'
+import { MARCHE_MAX } from './trajets.mjs'
 import { Recherche, chiffrer, journee } from './recherche.mjs'
 import { battants } from './compromis.mjs'
 import { lireRetards } from './retards.mjs'
@@ -17,12 +18,15 @@ const tuiles = new Map()
 /** Une tuile déjà demandée n'est pas rechargée ; un échec n'est pas retenu. */
 const tuile = nom => tuiles.get(nom) ?? (tuiles.set(nom, charger(`rues/${nom}.bin.gz`).catch(e => { tuiles.delete(nom); throw e })), tuiles.get(nom))
 
+let premieres; const adresses = new Promise(r => { premieres = r })
 const pret = (async () => {
   let lus = 0
-  const suivre = p => p.then(v => { postMessage({ type: 'progres', part: ++lus / 6 }); return v })
+  const suivre = p => p.then(v => { postMessage({ type: 'progres', part: ++lus / 7 }); return v })
+  const plan = fetch(new URL('rues/index.json', DONNEES)).then(r => r.json())
   const [reseau, marche, lieux, acces, portes, index] = await Promise.all([
     ...['reseau.serre', 'marche.bin.gz', 'lieux.bin.gz', 'acces.serre', 'portes.bin.gz'].map(charger),
-    fetch(new URL('rues/index.json', DONNEES)).then(r => r.json())
+    plan,
+    Promise.all([plan, adresses]).then(([index, points]) => Promise.allSettled(points.flatMap(({ la, lo }) => tuilesDe(la, lo, MARCHE_MAX, index)).map(tuile))) // un échec sera redit par la recherche
   ].map(suivre))
   const g = lire(reseau, new Uint16Array(marche)), L = lireLieux(lieux)
   const R = new Recherche({ reseau: g, lieux: L, acces: lireAcces(acces, L, g), rues: { index, portes: lirePortes(portes), ouvrir: tuile } })
@@ -153,7 +157,8 @@ const repondre = async (id, travail) => {
   catch (e) { postMessage({ type: 'reponse', id, erreur: String(e.message ?? e) }) }
 }
 onmessage = ({ data }) => {
-  if (data.type === 'soir') repondre(data.id, chargerSoir) // hors de la file : la page reste utilisable pendant ce chargement
+  if (data.type === 'adresses') premieres(data.points)
+  else if (data.type === 'soir') repondre(data.id, chargerSoir) // hors de la file : la page reste utilisable pendant ce chargement
   else if (data.type === 'rejouer') repondre(data.id, async () => { const R = await pret; await file; return rejouerJours(R, data.lieux) }) // hors de la file aussi : une fiche ouverte pendant ce calcul n'attend pas
   else file = file.then(() => repondre(data.id, async () => reponses[data.type](await pret, data)))
 }

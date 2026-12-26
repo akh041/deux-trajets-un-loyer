@@ -53,10 +53,15 @@ export function lirePortes(ab) {
 }
 const FERME = 65535
 
+/** Tuiles existantes à lire pour marcher `max` secondes autour d'une adresse. */
+export function tuilesDe(la, lo, max, index) {
+  const existe = new Set(index.tuiles)
+  return tuilesAutour(...plan(la, lo), max * PAS.vitesse, index.cote).filter(n => existe.has(n))
+}
+
 /** Marche autour d'une adresse, à `max` secondes au plus. `ouvrir(nom)` rend le contenu décompressé d'une tuile ; `index` : { cote, tuiles }. */
 export async function ruesAutour(la, lo, max, { index, portes, ouvrir }) {
-  const [x, y] = plan(la, lo), existe = new Set(index.tuiles)
-  const noms = tuilesAutour(x, y, max * PAS.vitesse, index.cote).filter(n => existe.has(n))
+  const [x, y] = plan(la, lo), noms = tuilesDe(la, lo, max, index)
   const g = assembler(await Promise.all(noms.map(async n => [n, await ouvrir(n)])))
   const M = new Marcheur(g)
   M.explorer(M.accrocher(x, y), max)

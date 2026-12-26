@@ -1,7 +1,6 @@
 // La page : lit les réglages, interroge le calcul (ouvrier.mjs) et montre les propositions.
 import { h, remplir } from './dom.mjs'
 import { brancher } from './adresse.mjs'
-import { Carte, TEINTES } from './carte.mjs'
 import { arbitrer, departager } from './compromis.mjs'
 import { ANNONCES_MAX, ETATS, AVIS, vierge, sansValeurs, lirePrix, lireM2, lireNom, lireUrl, lireValeur, lireAnnonces, ecrireAnnonces, lireValeurs, ecrireValeurs, nommer, doublon } from './annonces.mjs'
 import * as carnet from './carnet.mjs'
@@ -133,21 +132,21 @@ const demander = (type, d) => new Promise((ok, non) => { attentes.set(++numero, 
 ouvrier.onerror = () => panne('Ce navigateur ne sait pas lancer le calcul. Mettez-le à jour, ou essayez Firefox, Chrome, Edge ou Safari récents.')
 ouvrier.onmessage = ({ data }) => {
   if (data.type === 'reponse') { const p = attentes.get(data.id); attentes.delete(data.id); data.erreur ? p.non(new Error(data.erreur)) : p.ok(data.r) }
-  else if (data.type === 'progres' && data.soir) direSoir(`Chargement des horaires du soir : ${Math.round(data.part * 100)} %.`)
-  else if (data.type === 'progres') { if (!donnees && !enPanne) $('etat').textContent = `Chargement des horaires et des loyers… ${Math.round(data.part * 100)} %` }
+  else if (data.type === 'progres' && data.soir) { direSoir(`Chargement des horaires du soir : ${Math.round(data.part * 100)} %.`); if (data.part === 1) chargerCarte() }
+  else if (data.type === 'progres') { if (data.part === 1 && !E.retour) chargerCarte(); if (!donnees && !enPanne) $('etat').textContent = `Chargement des horaires et des loyers… ${Math.round(data.part * 100)} %` }
   else if (data.type === 'panne') { console.warn(data.message); panne('Les horaires et les loyers n’ont pas pu être chargés. Vérifiez votre connexion.', () => location.reload()) }
   else if (data.type === 'pret') { donnees = data; donnees.rang = new Map([...data.lieux].map((i, k) => [i, k])); sources(); chercher(true) }
 }
 const vider = () => { $('vers-lieux').hidden = $('lecture').hidden = true; for (const id of ['propositions', 'ailleurs', 'autres']) remplir($(id)) }
 /** Message d'échec ; rien d'une recherche précédente ne reste affiché dessous. */
 function panne(texte, reessayer) {
-  enPanne = true; resultat = detail = null; juger(); carte?.effacer(); $('legende').hidden = true; vider()
+  chargerCarte(); enPanne = true; resultat = detail = null; juger(); carte?.effacer(); $('legende').hidden = true; vider()
   remplir($('etat'), h('p', { class: 'alerte' }, texte), reessayer ? h('div', { class: 'pistes' }, h('button', { type: 'button', onclick: reessayer }, 'Réessayer')) : '')
 }
 
 // --- Retour du soir : chargé à la première demande, sans bloquer la page
 let soir = 'absent' // puis 'attendu', puis 'pret'
-const VOLUME = 'Si vous cochez : 3 Mo de plus à télécharger, une seule fois.'
+const VOLUME = 'Si vous cochez : 1,5 Mo de plus à télécharger, une seule fois.'
 /** Près de la case, et à la place des résultats s'il n'y en a pas encore. */
 function direSoir(texte) { if (!E.retour) texte = ''; remplir($('retour-etat'), texte && resultat ? texte + ' En attendant, les résultats ne comptent que l’aller.' : texte); if (texte && !resultat && !enPanne) $('etat').textContent = texte }
 async function preparerSoir() {
@@ -171,7 +170,7 @@ async function chercher(cadrer = false) {
   if (!donnees) return
   if (occupe) { encore = { cadrer: cadrer || encore?.cadrer }; return }
   if (!E.a || !E.b) {
-    resultat = detail = null; juger(); carte?.effacer(); $('legende').hidden = true; vider(); carte?.situer(adresses())
+    chargerCarte(); resultat = detail = null; juger(); carte?.effacer(); $('legende').hidden = true; vider(); carte?.situer(adresses())
     const q = ['a', 'b'].find(c => !E[c]), dit = E.refus?.includes(q)
     remplir($('etat'), h('p', dit ? { class: 'alerte' } : {}, dit ? `Le lien place le travail de ${q.toUpperCase()} hors d’Île-de-France, ou à un endroit illisible. Indiquez une adresse en Île-de-France.` : `Indiquez aussi où ${q.toUpperCase()} travaille.`)); return
   }
@@ -183,7 +182,7 @@ async function chercher(cadrer = false) {
     detail = null; enPanne = false
     if (!resultat.possibles) E.i = null // aucune fiche à montrer sous « aucun lieu ne tient »
     if (E.i != null && !(resultat.a[donnees.rang.get(E.i)] < 65535 && resultat.b[donnees.rang.get(E.i)] < 65535)) E.i = null
-    ecrireLien(relu); relu = false; montrer(); dessiner(cadrer); juger()
+    ecrireLien(relu); relu = false; montrer(); dessiner(cadrer); juger(); chargerCarte()
     document.documentElement.dataset.duree = resultat.duree.toFixed(0); performance.mark('resultat')
     if (E.i != null) await ouvrir(E.i, false)
   } catch (e) { console.warn(e); panne('Les rues autour de ces adresses n’ont pas pu être chargées. Vérifiez votre connexion.', () => chercher(true)) }
@@ -441,7 +440,7 @@ async function ouvrir(i, depuis = 'carte') {
   remplir(suite,
     !r.propose && h('p', { class: 'verdict' }, depasse.length > 0 && `Hors de vos limites : ${enumerer(depasse)}. `, r.mieux ? ['Mieux ou aussi bien sur tout : ', aller(r.mieux, situe(r.mieux)), `, ${euros(r.mieux.loyer)}, ${r.mieux.a} min pour A et ${r.mieux.b} min pour B.`] : depasse.length ? '' : 'Aucun lieu dans vos limites ne fait mieux à la fois sur le loyer et sur les deux trajets : il mérite aussi d’être comparé.'),
     (p.minuteA || p.minuteB) ? h('ul', { class: 'gains' }, gain('a', p.minuteA), !ensemble() && gain('b', p.minuteB)) : p.minuteTotal && h('p', { class: 'gains' }, 'Raccourcir un trajet allonge l’autre. Au total, ', echange(p.minuteTotal)),
-    carte && h('p', { class: 'vers-carte' }, h('button', { type: 'button', class: 'texte', onclick: () => { annoncer(); $('carte').scrollIntoView({ behavior: 'smooth', block: 'center' }) } }, 'Voir sur la carte')),
+    !sansCarte && h('p', { class: 'vers-carte' }, h('button', { type: 'button', class: 'texte', onclick: () => { annoncer(); $('carte').scrollIntoView({ behavior: 'smooth', block: 'center' }) } }, 'Voir sur la carte')),
     itineraires(r),
     h('p', { class: 'note' }, `Loyer d’annonce estimé ${p.facteur === 1 ? `par l’ANIL à ${p.commune}` : `à partir de celui de l’ANIL pour ${p.commune}, ajusté au quartier,`} pour un appartement type : ${p.m2.toFixed(1).replace('.', ',')} €/m² charges comprises, non meublé, ${E.surface} m². La fourchette ${p.facteur === 1 ? 'doit contenir 95\u00a0% des annonces, d’après le modèle de l’ANIL' : 'est celle de l’ANIL (95\u00a0% des annonces de l’arrondissement), décalée d’autant'}.`,
       reserves(p)))
@@ -685,7 +684,24 @@ $('vers-lieux').addEventListener('click', () => $('etat').scrollIntoView({ behav
 $('formulaire-annonce').addEventListener('submit', e => e.preventDefault())
 function afficherAnnonce() { ecrireIci(E.annonce.ici?.nom ?? ''); for (const c in { ...CHAMPS, ...SUIVI }) $(c).value = E.annonce[c] ?? ''; aides() }
 
-// --- Carte
+// --- Carte : lourde, elle attend que les données des propositions soient arrivées
+let demandee = false, sansCarte = false
+async function chargerCarte() {
+  if (demandee) return
+  demandee = true
+  let arrivee = false
+  try {
+    const feuille = h('link', { rel: 'stylesheet', href: 'externe/maplibre-gl/maplibre-gl.css' }), lue = new Promise((ok, non) => { feuille.onload = ok; feuille.onerror = non })
+    document.querySelector('link[href="style.css"]').before(feuille)
+    const [{ Carte, TEINTES }] = await Promise.all([import('./carte.mjs'), lue]); arrivee = true
+    $('legende').querySelector('.rampe').style.background = `linear-gradient(90deg, ${TEINTES})`; remplir($('carte'))
+    carte = await Carte.creer($('carte'), { auSurvol: survol, auClic: (k, point) => { if (!resultat) return; if (k >= 0) ouvrir(donnees.lieux[k]); else carte.annoncer(point, h('div', {}, 'Pas de proposition ici : moins de 10 ménages y louent dans le privé, ou l’endroit est hors d’Île-de-France.')) }, autour: [E.a, E.b].filter(Boolean) })
+    dessiner(true)
+  } catch (e) {
+    console.warn(e); sansCarte = true
+    remplir($('carte'), h('p', { class: 'alerte' }, arrivee ? 'La carte ne peut pas s’afficher ici (WebGL indisponible). Les propositions restent utilisables.' : 'La carte n’a pas pu être chargée. Vérifiez votre connexion, puis rechargez la page. Les propositions restent utilisables.'))
+  }
+}
 function dessiner(cadrer) {
   if (!carte || !donnees) return
   if (!carte.carres) carte.poser(donnees.coins)
@@ -705,7 +721,6 @@ function dessiner(cadrer) {
   if (cadrer) carte.cadrer([E.a, E.b, ...P, ...annonces().map(x => x.ici)])
   performance.mark('carte')
 }
-$('legende').querySelector('.rampe').style.background = `linear-gradient(90deg, ${TEINTES})`
 $('legende').addEventListener('click', e => {
   const b = e.target.closest('[data-mode]'); if (!b) return
   mode = b.dataset.mode; $('legende').querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b)); dessiner(false)
@@ -754,5 +769,4 @@ function sources() {
 }
 
 afficherReglages(); situerCarnet(); direCarnet()
-Carte.creer($('carte'), { auSurvol: survol, auClic: (k, point) => { if (!resultat) return; if (k >= 0) ouvrir(donnees.lieux[k]); else carte.annoncer(point, h('div', {}, 'Pas de proposition ici : moins de 10 ménages y louent dans le privé, ou l’endroit est hors d’Île-de-France.')) }, autour: [E.a, E.b].filter(Boolean) }).then(c => { carte = c; dessiner(true) })
-  .catch(e => { console.warn(e); remplir($('carte'), h('p', { class: 'alerte' }, 'La carte ne peut pas s’afficher ici (WebGL indisponible). Les propositions restent utilisables.')) })
+ouvrier.postMessage({ type: 'adresses', points: [E.a, E.b].filter(Boolean) }) // leurs rues arrivent avec le reste

@@ -6,9 +6,27 @@
 <title>Deux trajets, un loyer : où habiter à deux en Île-de-France</title>
 <meta name="description" content="Deux lieux de travail, un budget de loyer : où habiter en Île-de-France, et combien coûte chaque minute de trajet gagnée par l’un ou par l’autre.">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
-<link rel="stylesheet" href="externe/maplibre-gl/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
-<link rel="modulepreload" href="externe/maplibre-gl/maplibre-gl.mjs">
+<!-- Le calcul démarre sans attendre que chaque module réclame le suivant. -->
+<link rel="modulepreload" href="src/page.mjs">
+<link rel="modulepreload" href="src/dom.mjs">
+<link rel="modulepreload" href="src/annonces.mjs">
+<link rel="modulepreload" href="src/carnet.mjs">
+<link rel="modulepreload" href="src/mots.mjs">
+<link rel="modulepreload" href="src/adresse.mjs">
+<link rel="modulepreload" href="src/compromis.mjs">
+<link rel="modulepreload" href="src/retards.mjs">
+<link rel="modulepreload" href="src/reseau.mjs">
+<link rel="modulepreload" href="src/serre.mjs">
+<link rel="modulepreload" href="src/codeur.mjs">
+<link rel="modulepreload" href="src/ouvrier.mjs">
+<link rel="modulepreload" href="src/lieux.mjs">
+<link rel="modulepreload" href="src/rues.mjs">
+<link rel="modulepreload" href="src/marche.mjs">
+<link rel="modulepreload" href="src/trajets.mjs">
+<link rel="modulepreload" href="src/raptor.mjs">
+<link rel="modulepreload" href="src/recherche.mjs">
+<link rel="modulepreload" href="src/jours.mjs">
 <script type="module" src="src/page.mjs"></script>
 </head>
 <body>
@@ -47,7 +65,7 @@
   </form>
 </section>
 <section class="vue" aria-label="Carte">
-  <div id="carte"></div>
+  <div id="carte"><p>La carte arrive juste après les propositions.</p></div>
   <div class="legende" id="legende" hidden>
     <div class="modes" role="group" aria-label="Couleur de la carte">
       <button type="button" data-mode="total" aria-pressed="true">Les deux trajets</button><button type="button" data-mode="a" aria-pressed="false">A</button><button type="button" data-mode="b" aria-pressed="false">B</button><button type="button" data-mode="loyer" aria-pressed="false">Loyer</button>

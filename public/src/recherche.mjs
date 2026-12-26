@@ -1,7 +1,7 @@
 // De deux adresses aux propositions : enchaîne marche, transports, loyers et compromis. Sans accès au réseau ni au DOM.
 import { MARCHE_MAX, Trajets } from './trajets.mjs'
-import { tuilesAutour } from './rues.mjs'
-import { PAS, plan } from './marche.mjs'
+import { tuilesDe } from './rues.mjs'
+import { plan } from './marche.mjs'
 import { simple } from './adresse.mjs'
 import { PAS_LOYER, battants, choisir, extremes, front, loyer, prixMinute } from './compromis.mjs'
 
@@ -17,7 +17,7 @@ export class Recherche extends Trajets {
   /** Ajoute le retour : réseau du soir, avec ses propres numéros d'arrêts, donc ses propres accès et portes. */
   ajouterSoir({ reseau, acces, portes }) { this.soir = new Trajets({ reseau, lieux: this.lieux, acces, rues: { ...this.rues, portes }, soir: true }) }
   /** L'adresse a-t-elle des rues connues à portée de marche ? Sinon, elle est hors d'Île-de-France. */
-  couvre({ la, lo }) { const { index } = this.rues, connues = this.tuiles ??= new Set(index.tuiles); return tuilesAutour(...plan(la, lo), MARCHE_MAX * PAS.vitesse, index.cote).some(n => connues.has(n)) }
+  couvre({ la, lo }) { return tuilesDe(la, lo, MARCHE_MAX, this.rues.index).length > 0 }
   /** Loyer mensuel par secteur (€, arrondi) : { detail, mois (par lieu) }. */
   loyers(surface) {
     const detail = this.lieux.communes.map(c => loyer(c, surface)), arrondi = detail.map(d => Math.round(d.mois / PAS_LOYER) * PAS_LOYER)

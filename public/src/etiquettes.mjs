@@ -1,5 +1,5 @@
 // Où poser les étiquettes d'adresses sur la carte : près de leur point, sans couvrir une autre étiquette ni la barrer de leur trait.
-const HAUT = 17, REPERE = 17 // demi-tailles en px, marge comprise, d'une étiquette et d'un repère numéroté
+const HAUT = 17 // demi-hauteur en px d'une étiquette, marge comprise
 const PLACES = [32, 46, 60, 78].flatMap(d => [-90, 90, 0, 180, -45, -135, 45, 135].map(angle => ({ d, angle, x: d * Math.cos(angle * Math.PI / 180), y: d * Math.sin(angle * Math.PI / 180) })))
 
 /** Longueur en px du segment p -> q dans la boîte centrée en `b` (demi-tailles `large` et `haut`). */
@@ -12,9 +12,9 @@ export function traversee(p, q, b) {
   }
   return t1 > t0 ? (t1 - t0) * Math.hypot(q.x - p.x, q.y - p.y) : 0
 }
-/** `points` : { x, y, large } (demi-largeur) à étiqueter ; `reperes` : centres { x, y } déjà posés. Pour chacun, { x, y, d, angle } : décalage, longueur et angle du trait. */
-export function placer(points, reperes) {
-  const fixes = reperes.map(({ x, y }) => ({ x, y, large: REPERE, haut: REPERE })), choix = points.map(() => null)
+/** `points` : { x, y, large } (demi-largeur) à étiqueter ; `reperes` : centres { x, y } déjà posés, de demi-taille `demi`, marge comprise. Pour chacun, { x, y, d, angle } : décalage, longueur et angle du trait. */
+export function placer(points, reperes, demi = 17) {
+  const fixes = reperes.map(({ x, y }) => ({ x, y, large: demi, haut: demi })), choix = points.map(() => null)
   const boite = (k, c) => ({ x: points[k].x + c.x, y: points[k].y + c.y, large: points[k].large + 1, haut: HAUT })
   for (let tour = 0; tour < 3; tour++) points.forEach((o, k) => { // les premières posées se replacent, une fois les autres connues
     const autres = choix.flatMap((c, j) => c && j !== k ? [{ o: points[j], b: boite(j, c) }] : [])

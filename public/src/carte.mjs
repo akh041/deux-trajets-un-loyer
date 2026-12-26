@@ -9,7 +9,7 @@ const rvb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), RAMPE = TE
 
 async function style() {
   try {
-    const r = await fetch(FOND, { signal: AbortSignal.timeout(8000) })
+    const r = await fetch(FOND, { signal: AbortSignal.timeout(15000) })
     if (!r.ok) throw new Error(r.status)
     return await r.json()
   } catch { return { version: 8, sources: {}, layers: [{ id: 'fond', type: 'background', paint: { 'background-color': '#eceae6' } }] } }
@@ -65,7 +65,7 @@ export class Carte {
   /** `auSurvol(k)` rend le contenu de l'infobulle du carré k ; `auClic(k, point)`, k valant -1 s'il n'y a pas de carré à cet endroit ; `autour` : points à montrer d'emblée. */
   static async creer(element, options) { const c = new Carte(); await c.preparer(element, options); return c }
   async preparer(element, { auSurvol, auClic, autour = [] }) {
-    const doigt = matchMedia('(pointer: coarse)').matches // pas de survol au doigt : l'infobulle posée par `annoncer` reste
+    const doigt = this.doigt = matchMedia('(pointer: coarse)').matches // pas de survol au doigt : l'infobulle posée par `annoncer` reste
     const m = this.m = new ml.Map({
       container: element, style: await style(), bounds: autour.length > 1 ? cadre(autour) : [[1.95, 48.62], [2.75, 49.05]], fitBoundsOptions: marges(), minZoom: 7, maxZoom: 16, maxBounds: [[0.6, 47.5], [4.4, 49.9]],
       dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: doigt, attributionControl: false,
@@ -85,7 +85,7 @@ export class Carte {
     })
     m.on('zoomend', () => this.degager())
     m.on('mouseout', () => { if (!doigt) this.bulle.remove() })
-    m.on('click', e => { if (this.carres) auClic(this.sous(e.lngLat, true), { la: e.lngLat.lat, lo: e.lngLat.lng }) })
+    m.on('click', e => { const r = doigt && this.repereSous(e.point); if (r) r.click(); else if (this.carres) auClic(this.sous(e.lngLat, true), { la: e.lngLat.lat, lo: e.lngLat.lng }) })
     await new Promise(r => m.isStyleLoaded() ? r() : m.once('style.load', r))
   }
   /** Coins [longitude, latitude] × 4 de chaque carré. */
@@ -127,16 +127,16 @@ export class Carte {
   }
   /** Rend chaque numéro lisible et cliquable : ceux qui se recouvrent s'écartent de quelques pixels, et les étiquettes d'adresses vont du côté le plus libre, reliées à leur point par un trait. */
   degager() {
-    const vrais = this.reperes.map(({ r }) => this.m.project(r.getLngLat())), pris = vrais.map(({ x, y }) => ({ x, y }))
+    const vrais = this.reperes.map(({ r }) => this.m.project(r.getLngLat())), pris = vrais.map(({ x, y }) => ({ x, y })), pas = this.doigt ? 31 : 27 // leur taille, plus 1 px
     for (let tour = 0; tour < 40; tour++) for (let i = 0; i < pris.length; i++) for (let j = 0; j < i; j++) {
       let x = pris[i].x - pris[j].x, y = pris[i].y - pris[j].y, d = Math.max(Math.abs(x), Math.abs(y)) // par carrés : c’est ainsi que se mesure une cible tactile
-      if (d >= 26.5) continue
+      if (d >= pas - .5) continue
       if (d < 1) { x = 1; y = 0; d = 1 } // au même endroit : côte à côte
-      const e = (27 - d) / 2 / d
+      const e = (pas - d) / 2 / d
       pris[i].x += e * x; pris[i].y += e * y; pris[j].x -= e * x; pris[j].y -= e * y
     }
     this.reperes.forEach(({ r }, k) => r.setOffset([pris[k].x - vrais[k].x, pris[k].y - vrais[k].y]))
-    const places = placer(this.adresses.map(r => { const { x, y } = this.m.project(r.getLngLat()); return { x, y, large: r.getElement().offsetWidth / 2 || 17 } }), pris)
+    const places = placer(this.adresses.map(r => { const { x, y } = this.m.project(r.getLngLat()); return { x, y, large: r.getElement().offsetWidth / 2 || 17 } }), pris, pas / 2 + 3.5)
     this.adresses.forEach((r, k) => {
       const { x, y, d, angle } = places[k], s = r.getElement().style
       r.setOffset([x, y]); s.setProperty('--trait', d + 'px'); s.setProperty('--angle', angle + 180 + 'deg')
@@ -153,6 +153,12 @@ export class Carte {
       return { i: p.i, r: new ml.Marker({ element: e }).setLngLat([p.lo, p.la]).addTo(this.m) }
     })
     this.degager()
+  }
+  /** Repère numéroté dont le centre est le plus proche, à 22 px au plus : un doigt tombe souvent à côté. */
+  repereSous({ x, y }) {
+    let mieux = null, d = 22
+    for (const { r } of this.reperes) { const p = this.m.project(r.getLngLat()).add(r.getOffset()), e = Math.hypot(p.x - x, p.y - y); if (e < d) { d = e; mieux = r.getElement() } }
+    return mieux
   }
   /** Montre un point s'il est hors du cadre. */
   voir({ la, lo }) { if (!this.m.getBounds().contains([lo, la])) this.m.easeTo({ center: [lo, la] }) }
