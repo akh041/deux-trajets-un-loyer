@@ -87,9 +87,9 @@ const reponses = {
   },
   /** Les lieux non battus que la sélection ne montre pas. */
   async autres(R) { const { front, choix, detail } = etat; return front.filter(p => !choix.has(p.i)).map(p => decrire(R, chiffrer(front, p), detail)) },
-  /** Trajets détaillés d'un lieu et, s'il n'est pas proposé, sa place par rapport au front. */
+  /** Trajets détaillés d'un lieu et, s'il n'est pas proposé, sa place par rapport au front ; le prix d'une minute seulement s'il n'est pas battu. */
   async detailler(R, { i }) {
-    const { A, B, detail, mois, front, choix } = etat, p = { a: A[i], b: B[i], l: mois[i], i }, [mieux] = battants(front, p)
+    const { A, B, detail, mois, front, choix } = etat, egal = front.find(q => q.egaux.includes(i)), p = egal ? chiffrer(front, { ...egal, i }) : { a: A[i], b: B[i], l: mois[i], i }, [mieux] = battants(front, p)
     return { lieu: decrire(R, p, detail), propose: choix.has(i), mieux: mieux && decrire(R, mieux, detail), ...await R.itineraires(etat, ...domicile(R, i)), horaires: await R.horaires(etat, ...domicile(R, i)) }
   },
   /** Durées d'un lieu selon l'heure : demandées une fois sa fiche affichée, pour ne pas la retarder. */

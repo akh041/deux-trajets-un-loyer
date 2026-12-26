@@ -51,7 +51,7 @@ ouvrier.onmessage = ({ data }) => {
   else if (data.type === 'panne') { console.warn(data.message); panne('Les horaires et les loyers n’ont pas pu être chargés. Vérifiez votre connexion.', () => location.reload()) }
   else if (data.type === 'pret') { donnees = data; donnees.rang = new Map([...data.lieux].map((i, k) => [i, k])); sources(); chercher(true) }
 }
-const vider = () => { $('vers-lieux').hidden = true; for (const id of ['propositions', 'ailleurs', 'autres']) remplir($(id)) }
+const vider = () => { $('vers-lieux').hidden = $('lecture').hidden = true; for (const id of ['propositions', 'ailleurs', 'autres']) remplir($(id)) }
 /** Message d'échec ; rien d'une recherche précédente ne reste affiché dessous. */
 function panne(texte, reessayer) {
   enPanne = true; resultat = detail = null; juger(); carte?.effacer(); $('legende').hidden = true; vider()
@@ -122,22 +122,31 @@ function montrer() {
   }
   remplir(etat, E.exemple ? h('p', { class: 'exemple' }, 'Adresses d’exemple : remplacez-les par les vôtres.') : '',
     h('h2', {}, P.length > 1 ? `${P.length} lieux à comparer` : possibles > 1 ? 'Un lieu se détache' : 'Un seul lieu possible'),
-    h('p', {}, possibles === 1 ? 'Aucun autre ne tient dans vos limites.' : `${nombre.format(possibles)} lieux tiennent dans vos limites. `, possibles > 1 && (nonBattus === 1 ? 'Aucun ne fait mieux que celui-ci, ni sur le loyer ni sur les trajets.'
-      : nonBattus === possibles ? 'Les voici, du moins cher au plus cher.'
-        : `Nous écartons un lieu quand un autre fait au moins aussi bien sur le loyer et les deux trajets, et mieux sur l’un des trois : il en reste ${nombre.format(nonBattus)}. ${nonBattus === P.length ? 'Les voici' : `En voici ${P.length}, pour des priorités différentes`}, du moins cher au plus cher.`)),
-    critere && h('p', { class: 'reserve' }, `Lieux comparés sur la durée «\u00a0${critere}\u00a0»${critere === 'parfois' ? ', la plus prudente' : ''} : vos durées maximales, la carte et le prix des minutes portent sur elle.`),
-    h('p', { class: 'reserve' }, `« Souvent » : votre durée médiane si l’heure change, ${plages(retour)}. « Parfois » : neuf fois sur dix, vous ferez aussi bien ou mieux.`),
-    h('p', { class: 'reserve' }, `Retards : 60 vrais jours de 2025 rejoués pour les RER et les Transilien. « Sinon environ » : le retard médian des jours en retard. « Marge » : partir d’autant plus tôt suffit pour être à l’heure neuf jours sur dix.${critere ? '' : ' La fiche le dit quand un autre lieu faisait mieux certains de ces jours.'}`),
-    retour && h('p', { class: 'reserve' }, 'Chaque durée est la moyenne de l’aller et du retour. Vos durées maximales valent pour l’un et pour l’autre.'),
-    P.length > 1 && h('p', { class: 'reserve' }, 'Loyers d’appartements non meublés, estimés par commune, et par zone dans Paris : quelques dizaines d’euros d’écart ne suffisent pas à départager deux lieux.'),
-    P[0].extrapole ? h('p', { class: 'exemple' }, `Loyers moins sûrs à ${E.surface}\u00a0m² : l’ANIL n’étudie que 37 et 72\u00a0m², nous prolongeons ses chiffres. Le classement des communes peut en dépendre.`) : '')
+    h('p', {}, possibles === 1 ? 'Aucun autre ne tient dans vos limites.' : `${nombre.format(possibles)} lieux tiennent dans vos limites`, possibles > 1 && (nonBattus === 1 ? '. Aucun ne fait mieux que celui-ci, ni sur le loyer ni sur les trajets.'
+      : nonBattus === possibles && nonBattus === P.length ? '. Les voici, du moins cher au plus cher.'
+        : `, ${nombre.format(nonBattus)} méritent d’être comparés. ${nonBattus === P.length ? 'Les voici' : `En voici ${P.length}`}, du moins cher au plus cher.`), retour && ' Chaque durée est la moyenne de l’aller et du retour.'),
+    P[0].extrapole ? h('p', { class: 'exemple' }, `Loyers moins sûrs à ${E.surface}\u00a0m² : l’ANIL n’étudie que 37 et 72\u00a0m².`) : '')
   const partage = P.find(p => p.i === etiquettes.long), titres = new Map() // extrêmes cherchés parmi tous les lieux possibles
   if (P.length > 2) for (const [i, t] of [[etiquettes.cher, 'Le moins cher'], [etiquettes.total, 'Le moins de trajet au total'], [etiquettes.long, `Personne au-delà de ${Math.max(partage.a, partage.b)} min${retour ? ' en moyenne' : { souvent: ' d’habitude', parfois: ', neuf fois sur dix' }[critere] ?? ''}`]]) titres.set(i, [...(titres.get(i) ?? []), t])
   const max = Math.max(...P.map(p => Math.max(p.a, p.b)))
-  vider(); versLieux(P.length > 1 ? `Voir les ${P.length} lieux` : 'Voir le lieu')
+  vider(); expliquer(resultat); versLieux(P.length > 1 ? `Voir les ${P.length} lieux` : 'Voir le lieu')
   if (nonBattus > P.length) $('autres').append(h('button', { type: 'button', class: 'plus', onclick: montrerAutres }, `Voir aussi ${nonBattus - P.length > 1 ? `les ${nonBattus - P.length} autres lieux restants` : 'l’autre lieu restant'}`))
   remplir($('propositions'), ...P.map((p, n) => fiche(p, n + 1, max, titres.get(p.i) ?? [])))
   rejouer(P.map(p => p.i))
+}
+/** Ce qu'il faut savoir pour lire les fiches, replié au-dessus d'elles : [terme, explication]. */
+function expliquer({ propositions: P, nonBattus, retour, critere }) {
+  const L = [
+    nonBattus > 1 && ['Lieux écartés', `un autre fait au moins aussi bien sur le loyer et les deux trajets, et mieux sur l’un des trois.${nonBattus > P.length ? ` Parmi les ${nombre.format(nonBattus)} restants, nous en montrons ${P.length} pour des priorités différentes ; les autres sont en bas de la liste.` : ''}`],
+    critere && [`Durée «\u00a0${critere}\u00a0»`, 'vos durées maximales, la carte et le prix des minutes portent sur elle.'],
+    retour && ['Aller et retour', 'vos durées maximales valent pour l’un et pour l’autre.'],
+    ['Souvent', `votre durée médiane si l’heure change, ${plages(retour)}.`],
+    ['Parfois', 'neuf fois sur dix, vous ferez aussi bien ou mieux.'],
+    ['À l’heure', `60 vrais jours de 2025 rejoués pour les RER et les Transilien. « Sinon environ » : le retard médian des jours en retard.${critere ? '' : ' La fiche le dit quand un autre lieu faisait mieux certains de ces jours.'}`],
+    ['Marge', 'partir d’autant plus tôt suffit pour être à l’heure neuf jours sur dix.'],
+    ['Loyers', `appartements non meublés, estimés par commune, et par zone dans Paris. Quelques dizaines d’euros d’écart ne suffisent pas à départager deux lieux.${P[0].extrapole ? ` À ${E.surface}\u00a0m², nous prolongeons les chiffres de l’ANIL : le classement des communes peut en dépendre.` : ''}`]
+  ].filter(Boolean)
+  remplir($('lecture').querySelector('dl'), L.map(([t, d]) => h('div', {}, h('dt', {}, t), h('dd', {}, d)))); $('lecture').hidden = false
 }
 /** Sur téléphone, le formulaire et la carte passent avant la réponse : un bouton y mène. */
 function versLieux(texte) { $('vers-lieux').textContent = texte; $('vers-lieux').hidden = false }
@@ -155,15 +164,18 @@ const trajet = (p, q, max) => h('div', { class: 'trajet' }, lettre(q), h('span',
 const plages = retour => `avec une arrivée entre ${heure(E.heure - 3600)} et ${heure(E.heure)}${retour ? ` et un départ entre ${heure(retour)} et ${heure(retour + 3600)}` : ''}`
 const enMin = v => v < 65535 ? `${v} min` : 'aucun trajet'
 /** Durée habituelle et mauvaise ; la mauvaise ressort si elle dépasse d'au moins 10 min celle de l'heure choisie, l'habituelle si elle seule dépasse la limite. */
-const souvent = (s, choisie, max) => s.valeurs.every(v => v === s.souvent) ? 'la même à toute heure testée' : [choisie <= max && s.souvent > max ? h('strong', {}, `souvent ${enMin(s.souvent)}, plus que vos ${max} min`) : `souvent ${enMin(s.souvent)}`, ', ', h(s.parfois >= choisie + 10 ? 'strong' : 'span', {}, `parfois ${enMin(s.parfois)}`)]
+const constante = s => s.valeurs.every(v => v === s.souvent) && (s.souvent < 65535 ? 'la même à toute heure testée' : 'aucun trajet aux heures testées')
+const souvent = (s, choisie, max) => constante(s) || [choisie <= max && s.souvent > max ? h('strong', {}, `souvent ${enMin(s.souvent)}, plus que vos ${max} min`) : `souvent ${enMin(s.souvent)}`, ', ', h(s.parfois >= choisie + 10 ? 'strong' : 'span', {}, `parfois ${enMin(s.parfois)}`)]
 /** Quand les lieux sont comparés sur « souvent » ou « parfois » : la durée à l'heure choisie, et l'autre résumé. */
 const autresDurees = (s, v, max, retour) => {
   const { critere } = resultat, autre = critere === 'souvent' ? 'parfois' : 'souvent'
-  return s.valeurs.every(x => x === s.souvent) ? 'la même à toute heure testée' : [`${enMin(s.valeurs[retour ? 0 : s.valeurs.length - 1])} à ${heure(s.heures[retour ? 0 : s.heures.length - 1])}, `, h(autre === 'parfois' && s.parfois >= v + 10 ? 'strong' : 'span', {}, `${autre} ${enMin(s[autre])}`)]
+  return constante(s) || [`${enMin(s.valeurs[retour ? 0 : s.valeurs.length - 1])} à ${heure(s.heures[retour ? 0 : s.heures.length - 1])}, `, h(autre === 'parfois' && s.parfois >= v + 10 ? 'strong' : 'span', {}, `${autre} ${enMin(s[autre])}`)]
 }
 const enumerer = L => L.join(', ').replace(/, (?=[^,]*$)/, ' et ')
 const depassements = (p, l) => [l > limite('budget') && 'le loyer', ...['a', 'b'].flatMap(q => (p.jours?.[q] ?? [p[q]]).map((v, k) => v > limite('max' + q.toUpperCase()) && `${!p.jours ? 'le trajet' : k ? 'le retour' : 'l’aller'} de ${q.toUpperCase()}`))].filter(Boolean)
-const situe = m => m.repere && m.repere.nom !== m.commune ? `${m.commune} (${m.repere.nom})` : m.commune, aller = (m, texte) => h('button', { type: 'button', class: 'texte', onclick: () => ouvrir(m.i, 'lien') }, texte)
+/** Un lieu cité ailleurs que sur sa fiche : son numéro s'il est proposé, sinon sa gare ; une commune seule en désignerait plusieurs. */
+const situe = (m, numeroter = true) => { const n = numeroter ? resultat.propositions.findIndex(p => p.i === m.i) + 1 : 0; return n ? `${m.commune} (n°\u00a0${n})` : m.repere ? `${m.commune} (${m.repere.minutes}\u00a0min de ${m.repere.nom})` : m.commune }
+const aller = (m, texte) => h('button', { type: 'button', class: 'texte', onclick: () => ouvrir(m.i, 'lien') }, texte)
 /** Place du quartier dans son arrondissement, d'après l'OLAP ; à 1 % près, on ne distingue rien. */
 const quartier = ({ facteur, commune }) => { const e = Math.round(100 * (facteur - 1)); return Math.abs(e) < 2 ? `Zone au niveau moyen de ${commune}, d’après l’observatoire des loyers (OLAP).` : `Zone ${Math.abs(e)} % ${e > 0 ? 'plus' : 'moins'} chère que la moyenne de ${commune}, d’après l’observatoire des loyers (OLAP) : l’estimation en tient compte.` }
 const VASTE = ' Une zone réunit plusieurs quartiers : une rue peut s’en écarter nettement.'
@@ -172,7 +184,7 @@ const reserves = (p, m2 = E.surface) => [p.commune.startsWith('Paris ') && ` ${q
   p.commune.startsWith('Paris ') && [' À Paris, les loyers sont encadrés : ', h('a', { href: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F1314' }, 'vérifiez le plafond légal'), '.']].flat()
 function fiche(p, n, max, titres = []) {
   // un prix à la minute tiré d'une ou deux minutes serait trompeur : on donne alors l'échange tel quel
-  const taux = m => `${m.minutes}\u00a0min de moins ${a_(m.commune)}, ${!m.euros ? 'même loyer' : m.minutes < 3 ? `${euros(m.euros)} de plus` : `${m.euros / m.minutes < 1 ? 'moins d’1\u00a0€' : 'environ ' + euros(m.euros / m.minutes)} la minute`}`
+  const taux = m => `${m.minutes}\u00a0min de moins ${a_(situe(m))}, ${!m.euros ? 'même loyer' : m.minutes < 3 ? `${euros(m.euros)} de plus` : `${m.euros / m.minutes < 1 ? 'moins d’1\u00a0€' : 'environ ' + euros(m.euros / m.minutes)} la minute`}`
   const gains = [['a', p.minuteA], ['b', p.minuteB]].filter(([q, m]) => m && !(q === 'b' && ensemble()))
   const minute = gains.length ? gains.map(([q, m]) => h('span', {}, qui(q), ` ${taux(m)}`))
     : p.minuteTotal ? ['Raccourcir un trajet allonge l’autre. ', h('span', {}, `Au total : ${taux(p.minuteTotal)}`)] : 'Payer plus ne raccourcit pas le total des deux trajets, dans vos limites.'
@@ -296,8 +308,8 @@ async function ouvrir(i, depuis = 'carte') {
   }
   const depasse = depassements(p, p.loyer)
   remplir(d,
-    r.propose ? (p.minuteA || p.minuteB) && h('ul', { class: 'gains' }, gain('a', p.minuteA), !ensemble() && gain('b', p.minuteB))
-      : h('p', { class: 'verdict' }, depasse.length > 0 && `Hors de vos limites : ${enumerer(depasse)}. `, r.mieux ? ['Mieux ou aussi bien sur tout : ', aller(r.mieux, situe(r.mieux)), `, ${euros(r.mieux.loyer)}, ${r.mieux.a} min pour A et ${r.mieux.b} min pour B.`] : depasse.length ? '' : 'Aucun lieu dans vos limites ne fait mieux à la fois sur le loyer et sur les deux trajets : il mérite aussi d’être comparé.'),
+    !r.propose && h('p', { class: 'verdict' }, depasse.length > 0 && `Hors de vos limites : ${enumerer(depasse)}. `, r.mieux ? ['Mieux ou aussi bien sur tout : ', aller(r.mieux, situe(r.mieux)), `, ${euros(r.mieux.loyer)}, ${r.mieux.a} min pour A et ${r.mieux.b} min pour B.`] : depasse.length ? '' : 'Aucun lieu dans vos limites ne fait mieux à la fois sur le loyer et sur les deux trajets : il mérite aussi d’être comparé.'),
+    (p.minuteA || p.minuteB) && h('ul', { class: 'gains' }, gain('a', p.minuteA), !ensemble() && gain('b', p.minuteB)),
     carte && h('p', { class: 'vers-carte' }, h('button', { type: 'button', class: 'texte', onclick: () => { annoncer(); $('carte').scrollIntoView({ behavior: 'smooth', block: 'center' }) } }, 'Voir sur la carte')),
     itineraires(r),
     h('p', { class: 'note' }, `Loyer d’annonce estimé ${p.facteur === 1 ? `par l’ANIL à ${p.commune}` : `à partir de celui de l’ANIL pour ${p.commune}, ajusté au quartier,`} pour un appartement type : ${p.m2.toFixed(1).replace('.', ',')} €/m² charges comprises, non meublé, ${E.surface} m². La fourchette ${p.facteur === 1 ? 'doit contenir 95\u00a0% des annonces, d’après le modèle de l’ANIL' : 'est celle de l’ANIL (95\u00a0% des annonces de l’arrondissement), décalée d’autant'}.`,
@@ -319,13 +331,20 @@ function fermer() {
 
 // --- « Et ici ? » : une annonce face à la recherche en cours
 const PRES = { minutes: 5, euros: 50 } // en dessous des deux, l'écart est plus petit que la précision des durées et des loyers
-const aides = () => { $('prix-aide').textContent = 'par mois, charges comprises'; $('m2').placeholder = E.surface; $('m2-aide').textContent = E.m2 ? 'm²' : 'm², comme votre recherche' }
+const CHAMPS = { m2: { lire: lireM2, nom: 'Surface', attendu: 'de 10 à 200 m²' }, prix: { lire: lirePrix, nom: 'Loyer', attendu: 'de 100 à 20 000 € par mois' } }
+const illisible = c => !!$(c).value.trim() && !CHAMPS[c].lire($(c).value)
+function aides() {
+  $('m2').placeholder = E.surface
+  for (const [c, aide] of [['prix', 'par mois, charges comprises'], ['m2', E.m2 ? 'm²' : 'm², comme votre recherche']]) { const faux = illisible(c); $(c).setAttribute('aria-invalid', faux); $(c + '-aide').textContent = faux ? `Attendu : ${CHAMPS[c].attendu}` : aide }
+}
 let jugement = 0 // seule la dernière demande s'affiche
 async function juger(montrerPoint = false) {
   const jeton = ++jugement, ou = $('jugement')
   aides()
   if (E.iciRefus) return remplir(ou, h('p', { class: 'alerte' }, 'Le lien place l’annonce hors d’Île-de-France, ou à un endroit illisible. Indiquez son adresse.'))
   if (!E.ici || !resultat) return remplir(ou)
+  const faux = Object.keys(CHAMPS).filter(illisible)
+  if (faux.length) return remplir(ou, h('p', { class: 'alerte' }, `Annonce pas encore jugée. ${faux.map(c => `${CHAMPS[c].nom} à corriger : ${CHAMPS[c].attendu}.`).join(' ')}`))
   try {
     const r = await demander('evaluer', { ici: E.ici, prix: E.prix ?? undefined, surface: E.m2 ?? E.surface })
     if (jeton !== jugement) return
@@ -344,7 +363,7 @@ function verdict(r) {
   const bas = Math.min(r.bas, l), haut = Math.max(r.haut, l), place = v => 3 + 94 * (v - bas) / (haut - bas || 1), ecart = l - estime
   const ici = q => q.commune === r.commune && q.repere?.nom === r.repere?.nom ? 'Même quartier, au loyer estimé : ' : ''
   const versus = q => ici(q) + [l - q.loyer > 0 ? `${euros(l - q.loyer)} de moins` : 'même loyer', ...['a', 'b'].filter(c => !(c === 'b' && ensemble())).map(c => { const qui = ensemble() ? '' : ` pour ${c.toUpperCase()}`, m = r[c] - q[c]; return m === Infinity ? `trajet possible${qui}` : m ? `${m} min de moins${qui}` : `même durée${qui}` })].join(', ')
-  const rien = !r.possibles, lien = q => m2 === E.surface ? aller(q, situe(q)) : h('strong', {}, situe(q)) // la fiche d'un lieu donne le loyer de l'autre surface
+  const rien = !r.possibles, lien = q => m2 === E.surface ? aller(q, situe(q)) : h('strong', {}, situe(q, false)) // la fiche d'un lieu donne le loyer de l'autre surface
   return h('div', { class: 'jugee' },
     h('p', { class: 'note' }, `${E.ici.nom}, ${m2} m²`),
     h('h2', {}, rien ? 'Rien à quoi la comparer' : !n ? depasse.length ? 'Hors de vos limites' : 'Aucun lieu ne fait mieux' : serre ? 'Au niveau des meilleurs' : n > 1 ? `${nombre.format(n)} lieux font mieux` : 'Un lieu fait mieux'),
@@ -367,20 +386,19 @@ function verdict(r) {
 /** Après un changement de l'annonce : lien, carte et verdict. */
 function annoncee() { E.iciRefus = false; E.touche = true; ecrireLien(); carte?.situer([E.a, E.b, E.ici]); juger(true) }
 const ecrireIci = brancher($('ici'), $('liste-ici'), () => donnees?.gares ?? [], l => { E.ici = l; annoncee() })
-for (const [c, lire, attendu] of [['prix', lirePrix, 'Montant attendu : de 100 à 20 000 € par mois'], ['m2', lireM2, 'Attendu : de 10 à 200 m²']]) {
+for (const c in CHAMPS) {
   let frappe = 0
   $(c).addEventListener('input', () => {
     clearTimeout(frappe)
     frappe = setTimeout(() => {
-      const v = lire($(c).value), illisible = !!$(c).value.trim() && !v
-      if (v !== E[c]) { E[c] = v; if (E.ici) annoncee() }
-      aides(); $(c).setAttribute('aria-invalid', illisible); if (illisible) $(c + '-aide').textContent = attendu
+      const v = CHAMPS[c].lire($(c).value), change = v !== E[c] || illisible(c) !== ($(c).getAttribute('aria-invalid') === 'true')
+      E[c] = v; if (change && E.ici) annoncee(); else aides()
     }, 400)
   })
 }
 $('vers-lieux').addEventListener('click', () => $('etat').scrollIntoView({ behavior: 'smooth' }))
 $('formulaire-annonce').addEventListener('submit', e => e.preventDefault())
-function afficherAnnonce() { ecrireIci(E.ici?.nom ?? ''); $('prix').value = E.prix ?? ''; $('m2').value = E.m2 ?? ''; for (const c of ['prix', 'm2']) $(c).setAttribute('aria-invalid', 'false') }
+function afficherAnnonce() { ecrireIci(E.ici?.nom ?? ''); $('prix').value = E.prix ?? ''; $('m2').value = E.m2 ?? ''; aides() }
 
 // --- Carte
 function dessiner(cadrer) {

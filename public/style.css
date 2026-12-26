@@ -66,6 +66,8 @@ summary:hover { background: var(--rose); }
 .mieux small { display: block; color: var(--doux); font-size: .8125rem; }
 .jugee details { border-top: 1px solid var(--trait); margin: 0 0 10px; } .jugee summary { padding: 11px 0; }
 .exemple { margin-bottom: 10px !important; padding: 8px 12px; background: var(--rose); border-radius: 8px; color: var(--encre) !important; }
+#lecture { margin-top: 6px; font-size: .875rem; color: var(--doux); } #lecture summary { display: inline-block; padding: 6px 0; color: var(--prune); text-decoration: underline; text-underline-offset: 3px; } #lecture summary:hover { background: none; }
+#lecture dl { margin: 4px 0 8px; display: grid; gap: 6px; } #lecture dt, #lecture dd { display: inline; margin: 0; } #lecture dt { color: var(--encre); font-weight: 600; } #lecture dt::after { content: ' : '; }
 .alerte { padding: 12px; color: var(--encre); }
 #propositions, #ailleurs ul, #autres ol { list-style: none; margin: 0; padding: 0; }
 #propositions { margin-top: 8px; }
@@ -110,7 +112,6 @@ p.heures:empty { display: none; } .itineraire + .heures { margin-top: -8px; }
 .gains { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; }
 .gains li { padding-left: 26px; text-indent: -26px; } .gains li > * { text-indent: 0; }
 .gains .lettre { margin-right: 4px; }
-.reserve { font-size: .8125rem; color: var(--doux); }
 .ouverte .minute.repris { display: none; } /* la fiche ouverte dit la même chose en entier */
 .itineraire small { display: block; font-size: .8125rem; color: var(--doux); }
 .verdict { margin: 0 0 16px; }
