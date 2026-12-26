@@ -58,7 +58,7 @@ class Carres {
   }
 }
 
-const marges = () => ({ padding: { top: 40, left: 40, right: 50, bottom: matchMedia('(max-width: 899px)').matches ? 40 : 130 }, maxZoom: 13 }) // en bas : la légende, sous la carte sur téléphone
+const MARGES = { top: 40, left: 40, right: 50, bottom: 40 }
 const cadre = points => points.reduce((b, { la, lo }) => b.extend([lo, la]), new ml.LngLatBounds())
 
 export class Carte {
@@ -67,7 +67,7 @@ export class Carte {
   async preparer(element, { auSurvol, auClic, autour = [] }) {
     const doigt = this.doigt = matchMedia('(pointer: coarse)').matches // pas de survol au doigt : l'infobulle posée par `annoncer` reste
     const m = this.m = new ml.Map({
-      container: element, style: await style(), bounds: autour.length > 1 ? cadre(autour) : [[1.95, 48.62], [2.75, 49.05]], fitBoundsOptions: marges(), minZoom: 7, maxZoom: 16, maxBounds: [[0.6, 47.5], [4.4, 49.9]],
+      container: element, style: await style(), bounds: autour.length > 1 ? cadre(autour) : [[1.95, 48.62], [2.75, 49.05]], fitBoundsOptions: { padding: MARGES, maxZoom: 13 }, minZoom: 7, maxZoom: 16, maxBounds: [[0.6, 47.5], [4.4, 49.9]],
       dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: doigt, attributionControl: false,
       locale: { 'CooperativeGesturesHandler.MobileHelpText': 'Utilisez deux doigts pour déplacer la carte', 'NavigationControl.ZoomIn': 'Zoomer', 'NavigationControl.ZoomOut': 'Dézoomer', 'AttributionControl.ToggleAttribution': 'Afficher les sources', 'Map.Title': 'Carte des lieux possibles', 'Popup.Close': 'Fermer' }
     })
@@ -84,6 +84,7 @@ export class Carte {
       if (k < 0) this.bulle.remove(); else this.bulle.setLngLat(this.centre(k)).setDOMContent(auSurvol(k)).addTo(m)
     })
     m.on('zoomend', () => this.degager())
+    for (const t of ['dragstart', 'zoomstart']) m.on(t, e => { if (!e.seule) this.bougee = true }) // une fois prise en main, la carte ne bouge plus seule
     m.on('mouseout', () => { if (!doigt) this.bulle.remove() })
     m.on('click', e => { const r = doigt && this.repereSous(e.point); if (r) r.click(); else if (this.carres) auClic(this.sous(e.lngLat, true), { la: e.lngLat.lat, lo: e.lngLat.lng }) })
     await new Promise(r => m.isStyleLoaded() ? r() : m.once('style.load', r))
@@ -127,7 +128,7 @@ export class Carte {
   }
   /** Rend chaque numéro lisible et cliquable : ceux qui se recouvrent s'écartent de quelques pixels, et les étiquettes d'adresses vont du côté le plus libre, reliées à leur point par un trait. */
   degager() {
-    const vrais = this.reperes.map(({ r }) => this.m.project(r.getLngLat())), pris = vrais.map(({ x, y }) => ({ x, y })), pas = this.doigt ? 31 : 27 // leur taille, plus 1 px
+    const vrais = this.reperes.map(({ r }) => this.m.project(r.getLngLat())), pris = vrais.map(({ x, y }) => ({ x, y })), pas = Math.min(26, ...this.reperes.map(({ r }) => r.getElement().offsetWidth)) + 1
     for (let tour = 0; tour < 40; tour++) for (let i = 0; i < pris.length; i++) for (let j = 0; j < i; j++) {
       let x = pris[i].x - pris[j].x, y = pris[i].y - pris[j].y, d = Math.max(Math.abs(x), Math.abs(y)) // par carrés : c’est ainsi que se mesure une cible tactile
       if (d >= pas - .5) continue
@@ -172,8 +173,21 @@ export class Carte {
   }
   /** Infobulle qui reste, pour les écrans où la fiche est hors de vue. */
   annoncer({ la, lo }, contenu) { this.bulle.setLngLat([lo, la]).setDOMContent(contenu).addTo(this.m) }
-  cadrer(points) {
-    if (!points.length) return
-    this.m.fitBounds(cadre(points), { ...marges(), duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500 })
+  /** Centres des carrés colorés. */
+  zone() { const L = []; for (let k = 0; k < (this.carres?.n ?? 0); k++) if (this.carres.couleur[4 * k + 3]) L.push(this.centre(k)); return L }
+  /** Vrai si la zone colorée sort du cadre, sauf si la personne a déplacé la carte. */
+  deborde() { const vue = this.m.getBounds(); return !this.bougee && this.zone().some(p => !vue.contains(p)) }
+  /** Montre les points et toute la zone colorée, au plus près ; `cache` : { large, haut } de la légende posée dans le coin en bas à gauche, qui ne doit rien couvrir. */
+  cadrer(points, cache) {
+    const L = [...points.map(({ la, lo }) => [lo, la]), ...this.zone()]
+    if (!L.length) return
+    const b = L.reduce((b, p) => b.extend(p), new ml.LngLatBounds()), { clientWidth: l, clientHeight: h } = this.m.getContainer(), M = L.map(p => ml.MercatorCoordinate.fromLngLat(p))
+    const vue = padding => this.m.cameraForBounds(b, { padding, maxZoom: 13 })
+    const couvre = ({ center, zoom }) => { const o = ml.MercatorCoordinate.fromLngLat(center), e = 512 * 2 ** zoom; return M.some(({ x, y }) => (x - o.x) * e + l / 2 < cache.large && (y - o.y) * e + h / 2 > h - cache.haut) }
+    let choix = vue(MARGES)
+    if (cache && (!choix || couvre(choix))) choix = [vue({ ...MARGES, bottom: cache.haut }), vue({ ...MARGES, left: cache.large })].filter(Boolean).sort((x, y) => y.zoom - x.zoom)[0]
+    if (!choix) return
+    this.bougee = false
+    this.m.easeTo({ ...choix, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500 }, { seule: true })
   }
 }

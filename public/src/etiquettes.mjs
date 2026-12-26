@@ -12,6 +12,8 @@ export function traversee(p, q, b) {
   }
   return t1 > t0 ? (t1 - t0) * Math.hypot(q.x - p.x, q.y - p.y) : 0
 }
+/** De combien de px les étiquettes `b` et `c` des points `p` et `q` se croisent : ce qui est à l’est ou au nord y reste. */
+function inverse(p, q, b, c) { const x = p.x - q.x, y = p.y - q.y, d = Math.hypot(x, y); return d < 1 ? 0 : (Math.max(0, -(b.x - c.x) * x) + Math.max(0, -(b.y - c.y) * y)) / d }
 /** `points` : { x, y, large } (demi-largeur) à étiqueter ; `reperes` : centres { x, y } déjà posés, de demi-taille `demi`, marge comprise. Pour chacun, { x, y, d, angle } : décalage, longueur et angle du trait. */
 export function placer(points, reperes, demi = 17) {
   const fixes = reperes.map(({ x, y }) => ({ x, y, large: demi, haut: demi })), choix = points.map(() => null)
@@ -23,7 +25,7 @@ export function placer(points, reperes, demi = 17) {
       const b = boite(k, c), couvre = v => Math.max(0, Math.min(b.large + v.large - Math.abs(b.x - v.x), b.haut + v.haut - Math.abs(b.y - v.y)))
       let gene = c.d / 1000 // à gêne égale, au plus près
       for (const v of fixes) gene += couvre(v) + traversee(o, b, v) / 4 // un repère reste au-dessus du trait
-      for (const v of autres) gene += couvre(v.b) + traversee(o, b, v.b) + traversee(v.o, v.b, b)
+      for (const v of autres) gene += couvre(v.b) + traversee(o, b, v.b) + traversee(v.o, v.b, b) + inverse(o, v.o, b, v.b)
       if (gene < pire) { pire = gene; choix[k] = c }
     }
   })

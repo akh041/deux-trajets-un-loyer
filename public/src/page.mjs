@@ -146,7 +146,7 @@ function panne(texte, reessayer) {
 
 // --- Retour du soir : chargé à la première demande, sans bloquer la page
 let soir = 'absent' // puis 'attendu', puis 'pret'
-const VOLUME = 'Si vous cochez : 1,5 Mo de plus à télécharger, une seule fois.'
+const VOLUME = '1,5 Mo à télécharger'
 /** Près de la case, et à la place des résultats s'il n'y en a pas encore. */
 function direSoir(texte) { if (!E.retour) texte = ''; remplir($('retour-etat'), texte && resultat ? texte + ' En attendant, les résultats ne comptent que l’aller.' : texte); if (texte && !resultat && !enPanne) $('etat').textContent = texte }
 async function preparerSoir() {
@@ -207,12 +207,12 @@ function montrer() {
         loin < 0 && tout && h('button', { type: 'button', onclick: () => regler(Object.fromEntries(tout)) }, enumerer(tout.map(([c, v]) => c === 'budget' ? euros(v) : `${v} min pour ${c.at(-1)}`)))))
     vider(); versLieux('Aucun lieu : voir quoi changer'); return
   }
-  remplir(etat, E.exemple ? h('p', { class: 'exemple' }, 'Adresses d’exemple : remplacez-les par les vôtres.') : '',
-    h('h2', {}, P.length > 1 ? `${P.length} lieux à comparer` : possibles > 1 ? 'Un lieu se détache' : 'Un seul lieu possible'),
+  remplir(etat, h('h2', {}, P.length > 1 ? `${P.length} lieux à comparer` : possibles > 1 ? 'Un lieu se détache' : 'Un seul lieu possible'),
     h('p', {}, possibles === 1 ? 'Aucun autre ne tient dans vos limites.' : `${nombre.format(possibles)} lieux tiennent dans vos limites`, possibles > 1 && (nonBattus === 1 ? '. Aucun ne fait mieux que celui-ci, ni sur le loyer ni sur les trajets.'
       : nonBattus === possibles && nonBattus === P.length ? '. Les voici, du moins cher au plus cher.'
         : `, ${nombre.format(nonBattus)} méritent d’être comparés. ${nonBattus === P.length ? 'Les voici' : `En voici ${P.length}`}, du moins cher au plus cher.`), retour && ' Chaque durée est la moyenne de l’aller et du retour.'),
-    P[0].extrapole ? h('p', { class: 'exemple' }, `Loyers moins sûrs à ${E.surface}\u00a0m² : l’ANIL n’étudie que 37 et 72\u00a0m².`) : '')
+    P[0].extrapole && h('p', { class: 'exemple' }, `Loyers moins sûrs à ${E.surface}\u00a0m² : l’ANIL n’étudie que 37 et 72\u00a0m².`),
+    E.exemple && h('p', { class: 'exemple' }, 'Adresses d’exemple : remplacez-les par les vôtres.'))
   const partage = P.find(p => p.i === etiquettes.long), titres = new Map() // extrêmes cherchés parmi tous les lieux possibles
   if (P.length > 2) for (const [i, t] of [[etiquettes.cher, 'Le moins cher'], [etiquettes.total, 'Le moins de trajet'], [etiquettes.long, `${Math.max(partage.a, partage.b)}\u00a0min au plus`]].slice(0, ensemble() ? 2 : 3)) titres.set(i, [...(titres.get(i) ?? []), t])
   const max = Math.max(...P.map(p => Math.max(p.a, p.b)))
@@ -751,7 +751,8 @@ function dessiner(cadrer) {
   $('legende').hidden = !tri.length
   const lire = mode === 'loyer' ? euros : v => `${v} min`
   $('borne-min').textContent = `${lire(min)}${tri[0] < min ? ' et moins' : ''}`; $('borne-max').textContent = `${lire(max)}${tri.at(-1) > max ? ' et plus' : ''}`
-  if (cadrer) carte.cadrer([E.a, E.b, ...P, ...annonces().map(x => x.ici)])
+  const g = $('legende'), pose = !g.hidden && getComputedStyle(g).position === 'absolute' // sur téléphone, la légende est sous la carte
+  if (cadrer || carte.deborde()) carte.cadrer([E.a, E.b, ...P, ...annonces().map(x => x.ici)], pose && { large: g.offsetLeft + g.offsetWidth + 20, haut: $('carte').clientHeight - g.offsetTop + 20 })
   performance.mark('carte')
 }
 $('legende').addEventListener('click', e => {

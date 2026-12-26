@@ -15,3 +15,9 @@ test('six annonces voisines et deux travails : ni recouvrement ni trait en trave
   }
   assert.ok(propres >= .95 * N, `${propres} sur ${N}`)
 })
+test('deux travails voisins : l’étiquette de celui qui est à l’est ou au nord y reste', () => {
+  for (let k = 0; k < 24; k++) {
+    const t = k * Math.PI / 12, P = [{ x: 200, y: 200, large: 17 }, { x: 200 + 25 * Math.cos(t), y: 200 + 25 * Math.sin(t), large: 17 }], C = placer(P, [])
+    for (const c of ['x', 'y']) { const vrai = P[1][c] - P[0][c], vu = vrai + C[1][c] - C[0][c]; assert.ok(vrai * vu > -1, `angle ${15 * k}°, ${c} : ${vrai.toFixed(1)} -> ${vu.toFixed(1)}`) }
+  }
+})
