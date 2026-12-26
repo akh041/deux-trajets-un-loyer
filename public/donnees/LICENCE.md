@@ -6,6 +6,7 @@ Le code du site est sous licence MIT. Les données de ce dossier gardent les con
 |---|---|---|
 | `reseau.serre` | Horaires d'un matin (5 h à 10 h), base dérivée du GTFS d'Île-de-France Mobilités | [Licence Mobilités](https://cloud.fabmob.io/s/CJCEzKosfqqNBEx) |
 | `rues/` | Rues praticables à pied, base dérivée d'OpenStreetMap | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
+| `velo.serre` | Temps à vélo entre les carrés de 200 m et les gares de train, calculés sur les rues d'OpenStreetMap | ODbL 1.0 |
 | `marche.bin.gz`, `acces.serre`, `portes.bin.gz` | Temps de marche calculés sur les rues d'OpenStreetMap, vers les arrêts d'Île-de-France Mobilités, et entre les quais d'une même gare | ODbL 1.0 |
 | `../mesures/changements.csv` | Marche entre les quais de 72 gares, calculée sur les couloirs et escaliers d'OpenStreetMap | ODbL 1.0 |
 | `soir/` | Les mêmes fichiers pour le retour : horaires de 17 h 30 à 23 h (`reseau.serre`) et temps de marche (les autres) | Licence Mobilités pour `reseau.serre`, Licence Ouverte 2.0 pour `retards.bin.gz`, ODbL 1.0 pour les autres |

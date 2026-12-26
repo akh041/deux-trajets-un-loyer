@@ -8,7 +8,7 @@ import { a_, de_, jours as enJours } from './mots.mjs'
 import { TOLERANCE } from './retards.mjs'
 
 const $ = id => document.getElementById(id), SANS = { budget: 3000, maxA: 125, maxB: 125 } // cette valeur exacte, tout à droite, veut dire « sans limite » ; une limite plus haute reste une limite
-const exemple = () => ({ exemple: true, annonce: vierge(), a: { nom: 'La Défense', la: 48.8919, lo: 2.2385 }, b: { nom: 'Cité Descartes, Champs-sur-Marne', la: 48.8411, lo: 2.5878 }, surface: 45, budget: 1700, maxA: 60, maxB: 60, heure: 32400, retour: false, soir: 64800, critere: null, autres: [], valeurs: sansValeurs() })
+const exemple = () => ({ exemple: true, annonce: vierge(), a: { nom: 'La Défense', la: 48.8919, lo: 2.2385 }, b: { nom: 'Cité Descartes, Champs-sur-Marne', la: 48.8411, lo: 2.5878 }, surface: 45, budget: 1700, maxA: 60, maxB: 60, heure: 32400, retour: false, soir: 64800, critere: null, velo: '', autres: [], valeurs: sansValeurs() })
 const nombre = new Intl.NumberFormat('fr-FR'), euros = v => nombre.format(Math.round(v)) + '\u00a0€', heure = s => `${Math.floor(s / 3600)} h ${String(Math.floor(s / 60) % 60).padStart(2, '0')}`
 
 // --- Réglages et lien partageable (après le #, donc jamais envoyés au serveur)
@@ -30,7 +30,7 @@ function lireLien(texte = location.hash.slice(1)) {
   const horaire = (c, champ, defaut) => { const t = parseFloat(p.get(c)); return noter(c, champ, Number.isFinite(t) ? [...$(champ).options].map(o => +o.value).reduce((m, o) => Math.abs(o - t) < Math.abs(m - t) ? o : m) : defaut) }
   const { annonces: [annonce = vierge(), ...autres], horsZone, coupees, perdus } = lireAnnonces(p, t => lieu('ici', t)), { valeurs, perdues } = lireValeurs(p)
   if (!a && !b && !refus.length) return null
-  return { a, b, refus, annonce, autres, iciRefus: horsZone > 0, ajustees, coupees, perdus, valeurs, perdues, surface: v('s', 'surface', 45), budget: v('l', 'budget', SANS.budget), maxA: v('ta', 'maxA', SANS.maxA), maxB: v('tb', 'maxB', SANS.maxB), heure: horaire('h', 'heure', 32400), retour: p.has('r'), soir: horaire('r', 'soir', 64800), critere: ['souvent', 'parfois'].find(c => c === p.get('d')) ?? null, i: p.has('v') ? +p.get('v') : null }
+  return { a, b, refus, annonce, autres, iciRefus: horsZone > 0, ajustees, coupees, perdus, valeurs, perdues, surface: v('s', 'surface', 45), budget: v('l', 'budget', SANS.budget), maxA: v('ta', 'maxA', SANS.maxA), maxB: v('tb', 'maxB', SANS.maxB), heure: horaire('h', 'heure', 32400), retour: p.has('r'), soir: horaire('r', 'soir', 64800), critere: ['souvent', 'parfois'].find(c => c === p.get('d')) ?? null, velo: ['a', 'b', 'ab'].find(v => v === p.get('velo')) ?? '', i: p.has('v') ? +p.get('v') : null }
 }
 /** Toutes les annonces, celle du formulaire d'abord. */
 const annonces = () => [...E.annonce.ici ? [E.annonce] : [], ...E.autres]
@@ -42,7 +42,7 @@ let ecrit = -Infinity // un réglage continu ne laisse qu'une étape dans l'hist
 function parametres(i = E.i) {
   const p = new URLSearchParams(), lieu = l => `${l.la},${l.lo},${l.nom}`
   if (E.a) p.set('a', lieu(E.a)); if (E.b) p.set('b', lieu(E.b))
-  for (const [c, v] of [['s', E.surface], ['l', E.budget], ['ta', E.maxA], ['tb', E.maxB], ['h', E.heure], ...E.retour ? [['r', E.soir]] : [], ...E.critere ? [['d', E.critere]] : []]) p.set(c, v)
+  for (const [c, v] of [['s', E.surface], ['l', E.budget], ['ta', E.maxA], ['tb', E.maxB], ['h', E.heure], ...E.retour ? [['r', E.soir]] : [], ...E.critere ? [['d', E.critere]] : [], ...E.velo ? [['velo', E.velo]] : []]) p.set(c, v)
   if (i != null) p.set('v', i)
   ecrireValeurs(p, E.valeurs); ecrireAnnonces(p, annonces(), lieu)
   return p
@@ -390,12 +390,14 @@ const etapes = t => t.etapes.flatMap((e, k) => {
 const volet = (titre, ...contenu) => h('details', { class: 'volet' }, h('summary', {}, titre), ...contenu)
 /** Un trajet : son heure et ses lignes d'un coup d'œil, les étapes et les autres jours une fois ouvert. `bouts` : marche au départ et à l'arrivée. */
 const replie = (q, titre, t, bouts, ...contenu) => h('details', { class: 'volet itineraire' },
-  h('summary', {}, h('span', { class: 'titre' }, qui(q), titre), h('small', { class: 'resume' }, !bouts ? 'tout à pied' : [bouts[0], ...t.etapes.map(pastille), bouts[1]].flatMap((e, k) => k ? [h('i', { 'aria-hidden': 'true' }, '›'), e] : [e]))), ...contenu)
+  h('summary', {}, h('span', { class: 'titre' }, t.velo ? lettre(q) : qui(q), titre), h('small', { class: 'resume' }, !bouts ? 'tout à pied' : [bouts[0], ...t.etapes.map(pastille), bouts[1]].flatMap((e, k) => k ? [h('i', { 'aria-hidden': 'true' }, '›'), e] : [e]))), ...contenu)
+/** Le bout du trajet côté domicile : à pied, ou à vélo quand `t.velo`. */
+const chezSoi = (t, m) => `${Math.max(1, m)} min ${t.velo ? 'à vélo, attache comprise' : 'à pied'}`
 function itineraire(q, t, ...suite) {
   if (!t) return h('div', { class: 'itineraire' }, h('h3', {}, qui(q), ' Hors d’atteinte'), ...suite)
   const pied = m => `${Math.max(1, m)} min à pied`, minute = s => Math.floor(s / 60) // mêmes minutes que les heures affichées
   const fin = t.etapes.at(-1)?.arr, arrivee = Math.ceil((fin + t.marches[1]) / 60), avance = E.heure / 60 - arrivee
-  const bouts = t.etapes.length > 0 && [pied(minute(t.etapes[0].dep) - minute(t.depart)), pied(arrivee - minute(fin))]
+  const bouts = t.etapes.length > 0 && [chezSoi(t, minute(t.etapes[0].dep) - minute(t.depart)), pied(arrivee - minute(fin))]
   return replie(q, ` ${resultat.retour ? 'Aller : départ' : 'Départ'} à ${heure(t.depart)} au plus tard, ${t.minutes} min`, t, bouts, bouts
     && h('ol', {}, h('li', { class: 'pied' }, bouts[0]), etapes(t), h('li', { class: 'pied' }, `${bouts[1]}, au travail à ${heure(60 * arrivee)}`, avance > 0 && h('small', {}, `${avance} min d’avance sur ${heure(E.heure)}, ${avance > 1 ? 'comptées' : 'comptée'} dans les ${t.minutes} min`))), ...suite)
 }
@@ -404,7 +406,7 @@ function itineraireRetour(q, t, ...suite) {
   const { retour } = resultat, minute = s => Math.floor(s / 60), pied = m => `${Math.max(1, m)} min à pied`
   if (!t) return h('div', { class: 'itineraire' }, h('h3', {}, qui(q), ' Retour impossible'), ...suite)
   const fin = retour + 60 * t.minutes, E1 = t.etapes[0]
-  const bouts = E1 && [pied(minute(E1.dep) - minute(t.depart)), pied(minute(fin) - minute(t.etapes.at(-1).arr))]
+  const bouts = E1 && [pied(minute(E1.dep) - minute(t.depart)), chezSoi(t, minute(fin) - minute(t.etapes.at(-1).arr))]
   return replie(q, ` Retour : chez soi à ${heure(fin)}, ${t.minutes} min après ${heure(retour)}`, t, bouts, bouts
     && h('ol', {}, h('li', { class: 'pied' }, `Quitter le travail à ${heure(t.depart)}, ${bouts[0]}`), etapes(t), h('li', { class: 'pied' }, `${bouts[1]}, chez soi à ${heure(fin)}`)), ...suite)
 }
@@ -499,6 +501,7 @@ async function juger(montrerPoint = false) {
     if (jeton !== jugement) return
     if (ouverte) remplir(ou, r[0] ? verdict(r[0]) : [h('p', { class: 'alerte' }, 'Cette adresse est hors de la zone couverte : le site ne connaît que l’Île-de-France.'), !E.autres.length || gestes()])
     juge = { L, r, ouverte }; comparer(juge); if (amener) montrerVerdict()
+    direVelo()
     if (montrerPoint && ouverte) carte?.voir(E.annonce.ici)
     if (!r.some(Boolean)) return
     await attendre(); if (jeton !== jugement) return
@@ -527,6 +530,7 @@ function verdict(r) {
         : serre ? `${n > 1 ? `${nombre.format(n)} lieux font` : 'Un lieu fait'} un peu mieux, mais de moins de ${PRES.minutes} min au total et de moins de ${euros(PRES.euros)} : c’est plus fin que la précision de nos chiffres.`
           : 'Au moins aussi bien sur le loyer et les deux trajets, et mieux sur l’un des trois.', !demande && ' Sans loyer demandé, nous prenons le loyer estimé à cet endroit.', m2 !== E.surface && ` Tous les loyers sont estimés pour ${m2} m².`),
     trajet(r, 'a', max), trajet(r, 'b', max)),
+    h('div', { class: 'avelo' }), // rempli par direVelo
     h('p', { class: 'note' }, `${adresse.nom}, ${m2} m²`),
     h('p', { class: 'jours', 'data-jours': '*' }, 'Retards réels : calcul en cours…'),
     n > 0 && h('ul', { class: 'mieux' }, mieux.map(q => h('li', {}, lien(q), ` ${euros(q.loyer)}, A ${q.a} min, B ${q.b} min`, h('small', {}, versus(q))))),
@@ -539,6 +543,31 @@ function verdict(r) {
     h('p', { class: 'note' }, 'Trajets calculés depuis cette adresse ; ceux des autres lieux, depuis le centre de leur carré de 200 m.' + (resultat.retour ? ' Chaque durée est la moyenne de l’aller et du retour.' : '') + ' Les autres loyers sont des estimations par commune, et par zone dans Paris, pour un appartement non meublé.', reserves(r, m2)),
     !E.autres.length && gestes())
 }
+
+// --- À vélo jusqu'à la gare, pour l'annonce du formulaire : à côté du verdict, qui reste sans vélo
+let demandeVelo = 0
+async function direVelo() {
+  const jeton = ++demandeVelo, ou = $('jugement').querySelector('.avelo'), r = juge?.ouverte && juge.r[0]
+  if (!ou || !r) return
+  if (!E.velo) return remplir(ou)
+  const titre = h('h3', {}, 'À vélo jusqu’à la gare')
+  remplir(ou, titre, h('p', { class: 'note' }, 'Calcul en cours…'))
+  try {
+    const V = await demander('velo', { ici: E.annonce.ici, qui: [...E.velo] })
+    if (jeton === demandeVelo && V) remplir(ou, titre, [...E.velo].flatMap(q => gainVelo(q, r, V[q])), noteVelo())
+  } catch (e) { console.warn(e); if (jeton === demandeVelo) remplir(ou, titre, h('p', { class: 'alerte' }, 'Les temps à vélo n’ont pas pu être chargés. Vérifiez votre connexion.'), h('div', { class: 'pistes' }, h('button', { type: 'button', onclick: direVelo }, 'Réessayer'))) }
+}
+/** Ce que le vélo change pour `q` : `r` sans vélo, `v` avec (voir velo.mjs). */
+function gainVelo(q, r, v) {
+  const sans = r[q], max = limite('max' + q.toUpperCase()), dit = (...x) => h('p', {}, lettre(q), ' ', ...x)
+  if (v.duree === Infinity) return dit(v.connu ? 'Aucune gare de train à 15 min de vélo ne mène au travail à ces heures.' : 'Temps à vélo inconnus ici : trop peu de logements loués autour de cette adresse.')
+  if (v.duree >= sans) return dit(`Le vélo ne ferait rien gagner : ${v.duree} min, contre ${sans} sans vélo.`)
+  const [aller, retour] = v.velo.map(s => Math.max(1, Math.round(s / 60))), tient = (r.jours?.[q] ?? [sans]).some(m => m > max) && v.jours.every(m => m <= max)
+  return [dit(h(sans - v.duree < PRES.minutes ? 'span' : 'strong', {}, sans < 65535 ? `${sans - v.duree} min de moins` : 'Trajet possible'), ` : ${v.duree} min${sans < 65535 ? ` au lieu de ${sans}` : ''}`, v.jours.length > 1 && ` (aller ${v.jours[0]} min, retour ${v.jours[1]} min)`,
+    `. Gare : ${v.gare}, à ${aller} min de vélo${retour && retour !== aller ? ` (${retour} au retour)` : ''}.`, tient && ` ${q.toUpperCase()} tient alors dans sa limite de ${max} min.`, sans - v.duree < PRES.minutes && ' C’est plus fin que la précision de nos chiffres.'),
+    itineraire(q, v.trajets[0] && { ...v.trajets[0], velo: true }), v.trajets.length > 1 && itineraireRetour(q, v.trajets[1] && { ...v.trajets[1], velo: true })]
+}
+const noteVelo = () => h('p', { class: 'note' }, `Le verdict ${E.autres.length ? 'et le tableau restent' : 'reste'} sans vélo. Compté : 15 min de vélo au plus, à 15 km/h, et 3 min pour ${resultat.retour ? 'attacher ou reprendre le vélo, laissé à la même gare matin et soir' : 'attacher le vélo'}. Ignorés : le relief, les places de stationnement et les retards.`, resultat.critere && ` Trajets détaillés à l’heure choisie, pas pour la durée «\u00a0${resultat.critere}\u00a0».`)
 
 // --- Plusieurs annonces côte à côte : laquelle choisir, selon ce que valent une minute et un m² pour chacun
 /** Le bouton de chaque annonce qui avait le curseur le retrouve quand le tableau est réécrit : [annonce, rôle]. */
@@ -696,6 +725,7 @@ for (const [c, { q, quoi, champ }] of Object.entries(saisies)) ecouter(c, champ,
   const v = lireValeur(champ.value), change = v !== E.valeurs[q][quoi]
   E.valeurs[q][quoi] = v; aidesValeurs(); if (change) suivre()
 })
+for (const q of ['a', 'b']) $('velo-' + q).addEventListener('change', () => { E.velo = ['a', 'b'].filter(c => $('velo-' + c).checked).join(''); E.touche = true; ecrireLien(); direVelo() })
 $('vers-lieux').addEventListener('click', () => $('etat').scrollIntoView({ behavior: 'smooth' }))
 $('formulaire-annonce').addEventListener('submit', e => e.preventDefault())
 for (const c in CHAMPS) $(c).addEventListener('keydown', e => {
@@ -715,7 +745,7 @@ document.addEventListener('focusin', function lire(e) {
     }
   }).catch(e => console.warn(e))
 })
-function afficherAnnonce() { ecrireIci(E.annonce.ici?.nom ?? ''); for (const c in { ...CHAMPS, ...SUIVI }) $(c).value = E.annonce[c] ?? ''; aides() }
+function afficherAnnonce() { ecrireIci(E.annonce.ici?.nom ?? ''); for (const c in { ...CHAMPS, ...SUIVI }) $(c).value = E.annonce[c] ?? ''; for (const q of ['a', 'b']) $('velo-' + q).checked = E.velo.includes(q); aides() }
 
 // --- Carte : lourde, elle attend que les données des propositions soient arrivées
 let demandee = false, sansCarte = false

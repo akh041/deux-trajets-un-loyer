@@ -20,6 +20,8 @@ Indiquez deux adresses de travail, une surface et un loyer maximum. Le site calc
 | Trajet le moins pénible à départ égal (un changement compte comme 5 min à pied) | méthode naïve, 111 trajets le matin et 189 le soir | 0 écart |
 | Durées selon l'heure (« souvent », « parfois ») | recherche complète refaite à chacune des 13 heures, 224 304 durées | 0 écart |
 | Jours rejoués avec les retards réels | méthodes naïves, 5 jours, 66 trajets suivis | 0 écart |
+| Trajets à vélo jusqu'à la gare, puis en train | méthode naïve essayant toutes les gares, 100 adresses, avec et sans retour | 0 écart |
+| Temps à vélo, de porte à porte | OpenTripPlanner, deux tirages de 100 trajets, mêmes vitesses | écart médian 0,7 min dans les deux, 5,8 au pire |
 | Choix des lieux non battus | force brute, 2 000 petits cas, 4 recherches réelles et 2 avec le retour | 0 écart |
 
 OpenTripPlanner a reçu de nous les temps de marche entre quais d'une même gare : cette comparaison ne les juge pas. Certains des trajets du matin ont servi à corriger le moteur : ce n'est pas une validation sur des cas jamais vus. Ceux du soir n'ont servi à aucune correction, mais ils relient les mêmes adresses. La [page de méthode](https://akh041.github.io/deux-trajets-un-loyer/methode.html) détaille les écarts et les limites, et `public/mesures/` les donne trajet par trajet.
@@ -31,7 +33,7 @@ OpenTripPlanner a reçu de nous les temps de marche entre quais d'une même gare
 - Retards : seulement ceux des RER et des Transilien. Métro, tram, bus et TER sont supposés à l'heure, les trains supprimés aussi, et les retards sont estimés dans 67 gares sans horaires observés pour une ligne (RER A, B ou E) ; chaque fiche concernée le signale. Avec des hypothèses plus dures, la marge change de plus de 5 min pour plus d'un trajet sur cinq (`outils/sensibilite.mjs`, 95 lieux) ; le nombre de jours où un autre lieu fait mieux change de plus de 5 pour un lieu sur dix.
 - Loyers d'appartements non meublés : une maison peut se louer à un autre prix.
 - Hors de Paris, un seul loyer estimé par commune : pas de différence entre quartiers. Dans Paris, l'écart entre quartiers vient des 14 zones de l'OLAP, appliqué au niveau de l'ANIL : une hypothèse contrôlée entre arrondissements (2 % d'écart médian), pas à l'intérieur.
-- Ni voiture, ni vélo.
+- Pas de voiture. Le vélo ne compte que jusqu'à la gare, pour une annonce jugée dans « Et ici ? » : ni relief, ni places de stationnement, ni retards, et le verdict reste sans vélo.
 - « Souvent » et « parfois » décrivent les horaires théoriques d'un mardi, pendant l'heure qui précède l'arrivée et celle qui suit le départ, pas les retards.
 
 ## Lancer en local

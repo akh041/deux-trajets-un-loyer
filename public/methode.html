@@ -160,10 +160,20 @@
 </ul>
 <p>Ces choix ont été comparés à un examen de tous les logements, en nombres entiers : aucun écart sur 8 000 listes tirées au hasard, dont 3 059 où A et B n’ont pas de premier choix commun.</p>
 
+<h3 id="velo">À vélo jusqu’à la gare</h3>
+<p>Dans « Et ici ? », vous pouvez cocher « À vélo jusqu’à la gare » pour A, pour B ou pour les deux. Le site cherche alors la meilleure gare de train à 15 minutes de vélo au plus, puis la suite en transports.</p>
+<ul>
+<li>Vitesse de 15 km/h, avec 15 secondes par feu, les sens uniques et leurs contresens cyclables. Il faut 3 minutes pour attacher ou reprendre le vélo : c’est une hypothèse.</li>
+<li>Avec le retour, le vélo est repris là où il est resté : la même gare matin et soir, choisie pour la meilleure moyenne.</li>
+<li>Le relief, les places de stationnement, le vélo dans le train et les retards ne sont pas comptés.</li>
+<li>Le verdict, la liste et la carte restent sans vélo. Sur 15 couples d’adresses de travail essayés, le vélo ne faisait presque jamais baisser le loyer des lieux proposés. Il fait surtout gagner des minutes à des adresses loin d’une gare.</li>
+</ul>
+<p>Sur deux tirages de 100 trajets à vélo, l’écart médian avec OpenTripPlanner est de 0,7 minute chaque fois, et de 5,8 minutes au pire. Les vitesses sont les mêmes des deux côtés : cela contrôle le calcul, pas votre allure. Les temps sont préparés depuis le centre des carrés habités, puis corrigés pour l’adresse. Le matin, sur 2 402 trajets jusqu’à une gare, cette correction s’écarte de 22 secondes en médiane d’un calcul fait depuis l’adresse, de 61 secondes au plus neuf fois sur dix, et de 3 min 35 au pire. Le choix de la gare a été comparé à une méthode naïve sur 100 adresses, avec et sans retour : aucun écart.</p>
+
 <h2>Ce que le site ne fait pas</h2>
 <ul>
 <li>Il ne montre pas d’annonces et ne sait pas si un logement est libre.</li>
-<li>Il ignore la voiture, le vélo et le transport à la demande.</li>
+<li>Il ignore la voiture et le transport à la demande. Le vélo ne compte que jusqu’à la gare, et seulement pour <a href="#velo">une annonce que vous jugez</a>.</li>
 <li>Il ne connaît que les horaires d’un mardi, et « souvent » et « parfois » ne couvrent qu’une heure avant votre arrivée et une heure après votre départ.</li>
 <li>Il ne compte pas les lignes absentes de ses horaires, comme celles du Grand Paris Express qui restent à ouvrir. Près d’une future gare, les trajets peuvent changer nettement.</li>
 <li>Il ne connaît ni les retards du métro, du tram et du bus, ni l’affluence, ni les travaux annoncés après le <time data-telecharge>26 décembre 2026</time>.</li>
