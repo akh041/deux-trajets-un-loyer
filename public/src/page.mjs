@@ -92,7 +92,7 @@ async function chercher(cadrer = false) {
   occupe = true
   carte?.situer([E.a, E.b, E.ici])
   try {
-    resultat = await demander('chercher', { a: E.a, b: E.b, heure: E.heure, retour: E.retour && soir === 'pret' ? E.soir : null, critere: E.critere, surface: E.surface, limites: { budget: limite('budget'), maxA: limite('maxA'), maxB: limite('maxB') } })
+    resultat = Object.assign(await demander('chercher', { a: E.a, b: E.b, heure: E.heure, retour: E.retour && soir === 'pret' ? E.soir : null, critere: E.critere, surface: E.surface, limites: { budget: limite('budget'), maxA: limite('maxA'), maxB: limite('maxB') } }), { rejoues: new Map() })
     detail = null; enPanne = false
     if (E.i != null && !(resultat.a[donnees.rang.get(E.i)] < 65535 && resultat.b[donnees.rang.get(E.i)] < 65535)) E.i = null
     ecrireLien(relu); relu = false; montrer(); dessiner(cadrer); juger()
@@ -127,6 +127,7 @@ function montrer() {
         : `Nous écartons un lieu quand un autre fait au moins aussi bien sur le loyer et les deux trajets, et mieux sur l’un des trois : il en reste ${nombre.format(nonBattus)}. ${nonBattus === P.length ? 'Les voici' : `En voici ${P.length}, pour des priorités différentes`}, du moins cher au plus cher.`)),
     critere && h('p', { class: 'reserve' }, `Lieux comparés sur la durée «\u00a0${critere}\u00a0»${critere === 'parfois' ? ', la plus prudente' : ''} : vos durées maximales, la carte et le prix des minutes portent sur elle.`),
     h('p', { class: 'reserve' }, `« Souvent » : votre durée médiane si l’heure change, ${plages(retour)}. « Parfois » : neuf fois sur dix, vous ferez aussi bien ou mieux.`),
+    h('p', { class: 'reserve' }, `« Marge » : partir d’autant plus tôt suffit pour être à l’heure neuf jours sur dix, avec les retards réels des RER et des Transilien, rejoués sur 60 jours de 2025. Métro, tram et bus sont supposés à l’heure.${critere ? '' : ' « Sans rival » : ces jours-là, aucun autre lieu ne faisait mieux.'}`),
     retour && h('p', { class: 'reserve' }, 'Chaque durée est la moyenne de l’aller et du retour. Vos durées maximales valent pour l’un et pour l’autre.'),
     P.length > 1 && h('p', { class: 'reserve' }, 'Loyers d’appartements non meublés, estimés par commune, et par zone dans Paris : quelques dizaines d’euros d’écart ne suffisent pas à départager deux lieux.'),
     P[0].extrapole ? h('p', { class: 'exemple' }, `Loyers moins sûrs à ${E.surface}\u00a0m² : l’ANIL n’étudie que 37 et 72\u00a0m², nous prolongeons ses chiffres. Le classement des communes peut en dépendre.`) : '')
@@ -136,12 +137,13 @@ function montrer() {
   vider(); versLieux(P.length > 1 ? `Voir les ${P.length} lieux` : 'Voir le lieu')
   if (nonBattus > P.length) $('autres').append(h('button', { type: 'button', class: 'plus', onclick: montrerAutres }, `Voir aussi ${nonBattus - P.length > 1 ? `les ${nonBattus - P.length} autres lieux restants` : 'l’autre lieu restant'}`))
   remplir($('propositions'), ...P.map((p, n) => fiche(p, n + 1, max, titres.get(p.i) ?? [])))
+  rejouer(P.map(p => p.i))
 }
 /** Sur téléphone, le formulaire et la carte passent avant la réponse : un bouton y mène. */
 function versLieux(texte) { $('vers-lieux').textContent = texte; $('vers-lieux').hidden = false }
 async function montrerAutres() {
   const pour = resultat, L = await demander('autres', {}), max = Math.max(...[...L, ...pour.propositions].map(p => Math.max(p.a, p.b)))
-  if (resultat === pour) { remplir($('autres'), h('h2', { tabindex: '-1' }, 'Les autres lieux restants'), h('ol', {}, L.map(p => fiche(p, 0, max)))); $('autres').querySelector('h2').focus({ preventScroll: true }) }
+  if (resultat === pour) { remplir($('autres'), h('h2', { tabindex: '-1' }, 'Les autres lieux restants'), h('ol', {}, L.map(p => fiche(p, 0, max)))); $('autres').querySelector('h2').focus({ preventScroll: true }); rejouer(L.map(p => p.i)) }
 }
 /** Les deux travaillent au même endroit : une seule ligne vaut pour A et B. */
 const ensemble = () => E.a.la === E.b.la && E.a.lo === E.b.lo
@@ -183,8 +185,40 @@ function fiche(p, n, max, titres = []) {
       h('span', { class: 'loyer' }, h('strong', {}, euros(p.loyer)), h('small', {}, `entre ${euros(Math.round(p.bas / 10) * 10)} et ${euros(Math.round(p.haut / 10) * 10)}`), p.extrapole && h('small', {}, 'estimation prolongée'))),
     titres.length > 0 && h('p', { class: 'titres' }, titres.map(t => h('span', {}, t))),
     lignes,
+    h('p', { class: 'jours', 'data-jours': '*' }, 'Retards réels : calcul en cours…'),
     p.minuteA !== undefined && h('p', { class: gains.length ? 'minute repris' : 'minute' }, gains.length ? 'Gagner du temps ailleurs, prix par mois :' : '', minute),
     h('div', { class: 'detail', hidden: true }))
+}
+
+// --- Retards : 60 vrais jours de 2025 rejoués (jours.mjs), demandés une fois les fiches affichées et ajoutés à leur arrivée
+const REPOS = 250 // ms sans nouveau résultat avant de lancer ce calcul, pour ne pas le refaire à chaque cran d'un curseur
+const attendre = () => new Promise(ok => setTimeout(ok, REPOS))
+/** Complète les fiches des lieux `I`. Une recherche plus récente annule la demande. */
+async function rejouer(I) {
+  const pour = resultat; await attendre()
+  if (resultat !== pour) return
+  const r = await demander('rejouer', { lieux: I }).catch(e => { console.warn(e); return I.map(() => null) })
+  if (!r || resultat !== pour) return
+  I.forEach((i, k) => pour.rejoues.set(i, r[k])); document.querySelectorAll('.fiche').forEach(completer)
+}
+/** Écrit dans une fiche ce qu'on sait de son lieu ; rien si le calcul n'est pas fini. */
+const completer = f => { const i = +f.dataset.i; if (resultat.rejoues.has(i)) direJours(f, resultat.rejoues.get(i)) }
+function direJours(racine, J) { for (const e of racine.querySelectorAll('[data-jours]')) { const [q, k] = e.dataset.jours; remplir(e, q === '*' ? J ? resumeJours(J) : 'Retards réels : chargement impossible.' : J && retards(J[q][k], +k)) } }
+/** La marge à prendre le matin, le retard à prévoir le soir (neuf jours sur dix), et les jours où aucun lieu ne fait mieux. */
+function resumeJours({ jours, battus, a, b }) {
+  const L = ensemble() ? [['A et B', a]] : [['A', a], ['B', b]], connu = k => L.some(([, s]) => s[k]?.connu), libres = jours - battus
+  const suite = (k, champ, sinon, infini) => L.flatMap(([nom, { [k]: s }], x) => [x ? ', ' : ' ', nom + ' ', !s ? 'aucun trajet' : !s.connu ? sinon : h(s[champ] >= 10 ? 'strong' : 'span', {}, s[champ] === Infinity ? infini : `${s[champ]} min`)])
+  return [connu(0) ? ['Marge contre les retards :', suite(0, 'avance', 'inconnue', 'plus d’une heure'), '. '] : connu(1) ? '' : 'Retards inconnus : ni RER ni Transilien dans ces trajets. ',
+    connu(1) && ['Retard possible le soir :', suite(1, 'parfois', 'inconnu', 'plus de train connu'), '. '],
+    !resultat.critere && libres > 0 && h(libres < .75 * jours ? 'strong' : 'span', {}, `Sans rival ${libres} jours sur ${jours}.`)].flat(3)
+}
+/** Un trajet de la fiche ouverte face aux jours rejoués ; rien pour un trajet à pied. */
+function retards(s, soir) {
+  if (!s) return null
+  if (!s.connu) return 'Ni RER ni Transilien : retards inconnus, trajet supposé à l’heure.'
+  const { jours, aTemps, parfois, avance } = s, plus = `en partant ${avance} min plus tôt`
+  return `Avec les retards de 2025 : ${soir ? 'chez soi à l’heure prévue' : 'à l’heure'} ${aTemps} jours sur ${jours}.` + (aTemps === jours || !parfois ? '' : parfois === Infinity ? ` Plus d’un jour sur dix, un changement est manqué et nous ne connaissons pas de train suivant${!soir && avance < Infinity ? ` ; ${plus}, vous seriez à l’heure neuf jours sur dix` : ''}.`
+    : ` Neuf jours sur dix, ${parfois} min de retard au plus${soir ? '' : avance < Infinity ? `, et aucun ${plus}` : ' ; partir une heure plus tôt ne suffit pas à l’éviter'}.`)
 }
 
 // --- Un lieu en détail : proposition, ou n'importe quel carré de la carte
@@ -217,7 +251,8 @@ function itineraireRetour(q, t) {
     ? h('ol', {}, h('li', { class: 'pied' }, `Quitter le travail à ${heure(t.depart)}, ${pied(minute(E1.dep) - minute(t.depart))}`), etapes(t), h('li', { class: 'pied' }, `${pied(minute(fin) - minute(t.etapes.at(-1).arr))}, chez soi à ${heure(fin)}`))
     : h('p', {}, 'Tout à pied.'))
 }
-const itineraires = r => [resultat.critere && h('p', { class: 'note' }, `Trajets détaillés pour ${resultat.retour ? 'les heures choisies' : 'l’heure choisie'}, pas pour la durée «\u00a0${resultat.critere}\u00a0».`), ...['a', ...ensemble() ? [] : ['b']].flatMap((q, k) => [itineraire(q, r.trajets[k]), barres(q, r.horaires[q][0], false), r.retours && itineraireRetour(q, r.retours[k]), r.retours && barres(q, r.horaires[q][1], true)])]
+const itineraires = r => [resultat.critere && h('p', { class: 'note' }, `Trajets détaillés pour ${resultat.retour ? 'les heures choisies' : 'l’heure choisie'}, pas pour la durée «\u00a0${resultat.critere}\u00a0».`), ...['a', ...ensemble() ? [] : ['b']].flatMap((q, k) => [itineraire(q, r.trajets[k]), surJours(q, r.trajets[k], 0), barres(q, r.horaires[q][0], false), r.retours && itineraireRetour(q, r.retours[k]), r.retours && surJours(q, r.retours[k], 1), r.retours && barres(q, r.horaires[q][1], true)])]
+const surJours = (q, t, k) => t?.etapes.length > 0 && h('p', { class: 'heures', 'data-jours': q + k }) // rempli par direJours
 /** Durée du trajet pour chaque heure de la plage : une phrase si elle varie peu, sinon une barre toutes les 5 minutes, l'heure choisie en couleur pleine. */
 function barres(q, { heures, valeurs }, retour) {
   const finies = valeurs.filter(v => v < 65535)
@@ -242,7 +277,7 @@ async function ouvrir(i, depuis = 'carte') {
   document.querySelectorAll('.fiche').forEach(f => { f.classList.remove('ouverte'); f.querySelector('.tete').setAttribute('aria-expanded', 'false'); f.querySelector('.detail').hidden = true })
   remplir($('ailleurs'))
   const p = resultat.propositions.find(q => q.i === i) ?? r.lieu
-  if (!r.propose && !$('autres').querySelector(`.fiche[data-i="${i}"]`)) remplir($('ailleurs'), h('ul', {}, fiche(p, 0, Math.max(...[p.a, p.b].filter(v => v < 65535), ...resultat.propositions.map(q => Math.max(q.a, q.b))))))
+  if (!r.propose && !$('autres').querySelector(`.fiche[data-i="${i}"]`)) remplir($('ailleurs'), h('ul', {}, fiche(p, 0, Math.max(...[p.a, p.b].filter(v => v < 65535), ...resultat.propositions.map(q => Math.max(q.a, q.b)))))), resultat.rejoues.has(i) || rejouer([i])
   const f = document.querySelector(`.fiche[data-i="${i}"]`), d = f.querySelector('.detail')
   const gain = (q, m) => {
     const autre = q === 'a' ? 'b' : 'a', aussi = m && !ensemble() ? p[autre] - m[autre] : 0
@@ -257,6 +292,7 @@ async function ouvrir(i, depuis = 'carte') {
     itineraires(r),
     h('p', { class: 'note' }, `Loyer d’annonce estimé ${p.facteur === 1 ? `par l’ANIL à ${p.commune}` : `à partir de celui de l’ANIL pour ${p.commune}, ajusté au quartier,`} pour un appartement type : ${p.m2.toFixed(1).replace('.', ',')} €/m² charges comprises, non meublé, ${E.surface} m². La fourchette ${p.facteur === 1 ? 'doit contenir 95\u00a0% des annonces, d’après le modèle de l’ANIL' : 'est celle de l’ANIL (95\u00a0% des annonces de l’arrondissement), décalée d’autant'}.`,
       reserves(p)))
+  completer(f)
   d.hidden = false; f.classList.add('ouverte'); f.querySelector('.tete').setAttribute('aria-expanded', 'true')
   carte?.choisir(p)
   const annoncer = () => carte?.annoncer(p, h('div', {}, survol(donnees.rang.get(i)), h('button', { type: 'button', class: 'texte', onclick: () => f.scrollIntoView({ behavior: 'smooth' }) }, 'Voir le détail')))
@@ -285,6 +321,10 @@ async function juger(montrerPoint = false) {
     if (jeton !== jugement) return
     remplir(ou, r ? verdict(r) : h('p', { class: 'alerte' }, 'Cette adresse est hors de la zone couverte : le site ne connaît que l’Île-de-France.'))
     if (montrerPoint) carte?.voir(E.ici)
+    if (!r) return
+    await attendre(); if (jeton !== jugement) return
+    const J = await demander('rejouer', {}).catch(e => { console.warn(e); return null })
+    if (jeton === jugement) direJours(ou, J?.[0] ?? null)
   } catch (e) { console.warn(e); if (jeton === jugement) remplir(ou, h('p', { class: 'alerte' }, 'Les rues autour de cette adresse n’ont pas pu être chargées. Vérifiez votre connexion.'), h('div', { class: 'pistes' }, h('button', { type: 'button', onclick: () => juger() }, 'Réessayer'))) }
 }
 function verdict(r) {
@@ -303,6 +343,7 @@ function verdict(r) {
         : serre ? `${n > 1 ? `${nombre.format(n)} lieux font` : 'Un lieu fait'} un peu mieux, mais de moins de ${PRES.minutes} min au total et de moins de ${euros(PRES.euros)} : c’est plus fin que la précision de nos chiffres.`
           : 'Au moins aussi bien sur le loyer et les deux trajets, et mieux sur l’un des trois.', !E.prix && ' Sans loyer demandé, nous prenons le loyer estimé à cet endroit.', m2 !== E.surface && ` Tous les loyers sont estimés pour ${m2} m².`),
     trajet(r, 'a', max), trajet(r, 'b', max),
+    h('p', { class: 'jours', 'data-jours': '*' }, 'Retards réels : calcul en cours…'),
     n > 0 && h('ul', { class: 'mieux' }, mieux.map(q => h('li', {}, lien(q), ` ${euros(q.loyer)}, A ${q.a} min, B ${q.b} min`, h('small', {}, versus(q))))),
     h('div', { class: 'suite' },
       h('h3', {}, !E.prix ? `Loyer estimé : ${euros(estime)}` : Math.abs(ecart) < 10 ? `${euros(l)}, comme l’estimation` : `${euros(l)}, soit ${euros(Math.abs(ecart))} de ${ecart > 0 ? 'plus' : 'moins'} que l’estimation`),
@@ -380,8 +421,8 @@ addEventListener('hashchange', () => { E = lireLien() ?? { ...EXEMPLE, exemple: 
 function sources() {
   const d = donnees.date, jour = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeZone: 'UTC' }).format(Date.UTC(d.slice(0, 4), d.slice(4, 6) - 1, d.slice(6)))
   remplir($('sources'),
-    h('p', {}, `Horaires théoriques du ${jour}, sans les retards ni les lignes pas encore ouvertes, comme la 15 Sud. Trajets en transports et à pied, 2 minutes de marge à chaque changement, depuis le centre d’un carré de 200 m. Seuls les carrés où au moins 10 ménages louent dans le privé sont proposés.`),
-    h('p', {}, 'Horaires : Île-de-France Mobilités (Licence Mobilités). Rues : © contributeurs OpenStreetMap (ODbL). Loyers : Estimations ANIL, à partir des données du Groupe SeLoger et de leboncoin, 2025 ; dans Paris, écarts entre quartiers d’après l’OLAP, 2025. Population : Source : Insee, Filosofi 2021. Fond de carte et recherche d’adresses : IGN.'),
+    h('p', {}, `Horaires théoriques du ${jour}, sans les lignes pas encore ouvertes, comme la 15 Sud. Trajets en transports et à pied, 2 minutes de marge à chaque changement, depuis le centre d’un carré de 200 m. Seuls les carrés où au moins 10 ménages louent dans le privé sont proposés.`),
+    h('p', {}, 'Horaires : Île-de-France Mobilités (Licence Mobilités). Retards : Autorité de régulation des transports, 2025. Rues : © contributeurs OpenStreetMap (ODbL). Loyers : Estimations ANIL, à partir des données du Groupe SeLoger et de leboncoin, 2025 ; dans Paris, écarts entre quartiers d’après l’OLAP, 2025. Population : Source : Insee, Filosofi 2021. Fond de carte et recherche d’adresses : IGN.'),
     h('p', {}, 'Le calcul se fait dans votre navigateur. Seul le texte tapé dans les champs d’adresse part chez l’IGN, qui trouve le lieu et fournit le fond de carte.'),
     h('p', {}, h('a', { href: 'methode.html' }, 'Méthode, écarts mesurés et limites')))
 }

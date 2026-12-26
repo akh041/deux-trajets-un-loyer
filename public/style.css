@@ -94,6 +94,7 @@ summary:hover { background: var(--rose); }
 .trajet small strong { color: var(--encre); font-weight: 600; }
 .note + .itineraire { margin-top: 12px; }
 .heures { margin: -4px 0 20px 56px; max-width: 280px; font-size: .8125rem; color: var(--doux); }
+p.heures:empty { display: none; } .itineraire + .heures { margin-top: -8px; }
 .heures h4 { margin: 0 0 6px; font: inherit; color: var(--encre); } .heures p { margin: 4px 0 0; } .jugee .heures, .jugee .heures p { font-size: .8125rem; }
 .barres { display: flex; height: 48px; border-bottom: 1px solid #a79dab; }
 .barres span { flex: 1; display: flex; align-items: end; padding: 0 1px; } .barres i { flex: 1; border-radius: 3px 3px 0 0; }
@@ -104,6 +105,7 @@ summary:hover { background: var(--rose); }
 .minute { margin: 8px 0 0 38px; font-size: .875rem; color: var(--doux); display: flex; flex-wrap: wrap; gap: 2px 12px; }
 .minute span:not(.lettre) { color: var(--encre); font-weight: 600; }
 .minute .lettre, .gains .lettre, .itineraire .lettre { width: 18px; height: 18px; font-size: .6875rem; }
+.jours { margin: 8px 0 0 38px; font-size: .8125rem; line-height: 1.4; min-height: 2.8em; color: var(--doux); text-wrap: pretty; } .jours strong { color: var(--encre); font-weight: 600; } #jugement .jours { margin: 8px 0 12px; font-size: .8125rem; }
 .detail { margin: 12px 0 0 38px; font-size: .9375rem; }
 .gains { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; }
 .gains li { padding-left: 26px; text-indent: -26px; } .gains li > * { text-indent: 0; }
@@ -154,7 +156,7 @@ footer a { color: var(--prune); font-weight: 600; text-underline-offset: 3px; } 
   .prix { grid-template-columns: 132px 1fr; } .prix label { grid-column: 1 / -1; }
   .reglage { grid-template-columns: 1fr; } .reglage output { text-align: left; }
   .reglage input { height: 36px; }
-  .titres, .trajet, .minute, .detail { margin-left: 0; }
+  .titres, .trajet, .jours, .minute, .detail { margin-left: 0; }
   .vers-carte { display: block; }
 }
 @media (pointer: coarse) { .retour input { width: 24px; height: 24px; } .texte { padding: 10px 0; margin: -4px 0; } footer a { display: inline-block; padding: 12px 0; } .modes button { height: 40px; } }
