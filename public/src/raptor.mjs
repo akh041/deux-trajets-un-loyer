@@ -65,29 +65,47 @@ export function departAuPlusTard(raptorInverse, sortie, limite) {
   return d
 }
 
-/** Étapes [{ motif, course, de, a, dep, arr }] du dernier `lancer`, en descendant à l'arrêt `s` ; indices et heures du réseau parcouru. */
-export function remonter(raptor, s) {
-  const { g, best, quai, marge } = raptor, etapes = []
-  let k = TOURS
-  for (let t = quai[k][s]; t < INF;) {
-    while (k > 1 && quai[k - 1][s] === t) k--
-    const avant = best[k - 1]; let e = null
-    for (let j = g.pas0[s]; j < g.pas0[s + 1] && !e; j++) {
-      const p = g.pasMotif[j], i = g.pasPos[j], a = g.ps0[p], N = g.n[p]
-      if (!(g.droits[a + i] & 2)) continue
-      for (let c = 0; c < g.nc[p] && !e; c++) if (g.arr[g.ev0[p] + c * N + i] === t) for (let h = i - 1; h >= 0; h--) {
-        const d = g.dep[g.ev0[p] + c * N + h], b = g.arret[a + h]
-        if (g.droits[a + h] & 1 && d >= avant[b]) { e = { motif: p, course: c, de: b, a: s, dep: d, arr: t }; break }
+export const CHANGEMENT = 300 // un changement pèse autant que 5 minutes à pied : autant de changements qu'OpenTripPlanner sur 496 trajets
+
+/**
+ * Le trajet le moins pénible (marche + `changement` secondes par changement) parmi tous ceux qui partent à `t0` au plus tôt et arrivent avant `limite` ;
+ * à peine égale, celui qui arrive le plus tôt. `g` : réseau à l'endroit ; `montee` : departAuPlusTard(…, sortie, limite), qui écarte d'emblée
+ * tout ce qui arriverait en retard ; `entree`, `sortie` : [[arrêt, secondes à pied], …].
+ * Renvoie { depart, etapes: [{ motif, de, a, dep, arr }], marches: [début, fin], peine }, ou null.
+ */
+export function moinsPenible(g, montee, entree, sortie, t0, limite, marge = MARGE, changement = CHANGEMENT) {
+  const fin = new Map(), parArret = new Map(); let file = [], but = null
+  for (const [s, w] of sortie) if (!(fin.get(s) <= w)) fin.set(s, w)
+  // un état = prêt à monter à l'arrêt `s` à l'instant `t` ; gardé s'il n'est ni en retard, ni moins bon en tout qu'un autre
+  const noter = (s, t, peine, avant, etape) => {
+    if (t > montee[s] || but && peine > but.peine) return
+    const L = parArret.get(s) ?? []
+    if (L.some(e => e.t <= t && e.peine <= peine)) return
+    const e = { s, t, peine, avant, etape }
+    parArret.set(s, [...L.filter(x => x.t < t || x.peine < peine), e]); file.push(e)
+  }
+  for (const [s, w] of entree) noter(s, t0 + w, w, null, null)
+  while (file.length) {
+    const tour = file; file = []
+    for (const e of tour) for (let j = g.pas0[e.s]; j < g.pas0[e.s + 1]; j++) {
+      const p = g.pasMotif[j], i = g.pasPos[j], a = g.ps0[p], N = g.n[p], C = g.nc[p]
+      if (!(g.droits[a + i] & 1)) continue
+      let c = 0, haut = C
+      while (c < haut) { const m = c + haut >> 1; g.dep[g.ev0[p] + m * N + i] >= e.t ? haut = m : c = m + 1 }
+      const h = g.ev0[p] + c * N
+      if (c === C || g.dep[h + i] > montee[e.s]) continue
+      for (let k = i + 1; k < N; k++) {
+        if (!(g.droits[a + k] & 2)) continue
+        const s = g.arret[a + k], arr = g.arr[h + k], etape = { motif: p, de: e.s, a: s, dep: g.dep[h + i], arr }
+        const w = fin.get(s), peine = e.peine + w
+        if (arr + w <= limite && (!but || peine < but.peine || peine === but.peine && arr + w < but.t)) but = { t: arr + w, peine, w, avant: e, etape }
+        noter(s, arr + marge, e.peine + changement, e, etape)
+        for (let l = g.lien0[s]; l < g.lien0[s + 1]; l++) noter(g.lienVers[l], arr + marge + g.lienDuree[l], e.peine + changement + g.lienDuree[l], e, etape)
       }
     }
-    if (!e) throw new Error('itinéraire introuvable')
-    etapes.unshift(e)
-    if (!--k || best[0][e.de] === best[k][e.de]) break // accès direct depuis le point de départ
-    // correspondance : même arrêt, ou marche depuis un arrêt voisin
-    const but = best[k][e.de]; let x = null
-    if (quai[k][e.de] + marge === but) x = e.de
-    else for (let v = 0; v < g.S && x === null; v++) for (let j = g.lien0[v]; j < g.lien0[v + 1]; j++) if (g.lienVers[j] === e.de && quai[k][v] + g.lienDuree[j] + marge === but) { x = v; break }
-    s = x; t = quai[k][s]
   }
-  return etapes
+  if (!but) return null
+  const etapes = []; let e = but
+  for (; e.avant; e = e.avant) etapes.unshift(e.etape)
+  return { depart: etapes[0].dep - e.peine, etapes, marches: [e.peine, but.w], peine: but.peine }
 }

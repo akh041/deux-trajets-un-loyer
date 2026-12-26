@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { lire, retourner } from '../public/src/reseau.mjs'
-import { Raptor, departAuPlusTard, INF, MARGE } from '../public/src/raptor.mjs'
+import { Raptor, departAuPlusTard, moinsPenible, CHANGEMENT, INF, MARGE } from '../public/src/raptor.mjs'
 
 const donnees = f => { const b = gunzipSync(readFileSync(new URL('../public/donnees/' + f, import.meta.url))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }
 const marche = new Uint16Array(donnees('marche.bin.gz')), g = lire(donnees('reseau.bin.gz'), marche)
@@ -79,4 +79,60 @@ test('partir à l’heure trouvée arrive à temps, une seconde plus tard non', 
     }
   }
   assert.ok(vus > 50)
+})
+
+const aBord = new Int32Array(g.arr.length) // peine de qui est assis dans la course, rangée à son premier horaire
+/** Peine la plus faible par balayage de tous les tronçons dans l'ordre des départs, sans élagage. Un état [prêt à monter, peine] attend dans `prets`, puis compte dans `ici` dès que son heure est passée. */
+function naifPenible({ troncons, motif }, entree, sortie, t0, limite) {
+  const prets = Array.from({ length: g.S }, () => []), ici = new Int32Array(g.S).fill(INF), fin = new Int32Array(g.S).fill(INF)
+  aBord.fill(INF)
+  for (const [s, w] of sortie) fin[s] = Math.min(w, fin[s])
+  for (const [s, w] of entree) prets[s].push([t0 + w, w])
+  let mieux = INF
+  for (let x = troncons.findIndex(e => g.dep[e] >= t0); x < troncons.length; x++) {
+    const e = troncons[x], dep = g.dep[e], p = motif[e], i = (e - g.ev0[p]) % g.n[p], a = g.ps0[p] + i, id = e - i
+    if (dep > limite) break
+    let peine = aBord[id]
+    if (g.droits[a] & 1) {
+      const q = g.arret[a]
+      if (prets[q].length) prets[q] = prets[q].filter(([t, x]) => { if (t <= dep) ici[q] = Math.min(ici[q], x); return t > dep })
+      peine = Math.min(peine, ici[q])
+    }
+    if (peine === INF) continue
+    aBord[id] = peine
+    const s = g.arret[a + 1], arr = g.arr[e + 1]
+    if (!(g.droits[a + 1] & 2) || arr > limite) continue
+    if (arr + fin[s] <= limite) mieux = Math.min(mieux, peine + fin[s])
+    prets[s].push([arr + MARGE, peine + CHANGEMENT])
+    for (let j = g.lien0[s]; j < g.lien0[s + 1]; j++) prets[g.lienVers[j]].push([arr + MARGE + g.lienDuree[j], peine + CHANGEMENT + g.lienDuree[j]])
+  }
+  return mieux
+}
+
+test('le moins pénible : même peine que la méthode naïve, étapes possibles, dans la minute de départ', t => {
+  const motif = new Int32Array(g.arr.length), M = 2 ** 24, cles = [] // clé : heure de départ puis rang, pour trier vite des nombres
+  for (let p = 0; p < g.P; p++) for (let e = g.ev0[p]; e < g.ev0[p + 1]; e++) { motif[e] = p; if ((e - g.ev0[p]) % g.n[p] < g.n[p] - 1 && g.dep[e] >= LIMITE - 5400 && g.dep[e] <= LIMITE) cles.push(g.dep[e] * M + e) }
+  const troncons = Int32Array.from(Float64Array.from(cles).sort(), x => x % M)
+  let vus = 0, changements = 0
+  for (const but of buts) {
+    const montee = departAuPlusTard(inverse, but, LIMITE)
+    for (let k = 0; k < 40; k++) {
+      const o = hasard(g.S), entree = acces(g, g.la[o] / 1e5 + .001, g.lo[o] / 1e5 + .001), max = Math.max(...entree.map(([s, w]) => montee[s] - w)), t0 = Math.floor(max / 60) * 60
+      if (t0 < LIMITE - 5400) continue
+      const r = moinsPenible(g, montee, entree, but, t0, LIMITE)
+      assert.equal(r.peine, naifPenible({ troncons, motif }, entree, but, t0, LIMITE))
+      assert.ok(r.depart >= t0 && r.depart <= max)
+      let h = r.depart + r.marches[0], peine = r.marches[0] + r.marches[1], ici = null
+      for (const e of r.etapes) {
+        if (ici !== null) {
+          const w = Math.min(ici === e.de ? 0 : INF, ...Array.from({ length: g.lien0[ici + 1] - g.lien0[ici] }, (_, j) => g.lien0[ici] + j).filter(j => g.lienVers[j] === e.de).map(j => g.lienDuree[j]))
+          h += w + MARGE; peine += w + CHANGEMENT; changements++
+        }
+        assert.ok(e.dep >= h && e.arr >= e.dep); h = e.arr; ici = e.a
+      }
+      assert.ok(h + r.marches[1] <= LIMITE); assert.equal(r.peine, peine); vus++
+    }
+  }
+  t.diagnostic(`${vus} trajets, ${changements} changements`)
+  assert.ok(vus > 60)
 })

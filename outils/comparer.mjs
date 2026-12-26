@@ -4,7 +4,7 @@
 // Le csv donne aussi la fourchette de nos réponses si l'échéance bouge de ± 2 min ou la marge de changement de ± 1 min.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { retourner } from '../public/src/reseau.mjs'
-import { Raptor, departAuPlusTard, remonter } from '../public/src/raptor.mjs'
+import { Raptor, departAuPlusTard, moinsPenible } from '../public/src/raptor.mjs'
 import { Pietons, chargerReseau, lireLiens } from './marche.mjs'
 import { plan } from '../public/src/marche.mjs'
 import { lireLieux, lireAcces } from '../public/src/lieux.mjs'
@@ -31,16 +31,17 @@ const paires = lignes(fp).filter(p => ref.has(p[0]) && (o.moitie === undefined |
 const q = (v, p) => [...v].sort((a, b) => a - b)[Math.floor(p * (v.length - 1))], arr = x => Math.round(x * 10) / 10, fin = x => Math.round(x * 100) / 100
 
 function mesurer(liens, marge) {
-  const net = retourner(chargerReseau(lireLiens(liens))), inv = new Raptor(net, marge), autres = [marge - 60, marge, marge + 60].map(m => new Raptor(net, m)), E = []
+  const direct = chargerReseau(lireLiens(liens)), net = retourner(direct), inv = new Raptor(net, marge), autres = [marge - 60, marge, marge + 60].map(m => new Raptor(net, m)), E = []
   const temps = (r, p, limite) => { const d = departAuPlusTard(r, p.sortie, limite); let m = limite - p.aPied; for (const [s, w] of p.entree) m = Math.max(m, d[s] - w); return fin((LIMITE - m) / 60) }, sans = []; let ms = 0
   for (const p of paires) {
     const r = ref.get(p.id), t = performance.now(), d = departAuPlusTard(inv, p.sortie, LIMITE); ms += performance.now() - t
-    let mieux = LIMITE - p.aPied, par = null
-    for (const [s, w] of p.entree) if (d[s] - w > mieux) { mieux = d[s] - w; par = [s, w] }
-    if (o.expliquer?.split('/').includes(p.id)) raconter(inv, p, mieux, par, r)
+    let mieux = LIMITE - p.aPied, par = false
+    for (const [s, w] of p.entree) if (d[s] - w > mieux) { mieux = d[s] - w; par = true }
+    const trajet = () => par && moinsPenible(direct, d, p.entree, p.sortie, Math.floor(mieux / 60) * 60, LIMITE, marge) // celui que montre le site : même minute de départ, moins de peine
+    if (o.expliquer?.split('/').includes(p.id)) raconter(trajet(), mieux, r)
     const nous = mieux > 0 ? (LIMITE - mieux) / 60 : null
     if (!r[3] || nous === null) { sans.push(`${p.id}: nous ${nous && arr(nous)} otp ${r[3] || null}`); continue }
-    if (o.trajets) TRAJETS[p.id] = par ? remonter(inv, par[0]).reverse().map(e => [g.meta.routes[g.ligne[e.motif]][0], e.a, -e.arr, e.de, -e.dep]) : []
+    if (o.trajets) TRAJETS[p.id] = trajet()?.etapes.map(e => [g.meta.routes[g.ligne[e.motif]][0], e.de, e.dep, e.a, e.arr]) ?? []
     const f = o.csv ? autres.flatMap(a => [-120, 0, 120].map(x => temps(a, p, LIMITE + x))) : []
     E.push({ id: p.id, km: p.km, nous: fin(nous), otp: +r[3], ecart: fin(nous - r[3]), bas: Math.min(...f), haut: Math.max(...f), changements: r[4], marche: r[5], lignes: r[6] })
   }
@@ -49,13 +50,13 @@ function mesurer(liens, marge) {
 }
 
 const h = s => !isFinite(s) ? 'aucun' : new Date(Math.round(s) * 1000).toISOString().slice(11, 19)
-function raconter(inv, p, mieux, par, r) {
-  console.log(`\n#${p.id} nous ${h(mieux)}${par ? `, ${par[1]} s à pied` : ' à pied'}`)
-  if (par) for (const e of remonter(inv, par[0]).reverse()) {
+function raconter(t, mieux, r) {
+  console.log(`\n#${r[0]} nous ${h(mieux)}${t ? `, ${t.marches[0]} s à pied` : ' à pied'}`)
+  if (t) for (const e of t.etapes) {
     const [nom, type] = g.meta.routes[g.ligne[e.motif]]
-    console.log(`   ${h(-e.arr)} ${g.meta.noms[e.a]} [${e.a}] --${nom} (${type})--> ${h(-e.dep)} ${g.meta.noms[e.de]} [${e.de}]`)
+    console.log(`   ${h(e.dep)} ${g.meta.noms[e.de]} [${e.de}] --${nom} (${type})--> ${h(e.arr)} ${g.meta.noms[e.a]} [${e.a}]`)
   }
-  if (par) { const a = remonter(inv, par[0])[0].de; console.log('   puis à pied', p.sortie.find(x => x[0] === a)?.[1], 's') }
+  if (t) console.log('   puis à pied', t.marches[1], 's')
   console.log('   OTP :', JSON.parse(r.slice(10).join(',').replace(/^"|"$/g, '').replaceAll('""', '"') || '[]').map(l => `${l[1]} ${l[0] === 'WALK' ? 'à pied ' + l[3] + ' m' : l[8].slice(7)} ${l[2]} ${l[6]}`).join('\n         '))
 }
 

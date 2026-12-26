@@ -1,6 +1,6 @@
 // De deux adresses aux propositions : enchaîne marche, transports, loyers et compromis. Sans accès au réseau ni au DOM.
 import { retourner } from './reseau.mjs'
-import { Raptor, departAuPlusTard, remonter } from './raptor.mjs'
+import { Raptor, departAuPlusTard, moinsPenible } from './raptor.mjs'
 import { departs } from './lieux.mjs'
 import { ruesAutour, tuilesAutour } from './rues.mjs'
 import { PAS, plan } from './marche.mjs'
@@ -49,19 +49,20 @@ export class Recherche {
   }
   async porte({ la, lo }) { return { la, lo, arrets: (await ruesAutour(la, lo, MARCHE_MAX, this.rues)).arrets(0) } }
   /**
-   * Trajet d'un départ (`lieu` ou `porte`) à l'adresse, celui que compte `trajets` : { depart, minutes, etapes, marches } en secondes de la journée.
+   * Trajet d'un départ (`lieu` ou `porte`) à l'adresse, le moins pénible de ceux qui durent les minutes comptées par `trajets` : { depart, minutes, etapes, marches } en secondes de la journée.
    * marches : secondes à pied au début et à la fin ; etapes vides si tout se fait à pied ; null si hors d'atteinte.
    */
   async itineraire({ la, lo }, heure, chez) {
     const R = await ruesAutour(la, lo, MARCHE_MAX, this.rues), sortie = R.arrets(1), montee = departAuPlusTard(this.inverse, sortie, heure)
     const pied = R.vers(chez.la, chez.lo)
-    let depart = -Infinity, s = -1, w = 0
-    for (const [arret, marche] of chez.arrets) { const t = montee[arret] - marche; if (t > depart) { depart = t; s = arret; w = marche } }
+    let depart = -Infinity
+    for (const [arret, marche] of chez.arrets) depart = Math.max(depart, montee[arret] - marche)
     if (pied <= heure - depart) return pied < Infinity ? { depart: heure - pied, minutes: Math.ceil(pied / 60), etapes: [], marches: [pied, 0] } : null
     if (heure - depart >= 6 * 3600) return null
-    const { reseau } = this, { noms, routes } = reseau.meta, dernier = remonter(this.inverse, s)
-    const etapes = dernier.map(e => ({ ligne: routes[reseau.ligne[e.motif]][0], type: routes[reseau.ligne[e.motif]][1], vers: noms[reseau.arret[reseau.ps0[e.motif] + reseau.n[e.motif] - 1]], de: noms[e.a], a: noms[e.de], dep: -e.arr, arr: -e.dep })).reverse()
-    return { depart, minutes: Math.ceil((heure - depart) / 60), etapes, marches: [w, new Map(sortie).get(dernier[0].de)] }
+    const { reseau } = this, { noms, routes } = reseau.meta, minutes = Math.ceil((heure - depart) / 60)
+    const t = moinsPenible(reseau, montee, chez.arrets, sortie, heure - minutes * 60, heure)
+    const etapes = t.etapes.map(e => ({ ligne: routes[reseau.ligne[e.motif]][0], type: routes[reseau.ligne[e.motif]][1], vers: noms[reseau.arret[reseau.ps0[e.motif] + reseau.n[e.motif] - 1]], de: noms[e.de], a: noms[e.a], dep: e.dep, arr: e.arr }))
+    return { depart: t.depart, minutes, etapes, marches: t.marches }
   }
   /** Numéro de la commune d'une adresse : celle que son nom indique (« …, 93100 Montreuil ») si elle a un carreau habité à moins de 1,5 km, sinon celle du carreau le plus proche ; null si personne n'habite à moins de 1,5 km. */
   commune({ la, lo, nom = '' }) {

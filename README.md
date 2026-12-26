@@ -16,6 +16,7 @@ Indiquez deux adresses de travail, une surface et un loyer maximum. Le site calc
 | Durées depuis le centre du carré, comme sur le site | la même référence, 387 trajets | écart médian 1,4 min, 9 sur 10 sous 5,4 min |
 | Trajets d'une annonce, depuis son adresse exacte (30 min de marche au plus) | OpenTripPlanner, les mêmes 496 trajets | écart médian 0,5 min, 9 sur 10 sous 5,8 min, 1 trajet introuvable |
 | Recherche d'horaires | méthode naïve, 197 027 trajets | 0 écart |
+| Trajet le moins pénible à départ égal (un changement compte comme 5 min à pied) | méthode naïve, 116 trajets | 0 écart |
 | Choix des lieux non battus | force brute, 2 000 petits cas et 4 recherches réelles | 0 écart |
 
 Certains de ces trajets ont servi à corriger le moteur : ce n'est pas une validation sur des cas jamais vus. La [page de méthode](https://akh041.github.io/deux-trajets-un-loyer/methode.html) détaille les écarts et les limites, et `public/mesures/` les donne trajet par trajet.
@@ -37,7 +38,7 @@ npm test
 
 ## Comment c'est fait
 
-- `public/src/raptor.mjs` : algorithme RAPTOR sur le réseau retourné dans le temps, qui donne l'heure de départ la plus tardive depuis chaque arrêt.
+- `public/src/raptor.mjs` : algorithme RAPTOR sur le réseau retourné dans le temps, qui donne l'heure de départ la plus tardive depuis chaque arrêt, puis le trajet le moins pénible qui part à cette minute.
 - `public/src/marche.mjs`, `rues.mjs` : marche par les rues d'OpenStreetMap, chargées par tuiles de 1 km autour des deux adresses.
 - `public/src/compromis.mjs` : loyer selon la surface, front de Pareto, choix des propositions, prix de la minute.
 - `public/src/ouvrier.mjs` : le calcul, dans un Web Worker. `page.mjs` et `carte.mjs` : l'interface, avec MapLibre GL.

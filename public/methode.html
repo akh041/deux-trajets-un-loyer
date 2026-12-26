@@ -19,6 +19,7 @@
 <ul>
 <li>Les horaires sont les horaires théoriques du mardi 12 janvier 2027, publiés par Île-de-France Mobilités et téléchargés le 25 décembre 2026. Ils ne tiennent pas compte des retards ni des grèves.</li>
 <li>Chaque changement garde 2 minutes de marge, en plus de la marche.</li>
+<li>Souvent, plusieurs trajets partent à la même minute et arrivent à temps. La fiche montre le moins pénible : le moins de marche, en comptant un changement comme 5 minutes à pied. Cette valeur est un choix de notre part. Sur les 496 trajets ci-dessous, la marche baisse en moyenne de 31 à 27 minutes par rapport au premier trajet trouvé, avec 0,2 changement de plus et la même durée.</li>
 <li>La marche suit les rues d’OpenStreetMap, à 4,5 km/h. Les escaliers, les feux et les virages ralentissent.</li>
 <li>Le départ se fait du centre d’un carré de 200 m, pas de votre porte. L’arrivée se fait à l’adresse que vous indiquez.</li>
 </ul>
@@ -65,7 +66,7 @@
 <p>Trois lieux sont toujours dans la liste, cherchés parmi tous les lieux possibles. « Le moins cher » a le plus petit loyer. « Le moins de trajet au total » désigne la plus petite somme des deux trajets. « Personne au-delà de 42 min » désigne le lieu où le plus long des deux trajets est le plus court : les deux durées peuvent y être inégales.</p>
 <p>Le prix de la minute compare un lieu aux autres lieux non écartés : c’est le supplément de loyer mensuel, divisé par les minutes gagnées, pour l’échange le moins cher qui n’allonge pas le trajet de l’autre. Quand un tel échange n’existe pas, la fiche donne le prix d’une minute sur le total des deux trajets. Ces prix comparent des loyers estimés par commune, dont la fourchette est souvent plus large que l’écart : ce sont des ordres de grandeur.</p>
 <p>Seuls sont proposés les carrés où au moins 10 ménages louent dans le privé, soit 18 692 carrés et environ 94 % de ces ménages. Les autres carrés habités restent hors de la liste.</p>
-<p>Ce tri a été comparé à une méthode qui essaie toutes les paires de lieux : aucun écart sur 2 000 petits cas et 4 recherches réelles. Le calcul des horaires a été comparé de la même façon à une méthode naïve : aucun écart sur 197 027 trajets.</p>
+<p>Ce tri a été comparé à une méthode qui essaie toutes les paires de lieux : aucun écart sur 2 000 petits cas et 4 recherches réelles. Le calcul des horaires a été comparé de la même façon à une méthode naïve : aucun écart sur 197 027 trajets. Le choix du trajet le moins pénible aussi : aucun écart sur 116 trajets.</p>
 
 <h2>Juger une annonce</h2>
 <p>« Et ici ? » part de l’adresse exacte du logement, pas du centre d’un carré. Avec la limite de 30 minutes de marche du site, sur les mêmes 496 trajets, l’écart médian avec OpenTripPlanner est de 0,5 minute et neuf trajets sur dix sont à moins de 5,8 minutes. Le tableau ci-dessus autorise 45 minutes de marche, comme OpenTripPlanner : un des 496 trajets devient impossible avec 30.</p>
