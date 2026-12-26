@@ -88,16 +88,16 @@
         <ul id="liste-ici" role="listbox" aria-label="Lieux trouvés pour l’annonce" hidden></ul>
       </div>
       <div class="champ prix">
-        <label for="m2">Surface</label>
-        <input id="m2" type="text" inputmode="numeric" maxlength="6" aria-describedby="m2-aide">
+        <label for="m2">Surface, en m²</label>
+        <input id="m2" type="text" inputmode="numeric" maxlength="6" enterkeyhint="done" aria-describedby="m2-aide">
         <span id="m2-aide"></span>
       </div>
       <div class="champ prix">
-        <label for="prix">Loyer demandé</label>
-        <input id="prix" type="text" inputmode="decimal" maxlength="9" placeholder="Estimé si vide" aria-describedby="prix-aide">
+        <label for="prix">Loyer, charges comprises</label>
+        <input id="prix" type="text" inputmode="decimal" maxlength="9" placeholder="Estimé si vide" enterkeyhint="done" aria-describedby="prix-aide">
         <span id="prix-aide"></span>
       </div>
-      <div id="suivi" hidden>
+      <details id="suivi" hidden><summary></summary>
         <div class="champ">
           <label for="nom">Nom</label>
           <input id="nom" type="text" maxlength="60" placeholder="Facultatif : T2 avec balcon">
@@ -107,7 +107,7 @@
           <input id="url" type="text" inputmode="url" placeholder="Adresse web de l’annonce" spellcheck="false" autocapitalize="none" aria-describedby="url-aide">
           <span id="url-aide"></span>
         </div>
-      </div>
+      </details>
     </form>
     <div id="jugement" role="status" aria-live="polite"></div>
   </details>

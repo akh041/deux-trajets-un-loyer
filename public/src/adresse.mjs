@@ -15,6 +15,10 @@ async function geocoder(texte, signal) {
 /** « CHU Bicêtre » : l'IGN n'a que « Hôpital Bicêtre ». */
 export const developper = texte => texte.replace(/^\s*(chu|chru?)\b/i, 'Hôpital')
 const rang = x => { const d = x.nom.match(/\b(\d\d)\d{3}\b/)?.[1]; return d === '75' ? 0 : /^9[234]$/.test(d) ? 1 : 2 }
+/** Le nom à écrire : une gare porte sa commune, comme une adresse de l'IGN ; « République » seul ne dirait pas laquelle. */
+export const complet = c => c.commune ? `${c.nom}, ${c.commune}` : c.nom
+/** Le texte reprend-il le nom entier de la gare, puis tout ou partie de sa commune ? « Lyon Paris » ne suffit pas : ce peut être une rue. */
+const redit = (g, texte) => !!g.commune && simple(texte).startsWith(simple(g.nom)) && simple(complet(g)).startsWith(simple(texte))
 /** Le nom, avec ou sans sa commune, est exactement le texte. */
 const nomme = (nom, texte) => [nom, nom.split(',')[0]].some(n => simple(n) === simple(texte))
 /** Écarte les lieux dont le nom n'a aucun mot du texte (« Pont, Guyancourt » pour « technocentre Guyancourt ») et ceux qui répètent une gare déjà proposée ou un autre résultat. Les noms exacts passent devant, Paris puis la petite couronne d'abord ; ensuite ceux qui reprennent le plus de mots du texte. */
@@ -46,7 +50,7 @@ const sansArticle = t => sansGare(t).replace(/^((la|le|les|l|saint|sainte) )+/, 
 /** Assez sûr pour être pris sans confirmation : un seul mot doit être tout le nom, ou le début d'une gare. « Chartres » n'est pas « Pont de Chartres, Massy », ni « Orléans gare » la porte d'Orléans. */
 export function sur(c, texte) {
   const court = sansGare(texte), mots = court.split(' ').filter(m => m.length > 2 && !ABREGES.has(m))
-  if (nomme(c.nom, texte) || nomme(c.nom, court)) return true
+  if (nomme(complet(c), texte) || nomme(c.nom, court)) return true
   if (!mots.length || !proche(c.lignes ? alias(c.nom) : c.nom, court)) return false
   return mots.length > 1 || (c.lignes ? sansArticle(c.nom).startsWith(sansArticle(court)) : sansArticle(c.nom.split(',')[0]) === sansArticle(court))
 }
@@ -58,7 +62,7 @@ export function premierSur(choix, texte) {
 /** Le seul résultat que le texte peut désigner, à prendre sans demander ; undefined s'il y en a plusieurs (« 22 avenue Montaigne » existe dans huit communes) ou aucun. */
 export function evident(choix, texte) {
   const seul = L => L.length === 1 ? L[0] : undefined
-  const gares = choix.filter(c => c.lignes && (nomme(c.nom, texte) || nomme(c.nom, sansGare(texte)))), exacts = choix.filter(c => nomme(c.nom, texte))
+  const gares = choix.filter(c => c.lignes && (nomme(complet(c), texte) || nomme(c.nom, sansGare(texte)))), exacts = choix.filter(c => nomme(complet(c), texte))
   if (!gares.length && choix.some(c => c.lignes && simple(c.nom).startsWith(simple(texte)))) return // « Charles de Gaulle » : l'Étoile, ou un lieu de ce nom à Thiais ?
   return seul(gares.length ? gares : exacts.length ? exacts : choix.filter(c => proche(c.nom, texte)).length > 1 ? [] : choix.filter(c => sur(c, texte)))
 }
@@ -68,7 +72,7 @@ const alias = nom => simple(nom).replace(/^aeroport (cdg|charles de gaulle)/, 'a
 export function chercherGares(gares, texte) {
   const t = simple(texte), court = sansGare(t), textes = court.length > 1 && court !== t ? [t, court] : [t]
   const train = g => textes.length > 1 && g.lignes.some(l => l[1] === 2), contient = g => textes.some(x => (' ' + simple(g.nom)).includes(' ' + x)), exact = g => textes.includes(simple(g.nom)), debut = g => textes.some(x => simple(g.nom).startsWith(x))
-  return gares.filter(g => contient(g) || court.length > 2 && proche(alias(g.nom), court))
+  return gares.filter(g => contient(g) || redit(g, texte) || court.length > 2 && proche(alias(g.nom), court))
     .sort((a, b) => contient(b) - contient(a) || train(b) - train(a) || exact(b) - exact(a) || debut(b) - debut(a) || b.lignes.length - a.lignes.length || a.nom.length - b.nom.length).slice(0, 3)
 }
 
@@ -81,13 +85,13 @@ export function brancher(champ, liste, gares, choisir) {
   const dire = texte => { clearTimeout(retard); note.textContent = texte; champ.setAttribute('aria-invalid', !!texte) }
   const fermer = () => { liste.hidden = true; champ.setAttribute('aria-expanded', 'false'); champ.removeAttribute('aria-activedescendant'); actif = -1 }
   const annuler = () => { clearTimeout(attente); requete?.abort(); requete = null; enCours = conclure = false }
-  const prendre = c => { annuler(); valide = champ.value = c.nom; fermer(); dire(''); choisir({ nom: c.nom, la: +c.la.toFixed(5), lo: +c.lo.toFixed(5) }) }
+  const prendre = c => { annuler(); valide = champ.value = complet(c); fermer(); dire(''); choisir({ nom: complet(c), la: +c.la.toFixed(5), lo: +c.lo.toFixed(5) }) }
   const activer = k => {
     actif = k
     liste.querySelectorAll('[role=option]').forEach((e, j) => { e.setAttribute('aria-selected', j === k); if (j === k) { champ.setAttribute('aria-activedescendant', e.id); e.scrollIntoView({ block: 'nearest' }) } })
   }
   const montrer = () => {
-    liste.replaceChildren(...choix.map((c, k) => h('li', { role: 'option', id: `${liste.id}-${k}`, 'aria-selected': 'false', onpointerdown: e => { e.preventDefault(); prendre(c) } }, h('span', {}, c.nom), h('small', {}, c.genre))))
+    liste.replaceChildren(...choix.map((c, k) => h('li', { role: 'option', id: `${liste.id}-${k}`, 'aria-selected': 'false', onpointerdown: e => { e.preventDefault(); prendre(c) } }, h('span', {}, complet(c)), h('small', {}, c.genre))))
     if (!choix.length) liste.append(h('li', { class: 'vide' }, enCours ? 'Recherche…' : enPanne ? 'Le service d’adresses ne répond pas. Essayez le nom d’une gare ou d’une station.' : `Aucun lieu trouvé en Île-de-France.${valide ? ` La recherche garde « ${valide} ».` : ''}`))
     else if (enPanne) liste.append(h('li', { class: 'vide' }, 'Service d’adresses indisponible : gares et stations seulement.'))
     liste.hidden = false; champ.setAttribute('aria-expanded', 'true')

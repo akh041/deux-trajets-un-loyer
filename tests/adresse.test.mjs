@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { chercherGares, developper, evident, premierSur, proche, trier } from '../public/src/adresse.mjs'
+import { complet, chercherGares, developper, evident, premierSur, proche, trier } from '../public/src/adresse.mjs'
 
 test('résultats d’adresse : ni lieu sans rapport avec le texte, ni doublon d’une gare', () => {
   const lieu = (nom, la, lo) => ({ nom, la, lo, genre: 'lieu' }), rue = { nom: 'Rue de la Gare, 77167 Bagneaux-sur-Loing', la: 48.23, lo: 2.7, genre: 'adresse' }
@@ -58,4 +58,12 @@ test('« Roissy » et « CDG » trouvent les gares de l’aéroport, sans choisi
 test('deux lieux que rien ne distingue n’apparaissent qu’une fois, et le plus de mots communs passe devant', () => {
   const x = (nom, la) => ({ nom, la, lo: 2.1, genre: 'lieu' }), eau = x("Château d'eau, 78000 Versailles", 48.7), autre = x("Château d'eau, 78000 Versailles", 48.9), roi = x('Château de Versailles, 78000 Versailles', 48.8)
   assert.deepEqual(trier([eau, autre, roi], [], 'Versailles château'), [roi, eau])
+})
+
+test('une gare porte sa commune : reconnue quand on la retape, sans prendre une rue pour elle', () => {
+  const lyon = { nom: 'Gare de Lyon', commune: 'Paris', lignes: [['A', 2]] }, rep = { nom: 'République', commune: 'Paris', lignes: [['3', 1]] }
+  assert.equal(complet(rep), 'République, Paris'); assert.equal(complet({ nom: 'Nation' }), 'Nation')
+  assert.deepEqual(chercherGares([lyon, rep], 'République, Paris'), [rep])
+  assert.equal(premierSur([rep], 'République, Paris'), rep); assert.equal(evident([rep], 'république paris'), rep)
+  assert.deepEqual(chercherGares([lyon, rep], 'Paris'), []); assert.deepEqual(chercherGares([lyon, rep], 'rue de Lyon Paris'), [])
 })

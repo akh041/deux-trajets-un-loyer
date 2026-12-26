@@ -11,12 +11,14 @@ Le code du site est sous licence MIT. Les données de ce dossier gardent les con
 | `soir/` | Les mêmes fichiers pour le retour : horaires de 17 h 30 à 23 h (`reseau.serre`) et temps de marche (les autres) | Licence Mobilités pour `reseau.serre`, Licence Ouverte 2.0 pour `retards.bin.gz`, ODbL 1.0 pour les autres |
 | `retards.bin.gz`, `soir/retards.bin.gz` | Retards de 60 jours de 2025, tirés des circulations ferroviaires de l'ART et reportés sur les trains de l'horaire | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
 | `lieux.bin.gz` | Population par carré de 200 m et loyers par commune, par zone dans Paris | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/) |
+| `communes-gares.json` | Commune de chaque gare : noms et positions d'Île-de-France Mobilités, limites des communes de l'État | Licence Mobilités pour les gares, Licence Ouverte 2.0 pour les communes |
 
 - Contient des informations de [Réseau urbain et interurbain d'Île-de-France Mobilités](https://transport.data.gouv.fr/datasets/reseau-urbain-et-interurbain-dile-de-france-mobilites), présentement mises à disposition aux conditions de la [« Licence Mobilités »](https://cloud.fabmob.io/s/CJCEzKosfqqNBEx). Fichier téléchargé le 26 décembre 2026.
 - © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright). Extrait Geofabrik du 24 décembre 2026.
 - Estimations ANIL, à partir des données du Groupe SeLoger et de leboncoin (indicateurs 2025).
 - Observatoire des loyers de l'agglomération parisienne (OLAP), [résultats 2025 pour Paris](https://www.data.gouv.fr/datasets/56fd90e8c751df174ac485cb/), publiés par les observatoires locaux des loyers. Seul l'écart entre zones est repris.
 - Source : Autorité de régulation des transports (ART), [circulations ferroviaires 2025](https://www.autorite-transports.fr/observatoire-et-numerique/jeux-de-donnees-en-open-data/), dernière mise à jour en 2026.
+- Source : [API Découpage administratif](https://geo.api.gouv.fr/decoupage-administratif), contours des communes et des arrondissements, interrogée en décembre 2026.
 - Source : Insee, Filosofi 2021, données carroyées à 200 m.
 
 Les transformations appliquées à chaque source sont dans `outils/`, dans le dépôt du projet.

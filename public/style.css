@@ -53,18 +53,19 @@ form { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14p
 summary { cursor: pointer; font-weight: 600; padding: 11px 14px; border-radius: 10px; }
 summary:hover { background: var(--rose); }
 #annonce form { margin: 4px 14px 14px; gap: 10px; }
-.prix { grid-template-columns: 116px 132px 1fr; gap: 0; } .prix span { padding-left: 10px; font-size: .8125rem; line-height: 1.35; color: var(--doux); }
+#annonce form { grid-template-columns: 2fr 3fr; } #annonce .champ { grid-template-columns: 1fr; gap: 4px; align-content: start; } #annonce .champ ul { left: 0; top: 74px; } #annonce .a-choisir { grid-column: 1; margin-top: 0; }
+#annonce .prix { grid-column: auto; } .prix span { font-size: .8125rem; line-height: 1.35; color: #b3261e; } .prix span:empty { display: none; }
 #jugement { padding: 0 14px 14px; } #jugement:empty { display: none; }
 #jugement .trajet, #jugement .suite { margin-left: 0; }
 .jugee h2 { margin: 0 0 6px; } .jugee p { margin: 0 0 10px; font-size: .9375rem; text-wrap: pretty; } .jugee .note { font-size: .8125rem; }
-.jugee .suite { margin-top: 14px; }
+.jugee .suite { margin-top: 14px; } .essentiel { scroll-margin: 16px; margin-bottom: 10px; }
 .echelle { position: relative; height: 34px; margin: 2px 0 6px; }
 .echelle span { position: absolute; top: 14px; height: 8px; border-radius: 4px; background: #e893b8; }
 .echelle i { position: absolute; top: 9px; width: 3px; height: 18px; margin-left: -1.5px; background: var(--prune); border-radius: 2px; }
 .echelle b { position: absolute; top: 10px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--encre); border: 3px solid #fff; box-shadow: 0 0 0 1px var(--encre); }
 .mieux { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 8px; font-size: .9375rem; }
 .mieux small { display: block; color: var(--doux); font-size: .8125rem; }
-.jugee details { border-top: 1px solid var(--trait); margin: 0 0 10px; } .jugee summary { padding: 11px 0; }
+.jugee > .volet + .note { margin-top: 12px; }
 #comparaison { padding: 4px 14px 14px; border-bottom: 1px solid var(--trait); margin-bottom: 14px; } #comparaison:empty { display: none; }
 #comparaison > div > p { margin: 0 0 8px; font-size: .9375rem; color: var(--doux); text-wrap: pretty; } #comparaison > div > .note { font-size: .8125rem; } #comparaison .note:empty { display: none; } #comparaison > div > .opinions { color: var(--encre); }
 .valeurs { margin: 0 0 10px; } .valeurs[hidden] { display: none; }
@@ -81,7 +82,7 @@ summary:hover { background: var(--rose); }
 .suivi select { height: 32px; padding: 0 6px; border: 1px solid #a79dab; border-radius: 8px; background: var(--plan); font-size: .875rem; }
 .avis, .avis > span { display: inline-flex; align-items: center; gap: 6px; } .avis { gap: 6px 14px; flex: 1 0 100%; }
 .ecartee td, .ecartee th, #comparaison .ecartee .texte { color: var(--doux); font-weight: 400; } #comparaison .semblable { color: var(--encre); }
-#suivi { display: contents; } #suivi span { grid-column: 2; font-size: .8125rem; color: var(--doux); } #suivi span:empty { display: none; }
+#suivi { grid-column: 1 / -1; } #suivi summary { padding: 4px 0; font-size: .875rem; color: var(--prune); overflow-wrap: anywhere; } #suivi .champ { margin-top: 8px; } #suivi span { font-size: .8125rem; color: #b3261e; } #suivi span:empty { display: none; }
 #retrait { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 14px 14px; padding: 8px 12px; background: var(--rose); border-radius: 8px; font-size: .9375rem; } #retrait:empty { display: none; } #retrait p { margin: 0; overflow-wrap: anywhere; }
 #retrait button { flex: none; height: 36px; padding: 0 12px; border: 1px solid #a79dab; border-radius: 8px; background: var(--plan); } #retrait button:hover { border-color: var(--prune); }
 #carnet { margin-top: 14px; padding: 10px 12px; border: 1px solid #a79dab; border-radius: 8px; font-size: .875rem; } #carnet:empty { display: none; } #carnet p { margin: 0 0 4px; } #carnet ul { margin: 4px 0 0; padding-left: 18px; overflow-wrap: anywhere; } #carnet summary { cursor: pointer; padding: 4px 0; }
@@ -119,7 +120,7 @@ summary:hover { background: var(--rose); }
 .trajet small strong { color: var(--encre); font-weight: 600; }
 .note + .itineraire { margin-top: 12px; }
 .heures { margin: -4px 0 20px 56px; max-width: 280px; font-size: .8125rem; color: var(--doux); }
-p.heures:empty { display: none; } .itineraire + .heures { margin-top: -8px; }
+p.heures:empty { display: none; }
 .heures h4 { margin: 0 0 6px; font: inherit; color: var(--encre); } .heures p { margin: 4px 0 0; } .jugee .heures, .jugee .heures p { font-size: .8125rem; }
 .barres { display: flex; height: 48px; border-bottom: 1px solid #a79dab; }
 .barres span { flex: 1; display: flex; align-items: end; padding: 0 1px; } .barres i { flex: 1; border-radius: 3px 3px 0 0; }
@@ -139,7 +140,11 @@ p.heures:empty { display: none; } .itineraire + .heures { margin-top: -8px; }
 .itineraire small { display: block; font-size: .8125rem; color: var(--doux); }
 .verdict { margin: 0 0 16px; }
 .texte { border: 0; background: none; padding: 0; color: var(--prune); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.itineraire { margin-bottom: 16px; }
+.volet { border-top: 1px solid var(--trait); } .volet[open] { padding-bottom: 14px; }
+.volet > summary { display: grid; grid-template-columns: 1fr 10px; gap: 2px 8px; align-items: center; padding: 10px 3px 10px 0; font-size: .9375rem; list-style: none; } .volet > summary::-webkit-details-marker { display: none; }
+.volet > summary::after { content: ''; grid-area: 1 / 2; width: 7px; height: 7px; border: solid var(--prune); border-width: 0 2px 2px 0; transform: rotate(45deg); } .volet[open] > summary::after { transform: rotate(225deg); }
+.resume { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-weight: 400; } .resume i { font-style: normal; } .itineraire .resume { display: flex; }
+.volet .heures { margin: 14px 0 0 56px; } div.itineraire { border-top: 1px solid var(--trait); padding: 10px 0; } div.itineraire h3 { margin: 0; }
 .itineraire ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .itineraire li { display: grid; grid-template-columns: 46px 1fr; gap: 10px; align-items: start; line-height: 1.4; }
 .itineraire li.pied { display: block; padding-left: 56px; color: var(--doux); }
@@ -178,7 +183,6 @@ footer a { color: var(--prune); font-weight: 600; text-underline-offset: 3px; } 
   #vers-lieux { display: block; grid-column: 1 / -1; min-height: 48px; border: 0; border-radius: 10px; background: var(--prune); color: #fff; font-weight: 600; box-shadow: 0 2px 10px #221a2659; }
   .a-choisir { grid-column: 1; margin-top: 0; }
   .champ { grid-template-columns: 1fr; gap: 4px; } .champ ul { left: 0; top: 74px; }
-  .prix { grid-template-columns: 132px 1fr; } .prix label { grid-column: 1 / -1; }
   .reglage { grid-template-columns: 1fr; } .reglage output { text-align: left; }
   .trajet, .jours, .minute, .detail, .duo, .conclusion { margin-left: 0; }
   .vers-carte { display: block; }
