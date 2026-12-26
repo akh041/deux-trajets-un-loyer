@@ -92,9 +92,9 @@ form { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14p
 .note { margin: 0; }
 footer a { color: var(--prune); font-weight: 600; text-underline-offset: 3px; } footer { margin-top: 24px; } footer p { margin: 0 0 8px; }
 
-.adresse { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; border: 2px solid #fff; color: #fff; font-weight: 700; box-shadow: 0 1px 5px #221a2680; z-index: 2; }
+.adresse { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; border: 2px solid #fff; color: #fff; font-weight: 700; box-shadow: 0 1px 5px #221a2680; z-index: 0; }
 .adresse.a { background: var(--a); } .adresse.b { background: var(--b); }
-.adresse::after { content: ''; position: absolute; top: 100%; border: 6px solid transparent; border-top-color: #fff; border-bottom: 0; } /* la pointe touche l'adresse : un numéro voisin reste lisible */
+.adresse::after { content: ''; position: absolute; left: 50%; top: 50%; width: var(--trait); height: 4px; margin-top: -2px; border-radius: 2px; background: inherit; transform-origin: 0 50%; transform: rotate(var(--angle)); z-index: -1; pointer-events: none; } /* trait de l'étiquette à l'adresse exacte */
 .repere { border: 2px solid #fff; box-shadow: 0 1px 4px #221a2680; padding: 0; z-index: 1; }
 .repere:hover, .repere.choisi { background: #d13c8f; z-index: 3; }
 .repere.choisi { width: 34px; height: 34px; }

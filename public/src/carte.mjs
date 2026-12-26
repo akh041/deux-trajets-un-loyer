@@ -82,6 +82,7 @@ export class Carte {
       m.getCanvas().style.cursor = k < 0 ? '' : 'pointer'
       if (k < 0) this.bulle.remove(); else this.bulle.setLngLat(this.centre(k)).setDOMContent(auSurvol(k)).addTo(m)
     })
+    m.on('zoomend', () => this.degager())
     m.on('mouseout', () => { if (!doigt) this.bulle.remove() })
     m.on('click', e => { if (this.carres) auClic(this.sous(e.lngLat, true), { la: e.lngLat.lat, lo: e.lngLat.lng }) })
     await new Promise(r => m.isStyleLoaded() ? r() : m.once('style.load', r))
@@ -118,8 +119,32 @@ export class Carte {
       if (!a) return []
       const e = document.createElement('div')
       e.className = 'adresse ' + 'ab'[k]; e.textContent = 'AB'[k]; e.title = a.nom
-      return [new ml.Marker({ element: e, anchor: 'bottom', offset: [0, -7] }).setLngLat([a.lo, a.la]).addTo(this.m)]
+      return [new ml.Marker({ element: e }).setLngLat([a.lo, a.la]).addTo(this.m)]
     })
+    this.degager()
+  }
+  /** Rend chaque numéro lisible et cliquable : ceux qui se recouvrent s'écartent de quelques pixels, et les étiquettes A et B vont du côté le plus libre, reliées à l'adresse par un trait. */
+  degager() {
+    const vrais = this.reperes.map(({ r }) => this.m.project(r.getLngLat())), pris = vrais.map(({ x, y }) => ({ x, y }))
+    for (let tour = 0; tour < 40; tour++) for (let i = 0; i < pris.length; i++) for (let j = 0; j < i; j++) {
+      let x = pris[i].x - pris[j].x, y = pris[i].y - pris[j].y, d = Math.max(Math.abs(x), Math.abs(y)) // par carrés : c’est ainsi que se mesure une cible tactile
+      if (d >= 26.5) continue
+      if (d < 1) { x = 1; y = 0; d = 1 } // au même endroit : côte à côte
+      const e = (27 - d) / 2 / d
+      pris[i].x += e * x; pris[i].y += e * y; pris[j].x -= e * x; pris[j].y -= e * y
+    }
+    this.reperes.forEach(({ r }, k) => r.setOffset([pris[k].x - vrais[k].x, pris[k].y - vrais[k].y]))
+    for (const r of this.adresses) {
+      const o = this.m.project(r.getLngLat())
+      let choix, pire = Infinity
+      for (const d of [32, 46, 60]) for (const angle of [-90, 90, 0, 180, -45, -135, 45, 135]) {
+        const x = d * Math.cos(angle * Math.PI / 180), y = d * Math.sin(angle * Math.PI / 180)
+        const gene = pris.reduce((s, p) => s + Math.max(0, 35 - Math.max(Math.abs(p.x - o.x - x), Math.abs(p.y - o.y - y))), 0) // 35 px : deux demi-largeurs
+        if (gene < pire) { pire = gene; choix = { x, y, d, angle } }
+      }
+      r.setOffset([choix.x, choix.y]); pris.push({ x: o.x + choix.x, y: o.y + choix.y })
+      const s = r.getElement().style; s.setProperty('--trait', choix.d + 'px'); s.setProperty('--angle', choix.angle + 180 + 'deg')
+    }
   }
   /** Propositions numérotées ; `choisir(i)` au clic. */
   proposer(P, choisir) {
@@ -130,6 +155,7 @@ export class Carte {
       e.addEventListener('click', v => { v.stopPropagation(); choisir(p.i) })
       return { i: p.i, r: new ml.Marker({ element: e }).setLngLat([p.lo, p.la]).addTo(this.m) }
     })
+    this.degager()
   }
   choisir(p) {
     this.choix?.remove(); this.choix = null
