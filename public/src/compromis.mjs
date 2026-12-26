@@ -49,12 +49,16 @@ const VALEURS = Array.from({ length: 9 }, (_, k) => 2 * 2 ** (k / 2))
 export const GOUTS = VALEURS.flatMap(va => VALEURS.flatMap(vb => ['egale', 'lasse', 'equite'].map(forme => ({ va, vb, forme }))))
 export const cout = ({ a, b, l }, { va, vb, forme }) => forme === 'lasse' ? l + (va * a * a + vb * b * b) / 90 : l + va * a + vb * b + (forme === 'equite' ? 8 * Math.max(a, b) : 0)
 
+const total = p => p.a + p.b, EXTREMES = { cher: p => p.l, total, long: p => Math.max(p.a, p.b) }
+/** Rang dans `F` du lieu le moins cher, de celui au plus petit total des trajets (`total`) et de celui où le plus long des deux est le plus court (`long`). À égalité : le plus petit total, puis le moins cher. */
+export const extremes = F => Object.fromEntries(Object.entries(EXTREMES).map(([nom, f]) => [nom, F.reduce((m, p, j) => (f(p) - f(F[m]) || total(p) - total(F[m])) < 0 ? j : m, 0)]))
+
 /** Un lieu voisin du meilleur choix, à moins de tant d'€/mois pour au moins un goût, mérite encore d'être proposé. */
 const PROCHE = 50
 
 /**
  * Au plus `max` lieux du front : { choix: [{ ...lieu, essentiel }], regret }.
- * D'abord les essentiels, le moins de lieux possible pour qu'aucun goût n'y perde plus d'un pas de loyer (méthode gloutonne, puis retrait des inutiles).
+ * D'abord les trois extrêmes que la page étiquette (EXTREMES), puis les essentiels, le moins de lieux possible pour qu'aucun goût n'y perde plus d'un pas de loyer (méthode gloutonne, puis retrait des inutiles).
  * Puis, pour élargir la recherche, une proposition par secteur encore absent, si elle est presque aussi bonne pour un goût au moins.
  * `regret` : perte la plus forte, en €/mois, entre le meilleur lieu du front et la meilleure proposition. `secteur(p)` : commune du lieu.
  */
@@ -65,13 +69,14 @@ export function choisir(F, secteur, max = 15, gouts = GOUTS) {
   const candidats = [...F.keys()].filter(j => !ecart[j])
   const pertes = S => C.map((c, k) => S.reduce((m, j) => Math.min(m, c[j]), Infinity) - ideal[k]), pire = S => Math.max(...pertes(S))
   const somme = S => pertes(S).reduce((s, v) => s + v * v, 0) // les grosses pertes pèsent plus que les petites
-  let S = []
-  while (S.length < Math.min(max, candidats.length) && (!S.length || pire(S) > PAS_LOYER)) {
+  const fixes = [...new Set(Object.values(extremes(F)))]
+  let S = [...fixes]
+  while (S.length < max && candidats.some(j => !S.includes(j)) && pire(S) > PAS_LOYER) {
     let mieux = -1, m = Infinity
     for (const j of candidats) if (!S.includes(j)) { const v = somme([...S, j]); if (v < m) { m = v; mieux = j } }
     S.push(mieux)
   }
-  for (const j of [...S]) { const sans = S.filter(i => i !== j); if (sans.length && pire(sans) <= PAS_LOYER) S = sans }
+  for (const j of S.filter(j => !fixes.includes(j))) { const sans = S.filter(i => i !== j); if (sans.length && pire(sans) <= PAS_LOYER) S = sans }
   const essentiels = new Set(S), vus = new Set(S.map(j => secteur(F[j])))
   for (const j of [...F.keys()].sort((i, j) => ecart[i] - ecart[j])) {
     if (S.length >= max || ecart[j] > PROCHE) break

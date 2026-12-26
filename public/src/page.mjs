@@ -12,10 +12,11 @@ let E = lireLien() ?? { ...EXEMPLE, exemple: true }
 function lireLien() {
   const p = new URLSearchParams(location.hash.slice(1))
   const lieu = c => { const [la, lo, ...nom] = (p.get(c) ?? '').split(','); return +la > 47 && +la < 50 && +lo > 1 && +lo < 4 ? { la: +la, lo: +lo, nom: nom.join(',').slice(0, 120) || `${la}, ${lo}` } : null }
-  const v = (c, champ, defaut) => { const x = +p.get(c), e = $(champ); return p.has(c) && x >= +e.min && x <= +e.max && x % +e.step === 0 ? x : defaut }
-  const a = lieu('a'), b = lieu('b'), t = +p.get('h')
+  // une valeur entre deux crans, ou hors de l'échelle, prend le cran le plus proche ; illisible ou absente, la valeur par défaut
+  const v = (c, champ, defaut) => { const x = parseFloat(p.get(c)), { min, max, step } = $(champ); return Number.isFinite(x) ? Math.min(+max, Math.max(+min, Math.round(x / step) * step)) : defaut }
+  const a = lieu('a'), b = lieu('b'), t = parseFloat(p.get('h'))
   if (!a && !b) return null
-  return { a, b, surface: v('s', 'surface', 45), budget: v('l', 'budget', SANS.budget), maxA: v('ta', 'maxA', SANS.maxA), maxB: v('tb', 'maxB', SANS.maxB), heure: [...$('heure').options].some(o => +o.value === t) ? t : 32400, i: p.has('v') ? +p.get('v') : null }
+  return { a, b, surface: v('s', 'surface', 45), budget: v('l', 'budget', SANS.budget), maxA: v('ta', 'maxA', SANS.maxA), maxB: v('tb', 'maxB', SANS.maxB), heure: Number.isFinite(t) ? [...$('heure').options].map(o => +o.value).reduce((m, o) => Math.abs(o - t) < Math.abs(m - t) ? o : m) : 32400, i: p.has('v') ? +p.get('v') : null }
 }
 let ecrit = -Infinity // un réglage continu ne laisse qu'une étape dans l'historique du navigateur
 function ecrireLien(remplacer = false) {
@@ -37,12 +38,13 @@ ouvrier.onerror = () => panne('Ce navigateur ne sait pas lancer le calcul. Mette
 ouvrier.onmessage = ({ data }) => {
   if (data.type === 'reponse') { const p = attentes.get(data.id); attentes.delete(data.id); data.erreur ? p.non(new Error(data.erreur)) : p.ok(data.r) }
   else if (data.type === 'progres') { if (!donnees && !enPanne) $('etat').textContent = `Chargement des horaires et des loyers… ${Math.round(data.part * 100)} %` }
-  else if (data.type === 'panne') panne(`Les données n’ont pas pu être chargées (${data.message}). Vérifiez votre connexion.`, () => location.reload())
+  else if (data.type === 'panne') { console.warn(data.message); panne('Les horaires et les loyers n’ont pas pu être chargés. Vérifiez votre connexion.', () => location.reload()) }
   else if (data.type === 'pret') { donnees = data; donnees.rang = new Map([...data.lieux].map((i, k) => [i, k])); sources(); chercher(true) }
 }
+const vider = () => { for (const id of ['propositions', 'ailleurs', 'autres']) $(id).replaceChildren() }
 /** Message d'échec ; rien d'une recherche précédente ne reste affiché dessous. */
 function panne(texte, reessayer) {
-  enPanne = true; resultat = detail = null; carte?.effacer(); $('legende').hidden = true; $('propositions').replaceChildren(); $('ailleurs').replaceChildren()
+  enPanne = true; resultat = detail = null; carte?.effacer(); $('legende').hidden = true; vider()
   $('etat').replaceChildren(h('p', { class: 'alerte' }, texte), reessayer ? h('div', { class: 'pistes' }, h('button', { type: 'button', onclick: reessayer }, 'Réessayer')) : '')
 }
 
@@ -50,8 +52,9 @@ const limite = c => E[c] >= SANS[c] ? Infinity : E[c]
 async function chercher(cadrer = false) {
   if (!donnees) return
   if (occupe) { encore = { cadrer: cadrer || encore?.cadrer }; return }
-  if (!E.a || !E.b) { resultat = null; $('etat').textContent = `Indiquez aussi où ${E.a ? 'B' : 'A'} travaille.`; $('propositions').replaceChildren(); $('ailleurs').replaceChildren(); carte?.situer([E.a, E.b]); return }
+  if (!E.a || !E.b) { resultat = null; $('etat').textContent = `Indiquez aussi où ${E.a ? 'B' : 'A'} travaille.`; vider(); carte?.situer([E.a, E.b]); return }
   occupe = true
+  carte?.situer([E.a, E.b])
   try {
     resultat = await demander('chercher', { a: E.a, b: E.b, heure: E.heure, surface: E.surface, limites: { budget: limite('budget'), maxA: limite('maxA'), maxB: limite('maxB') } })
     detail = null; enPanne = false
@@ -59,7 +62,7 @@ async function chercher(cadrer = false) {
     ecrireLien(relu); relu = false; montrer(); dessiner(cadrer)
     document.documentElement.dataset.duree = resultat.duree.toFixed(0); performance.mark('resultat')
     if (E.i != null) await ouvrir(E.i, false)
-  } catch (e) { panne(`Le calcul a échoué : ${e.message}. Vérifiez votre connexion.`, () => chercher(true)) }
+  } catch (e) { console.warn(e); panne('Les rues autour de ces adresses n’ont pas pu être chargées. Vérifiez votre connexion.', () => chercher(true)) }
   occupe = false
   if (encore) { const { cadrer: c } = encore; encore = false; chercher(c) }
 }
@@ -67,7 +70,7 @@ async function chercher(cadrer = false) {
 // --- Propositions
 const lettre = q => h('span', { class: 'lettre ' + q }, q.toUpperCase())
 function montrer() {
-  const { propositions: P, possibles, couverts, joignables, debloquer: D } = resultat, etat = $('etat')
+  const { propositions: P, possibles, nonBattus, etiquettes, couverts, joignables, debloquer: D } = resultat, etat = $('etat')
   if (!possibles) {
     const loin = joignables.findIndex(x => !x)
     const pistes = loin >= 0 ? [] : [
@@ -79,32 +82,41 @@ function montrer() {
       h('p', {}, dehors ? 'Le site ne connaît les rues que d’Île-de-France : il ne peut pas compter la marche jusqu’à cette adresse.' : loin >= 0 ? 'Aucun arrêt n’est à moins de 30 minutes à pied de cette adresse, ou aucune ligne n’y arrive à temps.' : 'Il suffirait d’accepter :'),
       h('div', { class: 'pistes' }, pistes.map(([c, x, pas, dire]) => { const v = Math.min(SANS[c], Math.ceil(x / pas) * pas); return h('button', { type: 'button', onclick: () => regler({ [c]: v }) }, v === SANS[c] ? dire(x) : dire(v)) }),
         loin < 0 && tout && h('button', { type: 'button', onclick: () => regler(tout) }, `${euros(tout.budget)}, ${tout.maxA} min pour A et ${tout.maxB} min pour B`)))
-    $('propositions').replaceChildren(); $('ailleurs').replaceChildren(); return
+    vider(); return
   }
-  etat.replaceChildren(E.exemple ? h('p', { class: 'exemple' }, 'Exemple. Remplacez les deux adresses par les vôtres.') : '',
+  etat.replaceChildren(E.exemple ? h('p', { class: 'exemple' }, 'Adresses d’exemple : remplacez-les par les vôtres.') : '',
     h('h2', {}, P.length > 1 ? `${P.length} lieux à comparer` : 'Un lieu se détache'),
-    h('p', {}, `Sur ${nombre.format(possibles)} possibles, `, P.length > 1 ? 'aucun ne fait mieux que ceux-ci à la fois sur le loyer et sur les deux trajets. Du moins cher au plus cher.' : 'aucun ne fait mieux que celui-ci sur le loyer ni sur les trajets.'))
-  const mieux = f => P.reduce((m, p) => f(p) < f(m) ? p : m), partage = mieux(p => Math.max(p.a, p.b) + (p.a + p.b) / 1e3), titres = new Map()
-  if (P.length > 2) for (const [i, t] of [[P[0].i, 'Le moins cher'], [mieux(p => p.a + p.b).i, 'Le moins de trajet au total'], [partage.i, `Personne au-delà de ${Math.max(partage.a, partage.b)} min`]]) titres.set(i, [...(titres.get(i) ?? []), t])
+    h('p', {}, `Sur ${nombre.format(possibles)} possibles, `, P.length === 1 && nonBattus === 1 ? 'aucun ne fait mieux que celui-ci sur le loyer ni sur les trajets.'
+      : nonBattus === P.length ? 'aucun ne fait mieux que ceux-ci à la fois sur le loyer et sur les deux trajets. Du moins cher au plus cher.'
+        : `${nombre.format(nonBattus)} ne sont battus par aucun autre à la fois sur le loyer et sur les deux trajets. En voici ${P.length}, choisis pour convenir à des priorités différentes, du moins cher au plus cher.`),
+    P[0].extrapole ? h('p', { class: 'exemple' }, `Loyers moins sûrs à ${E.surface}\u00a0m² : l’ANIL n’étudie que 37 et 72\u00a0m², nous prolongeons ses chiffres. Le classement des communes peut en dépendre.`) : '')
+  const partage = P.find(p => p.i === etiquettes.long), titres = new Map() // extrêmes cherchés parmi tous les lieux possibles
+  if (P.length > 2) for (const [i, t] of [[etiquettes.cher, 'Le moins cher'], [etiquettes.total, 'Le moins de trajet au total'], [etiquettes.long, `Personne au-delà de ${Math.max(partage.a, partage.b)} min`]]) titres.set(i, [...(titres.get(i) ?? []), t])
   const max = Math.max(...P.map(p => Math.max(p.a, p.b)))
-  $('ailleurs').replaceChildren()
+  vider()
+  if (nonBattus > P.length) $('autres').append(h('button', { type: 'button', class: 'plus', onclick: montrerAutres }, `Voir aussi ${nonBattus - P.length > 1 ? `les ${nonBattus - P.length} autres lieux non battus` : 'l’autre lieu non battu'}`))
   $('propositions').replaceChildren(...P.map((p, n) => fiche(p, n + 1, max, titres.get(p.i) ?? [])))
+}
+async function montrerAutres() {
+  const pour = resultat, L = await demander('autres', {}), max = Math.max(...[...L, ...pour.propositions].map(p => Math.max(p.a, p.b)))
+  if (resultat === pour) { $('autres').replaceChildren(h('h2', { tabindex: '-1' }, 'Les autres lieux non battus'), h('ol', {}, L.map(p => fiche(p, 0, max)))); $('autres').querySelector('h2').focus({ preventScroll: true }) }
 }
 const duree = v => v < 65535 ? `${v} min` : '—'
 function fiche(p, n, max, titres = []) {
   const trajet = q => h('div', { class: 'trajet' }, lettre(q), h('span', { class: 'barre' }, h('span', { class: q, style: `width:${p[q] < 65535 ? Math.max(2, 100 * p[q] / max) : 0}%` })), h('b', {}, duree(p[q])))
-  const taux = m => `${m.euros / m.minutes < 1 ? 'moins d’1\u00a0€' : 'environ ' + euros(m.euros / m.minutes)} la minute${m.minutes > 1 ? ` (${m.minutes} min de moins)` : ''}`
+  // un prix à la minute tiré d'une ou deux minutes serait trompeur : on donne alors l'échange tel quel
+  const taux = m => `${m.commune} : ${m.minutes}\u00a0min de moins, ${!m.euros ? 'même loyer' : m.minutes < 3 ? `${euros(m.euros)} de plus` : `${m.euros / m.minutes < 1 ? 'moins d’1\u00a0€' : 'environ ' + euros(m.euros / m.minutes)} la minute`}`
   const gains = [['a', p.minuteA], ['b', p.minuteB]].filter(([, m]) => m)
   const minute = gains.length ? gains.map(([q, m]) => h('span', {}, lettre(q), ` ${taux(m)}`))
     : p.minuteTotal ? ['Raccourcir un trajet allonge l’autre. ', h('span', {}, `Au total : ${taux(p.minuteTotal)}`)] : 'Payer plus ne raccourcit pas le total des deux trajets, dans vos limites.'
   return h('li', { class: 'fiche', 'data-i': p.i },
-    h('button', { type: 'button', class: 'tete', 'aria-expanded': 'false', onclick: () => E.i === p.i ? fermer() : ouvrir(p.i) },
+    h('button', { type: 'button', class: 'tete', 'aria-expanded': 'false', onclick: () => E.i === p.i ? fermer() : ouvrir(p.i, 'liste') },
       n ? h('span', { class: 'numero' }, n) : h('span', { class: 'numero libre' }),
       h('span', { class: 'nom' }, h('strong', {}, p.commune), p.repere && h('small', {}, `à ${p.repere.minutes} min à pied de ${p.repere.nom}`)),
-      h('span', { class: 'loyer' }, h('strong', {}, euros(p.loyer)), h('small', {}, `entre ${euros(Math.round(p.bas / 10) * 10)} et ${euros(Math.round(p.haut / 10) * 10)}`))),
+      h('span', { class: 'loyer' }, h('strong', {}, euros(p.loyer)), h('small', {}, `entre ${euros(Math.round(p.bas / 10) * 10)} et ${euros(Math.round(p.haut / 10) * 10)}`), p.extrapole && h('small', {}, 'estimation prolongée'))),
     titres.length > 0 && h('p', { class: 'titres' }, titres.map(t => h('span', {}, t))),
     trajet('a'), trajet('b'),
-    n > 0 && h('p', { class: 'minute' }, gains.length ? 'Gagner du temps, par mois :' : '', minute),
+    p.minuteA !== undefined && h('p', { class: 'minute' }, gains.length ? 'Gagner du temps, par mois :' : '', minute),
     h('div', { class: 'detail', hidden: true }))
 }
 
@@ -122,13 +134,14 @@ function itineraire(q, t) {
     ? h('ol', {}, h('li', { class: 'pied' }, pied(minute(t.etapes[0].dep) - minute(t.depart))), t.etapes.map(e => h('li', {}, pastille(e), h('span', {}, `${heure(e.dep)} ${e.de}`, h('small', {}, `direction ${e.vers}`), `${heure(e.arr)} ${e.a}`))), h('li', { class: 'pied' }, `${pied(Math.ceil(t.marches[1] / 60))}, au travail avant ${heure(E.heure)}`))
     : h('p', {}, 'Tout à pied.'))
 }
-async function ouvrir(i, montrerFiche = true) {
+/** Ouvre la fiche du lieu `i`. `depuis` : 'liste' (la fiche est sous les yeux), 'carte', 'lien' (d'une autre fiche), ou false (rien ne doit bouger). */
+async function ouvrir(i, depuis = 'carte') {
   const r = await demander('detailler', { a: E.a, b: E.b, heure: E.heure, i })
   E.i = i; E.touche = true; detail = r; ecrireLien()
   document.querySelectorAll('.fiche').forEach(f => { f.classList.remove('ouverte'); f.querySelector('.tete').setAttribute('aria-expanded', 'false'); f.querySelector('.detail').hidden = true })
   $('ailleurs').replaceChildren()
-  const p = resultat.propositions.find(q => q.i === i) ?? r.lieu, situe = m => m.repere && m.repere.nom !== m.commune ? `${m.commune} (${m.repere.nom})` : m.commune, aller = (m, texte) => h('button', { type: 'button', class: 'texte', onclick: () => ouvrir(m.i) }, texte)
-  if (!r.propose) $('ailleurs').replaceChildren(h('ul', {}, fiche(p, 0, Math.max(...[p.a, p.b].filter(v => v < 65535), ...resultat.propositions.map(q => Math.max(q.a, q.b))))))
+  const p = resultat.propositions.find(q => q.i === i) ?? r.lieu, situe = m => m.repere && m.repere.nom !== m.commune ? `${m.commune} (${m.repere.nom})` : m.commune, aller = (m, texte) => h('button', { type: 'button', class: 'texte', onclick: () => ouvrir(m.i, 'lien') }, texte)
+  if (!r.propose && !$('autres').querySelector(`.fiche[data-i="${i}"]`)) $('ailleurs').replaceChildren(h('ul', {}, fiche(p, 0, Math.max(...[p.a, p.b].filter(v => v < 65535), ...resultat.propositions.map(q => Math.max(q.a, q.b))))))
   const f = document.querySelector(`.fiche[data-i="${i}"]`), d = f.querySelector('.detail')
   const gain = (q, m) => h('li', {}, lettre(q), m ? [` ${m.minutes} min de moins pour ${euros(m.euros)} de plus par mois : `, aller(m, situe(m))] : ` Impossible de raccourcir sans allonger le trajet de ${q === 'a' ? 'B' : 'A'}, dans vos limites.`)
   const estime = E.surface < 72 && p.voisines[0] || E.surface > 37 && p.voisines[1]
@@ -136,14 +149,18 @@ async function ouvrir(i, montrerFiche = true) {
   d.replaceChildren(
     r.propose ? h('ul', { class: 'gains' }, gain('a', p.minuteA), gain('b', p.minuteB), (p.minuteA || p.minuteB) && h('li', { class: 'reserve' }, 'Écarts entre loyers estimés par commune : un ordre de grandeur. La fourchette d’un lieu est souvent plus large que ces écarts, à vérifier sur les annonces.'))
       : h('p', { class: 'verdict' }, depasse.length > 0 && `Hors de vos limites : ${depasse.join(' et ')}. `, r.mieux ? ['Mieux ou aussi bien sur tout : ', aller(r.mieux, situe(r.mieux)), `, ${euros(r.mieux.loyer)}, ${r.mieux.a} min pour A et ${r.mieux.b} min pour B.`] : depasse.length ? '' : 'Aucun lieu dans vos limites ne fait mieux à la fois sur le loyer et sur les deux trajets : il mérite aussi d’être comparé.'),
+    carte && h('p', { class: 'vers-carte' }, h('button', { type: 'button', class: 'texte', onclick: () => { annoncer(); $('carte').scrollIntoView({ behavior: 'smooth', block: 'center' }) } }, 'Voir sur la carte')),
     itineraire('a', r.trajets[0]), itineraire('b', r.trajets[1]),
     h('p', { class: 'note' }, `Loyer d’annonce estimé par l’ANIL à ${p.commune} pour un logement type : ${p.m2.toFixed(1).replace('.', ',')} €/m² charges comprises, non meublé, ${E.surface} m². La fourchette doit contenir 95 % des annonces, d’après le modèle de l’ANIL.`,
       estime && ' Peu d’annonces ici : estimation tirée des communes voisines.', p.extrapole && ' Surface hors des deux tailles étudiées par l’ANIL : estimation prolongée.'))
   d.hidden = false; f.classList.add('ouverte'); f.querySelector('.tete').setAttribute('aria-expanded', 'true')
   carte?.choisir(p)
-  if (!montrerFiche) return
+  const annoncer = () => carte?.annoncer(p, h('div', {}, survol(donnees.rang.get(i)), h('button', { type: 'button', class: 'texte', onclick: () => f.scrollIntoView({ behavior: 'smooth' }) }, 'Voir le détail')))
+  carte?.bulle.remove()
+  if (!depuis) return
   if (matchMedia('(min-width: 900px)').matches) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-  else carte?.annoncer(p, h('div', {}, survol(donnees.rang.get(i)), h('button', { type: 'button', class: 'texte', onclick: () => f.scrollIntoView({ behavior: 'smooth' }) }, 'Voir le détail')))
+  else if (depuis === 'carte') annoncer()
+  else if (depuis === 'lien') f.scrollIntoView({ behavior: 'smooth' })
 }
 function fermer() {
   E.i = null; detail = null; ecrireLien(); $('ailleurs').replaceChildren(); carte?.choisir(null); carte?.bulle.remove()

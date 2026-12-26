@@ -4,7 +4,7 @@ import { Raptor, departAuPlusTard, remonter } from './raptor.mjs'
 import { departs } from './lieux.mjs'
 import { ruesAutour, tuilesAutour } from './rues.mjs'
 import { PAS, plan } from './marche.mjs'
-import { PAS_LOYER, choisir, front, loyer, prixMinute } from './compromis.mjs'
+import { PAS_LOYER, choisir, extremes, front, loyer, prixMinute } from './compromis.mjs'
 
 export const MARCHE_MAX = 1800 // secondes à pied au plus, à chaque bout du trajet
 export const LOCATAIRES_MIN = 10 // ménages locataires du privé dans un carreau pour qu'il soit proposé
@@ -37,7 +37,8 @@ export class Recherche {
   comparer(a, b, mois, { maxA = Infinity, maxB = Infinity, budget = Infinity } = {}) {
     const ok = this.louables.filter(i => a[i] <= maxA && b[i] <= maxB && mois[i] <= budget && a[i] < Infinity && b[i] < Infinity)
     const F = front(a, b, mois, this.lieux.locataires, ok), { choix, regret } = choisir(F, p => this.lieux.commune[p.i])
-    return { possibles: ok.length, front: F, regret, propositions: choix.map(p => ({ ...p, minuteA: prixMinute(F, p, 'a'), minuteB: prixMinute(F, p, 'b'), minuteTotal: prixMinute(F, p, 'total') })) }
+    const etiquettes = F.length ? Object.fromEntries(Object.entries(extremes(F)).map(([nom, j]) => [nom, F[j].i])) : {}
+    return { possibles: ok.length, front: F, regret, etiquettes, propositions: choix.map(p => chiffrer(F, p)) }
   }
   /**
    * Trajet du lieu `i` à l'adresse, celui que compte `trajets` : { depart, minutes, etapes, marches } en secondes de la journée.
@@ -97,6 +98,9 @@ export class Recherche {
     return { ...r, ensemble }
   }
 }
+
+/** Un lieu du front et le prix d'une minute de moins depuis ce lieu. */
+export const chiffrer = (F, p) => ({ ...p, minuteA: prixMinute(F, p, 'a'), minuteB: prixMinute(F, p, 'b'), minuteTotal: prixMinute(F, p, 'total') })
 
 /** Arrêt -> numéros des lignes de tram, métro et train qui s'y arrêtent. */
 function rails({ P, n, arret, ps0, ligne, meta }) {

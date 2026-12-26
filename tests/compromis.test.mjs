@@ -63,6 +63,10 @@ test('sur les vraies données : front exact, propositions non dominées, perte a
       assert.ok(vrai.has(p.i))
       for (const m of [p.minuteA, p.minuteB]) if (m) assert.ok(m.prix > 0 && m.vers.l > p.l)
     }
+    // les étiquettes de la page (« le moins cher », etc.) valent pour tous les lieux possibles, pas seulement pour les propositions
+    const permis = I.filter(i => T[x][i] <= maxA && T[y][i] <= maxB && mois[i] <= budget), P = r.propositions
+    for (const [nom, f, g] of [['loyer', i => mois[i], p => p.l], ['total', i => T[x][i] + T[y][i], p => p.a + p.b], ['plus long', i => Math.max(T[x][i], T[y][i]), p => Math.max(p.a, p.b)]])
+      assert.equal(Math.min(...P.map(g)), permis.reduce((m, i) => Math.min(m, f(i)), Infinity), nom)
     const perte = Math.max(...GOUTS.map(g => Math.min(...r.propositions.map(p => cout(p, g))) - Math.min(...r.front.map(p => cout(p, g)))))
     assert.ok(Math.abs(perte - r.regret) < 1e-9 && perte <= PAS_LOYER)
     t.diagnostic(`${r.possibles} lieux, front de ${r.front.length}, ${r.propositions.length} propositions, perte ${perte.toFixed(1)} €/mois au plus`)

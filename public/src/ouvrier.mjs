@@ -2,7 +2,7 @@
 import { lire } from './reseau.mjs'
 import { lireAcces, lireLieux, versDegres } from './lieux.mjs'
 import { lirePortes } from './rues.mjs'
-import { Recherche } from './recherche.mjs'
+import { Recherche, chiffrer } from './recherche.mjs'
 
 const DONNEES = new URL('../donnees/', import.meta.url)
 async function charger(nom) {
@@ -50,10 +50,12 @@ const reponses = {
     etat = { A, B, detail, mois, front: r.front, choix: new Set(r.propositions.map(p => p.i)) }
     const minutes = T => Uint16Array.from(R.louables, i => Math.min(T[i], 65535))
     return {
-      possibles: r.possibles, propositions: r.propositions.map(voir), a: minutes(A), b: minutes(B), loyer: Uint16Array.from(R.louables, i => mois[i]),
+      possibles: r.possibles, nonBattus: r.front.length, etiquettes: r.etiquettes, propositions: r.propositions.map(voir), a: minutes(A), b: minutes(B), loyer: Uint16Array.from(R.louables, i => mois[i]),
       couverts: [a, b].map(q => R.couvre(q)), joignables: [A, B].map(T => R.louables.some(i => T[i] < Infinity)), debloquer: r.possibles ? null : R.debloquer(A, B, mois, limites), duree: performance.now() - debut
     }
   },
+  /** Les lieux non battus que la sélection ne montre pas. */
+  async autres(R) { const { front, choix, detail } = etat; return front.filter(p => !choix.has(p.i)).map(p => decrire(R, chiffrer(front, p), detail)) },
   /** Trajets détaillés d'un lieu et, s'il n'est pas proposé, sa place par rapport au front. */
   async detailler(R, { a, b, heure, i }) {
     const { A, B, detail, mois, front, choix } = etat

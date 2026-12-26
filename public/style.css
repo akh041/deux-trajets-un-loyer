@@ -45,8 +45,13 @@ form { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14p
 
 .exemple { margin-bottom: 10px !important; padding: 8px 12px; background: var(--rose); border-radius: 8px; color: var(--encre) !important; }
 .alerte { padding: 12px; color: var(--encre); }
-#propositions, #ailleurs ul { list-style: none; margin: 0; padding: 0; }
+#propositions, #ailleurs ul, #autres ol { list-style: none; margin: 0; padding: 0; }
 #propositions { margin-top: 8px; }
+#autres h2 { margin-top: 28px; outline: 0; }
+.plus { width: 100%; min-height: 44px; margin-top: 16px; padding: 8px 12px; border: 1px solid #a79dab; border-radius: 8px; background: var(--plan); }
+.plus:hover { border-color: var(--prune); background: var(--rose); }
+#etat .exemple:last-child { margin: 10px 0 0 !important; }
+.vers-carte { display: none; margin: 0 0 12px; }
 .fiche { padding: 14px 0; border-bottom: 1px solid var(--trait); }
 #ailleurs .fiche { margin-top: 14px; padding: 14px; border: 1px solid var(--prune); border-radius: 10px; background: var(--plan); }
 .tete { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; width: 100%; padding: 0; border: 0; background: none; text-align: left; align-items: start; }
@@ -111,5 +116,7 @@ footer a { color: var(--prune); font-weight: 600; text-underline-offset: 3px; } 
   .reglage { grid-template-columns: 1fr; } .reglage output { text-align: left; }
   .reglage input { height: 36px; }
   .titres, .trajet, .minute, .detail { margin-left: 0; }
+  .vers-carte { display: block; }
 }
+@media (pointer: coarse) { .texte { padding: 10px 0; margin: -4px 0; } footer a { display: inline-block; padding: 12px 0; } .modes button { height: 40px; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
