@@ -1,5 +1,25 @@
 # GTFS -> reseau compact du matin, ou du soir avec PERIODE=soir. usage : python reseau.py gtfs.zip sortie.bin aaaammjj [heure_debut heure_fin]
-import sys,zipfile,gzip,json,time,numpy as np,pandas as pd
+# Les gares où plusieurs lignes de train partagent un seul arrêt sont scindées par groupe de quais, selon public/mesures/changements.csv.
+import os,sys,zipfile,gzip,json,time,numpy as np,pandas as pd
+ICI=os.path.dirname(os.path.abspath(__file__));C=pd.read_csv(os.path.join(ICI,'..','public','mesures','changements.csv'),dtype=str)
+def scinder(q,lignes):
+    """Renomme `arrêt` en `arrêt#k` dans q.stop_id, k = groupe de lignes sans marche entre elles (mêmes quais). Renvoie {nouvel arrêt: arrêt du GTFS} et les marches [(arrêt, arrêt, secondes)]."""
+    vers={};marches=[]
+    for gare,c in C.groupby('gare_id'):
+        s='IDFM:monomodalStopPlace:'+gare;ici=sorted(set(lignes[q.stop_id==s]))
+        if len(ici)<2:continue
+        t={frozenset((a,b)):int(v) for a,b,v in zip(c.ligne_a,c.ligne_b,c.secondes)};G=[]
+        for l in ici: # une paire absente de la table est une erreur : KeyError
+            g=next((g for g in G if any(t[frozenset((l,m))]==0 for m in g)),None)
+            if g:g.append(l)
+            else:G.append([l])
+        if len(G)<2:continue
+        for k,g in enumerate(G):vers|={(s,l):f'{s}#{k}' for l in g}
+        for i,g in enumerate(G):
+            for j,h in enumerate(G):
+                if i!=j:marches.append((f'{s}#{i}',f'{s}#{j}',round(np.mean([t[frozenset((l,m))] for l in g for m in h]))))
+    n=pd.Series([vers.get(e) for e in zip(q.stop_id,lignes)],index=q.index,dtype=object);q=q.assign(stop_id=n.where(n.notna(),q.stop_id))
+    print('gares scindées',len({s for s,_ in vers}),'en',len(set(vers.values())),'arrêts');return q,{b:a for (a,_),b in vers.items()},marches
 T0=time.time();z=zipfile.ZipFile(sys.argv[1]);out=sys.argv[2];s=sys.argv[3];LO,HI=[int(3600*float(v)) for v in (sys.argv[4:6] or (5,10))]
 r=lambda n,**k:pd.read_csv(z.open(n+'.txt'),dtype=str,**k)
 c=r('calendar');d=r('calendar_dates');day=pd.Timestamp(s).day_name().lower()
@@ -18,7 +38,8 @@ for q in pd.read_csv(z.open('stop_times.txt'),dtype=str,chunksize=1000000,usecol
     P.append(q[['trip_id','stop_id','seq','a','d','pickup_type','drop_off_type']])
 q=pd.concat(P).sort_values(['trip_id','seq'],kind='stable');print(st,'fenetre',len(q),f'{time.time()-T0:.0f}s')
 print('secondes non nulles',float((q.a%60!=0).mean()),'pickup/dropoff',q.pickup_type.value_counts().to_dict(),q.drop_off_type.value_counts().to_dict())
-S=r('stops').set_index('stop_id');used=[i for i in q.stop_id.unique() if i in S.index];q=q[q.stop_id.isin(used)]
+R=r('routes').set_index('route_id');q,ORIGINE,MARCHES=scinder(q,q.trip_id.map(t.route_id).map(R.route_short_name))
+S=r('stops').set_index('stop_id');S=pd.concat([S,S.loc[list(ORIGINE.values())].set_axis(list(ORIGINE),axis=0)]).rename_axis('stop_id');used=[i for i in q.stop_id.unique() if i in S.index];q=q[q.stop_id.isin(used)]
 # tri spatial des arrets pour la compression
 S=S.loc[used];S=S.assign(la=S.stop_lat.astype(float),lo=S.stop_lon.astype(float));S=S.iloc[np.lexsort((S.lo,(S.la*50).astype(int)))]
 ix={i:k for k,i in enumerate(S.index)};q=q.assign(si=q.stop_id.map(ix),route=q.trip_id.map(t.route_id))
@@ -38,7 +59,7 @@ for (ro,ss,fl),L in G.items():
             if (k[-1][0]<=A).all() and (k[-1][1]<=D).all():k.append((A,D));break
         else:ch.append([(A,D)])
     pats+=[(ro,ss,fl,k) for k in ch]
-R=r('routes').set_index('route_id');rid=sorted({p[0] for p in pats});ri={k:i for i,k in enumerate(rid)}
+rid=sorted({p[0] for p in pats});ri={k:i for i,k in enumerate(rid)}
 pats.sort(key=lambda p:(ri[p[0]],p[1]))
 prof={};plist=[];Pr=[];Pn=[];Pt=[];Ps=[];Pf=[];ts=[];tp=[]
 for ro,ss,fl,k in pats:
@@ -51,15 +72,16 @@ nev=sum(a*b for a,b in zip(Pn,Pt))
 pv=np.concatenate(plist);assert pv.max()<65536
 secs=[('la',np.round(S.la.to_numpy()*1e5).astype(np.int32)),('lo',np.round(S.lo.to_numpy()*1e5).astype(np.int32)),('pr',np.array(Pr,np.uint16)),('pn',np.array(Pn,np.uint8 if max(Pn)<256 else np.uint16)),('pt',np.array(Pt,np.uint16)),('ps',np.array(Ps,np.uint16)),('pf',np.array(Pf,np.uint8)),('ts',np.array(ts,np.int32)),('tp',np.array(tp,np.int32)),('ql',np.array([len(p)//2 for p in plist],np.uint16)),('qr',pv[0::2].astype(np.uint16)),('qd',pv[1::2].astype(np.uint16))]
 # accès de gare décrits par le GTFS (pathways) : point de rue, secondes pour entrer, secondes pour sortir (vide = sens interdit)
-W=r('pathways');W=W.assign(t=W.traversal_time.astype(float));A=r('stops').set_index('stop_id');L=[]
+partager=lambda T:T.merge(pd.DataFrame({'from_stop_id':list(ORIGINE.values()),'f':list(ORIGINE)}),'left','from_stop_id').merge(pd.DataFrame({'to_stop_id':list(ORIGINE.values()),'g':list(ORIGINE)}),'left','to_stop_id').pipe(lambda T:T.assign(from_stop_id=T.f.fillna(T.from_stop_id),to_stop_id=T.g.fillna(T.to_stop_id))) # une ligne par arrêt issu de la gare
+W=partager(r('pathways'));W=W.assign(t=W.traversal_time.astype(float));A=r('stops').set_index('stop_id');L=[]
 for a,b,v,deux in zip(W.from_stop_id,W.to_stop_id,W.t,W.is_bidirectional):
     if a in ix:L.append((ix[a],b,None,v));L+=[(ix[a],b,v,None)]*(deux=='1')
     if b in ix:L.append((ix[b],a,v,None));L+=[(ix[b],a,None,v)]*(deux=='1')
 E=pd.DataFrame(L,columns=['arret','rue','entrer','sortir']).groupby(['arret','rue'],as_index=False).min();E=E.assign(lat=E.rue.map(A.stop_lat),lon=E.rue.map(A.stop_lon))
-import os;D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','construit',os.environ.get('PERIODE',''));os.makedirs(D,exist_ok=True)
-E[['arret','lat','lon','entrer','sortir']].to_csv(os.path.join(D,'entrees.csv'),index=False);S.reset_index()[['stop_id']].to_csv(os.path.join(D,'arrets.csv'),index_label='arret');print('arrets avec entrees',E.arret.nunique(),'entrees',len(E))
+D=os.path.join(ICI,'..','construit',os.environ.get('PERIODE',''));os.makedirs(D,exist_ok=True)
+E[['arret','lat','lon','entrer','sortir']].to_csv(os.path.join(D,'entrees.csv'),index=False);S.reset_index()[['stop_id']].to_csv(os.path.join(D,'arrets.csv'),index_label='arret');pd.DataFrame([(ix[a],ix[b],v) for a,b,v in MARCHES],columns=['de','vers','secondes']).to_csv(os.path.join(D,'quais.csv'),index=False);print('arrets avec entrees',E.arret.nunique(),'entrees',len(E))
 # correspondances officielles (paires au-dela du rayon conservees par le JS)
-X=r('transfers');X=X[X.from_stop_id.isin(ix)&X.to_stop_id.isin(ix)&(X.from_stop_id!=X.to_stop_id)]
+X=partager(r('transfers'));X=X[X.from_stop_id.isin(ix)&X.to_stop_id.isin(ix)&(X.from_stop_id!=X.to_stop_id)]
 xf=X.from_stop_id.map(ix).to_numpy();xt=X.to_stop_id.map(ix).to_numpy();xm=X.min_transfer_time.fillna('0').astype(int).to_numpy();o=np.lexsort((xt,xf))
 secs+=[('xf',xf[o].astype(np.uint16)),('xt',xt[o].astype(np.uint16)),('xm',xm[o].astype(np.uint16))]
 meta={'date':s,'lo':LO,'hi':HI,'routes':[[R.route_short_name[i],int(R.route_type[i])] for i in rid],'noms':S.stop_name.tolist(),'secs':[[n,v.dtype.name,len(v)] for n,v in secs]}

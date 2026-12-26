@@ -12,23 +12,23 @@ Indiquez deux adresses de travail, une surface et un loyer maximum. Le site calc
 
 | Quoi | Comparé à | Résultat |
 |---|---|---|
-| Durées de porte à porte, arrivée avant 9 h | OpenTripPlanner 2.10, 496 trajets tirés au hasard | écart médian 0,5 min, 9 sur 10 sous 5,5 min, pire 26,8 min |
-| Durées depuis le centre du carré, comme sur le site | la même référence, 387 trajets | écart médian 1,4 min, 9 sur 10 sous 5,4 min |
-| Trajets d'une annonce, depuis son adresse exacte (30 min de marche au plus) | OpenTripPlanner, les mêmes 496 trajets | écart médian 0,5 min, 9 sur 10 sous 5,8 min, 1 trajet introuvable |
+| Durées de porte à porte, arrivée avant 9 h | OpenTripPlanner 2.10, 496 trajets tirés au hasard | écart médian 0,5 min, 9 sur 10 sous 5,8 min, pire 26,8 min |
+| Durées depuis le centre du carré, comme sur le site | la même référence, 387 trajets | écart médian 1,4 min, 9 sur 10 sous 6,2 min |
+| Trajets d'une annonce, depuis son adresse exacte (30 min de marche au plus) | OpenTripPlanner, les mêmes 496 trajets | écart médian 0,5 min, 9 sur 10 sous 6,5 min, 1 trajet introuvable |
 | Retour, départ à 18 h, de porte à porte | OpenTripPlanner, les mêmes adresses en sens inverse, 494 trajets | écart médian 0,5 min, 9 sur 10 sous 5,6 min, pire 31,0 min, 1 trajet introuvable |
-| Recherche d'horaires | méthode naïve, 195 709 trajets le matin et 184 778 le soir | 0 écart |
-| Trajet le moins pénible à départ égal (un changement compte comme 5 min à pied) | méthode naïve, 116 trajets | 0 écart |
+| Recherche d'horaires | méthode naïve, 168 673 trajets le matin et 184 774 le soir | 0 écart |
+| Trajet le moins pénible à départ égal (un changement compte comme 5 min à pied) | méthode naïve, 111 trajets le matin et 189 le soir | 0 écart |
 | Durées selon l'heure (« souvent », « parfois ») | recherche complète refaite à chacune des 13 heures, 224 304 durées | 0 écart |
-| Jours rejoués avec les retards réels | méthodes naïves, 5 jours, 126 trajets suivis | 0 écart |
+| Jours rejoués avec les retards réels | méthodes naïves, 5 jours, 66 trajets suivis | 0 écart |
 | Choix des lieux non battus | force brute, 2 000 petits cas, 4 recherches réelles et 2 avec le retour | 0 écart |
 
-Certains des trajets du matin ont servi à corriger le moteur : ce n'est pas une validation sur des cas jamais vus. Ceux du soir n'ont servi à aucune correction, mais ils relient les mêmes adresses. La [page de méthode](https://akh041.github.io/deux-trajets-un-loyer/methode.html) détaille les écarts et les limites, et `public/mesures/` les donne trajet par trajet.
+OpenTripPlanner a reçu de nous les temps de marche entre quais d'une même gare : cette comparaison ne les juge pas. Certains des trajets du matin ont servi à corriger le moteur : ce n'est pas une validation sur des cas jamais vus. Ceux du soir n'ont servi à aucune correction, mais ils relient les mêmes adresses. La [page de méthode](https://akh041.github.io/deux-trajets-un-loyer/methode.html) détaille les écarts et les limites, et `public/mesures/` les donne trajet par trajet.
 
 ## Limites principales
 
 - Horaires théoriques d'un seul jour (mardi 12 janvier 2027).
-- Défaut connu, en cours de correction : dans 83 gares où plusieurs lignes de train partagent un seul arrêt dans les horaires publiés (Gare du Nord, La Défense, Saint-Michel...), un changement entre trains ne compte que 2 minutes, sans la marche entre les quais.
-- Retards : seulement ceux des RER et des Transilien. Métro, tram, bus et TER sont supposés à l'heure, les trains supprimés aussi, et les retards sont prolongés sur les parties RATP des RER A et B. Avec des hypothèses plus dures, la marge change de plus de 5 min pour un trajet sur quatre (`outils/sensibilite.mjs`, 101 lieux) ; le nombre de jours sans rival change de plus de 5 pour un lieu sur dix.
+- Changer de train dans une grande gare : les horaires publiés ne disent pas combien de temps sépare les quais. Nous l'avons calculé sur les couloirs et escaliers d'OpenStreetMap pour 127 changements dans 72 gares (`public/mesures/changements.csv`). Personne ne les a chronométrés, et 20 sont estimés en tout ou partie.
+- Retards : seulement ceux des RER et des Transilien. Métro, tram, bus et TER sont supposés à l'heure, les trains supprimés aussi, et les retards sont prolongés sur les parties RATP des RER A et B. Avec des hypothèses plus dures, la marge change de plus de 5 min pour plus d'un trajet sur quatre (`outils/sensibilite.mjs`, 96 lieux) ; le nombre de jours sans rival change de plus de 5 pour un lieu sur dix.
 - Loyers d'appartements non meublés : une maison peut se louer à un autre prix.
 - Hors de Paris, un seul loyer estimé par commune : pas de différence entre quartiers. Dans Paris, l'écart entre quartiers vient des 14 zones de l'OLAP, appliqué au niveau de l'ANIL : une hypothèse contrôlée entre arrondissements (2 % d'écart médian), pas à l'intérieur.
 - Ni voiture, ni vélo.
@@ -52,7 +52,7 @@ npm test
 - `public/src/ouvrier.mjs` : le calcul, dans un Web Worker. `page.mjs` et `carte.mjs` : l'interface, avec MapLibre GL.
 - `outils/` : préparation des données. Chaque fichier commence par sa commande d'utilisation.
 
-Pour reconstruire les données, il faut le GTFS d'Île-de-France Mobilités, un extrait OpenStreetMap de la région, les carreaux Filosofi 2021 de l'Insee, les indicateurs de loyers de l'ANIL et les résultats de l'OLAP pour Paris (L7501). Lancer ensuite, dans l'ordre, `reseau.py`, `marche.mjs`, `lieux.py`, `acces.mjs` et `rues.mjs`. `retards.py` reporte ensuite sur chaque train les retards de 60 jours de 2025 (ART).
+Pour reconstruire les données, il faut le GTFS d'Île-de-France Mobilités, un extrait OpenStreetMap de la région, les carreaux Filosofi 2021 de l'Insee, les indicateurs de loyers de l'ANIL et les résultats de l'OLAP pour Paris (L7501). `reseau.py` lit aussi `public/mesures/changements.csv`, pour séparer les quais d'une même gare. Lancer ensuite, dans l'ordre, `reseau.py`, `marche.mjs`, `lieux.py`, `acces.mjs` et `rues.mjs`. `retards.py` reporte ensuite sur chaque train les retards de 60 jours de 2025 (ART).
 
 ## Licences
 

@@ -1,0 +1,128 @@
+gare_id,gare,ligne_a,ligne_b,secondes,source
+411378,"Château-Thierry",P,TER,61,estime
+411492,"Dreux",N,TER,61,estime
+427870,"Rambouillet",N,TER,129,osm
+43071,"Aulnay-sous-Bois",B,K,62,osm
+43082,"Houilles - Carrières-sur-Seine",A,J,64,osm
+43082,"Houilles - Carrières-sur-Seine",A,L,0,osm
+43082,"Houilles - Carrières-sur-Seine",J,L,64,osm
+43105,"Cernay",C,H,0,osm
+43121,"Dourdan",C,TER,0,osm
+43147,"La Verrière",N,U,0,osm
+43164,"Mitry - Claye",B,K,61,osm
+43184,"Puteaux",L,U,0,osm
+43205,"Suresnes Mont Valérien",L,U,0,osm
+43211,"Vaires - Torcy",E,P,0,estime
+43241,"Chaville Rive Droite",L,U,0,osm
+44877,"Saint-Michel Notre-Dame",B,C,100,osm
+461504,"Saint-Quentin en Yvelines - Montigny-le-Bretonneux",C,N,44,osm
+461504,"Saint-Quentin en Yvelines - Montigny-le-Bretonneux",C,TER,68,osm
+461504,"Saint-Quentin en Yvelines - Montigny-le-Bretonneux",N,TER,45,osm
+461504,"Saint-Quentin en Yvelines - Montigny-le-Bretonneux",C,U,0,osm
+461504,"Saint-Quentin en Yvelines - Montigny-le-Bretonneux",N,U,44,osm
+461504,"Saint-Quentin en Yvelines - Montigny-le-Bretonneux",TER,U,68,osm
+46647,"Achères Ville",A,L,0,osm
+46990,"Saint-Cyr",C,N,79,osm
+46990,"Saint-Cyr",C,U,0,osm
+46990,"Saint-Cyr",N,U,79,osm
+470549,"La Défense",A,E,181,osm
+470549,"La Défense",A,L,182,osm
+470549,"La Défense",E,L,128,mixte
+470549,"La Défense",A,U,182,osm
+470549,"La Défense",E,U,128,mixte
+470549,"La Défense",L,U,0,osm
+47599,"Saint-Ouen-l'Aumône",C,H,45,osm
+47879,"Neuville - Université",A,L,0,osm
+47898,"Ermont - Eaubonne",C,H,61,osm
+47898,"Ermont - Eaubonne",C,J,190,estime
+47898,"Ermont - Eaubonne",H,J,184,mixte
+479059,"Rosny-sur-Seine",J,TER,0,osm
+47914,"Longueville",P,TER,74,estime
+58879,"Chelles - Gournay",E,P,0,osm
+411440,"Creil",D,H,61,estime
+412743,"Saint-Denis",D,H,57,osm
+43072,"Gare d'Austerlitz",C,TER,229,osm
+43106,"Champagne-sur-Seine",R,TER,0,osm
+43126,"Franconville - Le Plessis-Bouchard",C,H,0,osm
+43150,"Saint-Ouen-l'Aumône Liesse",C,H,0,osm
+43166,"Montigny - Beauchamp",C,H,0,osm
+43178,"Persan - Beaumont",H,TER,110,mixte
+43191,"Sartrouville",A,J,78,osm
+43191,"Sartrouville",A,L,0,osm
+43191,"Sartrouville",J,L,78,osm
+43208,"Tournan",E,P,49,osm
+43219,"Versailles Chantiers",C,N,71,osm
+43219,"Versailles Chantiers",C,TER,81,osm
+43219,"Versailles Chantiers",N,TER,72,osm
+43219,"Versailles Chantiers",C,U,0,osm
+43219,"Versailles Chantiers",N,U,71,osm
+43219,"Versailles Chantiers",TER,U,81,osm
+43219,"Versailles Chantiers",C,V,118,osm
+43219,"Versailles Chantiers",N,V,110,osm
+43219,"Versailles Chantiers",TER,V,105,osm
+43219,"Versailles Chantiers",U,V,118,osm
+43245,"Nemours - Saint-Pierre",R,TER,0,osm
+44411,"Pontoise",C,H,94,osm
+44411,"Pontoise",C,J,91,osm
+44411,"Pontoise",H,J,112,osm
+45102,"Châtelet - Les Halles",A,B,0,osm
+45102,"Châtelet - Les Halles",A,D,63,osm
+45102,"Châtelet - Les Halles",B,D,63,osm
+462388,"Viroflay Rive Gauche",C,N,66,osm
+46736,"Dammartin - Juilly - Saint-Mard",K,TER,0,osm
+470195,"Gare de Lyon",A,D,0,osm
+470195,"Gare de Lyon",A,R,209,osm
+470195,"Gare de Lyon",D,R,209,osm
+470195,"Gare de Lyon",A,TER,209,estime
+470195,"Gare de Lyon",D,TER,209,estime
+470195,"Gare de Lyon",R,TER,0,estime
+473109,"Maisons-Laffitte",A,J,0,osm
+473109,"Maisons-Laffitte",A,L,0,osm
+473109,"Maisons-Laffitte",J,L,0,osm
+47767,"Sèvres - Ville-d'Avray",L,U,0,osm
+47882,"Épône - Mézières",J,N,96,osm
+47900,"Val de Fontenay",A,E,75,osm
+47909,"Melun",D,R,72,osm
+58566,"Gare Saint-Lazare",J,L,124,osm
+58566,"Gare Saint-Lazare",J,TER,83,osm
+58566,"Gare Saint-Lazare",L,TER,145,osm
+59038,"Vernon - Giverny",J,TER,61,estime
+411396,"Crépy-en-Valois",K,TER,61,estime
+411482,"Montargis",R,TER,61,estime
+415093,"Neuilly - Porte Maillot",C,E,190,osm
+43069,"Asnières-sur-Seine",J,L,65,osm
+43080,"Étampes",C,TER,73,osm
+43104,"Cergy le Haut",A,L,0,osm
+43114,"Conflans Fin d'Oise",A,J,175,osm
+43114,"Conflans Fin d'Oise",A,L,0,osm
+43114,"Conflans Fin d'Oise",J,L,175,osm
+43157,"Mantes-la-Jolie",J,N,146,mixte
+43157,"Mantes-la-Jolie",J,TER,119,mixte
+43157,"Mantes-la-Jolie",N,TER,89,mixte
+43170,"Nanterre Université",A,L,85,osm
+43180,"Pierrelaye",C,H,0,osm
+43196,"Saint-Cloud",L,U,0,osm
+43209,"Trappes",N,U,0,osm
+43238,"Gare Montparnasse",N,TER,169,osm
+43246,"La Ferté-sous-Jouarre",P,TER,0,estime
+44559,"Cergy Préfecture",A,L,0,osm
+45739,"Juvisy",C,D,113,osm
+462394,"Gare du Nord",B,D,0,osm
+462394,"Gare du Nord",B,H,102,osm
+462394,"Gare du Nord",D,H,102,osm
+462394,"Gare du Nord",B,K,91,osm
+462394,"Gare du Nord",D,K,91,osm
+462394,"Gare du Nord",H,K,107,osm
+462394,"Gare du Nord",B,TER,160,osm
+462394,"Gare du Nord",D,TER,160,osm
+462394,"Gare du Nord",H,TER,173,osm
+462394,"Gare du Nord",K,TER,163,osm
+46984,"Bonnières",J,TER,0,osm
+470519,"Gare de l'Est",P,TER,154,osm
+47874,"Poissy",A,J,103,osm
+47897,"Cergy Saint-Christophe",A,L,0,osm
+47910,"Montereau",R,TER,50,osm
+47940,"Massy - Verrières",B,C,0,osm
+58774,"Massy - Palaiseau",B,C,235,osm
+58774,"Massy - Palaiseau",B,V,232,osm
+58774,"Massy - Palaiseau",C,V,136,osm

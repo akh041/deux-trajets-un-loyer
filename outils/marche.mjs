@@ -1,6 +1,7 @@
 // Correspondances à pied par les rues, entrées de gare comprises.
 // 1. node marche.mjs voies.osm.pbf [secondes_max] [i/n] : calcule le morceau i sur n, dans construit/
 // 2. node marche.mjs assembler [secondes_max] : écrit public/donnees/marche.bin.gz, triplets uint16 (de, vers, secondes) absents des correspondances officielles
+// Entre les quais d'une même gare, le temps vient de construit/quais.csv (outils/reseau.py, d'après public/mesures/changements.csv), pas des rues.
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
@@ -38,12 +39,13 @@ export class Pietons {
 
 export function chargerReseau(marche) { return lire(tampon(readFileSync(donnees('reseau.bin'))), marche) }
 
-/** Liens calculés, morceaux mis bout à bout, limités à `max` secondes : [de, vers, secondes, …]. */
+/** Liens calculés, morceaux mis bout à bout, limités à `max` secondes sauf entre quais d'une même gare : [de, vers, secondes, …], trié par `de`. */
 export function lireLiens(max = Infinity) {
   const morceaux = readdirSync(construit()).filter(f => f.startsWith('liens-')).sort(), L = []
   if (morceaux.length !== +morceaux[0]?.match(/-(\d+)\.bin/)[1]) throw new Error('morceaux de liens incomplets ou mélangés : ' + morceaux)
-  for (const f of morceaux) { const m = new Uint16Array(tampon(readFileSync(construit(f)))); for (let i = 0; i < m.length; i += 3) if (m[i + 2] <= max) L.push(m[i], m[i + 1], m[i + 2]) }
-  return L
+  const quais = readFileSync(construit('quais.csv'), 'utf8').trim().split(/\r?\n/).slice(1).map(l => l.split(',').map(Number)), internes = new Set(quais.map(([a, b]) => a + '-' + b))
+  for (const f of morceaux) { const m = new Uint16Array(tampon(readFileSync(construit(f)))); for (let i = 0; i < m.length; i += 3) if (m[i + 2] <= max && !internes.has(m[i] + '-' + m[i + 1])) L.push([m[i], m[i + 1], m[i + 2]]) }
+  return [...L, ...quais].sort((a, b) => a[0] - b[0]).flat()
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
