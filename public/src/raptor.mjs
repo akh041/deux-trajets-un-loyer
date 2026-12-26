@@ -14,7 +14,7 @@ export class Raptor {
 
   /** acces : [[arrêt, secondes], …] ; t0 : heure de départ. Renvoie la descente de véhicule au plus tôt par arrêt. */
   lancer(acces, t0) {
-    const { S, n, nc, ps0, ev0, arr, dep, arret, droits, pas0, pasMotif, pasPos, lien0, lienVers, lienDuree } = this.g
+    const { S, n, nc, ps0, ev0, arr, dep, arret, droits, pas0, pasMotif, pasPos, lien0, lienVers, lienDuree, melange } = this.g // melange[p] : dans ce motif, des courses se doublent (jours.mjs)
     const { best, quai, debut, marge } = this
     for (const x of best) x.fill(INF)
     for (const x of quai) x.fill(INF)
@@ -33,15 +33,23 @@ export class Raptor {
       marque = new Uint8Array(S); liste = []
       const descendu = new Uint8Array(S), descentes = []
       const noter = s => { if (!marque[s]) { marque[s] = 1; liste.push(s) } }
+      const descendre = (s, t) => { if (t < Q[s]) { Q[s] = t; if (!descendu[s]) { descendu[s] = 1; descentes.push(s) } if (t + marge < B[s]) { B[s] = t + marge; noter(s) } } }
       for (const p of motifs) {
         const N = n[p], C = nc[p], a = ps0[p], e0 = ev0[p]
+        if (melange?.[p]) { // la première à partir n'est pas toujours la première arrivée : on suit toutes les courses où l'on a pu monter
+          const dans = new Uint8Array(C)
+          for (let i = debut[p]; i < N; i++) {
+            const s = arret[a + i], f = droits[a + i], pret = f & 1 ? avant[s] : INF
+            let t = INF
+            for (let c = 0, e = e0 + i; c < C; c++, e += N) { if (dans[c] && arr[e] < t) t = arr[e]; if (pret < INF && dep[e] >= pret) dans[c] = 1 }
+            if (f & 2 && t < INF) descendre(s, t)
+          }
+          continue
+        }
         let c = C // aucune course prise
         for (let i = debut[p]; i < N; i++) {
           const s = arret[a + i], f = droits[a + i]
-          if (c < C && f & 2) {
-            const t = arr[e0 + c * N + i]
-            if (t < Q[s]) { Q[s] = t; if (!descendu[s]) { descendu[s] = 1; descentes.push(s) } if (t + marge < B[s]) { B[s] = t + marge; noter(s) } }
-          }
+          if (c < C && f & 2) descendre(s, arr[e0 + c * N + i])
           if (f & 1 && c > 0 && avant[s] < INF && dep[e0 + (c - 1) * N + i] >= avant[s]) {
             let bas = 0, haut = c - 1
             while (bas < haut) { const m = bas + haut >> 1; dep[e0 + m * N + i] >= avant[s] ? haut = m : bas = m + 1 }

@@ -4,6 +4,8 @@ import { lireAcces, lireLieux, versDegres } from './lieux.mjs'
 import { lirePortes } from './rues.mjs'
 import { Recherche, chiffrer, journee } from './recherche.mjs'
 import { battants } from './compromis.mjs'
+import { lireRetards } from './retards.mjs'
+import { Jours, rejouer } from './jours.mjs'
 
 const DONNEES = new URL('../donnees/', import.meta.url)
 async function charger(nom) {
@@ -41,6 +43,24 @@ const chargerSoir = () => soir ??= (async () => {
   const R = await pret, [reseau, marche, acces, portes] = await Promise.all(['reseau', 'marche', 'acces', 'portes'].map(n => charger(`soir/${n}.bin.gz`).then(v => { postMessage({ type: 'progres', soir: true, part: ++lus / 4 }); return v })))
   R.ajouterSoir({ reseau: lire(reseau, new Uint16Array(marche)), acces: lireAcces(acces), portes: lirePortes(portes) })
 })().catch(e => { soir = null; throw e })
+
+const jours = new Map()
+/** Les jours rejoués d'un `Trajets` (`dossier` : '' le matin, 'soir/'), chargés une seule fois ; un échec n'est pas retenu. */
+const chargerJours = (T, dossier) => jours.get(dossier) ?? (jours.set(dossier, charger(dossier + 'retards.bin.gz').then(f => new Jours(T, lireRetards(f, T.reseau))).catch(e => { jours.delete(dossier); throw e })), jours.get(dossier))
+const { port1, port2 } = new MessageChannel(), attente = []
+port1.onmessage = () => attente.shift()()
+/** Laisse passer les messages en attente. */
+const souffler = () => new Promise(r => { attente.push(r); port2.postMessage(null) })
+/** Bilan des jours rejoués pour chaque proposition de la dernière recherche : [{ i, jours, battus, a: [aller, retour], b }] (voir jours.mjs) ; null si une autre recherche l'a remplacée entre-temps. */
+async function rejouerPropositions(R) {
+  const cas = etat, domiciles = []
+  if (!cas) return null
+  const J = await chargerJours(R, ''), JS = cas.retour ? await chargerJours(R.soir, 'soir/') : null
+  for (const i of cas.choix) { const chez = R.lieu(i), chezSoir = cas.retour && R.soir.lieu(i); domiciles.push({ i, chez, chezSoir, l: cas.mois[i], ...await R.itineraires(cas, chez, chezSoir) }) }
+  const r = await rejouer(R, J, JS, cas, domiciles, async () => { await souffler(); if (cas !== etat) throw REMPLACEE }).catch(e => { if (e !== REMPLACEE) throw e })
+  return r ? r.map(({ battus, a, b }, x) => ({ i: domiciles[x].i, jours: battus.length, battus: battus.reduce((s, v) => s + v, 0), a, b })) : null
+}
+const REMPLACEE = Symbol('recherche remplacée')
 
 const memoire = new Map()
 /** Durées vers une adresse (`T` : `R`) ou depuis elle (`R.soir`), gardées pour les vingt derniers calculs. `critere` : null à l'heure choisie, sinon 'souvent' ou 'parfois', pour les lieux de `choix`. */
@@ -106,5 +126,6 @@ const repondre = async (id, travail) => {
 }
 onmessage = ({ data }) => {
   if (data.type === 'soir') repondre(data.id, chargerSoir) // hors de la file : la page reste utilisable pendant ce chargement
+  else if (data.type === 'rejouer') repondre(data.id, async () => { const R = await pret; await file; return rejouerPropositions(R) }) // hors de la file aussi : une fiche ouverte pendant ce calcul n'attend pas
   else file = file.then(() => repondre(data.id, async () => reponses[data.type](await pret, data)))
 }
