@@ -69,7 +69,7 @@ const reponses = {
 let etat = null
 
 function decrire(R, p, detail) {
-  const c = R.lieux.commune[p.i], d = detail[c], source = R.lieux.communes[c], vers = m => m && { minutes: m.minutes, euros: m.euros, i: m.vers.i, commune: nomCommune(R.lieux.communes[R.lieux.commune[m.vers.i]].nom), repere: R.repere(m.vers.i) }
+  const c = R.lieux.commune[p.i], d = detail[c], source = R.lieux.communes[c], vers = m => m && { minutes: m.minutes, euros: m.euros, i: m.vers.i, a: m.vers.a, b: m.vers.b, commune: nomCommune(R.lieux.communes[R.lieux.commune[m.vers.i]].nom), repere: R.repere(m.vers.i) }
   return {
     i: p.i, la: R.lieux.la[p.i], lo: R.lieux.lo[p.i], a: p.a, b: p.b, loyer: p.l, egaux: p.egaux?.length ?? 1, commune: nomCommune(source.nom), repere: R.repere(p.i),
     bas: d.bas, haut: d.haut, m2: d.m2, extrapole: d.extrapole, voisines: [source.petit.voisines, source.grand.voisines], minuteA: vers(p.minuteA), minuteB: vers(p.minuteB), minuteTotal: vers(p.minuteTotal)

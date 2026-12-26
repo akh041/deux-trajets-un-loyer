@@ -73,7 +73,7 @@ export class Carte {
     m.touchZoomRotate.disableRotation(); m.keyboard.disableRotation()
     m.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right')
     m.addControl(new ml.AttributionControl({ compact: true, customAttribution: '© IGN · © contributeurs OpenStreetMap · Île-de-France Mobilités · ANIL · Insee' }), 'bottom-right')
-    if (element.clientWidth < 600) m.once('idle', () => element.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'))
+    if (element.clientWidth < 900) m.once('idle', () => element.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'))
     this.bulle = new ml.Popup({ closeButton: false, closeOnClick: false, offset: 10, maxWidth: '260px', className: 'bulle' })
     this.reperes = []; this.adresses = []
     m.on('mousemove', e => {
@@ -118,7 +118,7 @@ export class Carte {
       if (!a) return []
       const e = document.createElement('div')
       e.className = 'adresse ' + 'ab'[k]; e.textContent = 'AB'[k]; e.title = a.nom
-      return [new ml.Marker({ element: e }).setLngLat([a.lo, a.la]).addTo(this.m)]
+      return [new ml.Marker({ element: e, anchor: 'bottom', offset: [0, -7] }).setLngLat([a.lo, a.la]).addTo(this.m)]
     })
   }
   /** Propositions numérotées ; `choisir(i)` au clic. */

@@ -28,11 +28,11 @@ const paires = lignes(fp).filter(p => ref.has(p[0]) && (o.moitie === undefined |
   const sortie = W.autour(dla, dlo, ACCES, 1), aPied = Math.min(...W.M.accrocher(...plan(ola, olo)).map(d => W.M.temps(d)))
   return { id, km, sortie, aPied, entree: o.carreaux ? carreau(ola, olo) : W.autour(ola, olo, ACCES, 0) }
 }).filter(p => p.entree)
-const q = (v, p) => [...v].sort((a, b) => a - b)[Math.floor(p * (v.length - 1))], arr = x => Math.round(x * 10) / 10
+const q = (v, p) => [...v].sort((a, b) => a - b)[Math.floor(p * (v.length - 1))], arr = x => Math.round(x * 10) / 10, fin = x => Math.round(x * 100) / 100
 
 function mesurer(liens, marge) {
   const net = retourner(chargerReseau(lireLiens(liens))), inv = new Raptor(net, marge), autres = [marge - 60, marge, marge + 60].map(m => new Raptor(net, m)), E = []
-  const temps = (r, p, limite) => { const d = departAuPlusTard(r, p.sortie, limite); let m = limite - p.aPied; for (const [s, w] of p.entree) m = Math.max(m, d[s] - w); return arr((LIMITE - m) / 60) }, sans = []; let ms = 0
+  const temps = (r, p, limite) => { const d = departAuPlusTard(r, p.sortie, limite); let m = limite - p.aPied; for (const [s, w] of p.entree) m = Math.max(m, d[s] - w); return fin((LIMITE - m) / 60) }, sans = []; let ms = 0
   for (const p of paires) {
     const r = ref.get(p.id), t = performance.now(), d = departAuPlusTard(inv, p.sortie, LIMITE); ms += performance.now() - t
     let mieux = LIMITE - p.aPied, par = null
@@ -42,10 +42,10 @@ function mesurer(liens, marge) {
     if (!r[3] || nous === null) { sans.push(`${p.id}: nous ${nous && arr(nous)} otp ${r[3] || null}`); continue }
     if (o.trajets) TRAJETS[p.id] = par ? remonter(inv, par[0]).reverse().map(e => [g.meta.routes[g.ligne[e.motif]][0], e.a, -e.arr, e.de, -e.dep]) : []
     const f = o.csv ? autres.flatMap(a => [-120, 0, 120].map(x => temps(a, p, LIMITE + x))) : []
-    E.push({ id: p.id, km: p.km, nous: arr(nous), otp: +r[3], ecart: arr(nous - r[3]), bas: Math.min(...f), haut: Math.max(...f), changements: r[4], marche: r[5], lignes: r[6] })
+    E.push({ id: p.id, km: p.km, nous: fin(nous), otp: +r[3], ecart: fin(nous - r[3]), bas: Math.min(...f), haut: Math.max(...f), changements: r[4], marche: r[5], lignes: r[6] })
   }
   const e = E.map(x => x.ecart), a = e.map(Math.abs)
-  return { E, sans, bilan: { liens, marge: inv.marge, n: E.length, absMediane: q(a, .5), absP90: q(a, .9), biaisMedian: q(e, .5), p10: q(e, .1), p90: q(e, .9), max: Math.max(...a), ms: arr(ms / paires.length) } }
+  return { E, sans, bilan: { liens, marge: inv.marge, n: E.length, absMediane: q(a, .5), absP90: q(a, .9), parts: [1, 2, 5, 10].map(s => arr(100 * a.filter(x => x <= s).length / a.length)).join('/'), biaisMedian: q(e, .5), p10: q(e, .1), p90: q(e, .9), max: Math.max(...a), ms: arr(ms / paires.length) } }
 }
 
 const h = s => !isFinite(s) ? 'aucun' : new Date(Math.round(s) * 1000).toISOString().slice(11, 19)

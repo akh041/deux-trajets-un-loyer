@@ -38,7 +38,7 @@ export class Recherche {
     const ok = this.louables.filter(i => a[i] <= maxA && b[i] <= maxB && mois[i] <= budget && a[i] < Infinity && b[i] < Infinity)
     const F = front(a, b, mois, this.lieux.locataires, ok), { choix, regret } = choisir(F, p => this.lieux.commune[p.i])
     const etiquettes = F.length ? Object.fromEntries(Object.entries(extremes(F)).map(([nom, j]) => [nom, F[j].i])) : {}
-    return { possibles: ok.length, front: F, regret, etiquettes, propositions: choix.map(p => chiffrer(F, p)) }
+    return { possibles: ok.length, front: F, regret, etiquettes, propositions: choix.sort((p, q) => p.l - q.l || (q.i === etiquettes.cher) - (p.i === etiquettes.cher)).map(p => chiffrer(F, p)) } // à loyer égal, le lieu titré « le moins cher » d'abord
   }
   /**
    * Trajet du lieu `i` à l'adresse, celui que compte `trajets` : { depart, minutes, etapes, marches } en secondes de la journée.
