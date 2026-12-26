@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { PAS, plan, relier } from '../public/src/marche.mjs'
 
 // --- protobuf minimal ---
-class Lecteur {
+export class Lecteur {
   constructor(b, i = 0, fin = b.length) { this.b = b; this.i = i; this.fin = fin }
   varint() { let r = 0, m = 1, x; do { x = this.b[this.i++]; r += (x & 127) * m; m *= 128 } while (x > 127); return r }
   signe() { const v = this.varint(); return v % 2 ? -(v + 1) / 2 : v / 2 }
@@ -20,7 +20,7 @@ class Lecteur {
   }
 }
 
-function* blocs(chemin) {
+export function* blocs(chemin) {
   const fd = openSync(chemin), taille = fstatSync(fd).size
   const lire = (pos, n) => { const b = Buffer.alloc(n); readSync(fd, b, 0, n, pos); return b }
   try {
