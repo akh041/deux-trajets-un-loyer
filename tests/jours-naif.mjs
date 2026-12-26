@@ -114,6 +114,11 @@ export async function verifier(t, { a, b, heure, retour, limites, jours }) {
   resultat.forEach((r, x) => ['a', 'b'].forEach((q, k) => r[q].forEach((s, n) => {
     const { reseau: g } = n ? R.soir : R, suivies = new Set(Array.from(retards[n].evenement)), { etapes } = (n ? domiciles[x].retours : domiciles[x].trajets)[k]; let connu = false
     for (const { arrets: [de, a] } of etapes) courses(g, (o, e, N) => { if (!connu && suivies.has(e)) for (let i = 0; i < N; i++) if (g.arret[o + i] === de && g.droits[o + i] & 1) for (let m = i + 1; m < N; m++) if (g.arret[o + m] === a && g.droits[o + m] & 2) connu = true })
+    // réserve : lignes sans aucun passage suivi, puis lignes suivies prises ou quittées dans une gare sans horaires observés
+    const absente = (ligne, gare) => (retards[n].nonVues[ligne] ?? []).includes(g.meta.noms[gare]), horaire = new Set(), estime = new Set()
+    for (const { ligne, type, arrets } of etapes) if (type !== 2 || ligne === 'TER') horaire.add(`${ligne} ${type}`); else if (arrets.some(x => absente(ligne, x))) estime.add(ligne)
+    assert.deepEqual([s.suppose.horaire.map(x => x.join(' ')).sort(), s.suppose.estime.toSorted()], [[...horaire].sort(), [...estime].sort()])
+    assert.ok(s.aTemps === 60 ? s.enRetard === 0 : s.enRetard >= 1); if (s.aTemps < 30) assert.ok(s.enRetard >= s.souvent)
     assert.equal(s.connu, connu); connus[+connu]++; if (!connu) assert.ok(s.aTemps === 60 && s.parfois === 0 && s.avance === 0)
   })))
   assert.ok(connus[1] > 5)

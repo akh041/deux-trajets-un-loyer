@@ -28,7 +28,7 @@ OpenTripPlanner a reçu de nous les temps de marche entre quais d'une même gare
 
 - Horaires théoriques d'un seul jour (mardi 12 janvier 2027).
 - Changer de train dans une grande gare : les horaires publiés ne disent pas combien de temps sépare les quais. Nous l'avons calculé sur les couloirs et escaliers d'OpenStreetMap pour 127 changements dans 72 gares (`public/mesures/changements.csv`). Personne ne les a chronométrés, et 20 sont estimés en tout ou partie.
-- Retards : seulement ceux des RER et des Transilien. Métro, tram, bus et TER sont supposés à l'heure, les trains supprimés aussi, et les retards sont prolongés sur les parties RATP des RER A et B. Avec des hypothèses plus dures, la marge change de plus de 5 min pour plus d'un trajet sur quatre (`outils/sensibilite.mjs`, 96 lieux) ; le nombre de jours sans rival change de plus de 5 pour un lieu sur dix.
+- Retards : seulement ceux des RER et des Transilien. Métro, tram, bus et TER sont supposés à l'heure, les trains supprimés aussi, et les retards sont estimés dans 67 gares sans horaires observés pour une ligne (RER A, B ou E) ; chaque fiche concernée le signale. Avec des hypothèses plus dures, la marge change de plus de 5 min pour près d'un trajet sur quatre (`outils/sensibilite.mjs`, 96 lieux) ; le nombre de jours où un autre lieu fait mieux change de plus de 5 pour un lieu sur dix.
 - Loyers d'appartements non meublés : une maison peut se louer à un autre prix.
 - Hors de Paris, un seul loyer estimé par commune : pas de différence entre quartiers. Dans Paris, l'écart entre quartiers vient des 14 zones de l'OLAP, appliqué au niveau de l'ANIL : une hypothèse contrôlée entre arrondissements (2 % d'écart médian), pas à l'intérieur.
 - Ni voiture, ni vélo.

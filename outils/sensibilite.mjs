@@ -17,16 +17,14 @@ const FILS = 3 // les hypothèses se partagent entre ces fils, 0,5 Go environ ch
 const SUPPRIMES = { A: .02161 + .00673, B: .04722 + .04123, C: .02304 + .03937, D: .03945 + .04698, E: .03734 + .0468, H: .01943 + .0076, J: .02622 + .01141, K: .00975 + .00613, L: .0227 + .01471, N: .00831 + .00633, P: .0091 + .00867, R: .00989 + .00219, U: .02106 + .01586, V: .02484 + .00047 }
 // Hypothèse, sans source : un métro sur dix a 3 min de retard ou plus, un tram ou un bus sur dix 5 min ou plus. Chaque véhicule garde son retard tout du long.
 const METRO = 180 / Math.log(10), BUS = 300 / Math.log(10), TRAIN = 2
-// Parties exploitées par la RATP, sans horaires observés : le RER A hors branches de Cergy et de Poissy, le RER B au sud de la gare du Nord (degrés × 100 000).
-const RATP = { A: 4891500, B: 4887500 }
 
 const VARIANTES = [
   ['Telle que publiée', {}],
   ['Trains supprimés au taux de 2025', { supprimer: 1 }],
   ['Métro, tram et bus parfois en retard', { urbains: 1 }],
-  ['Aucun retard sur les parties RATP des RER A et B', { ratp: 0 }],
-  ['Retards doublés sur les parties RATP des RER A et B', { ratp: 2 }],
-  ['Suppressions, métro et bus en retard, parties RATP doublées', { supprimer: 1, urbains: 1, ratp: 2 }],
+  ['Aucun retard dans les gares sans horaires observés', { nonVues: 0 }],
+  ['Retards doublés dans les gares sans horaires observés', { nonVues: 2 }],
+  ['Suppressions, métro et bus en retard, gares sans horaires observés doublées', { supprimer: 1, urbains: 1, nonVues: 2 }],
 ]
 const P = (la, lo) => ({ la, lo }), CAS = [ // deux lieux de travail, plafonds ; 9 h et 18 h
   ['La Défense et Noisy-Champs', P(48.8919, 2.2385), P(48.8433, 2.5837), 60, 60, 1700], ['Massy et Saint-Denis', P(48.7247, 2.2590), P(48.9362, 2.3574), 75, 70, 1300],
@@ -39,13 +37,13 @@ function hasard(graine) { return () => { graine = graine + 0x6D2B79F5 | 0; let t
 
 /** Les jours d'un réseau, avec une variante des hypothèses. */
 class JoursVaries extends Jours {
-  constructor(trajets, retards, { supprimer, urbains, ratp }) {
+  constructor(trajets, retards, { supprimer, urbains, nonVues }) {
     const g = trajets.reseau, nom = p => g.meta.routes[g.ligne[p]][0], J = retards.jours.length
-    if (ratp !== undefined) {
+    if (nonVues !== undefined) {
       const minutes = retards.minutes.slice()
       for (let k = 0, p = 0; k < retards.evenement.length; k++) {
         const e = retards.evenement[k]; while (g.ev0[p + 1] <= e) p++
-        if (g.la[g.arret[g.ps0[p] + (e - g.ev0[p]) % g.n[p]]] < (RATP[nom(p)] ?? 0)) for (let j = k * J; j < (k + 1) * J; j++) if (minutes[j] !== INCONNU) minutes[j] = Math.min(INCONNU - 1, minutes[j] * ratp)
+        if (retards.nonVues[nom(p)]?.includes(g.meta.noms[g.arret[g.ps0[p] + (e - g.ev0[p]) % g.n[p]]])) for (let j = k * J; j < (k + 1) * J; j++) if (minutes[j] !== INCONNU) minutes[j] = Math.min(INCONNU - 1, minutes[j] * nonVues)
       }
       retards = { ...retards, minutes }
     }

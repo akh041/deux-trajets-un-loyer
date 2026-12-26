@@ -127,7 +127,7 @@ function montrer() {
         : `Nous écartons un lieu quand un autre fait au moins aussi bien sur le loyer et les deux trajets, et mieux sur l’un des trois : il en reste ${nombre.format(nonBattus)}. ${nonBattus === P.length ? 'Les voici' : `En voici ${P.length}, pour des priorités différentes`}, du moins cher au plus cher.`)),
     critere && h('p', { class: 'reserve' }, `Lieux comparés sur la durée «\u00a0${critere}\u00a0»${critere === 'parfois' ? ', la plus prudente' : ''} : vos durées maximales, la carte et le prix des minutes portent sur elle.`),
     h('p', { class: 'reserve' }, `« Souvent » : votre durée médiane si l’heure change, ${plages(retour)}. « Parfois » : neuf fois sur dix, vous ferez aussi bien ou mieux.`),
-    h('p', { class: 'reserve' }, `« Marge » : partir d’autant plus tôt suffit pour être à l’heure neuf jours sur dix, avec les retards réels des RER et des Transilien, rejoués sur 60 jours de 2025. Métro, tram et bus sont supposés à l’heure.${critere ? '' : ' « Sans rival » : ces jours-là, aucun autre lieu ne faisait mieux.'}`),
+    h('p', { class: 'reserve' }, `Retards : 60 vrais jours de 2025 rejoués pour les RER et les Transilien. « Sinon environ » : le retard médian des jours en retard. « Marge » : partir d’autant plus tôt suffit pour être à l’heure neuf jours sur dix.${critere ? '' : ' La fiche le dit quand un autre lieu faisait mieux certains de ces jours.'}`),
     retour && h('p', { class: 'reserve' }, 'Chaque durée est la moyenne de l’aller et du retour. Vos durées maximales valent pour l’un et pour l’autre.'),
     P.length > 1 && h('p', { class: 'reserve' }, 'Loyers d’appartements non meublés, estimés par commune, et par zone dans Paris : quelques dizaines d’euros d’écart ne suffisent pas à départager deux lieux.'),
     P[0].extrapole ? h('p', { class: 'exemple' }, `Loyers moins sûrs à ${E.surface}\u00a0m² : l’ANIL n’étudie que 37 et 72\u00a0m², nous prolongeons ses chiffres. Le classement des communes peut en dépendre.`) : '')
@@ -204,21 +204,31 @@ async function rejouer(I) {
 /** Écrit dans une fiche ce qu'on sait de son lieu ; rien si le calcul n'est pas fini. */
 const completer = f => { const i = +f.dataset.i; if (resultat.rejoues.has(i)) direJours(f, resultat.rejoues.get(i)) }
 function direJours(racine, J) { for (const e of racine.querySelectorAll('[data-jours]')) { const [q, k] = e.dataset.jours; remplir(e, q === '*' ? J ? resumeJours(J) : 'Retards réels : chargement impossible.' : J && retards(J[q][k], +k)) } }
-/** La marge à prendre le matin, le retard à prévoir le soir (neuf jours sur dix), et les jours où aucun lieu ne fait mieux. */
+/** Pour chacun : les jours à l'heure, le retard médian des autres jours et la marge à prendre ; puis ce qui est supposé, et les jours où un autre lieu faisait mieux. */
 function resumeJours({ jours, battus, a, b }) {
-  const L = ensemble() ? [['A et B', a]] : [['A', a], ['B', b]], connu = k => L.some(([, s]) => s[k]?.connu), libres = jours - battus
-  const suite = (k, champ, sinon, infini) => L.flatMap(([nom, { [k]: s }], x) => [x ? ', ' : ' ', nom + ' ', !s ? 'aucun trajet' : !s.connu ? sinon : h(s[champ] >= 10 ? 'strong' : 'span', {}, s[champ] === Infinity ? infini : `${s[champ]} min`)])
-  return [connu(0) ? ['Marge contre les retards :', suite(0, 'avance', 'inconnue', 'plus d’une heure'), '. '] : connu(1) ? '' : 'Retards inconnus : ni RER ni Transilien dans ces trajets. ',
-    connu(1) && ['Retard possible le soir :', suite(1, 'parfois', 'inconnu', 'plus de train connu'), '. '],
-    !resultat.critere && libres > 0 && h(libres < .75 * jours ? 'strong' : 'span', {}, `Sans rival ${libres} jours sur ${jours}.`)].flat(3)
+  const L = ensemble() ? [['A et B', a]] : [['A', a], ['B', b]], tous = L.flatMap(([, s]) => s).filter(Boolean)
+  const dire = (s, soir) => !s ? 'aucun trajet' : !s.connu ? s.suppose.horaire.length ? 'retards inconnus' : 'tout à pied' : [h('strong', {}, `à l’heure ${s.aTemps} jours sur ${s.jours}`),
+    s.aTemps < s.jours && (s.enRetard === Infinity ? ', sinon plus de train connu' : `, sinon environ ${s.enRetard} min de retard`),
+    !soir && s.avance > 0 && (s.avance === Infinity ? ', marge de plus d’une heure' : `, marge ${s.avance} min`)]
+  return [L.map(([nom, S]) => h('span', { class: 'rang' }, `${nom} : `, S.length > 1 ? ['matin ', dire(S[0]), ' ; soir ', dire(S[1], true)].flat() : dire(S[0]), '. ')),
+    h('span', { class: 'suppose' }, nonObserve(tous.map(s => s.suppose))),
+    !resultat.critere && battus > 0 && battus < jours && h('span', { class: 'rang' }, `Un autre lieu faisait mieux ${battus} jours sur ${jours}.`)].flat()
+}
+const MODES = ['tram', 'métro', 'TER', 'bus'], suite = L => L.length > 1 ? `${L.slice(0, -1).join(', ')} et ${L.at(-1)}` : L[0]
+/** La réserve sur les parties de trajet sans horaires observés ; `precis` : nomme chaque ligne. Vide si tout est observé. */
+function nonObserve(S, precis) {
+  const horaire = [...new Set(S.flatMap(s => s.horaire).map(([ligne, type]) => MODES[type] + (precis && type !== 2 ? ` ${ligne}` : '')))], estime = [...new Set(S.flatMap(s => s.estime))].map(l => `du RER ${l}`)
+  const parties = [horaire.length && `${suite(horaire)} (${horaire.length > 1 ? 'comptés' : 'compté'} à l’heure)`, estime.length && `une partie ${suite(estime)} (retards estimés)`].filter(Boolean)
+  return parties.length ? `Retards non observés : ${parties.join(', ')}. ` : ''
 }
 /** Un trajet de la fiche ouverte face aux jours rejoués ; rien pour un trajet à pied. */
 function retards(s, soir) {
   if (!s) return null
-  if (!s.connu) return 'Ni RER ni Transilien : retards inconnus, trajet supposé à l’heure.'
+  const reserve = nonObserve([s.suppose], true)
+  if (!s.connu) return reserve
   const { jours, aTemps, parfois, avance } = s, plus = `en partant ${avance} min plus tôt`
   return `Avec les retards de 2025 : ${soir ? 'chez soi à l’heure prévue' : 'à l’heure'} ${aTemps} jours sur ${jours}.` + (aTemps === jours || !parfois ? '' : parfois === Infinity ? ` Plus d’un jour sur dix, un changement est manqué et nous ne connaissons pas de train suivant${!soir && avance < Infinity ? ` ; ${plus}, vous seriez à l’heure neuf jours sur dix` : ''}.`
-    : ` Neuf jours sur dix, ${parfois} min de retard au plus${soir ? '' : avance < Infinity ? `, et aucun ${plus}` : ' ; partir une heure plus tôt ne suffit pas à l’éviter'}.`)
+    : ` Neuf jours sur dix, ${parfois} min de retard au plus${soir ? '' : avance < Infinity ? `, et aucun ${plus}` : ' ; partir une heure plus tôt ne suffit pas à l’éviter'}.`) + (reserve && ' ' + reserve)
 }
 
 // --- Un lieu en détail : proposition, ou n'importe quel carré de la carte

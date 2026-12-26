@@ -50,6 +50,16 @@ export class Jours {
   }
   /** Un trajet prend-il au moins un train dont les retards sont connus ? Sinon, il est toujours à l'heure par hypothèse. */
   connu({ etapes }) { const trains = this.trains ??= new Set(this.motifs.map(([p]) => p)); return etapes.some(({ arrets }) => this.directs(...arrets).some(([p]) => trains.has(p))) }
+  reserves(trajet) { return { connu: this.connu(trajet), suppose: this.suppose(trajet) } }
+  /** Ce qui n'est pas observé dans un trajet : `horaire`, les [ligne, type] comptées à l'heure (métro, tram, bus, TER) ; `estime`, les lignes prises ou quittées dans une gare sans observation. */
+  suppose({ etapes }) {
+    const { nonVues, lignes } = this.retards, horaire = new Map(), estime = new Set()
+    for (const { ligne, type, de, a } of etapes) {
+      if (type !== 2 || !lignes.has(ligne)) horaire.set(type + ligne, [ligne, type])
+      else if (nonVues[ligne]?.some(g => g === de || g === a)) estime.add(ligne)
+    }
+    return { horaire: [...horaire.values()], estime: [...estime] }
+  }
   /**
    * Heure d'arrivée, le jour posé, de qui part à `depart` et suit le trajet prévu (`itineraire`) : mêmes arrêts de montée et de descente et, à chacun,
    * le véhicule direct qui arrive le premier parmi ceux qui ne sont pas encore partis. Infinity si aucun n'est connu.
@@ -113,13 +123,14 @@ export async function rejouer(R, J, JS, recherche, domiciles, pause = () => {}) 
       for (let y = 0; y < n; y++) { const m = mois[lieux[y]]; if (A[y] <= pa && B[y] <= pb && m <= l && (A[y] < pa || B[y] < pb || m < l)) { battus[x][j] = 1; break } }
     })
   }
-  return domiciles.map((_, x) => ({ battus: battus[x], ...Object.fromEntries(['a', 'b'].map((q, k) => [q, suivis[x][k].map((S, s) => S.length ? { ...bilan(S), connu: sens[s][1].connu((s ? domiciles[x].retours : domiciles[x].trajets)[k]) } : null)])) }))
+  return domiciles.map((_, x) => ({ battus: battus[x], ...Object.fromEntries(['a', 'b'].map((q, k) => [q, suivis[x][k].map((S, s) => S.length ? { ...bilan(S), ...sens[s][1].reserves((s ? domiciles[x].retours : domiciles[x].trajets)[k]) } : null)])) }))
 }
 
 /**
- * Bilan d'un trajet suivi chaque jour : { jours, aTemps, souvent, parfois, avance } ; `rejouer` y ajoute `connu` (voir `Jours`). `aTemps` : jours sans retard ; `souvent`, `parfois` : retard médian et 9e décile (minutes) ;
+ * Bilan d'un trajet suivi chaque jour : { jours, aTemps, enRetard, souvent, parfois, avance } ; `rejouer` y ajoute `connu` et `suppose` (voir `Jours`). `aTemps` : jours sans retard ; `enRetard` : retard médian des autres jours, 0 s'il n'y en a pas ; `souvent`, `parfois` : retard médian et 9e décile (minutes) ;
  * `avance` : minutes d'avance qui suffisent neuf jours sur dix. Le retard se compte sur l'heure d'arrivée voulue le matin, sur l'arrivée prévue le soir.
  */
 function bilan(S) {
-  return { jours: S.length, aTemps: S.filter(s => !s.retard).length, ...resumer(S.map(s => s.retard)), avance: resumer(S.map(s => s.avance)).parfois }
+  const tard = S.map(s => s.retard).filter(r => r)
+  return { jours: S.length, aTemps: S.length - tard.length, enRetard: tard.length ? resumer(tard).souvent : 0, ...resumer(S.map(s => s.retard)), avance: resumer(S.map(s => s.avance)).parfois }
 }

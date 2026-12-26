@@ -124,6 +124,7 @@ class Periode:
         self.soir = soir; self.meta, P = courses(reseau); utiles = {c: k for k, c in enumerate(sorted({cle(n) for n in P.nom}))}; P['g'] = [utiles[cle(n)] for n in P.nom]; self.P = P
         self.d = d = observes(passages, noms, (self.meta['lo'], self.meta['hi']), utiles); n = d.groupby(['ligne', 'g']).size(); vues = set(n.index[n > 500])
         self.vue = np.array([x in vues for x in zip(P.ligne, P.g)]) # gares où la ligne a été observée en 2025
+        q = P[~self.vue]; self.nonVues = {l: sorted(set(g)) for l, g in q.nom.groupby(q.ligne)} # la page signale les trajets qui passent par ces gares
         a, b = (63000, 73800) if soir else (25200, 36000); q = d[(d.th >= a) & (d.th < b) & (d.dep == soir)] # départs de 17 h 30 à 20 h 30, arrivées de 7 h à 10 h
         self.annee = {l: taux(g.est, g.jour) for l, g in q.groupby('ligne')}
         utile = self.vue & ((P.t >= a) & (P.t < b) & ((P.rang > 0) | soir)).to_numpy(); self.rangees = {l: np.flatnonzero(utile & (P.ligne == l)) for l in self.annee}
@@ -131,7 +132,7 @@ class Periode:
 
 def ecrire(f, T, jours, F, sorte):
     M, D = coder(T.P, F); secs = [('sorte', sorte.astype(np.uint8)), ('retard', D.T.ravel())]
-    j = json.dumps({'source': 'ART, circulations ferroviaires 2025, Licence Ouverte 2.0', 'horaire': T.meta['date'], 'lignes': sorted(set(LIGNES.values())), 'jours': jours, 'courses': len(sorte), 'passages': len(T.P),
+    j = json.dumps({'source': 'ART, circulations ferroviaires 2025, Licence Ouverte 2.0', 'horaire': T.meta['date'], 'lignes': sorted(set(LIGNES.values())), 'jours': jours, 'nonVues': T.nonVues, 'courses': len(sorte), 'passages': len(T.P),
         'secs': [[n, v.dtype.name, len(v)] for n, v in secs]}, ensure_ascii=False, separators=(',', ':')).encode(); j += b' ' * (-(len(j) + 4) % 4); b = len(j).to_bytes(4, 'little') + j
     for _, v in secs: y = v.tobytes(); b += y + b'\0' * (-len(y) % 4)
     z = gzip.compress(b, 9, mtime=0); open(f, 'wb').write(z); return len(z)

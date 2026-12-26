@@ -5,8 +5,9 @@ export const INCONNU = 63 // minutes : aucun train comparable observé
 export const OBSERVEE = 0, EMPRUNTEE = 1 // d'où viennent les retards d'une course ; 2 : aucune donnée
 
 /**
- * `g` : le réseau lu par `lire`, dont ce fichier suit l'ordre. Renvoie { jours, sorte, evenement, minutes } : `evenement[k]` place le passage k
- * dans g.arr et g.dep, `minutes[k * jours.length + j]` est son retard le jour j (minutes entières, arrondies en dessous), `sorte` va par course.
+ * `g` : le réseau lu par `lire`, dont ce fichier suit l'ordre. Renvoie { jours, sorte, nonVues, lignes, evenement, minutes } : `evenement[k]` place le passage k
+ * dans g.arr et g.dep, `minutes[k * jours.length + j]` est son retard le jour j (minutes entières, arrondies en dessous), `sorte` va par course,
+ * `nonVues` donne par ligne les noms des gares sans horaires observés, où les retards sont prolongés ou empruntés.
  */
 export function lireRetards(ab, g) {
   const { meta, s } = sections(ab), J = meta.jours.length, minutes = Uint8Array.from(s.retard), evenement = new Int32Array(meta.passages)
@@ -22,5 +23,5 @@ export function lireRetards(ab, g) {
     courses += g.nc[p]
   }
   if (meta.horaire !== g.meta.date || k !== meta.passages || courses !== meta.courses) throw new Error('retards calculés pour un autre horaire')
-  return { jours: meta.jours, sorte: s.sorte, evenement, minutes }
+  return { jours: meta.jours, sorte: s.sorte, nonVues: meta.nonVues, lignes, evenement, minutes }
 }

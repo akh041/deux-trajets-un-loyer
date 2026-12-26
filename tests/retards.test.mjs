@@ -9,6 +9,8 @@ const mesures = readFileSync(ici('public/mesures/retards-2025.csv'), 'utf8').tri
 for (const [periode, dossier, de, a] of [['matin', '', 7, 10], ['soir', 'soir/', 17.5, 20.5]]) test(`jours rejoués du ${periode} : placés sur le bon train, taux de retard de 2025 retrouvés à 1 point près`, () => {
   const lu = f => ouvrir(ici(`public/donnees/${dossier}${f}`)), g = lire(lu('reseau.bin.gz')), r = lireRetards(lu('retards.bin.gz'), g), J = r.jours.length
   assert.equal(new Set(r.jours).size, 60)
+  assert.deepEqual(Object.entries(r.nonVues).map(([l, v]) => [l, v.length]), [['A', 35], ['B', 30], ['E', 3]])
+  for (const [l, v] of Object.entries(r.nonVues)) for (const n of v) assert.ok(g.meta.noms.includes(n), `${l} ${n}`)
   const compte = {}, vues = new Set()
   let motif = 0
   r.evenement.forEach((e, k) => {
