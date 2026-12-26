@@ -107,3 +107,23 @@ export function prixMinute(F, p, qui) {
   }
   return r
 }
+
+/**
+ * Départage quelques logements { a, b (minutes finies), l (€/mois), m2 } : pour chacun, { battu, de, a }.
+ * `battu` : rang d'un autre, au moins aussi bien sur les deux trajets, le loyer et la surface, et mieux sur l'un des quatre ; null si aucun.
+ * `de`, `a` : quand une minute de trajet, pour A ou pour B, vaut entre `de` et `a` €/mois, c'est lui qui a le plus petit loyer + trajets (la surface ne compte pas) ; null s'il n'est jamais en tête.
+ */
+export function arbitrer(L) {
+  const bat = (q, p) => q.a <= p.a && q.b <= p.b && q.l <= p.l && q.m2 >= p.m2 && (q.a < p.a || q.b < p.b || q.l < p.l || q.m2 > p.m2)
+  const battu = L.map(p => L.reduce((m, q, j) => bat(q, p) && (m === null || bat(q, L[m])) ? j : m, null)) // un logement lui-même non battu
+  return L.map((p, i) => {
+    let de = 0, a = battu[i] === null ? Infinity : 0
+    for (const q of L) {
+      const minutes = total(q) - total(p), euros = p.l - q.l
+      if (minutes > 0) de = Math.max(de, euros / minutes)
+      else if (minutes < 0) a = Math.min(a, euros / minutes)
+      else if (euros > 0) a = 0
+    }
+    return { battu: battu[i], ...de < a ? { de, a } : { de: null, a: null } }
+  })
+}

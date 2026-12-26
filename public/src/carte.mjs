@@ -113,13 +113,13 @@ export class Carte {
     this.carres.change = true; this.m.triggerRepaint()
   }
   effacer() { if (this.carres) { this.carres.couleur.fill(0); this.carres.change = true; this.m.triggerRepaint() } this.proposer([]); this.choisir(null); this.bulle.remove() }
-  /** Étiquettes du travail de A, de celui de B et de l'annonce ; une adresse absente n'en a pas. */
+  /** Étiquettes du travail de A, de celui de B, de l'annonce ouverte, puis des autres annonces ({ …, etiquette }) ; une adresse absente n'en a pas. */
   situer(adresses) {
     for (const r of this.adresses) r.remove()
     this.adresses = adresses.flatMap((a, k) => {
       if (!a) return []
       const e = document.createElement('div')
-      e.className = 'adresse ' + ['a', 'b', 'ici'][k]; e.textContent = ['A', 'B', 'Ici'][k]; e.title = a.nom
+      e.className = 'adresse ' + (['a', 'b', 'ici'][k] ?? 'gardee'); e.textContent = ['A', 'B', 'Ici'][k] ?? a.etiquette; e.title = a.nom
       return [new ml.Marker({ element: e }).setLngLat([a.lo, a.la]).addTo(this.m)]
     })
     this.degager()
@@ -137,13 +137,14 @@ export class Carte {
     this.reperes.forEach(({ r }, k) => r.setOffset([pris[k].x - vrais[k].x, pris[k].y - vrais[k].y]))
     for (const r of this.adresses) {
       const o = this.m.project(r.getLngLat())
+      const large = r.getElement().offsetWidth / 2 || 17
       let choix, pire = Infinity
       for (const d of [32, 46, 60]) for (const angle of [-90, 90, 0, 180, -45, -135, 45, 135]) {
         const x = d * Math.cos(angle * Math.PI / 180), y = d * Math.sin(angle * Math.PI / 180)
-        const gene = pris.reduce((s, p) => s + Math.max(0, 35 - Math.max(Math.abs(p.x - o.x - x), Math.abs(p.y - o.y - y))), 0) // 35 px : deux demi-largeurs
+        const gene = pris.reduce((s, p) => s + Math.max(0, Math.min(large + (p.large ?? 17) + 1 - Math.abs(p.x - o.x - x), 35 - Math.abs(p.y - o.y - y))), 0) // 35 px : deux demi-hauteurs
         if (gene < pire) { pire = gene; choix = { x, y, d, angle } }
       }
-      r.setOffset([choix.x, choix.y]); pris.push({ x: o.x + choix.x, y: o.y + choix.y })
+      r.setOffset([choix.x, choix.y]); pris.push({ x: o.x + choix.x, y: o.y + choix.y, large })
       const s = r.getElement().style; s.setProperty('--trait', choix.d + 'px'); s.setProperty('--angle', choix.angle + 180 + 'deg')
     }
   }

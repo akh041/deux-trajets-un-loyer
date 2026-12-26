@@ -65,6 +65,14 @@ summary:hover { background: var(--rose); }
 .mieux { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 8px; font-size: .9375rem; }
 .mieux small { display: block; color: var(--doux); font-size: .8125rem; }
 .jugee details { border-top: 1px solid var(--trait); margin: 0 0 10px; } .jugee summary { padding: 11px 0; }
+#comparaison { padding: 4px 14px 14px; border-bottom: 1px solid var(--trait); margin-bottom: 14px; } #comparaison:empty { display: none; }
+#comparaison > p { margin: 0 0 8px; font-size: .9375rem; color: var(--doux); text-wrap: pretty; } #comparaison > .note { font-size: .8125rem; } #comparaison > .note:empty { display: none; }
+#comparaison table { width: 100%; border-collapse: collapse; font-size: .9375rem; margin-bottom: 8px; }
+#comparaison th, #comparaison td { padding: 8px 0 0 10px; text-align: right; vertical-align: top; white-space: nowrap; font-weight: 600; } #comparaison thead th { padding-top: 0; font-size: .8125rem; color: var(--doux); font-weight: 400; vertical-align: middle; }
+#comparaison tr > :first-child { padding-left: 8px; text-align: left; white-space: normal; } #comparaison tr > :last-child { padding-right: 8px; }
+#comparaison tbody { border-top: 1px solid var(--trait); } #comparaison thead + tbody { border-top-color: #a79dab; } #comparaison .ouverte { background: var(--rose); }
+#comparaison td[colspan] { padding-top: 4px; padding-bottom: 10px; font-weight: 400; } #comparaison td p { margin: 0 0 2px; }
+#comparaison small { display: block; font-size: .8125rem; font-weight: 400; line-height: 1.4; color: var(--doux); } #comparaison th .texte { text-align: left; overflow-wrap: anywhere; }
 .exemple { margin-bottom: 10px !important; padding: 8px 12px; background: var(--rose); border-radius: 8px; color: var(--encre) !important; }
 #lecture { margin-top: 6px; font-size: .875rem; color: var(--doux); } #lecture summary { display: inline-block; padding: 6px 0; color: var(--prune); text-decoration: underline; text-underline-offset: 3px; } #lecture summary:hover { background: none; }
 #lecture dl { margin: 4px 0 8px; display: grid; gap: 6px; } #lecture dt, #lecture dd { display: inline; margin: 0; } #lecture dt { color: var(--encre); font-weight: 600; } #lecture dt::after { content: ' : '; }
@@ -128,6 +136,7 @@ footer a { color: var(--prune); font-weight: 600; text-underline-offset: 3px; } 
 
 .adresse { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; border: 2px solid #fff; color: #fff; font-weight: 700; box-shadow: 0 1px 5px #221a2680; z-index: 0; }
 .adresse.a { background: var(--a); } .adresse.b { background: var(--b); } .adresse.ici { background: var(--encre); font-size: .875rem; }
+.adresse.gardee { width: auto; height: 28px; padding: 0 8px; background: var(--plan); color: var(--encre); border-color: var(--encre); font-size: .8125rem; white-space: nowrap; } .adresse.gardee::after { background: var(--encre); }
 .adresse::after { content: ''; position: absolute; left: 50%; top: 50%; width: var(--trait); height: 4px; margin-top: -2px; border-radius: 2px; background: inherit; transform-origin: 0 50%; transform: rotate(var(--angle)); z-index: -1; pointer-events: none; } /* trait de l'étiquette à l'adresse exacte */
 .repere { border: 2px solid #fff; box-shadow: 0 1px 4px #221a2680; padding: 0; z-index: 1; }
 .repere:hover, .repere.choisi { background: #d13c8f; z-index: 3; }
