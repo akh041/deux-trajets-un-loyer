@@ -1,7 +1,7 @@
 // Les annonces suivies : lecture d'une saisie ou d'un lien, écriture dans le lien, noms affichés, doublons.
 // Une annonce : { ici: { la, lo, nom }, prix, m2, nom, url, etat, avisA, avisB } ; tout sauf `ici` peut être null.
 
-export const ANNONCES_MAX = 8, NOM_MAX = 60, URL_MAX = 1000
+export const ANNONCES_MAX = 12, NOM_MAX = 60, URL_MAX = 1000
 /** États possibles ; null : à visiter. */
 export const ETATS = { vue: 'Vue', ecartee: 'Écartée' }
 /** Avis de A ou de B sur une annonce ; null : pas encore donné. */

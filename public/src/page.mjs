@@ -4,6 +4,7 @@ import { brancher } from './adresse.mjs'
 import { Carte, TEINTES } from './carte.mjs'
 import { arbitrer, departager } from './compromis.mjs'
 import { ANNONCES_MAX, ETATS, AVIS, vierge, sansValeurs, lirePrix, lireM2, lireNom, lireUrl, lireValeur, lireAnnonces, ecrireAnnonces, lireValeurs, ecrireValeurs, nommer, doublon } from './annonces.mjs'
+import * as carnet from './carnet.mjs'
 import { a_, de_, jours as enJours } from './mots.mjs'
 import { TOLERANCE } from './retards.mjs'
 
@@ -13,9 +14,14 @@ const nombre = new Intl.NumberFormat('fr-FR'), euros = v => nombre.format(Math.r
 
 // --- Réglages et lien partageable (après le #, donc jamais envoyés au serveur)
 const PLAFOND = { budget: 6000, maxA: 360, maxB: 360 } // au-delà des curseurs, un lien peut garder une limite jusqu'ici
+const coffre = () => localStorage // le nom seul de `localStorage` peut lever une erreur
+/** La recherche gardée dans ce navigateur, { lien, quand }, ou null. */
+const gardee = () => { const g = carnet.lire(coffre); return g && lireLien(g.lien) ? g : null }
+let reprise = null // la recherche gardée, quand elle s'ouvre à la place de l'exemple
+if (location.hash.length < 2) { reprise = gardee(); if (reprise) history.replaceState({ suit: true }, '', '#' + reprise.lien) }
 let E = lireLien() ?? exemple()
-function lireLien() {
-  const p = new URLSearchParams(location.hash.slice(1))
+function lireLien(texte = location.hash.slice(1)) {
+  const p = new URLSearchParams(texte)
   const lieu = (c, texte = p.get(c)) => { const [la, lo, ...nom] = (texte ?? '').split(','); return +la > 47 && +la < 50 && +lo > 1 && +lo < 4 ? { la: +la, lo: +lo, nom: nom.join(',').slice(0, 120) || `${la}, ${lo}` } : null }
   const refus = ['a', 'b'].filter(c => p.get(c) && !lieu(c)) // hors zone ou illisible : à dire, pas à taire
   // une valeur entre deux crans, ou hors de l'échelle, prend le cran le plus proche ; illisible ou absente, la valeur par défaut. `ajustees` : ce que le lien demandait et n'a pas eu
@@ -44,11 +50,81 @@ function parametres(i = E.i) {
 }
 function ecrireLien(remplacer = false) {
   const p = parametres()
+  garder()
   if ((!E.exemple || E.touche) && location.hash !== '#' + p) {
-    history[remplacer || performance.now() - ecrit < 1000 ? 'replaceState' : 'pushState'](null, '', '#' + p); ecrit = performance.now()
+    history[remplacer || performance.now() - ecrit < 1000 ? 'replaceState' : 'pushState']({ suit }, '', '#' + p); ecrit = performance.now()
   }
   return location.href.split('#')[0] + '#' + p
 }
+
+// --- Carnet : la recherche modifiée ici est gardée dans ce navigateur ; un lien reçu ne la remplace jamais sans le demander
+let suit = true // cette page écrit dans le carnet ; sinon elle montre autre chose que lui
+let connu = null, depart = null, ailleurs = false, dit = '' // le lien gardé que cette page connaît ; la recherche telle qu'ouverte, tant qu'elle n'a pas changé ; un autre onglet a écrit dans le carnet ; ce que compte l'avis affiché
+const signature = () => parametres(null).toString()
+/** À l'ouverture d'un lien : est-ce la recherche gardée ? `continuer` : on revient en arrière dans une recherche déjà suivie. */
+function situerCarnet(continuer = false) {
+  const g = gardee(); ailleurs = false
+  if (suit && continuer && !E.exemple) { depart = null; garder(); return }
+  connu = g?.lien ?? null; depart = signature(); suit = !g || carnet.memeRecherche(connu, depart); history.replaceState({ suit }, '')
+}
+function garder() {
+  if (!suit && dit !== compte()) direCarnet()
+  if (!suit || intact() || !E.a && !E.b) return
+  const lien = signature(), neuf = exemple()
+  if (lien === connu || depart !== null && carnet.memeRecherche(depart, lien)) return
+  if (connu === null && !annonces().length && ['a', 'b'].every(q => E[q]?.la === neuf[q].la && E[q].lo === neuf[q].lo)) return // l'exemple, à peine essayé
+  const g = gardee()
+  if (g && g.lien !== connu) { suit = false; ailleurs = true; direCarnet(); return }
+  if (carnet.ecrire(coffre, { lien, quand: Date.now() })) { connu = lien; depart = null; if (!$('carnet').contains(document.activeElement)) remplir($('carnet')) }
+}
+/** Va à la recherche `lien` ('' : l'exemple) comme si on venait de l'ouvrir. */
+function naviguer(lien) { history.pushState({ suit: false }, '', lien ? '#' + lien : location.pathname + location.search); ouvrirLien() }
+const bouton = (texte, onclick) => h('button', { type: 'button', onclick }, texte), pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`
+const voirAnnonces = () => annonces().length > 0 && bouton(annonces().length > 1 ? `Voir les ${annonces().length} annonces` : 'Voir l’annonce', () => { $('annonce').open = true; $('annonce').querySelector('summary').focus({ preventScroll: true }); $('annonce').scrollIntoView({ behavior: 'smooth' }) })
+const leJour = (mot, quand) => quand ? ` ${mot} ${new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' }).format(quand)}` : ''
+const intact = () => !!E.exemple && !E.touche, compte = () => [annonces().length, intact(), !!(E.a && E.b)].join()
+/** En haut de la page : ce que contient le lien ouvert, et ce que devient la recherche gardée. */
+function direCarnet() {
+  const n = annonces().length, contient = n > 0 && h('p', {}, h('strong', {}, `${connu !== null && suit ? 'Votre recherche' : 'Ce lien'} contient ${pluriel(n, 'annonce')}${n > 1 ? ' à comparer' : ''}.`)), g = suit ? null : gardee()
+  dit = compte()
+  if (reprise) return remplir($('carnet'), h('p', {}, h('strong', {}, `Votre recherche${leJour('du', reprise.quand)} est reprise.`), ' Elle est gardée dans ce navigateur.'), h('div', { class: 'pistes' }, voirAnnonces(), bouton('Repartir de zéro', repartir)))
+  if (!g) return remplir($('carnet'), contient, contient && h('div', { class: 'pistes' }, voirAnnonces()))
+  const G = lireLien(g.lien), siens = [G.annonce, ...G.autres].filter(x => x.ici).length, lieux = ['a', 'b'].map(q => G[q]?.nom.split(',')[0]).filter(Boolean).join(' et ')
+  remplir($('carnet'), !ailleurs && contient,
+    h('p', {}, `${ailleurs ? 'Votre recherche gardée a changé dans un autre onglet' : 'Vous avez déjà une recherche gardée'} : ${lieux}${siens ? `, ${pluriel(siens, 'annonce')}` : ''}${g.quand ? `, modifiée${leJour('le', g.quand)}` : ''}. ${intact() ? '' : 'Ce que vous changez ici ne la touche pas.'}`),
+    h('div', { class: 'pistes' }, !ailleurs && voirAnnonces(), n > 0 && G.a && G.b && E.a && E.b && bouton(`Ajouter ${n > 1 ? 'ces annonces' : 'cette annonce'} à la mienne`, () => ajouter(g, G)), bouton('Reprendre la mienne', () => naviguer(g.lien)),
+      !intact() && bouton('Garder celle-ci à la place', () => remplacer(g))))
+}
+/** Dit ce qui vient d'être fait du carnet ; « Annuler » remet `avant` et rouvre `lien`. */
+function direFait(texte, avant, lien, ...suite) {
+  const annuler = bouton('Annuler', () => { carnet.ecrire(coffre, avant); naviguer(lien); $('carnet').querySelector('button')?.focus() })
+  remplir($('carnet'), h('p', {}, texte), ...suite, h('div', { class: 'pistes' }, annonces().length > 0 && voirAnnonces(), annuler)); annuler.focus()
+}
+const refuse = () => remplir($('carnet'), h('p', {}, 'Ce navigateur refuse d’enregistrer : rien n’a été changé. Copiez le lien pour garder cette recherche.'))
+function remplacer(g) {
+  valider(); const lien = signature()
+  if (!carnet.ecrire(coffre, { lien, quand: Date.now() })) return refuse()
+  naviguer(lien); direFait('C’est maintenant cette recherche qui est gardée.', g, lien)
+}
+function repartir() {
+  const g = gardee(); if (!carnet.ecrire(coffre, null)) return refuse()
+  naviguer(''); direFait('Recherche effacée de ce navigateur.', g, g?.lien ?? '')
+}
+/** Réunit les annonces affichées et la recherche gardée `g`, lue dans `G`. */
+function ajouter(g, G) {
+  valider(); const ici = signature(), vue = X => ({ a: X.a, b: X.b, surface: X.surface, annonces: [X.annonce, ...X.autres].filter(x => x.ici), valeurs: X.valeurs }), r = carnet.reunir(vue(G), vue(E))
+  const [annonce = vierge(), ...autres] = r.annonces, avant = E
+  E = { ...G, annonce, autres, valeurs: r.valeurs }; const lien = signature(), N = noms()
+  if (!carnet.ecrire(coffre, { lien, quand: Date.now() })) { E = avant; return refuse() }
+  const dire = { adresse: ['adresse'], m2: ['surface', v => `${v}\u00a0m²`], prix: ['loyer', euros], nom: ['nom'], url: ['lien web', v => new URL(v).hostname], etat: ['état', v => ETATS[v]], avisA: ['avis de A', v => AVIS[v]], avisB: ['avis de B', v => AVIS[v]], minuteA: ['une minute pour A', eurosFins], minuteB: ['une minute pour B', eurosFins], m2A: ['un m² pour A', eurosFins], m2B: ['un m² pour B', eurosFins] }
+  const L = r.differences.map(({ x, champ, garde, recu }) => { const [mot, ecrire = v => v] = dire[champ], [u, v] = [ecrire(garde), ecrire(recu)]; return h('li', {}, `${x ? `«\u00a0${N.get(x)}\u00a0», ` : ''}${mot} : ${u === v ? 'deux adresses différentes, la vôtre reste' : `${u}, et non ${v}`}`) })
+  naviguer(lien)
+  const n = r.ajoutees.length, c = r.completees.length
+  direFait(n || c ? `${enumerer([n && `${pluriel(n, 'annonce')} ajoutée${n > 1 ? 's' : ''}`, c && `${pluriel(c, 'annonce')} complétée${c > 1 ? 's' : ''}`].filter(Boolean))} dans votre recherche. Vos adresses de travail et vos réglages n’ont pas changé.` : 'Votre recherche avait déjà toutes ces annonces.', g, ici,
+    r.enTrop.length > 0 && h('p', {}, h('strong', {}, `Faute de place, ${ANNONCES_MAX} au plus, non ajoutée${r.enTrop.length > 1 ? 's' : ''} : `), `${enumerer([...nommer(r.enTrop, x => `${x.m2 ?? E.surface}\u00a0m²`).values()].map(t => `«\u00a0${t}\u00a0»`))}.`),
+    L.length > 0 && h('details', {}, h('summary', {}, `${pluriel(L.length, 'différence')} : votre version est gardée`), h('ul', {}, L)))
+}
+const eurosFins = v => `${nombre.format(v)}\u00a0€`
 
 // --- Dialogue avec le calcul : pendant un calcul, seule la dernière demande attend
 const ouvrier = new Worker(new URL('./ouvrier.mjs', import.meta.url), { type: 'module' }), attentes = new Map()
@@ -663,16 +739,20 @@ function direPertes() {
     E.perdus > 0 && h('p', {}, `Dans les annonces de ce lien, ${E.perdus > 1 ? `${E.perdus} valeurs illisibles sont ignorées` : 'une valeur illisible est ignorée'}.`),
     E.perdues > 0 && h('p', {}, 'Dans ce lien, une valeur illisible pour une minute ou un m² est ignorée.'))
 }
-addEventListener('hashchange', () => { E = lireLien() ?? exemple(); relu = true; remplir($('retrait')); afficherReglages(); chercher(true) })
+function ouvrirLien(continuer = false) {
+  frappes.forEach(f => f.annuler()); frappes.clear(); ecrit = -Infinity
+  E = lireLien() ?? exemple(); relu = true; reprise = null; remplir($('retrait')); afficherReglages(); situerCarnet(continuer); if (continuer && suit) remplir($('carnet')); else direCarnet(); chercher(true)
+}
+addEventListener('hashchange', () => ouvrirLien(history.state?.suit === true))
 function sources() {
   const d = donnees.date, jour = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeZone: 'UTC' }).format(Date.UTC(d.slice(0, 4), d.slice(4, 6) - 1, d.slice(6)))
   remplir($('sources'),
     h('p', {}, `Horaires théoriques du ${jour}, sans les lignes ouvertes après cette date. Trajets en transports et à pied, 2 minutes de marge à chaque changement, depuis le centre d’un carré de 200 m. Seuls les carrés où au moins 10 ménages louent dans le privé sont proposés.`),
     h('p', {}, 'Horaires : Île-de-France Mobilités (Licence Mobilités). Retards : Autorité de régulation des transports, 2025. Rues : © contributeurs OpenStreetMap (ODbL). Loyers : Estimations ANIL, à partir des données du Groupe SeLoger et de leboncoin, 2025 ; dans Paris, écarts entre quartiers d’après l’OLAP, 2025. Population : Source : Insee, Filosofi 2021. Fond de carte et recherche d’adresses : IGN.'),
-    h('p', {}, 'Le calcul se fait dans votre navigateur. Seul le texte tapé dans les champs d’adresse part chez l’IGN, qui trouve le lieu et fournit le fond de carte.'),
+    h('p', {}, 'Le calcul se fait dans votre navigateur, qui garde aussi votre dernière recherche ; elle n’est envoyée nulle part. Seul le texte tapé dans les champs d’adresse part chez l’IGN, qui trouve le lieu et fournit le fond de carte.'),
     h('p', {}, h('a', { href: 'methode.html' }, 'Méthode, écarts mesurés et limites')))
 }
 
-afficherReglages()
+afficherReglages(); situerCarnet(); direCarnet()
 Carte.creer($('carte'), { auSurvol: survol, auClic: (k, point) => { if (!resultat) return; if (k >= 0) ouvrir(donnees.lieux[k]); else carte.annoncer(point, h('div', {}, 'Pas de proposition ici : moins de 10 ménages y louent dans le privé, ou l’endroit est hors d’Île-de-France.')) }, autour: [E.a, E.b].filter(Boolean) }).then(c => { carte = c; dessiner(true) })
   .catch(e => { console.warn(e); remplir($('carte'), h('p', { class: 'alerte' }, 'La carte ne peut pas s’afficher ici (WebGL indisponible). Les propositions restent utilisables.')) })

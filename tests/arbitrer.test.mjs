@@ -8,7 +8,7 @@ test('l’annonce désignée pour chaque valeur de la minute est celle d’un ex
   let battus = 0, tetes = 0, jamais = 0
   for (let cas = 0; cas < 3000; cas++) {
     // peu de valeurs différentes, pour que les égalités et les alignements soient fréquents
-    const L = Array.from({ length: 1 + tirer(8) }, () => ({ a: 10 + tirer(12), b: 10 + tirer(12), l: 600 + 10 * tirer(20), m2: 30 + 5 * tirer(3) })), V = arbitrer(L)
+    const L = Array.from({ length: 1 + tirer(12) }, () => ({ a: 10 + tirer(12), b: 10 + tirer(12), l: 600 + 10 * tirer(20), m2: 30 + 5 * tirer(3) })), V = arbitrer(L)
     const t = L.map(p => p.a + p.b), pire = (p, q) => q.a <= p.a && q.b <= p.b && q.l <= p.l && q.m2 >= p.m2 && JSON.stringify(q) !== JSON.stringify(p)
     // les gagnants ne changent qu'aux croisements : il suffit d'essayer un point entre deux croisements voisins
     const bornes = [0, ...L.flatMap((p, i) => L.map((q, j) => (p.l - q.l) / (t[j] - t[i]))).filter(v => v > 0 && Number.isFinite(v)), 1e6].sort((x, y) => x - y).filter((v, k, T) => !k || v - T[k - 1] > 1e-9)

@@ -1,5 +1,6 @@
 // Carte : fond de l'IGN, carrés de 200 m dessinés en WebGL sous les noms de lieux, repères des adresses et des propositions.
 import * as ml from '../externe/maplibre-gl/maplibre-gl.mjs'
+import { placer } from './etiquettes.mjs'
 
 const FOND = 'https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/gris.json'
 /** Du meilleur (foncé) au moins bon (clair) : une seule teinte. */
@@ -124,7 +125,7 @@ export class Carte {
     })
     this.degager()
   }
-  /** Rend chaque numéro lisible et cliquable : ceux qui se recouvrent s'écartent de quelques pixels, et les étiquettes A et B vont du côté le plus libre, reliées à l'adresse par un trait. */
+  /** Rend chaque numéro lisible et cliquable : ceux qui se recouvrent s'écartent de quelques pixels, et les étiquettes d'adresses vont du côté le plus libre, reliées à leur point par un trait. */
   degager() {
     const vrais = this.reperes.map(({ r }) => this.m.project(r.getLngLat())), pris = vrais.map(({ x, y }) => ({ x, y }))
     for (let tour = 0; tour < 40; tour++) for (let i = 0; i < pris.length; i++) for (let j = 0; j < i; j++) {
@@ -135,18 +136,11 @@ export class Carte {
       pris[i].x += e * x; pris[i].y += e * y; pris[j].x -= e * x; pris[j].y -= e * y
     }
     this.reperes.forEach(({ r }, k) => r.setOffset([pris[k].x - vrais[k].x, pris[k].y - vrais[k].y]))
-    for (const r of this.adresses) {
-      const o = this.m.project(r.getLngLat())
-      const large = r.getElement().offsetWidth / 2 || 17
-      let choix, pire = Infinity
-      for (const d of [32, 46, 60]) for (const angle of [-90, 90, 0, 180, -45, -135, 45, 135]) {
-        const x = d * Math.cos(angle * Math.PI / 180), y = d * Math.sin(angle * Math.PI / 180)
-        const gene = pris.reduce((s, p) => s + Math.max(0, Math.min(large + (p.large ?? 17) + 1 - Math.abs(p.x - o.x - x), 35 - Math.abs(p.y - o.y - y))), 0) // 35 px : deux demi-hauteurs
-        if (gene < pire) { pire = gene; choix = { x, y, d, angle } }
-      }
-      r.setOffset([choix.x, choix.y]); pris.push({ x: o.x + choix.x, y: o.y + choix.y, large })
-      const s = r.getElement().style; s.setProperty('--trait', choix.d + 'px'); s.setProperty('--angle', choix.angle + 180 + 'deg')
-    }
+    const places = placer(this.adresses.map(r => { const { x, y } = this.m.project(r.getLngLat()); return { x, y, large: r.getElement().offsetWidth / 2 || 17 } }), pris)
+    this.adresses.forEach((r, k) => {
+      const { x, y, d, angle } = places[k], s = r.getElement().style
+      r.setOffset([x, y]); s.setProperty('--trait', d + 'px'); s.setProperty('--angle', angle + 180 + 'deg')
+    })
   }
   /** Propositions numérotées ; `choisir(i)` au clic. */
   proposer(P, choisir) {

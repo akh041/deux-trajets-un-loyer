@@ -84,6 +84,7 @@ summary:hover { background: var(--rose); }
 #suivi { display: contents; } #suivi span { grid-column: 2; font-size: .8125rem; color: var(--doux); } #suivi span:empty { display: none; }
 #retrait { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 14px 14px; padding: 8px 12px; background: var(--rose); border-radius: 8px; font-size: .9375rem; } #retrait:empty { display: none; } #retrait p { margin: 0; overflow-wrap: anywhere; }
 #retrait button { flex: none; height: 36px; padding: 0 12px; border: 1px solid #a79dab; border-radius: 8px; background: var(--plan); } #retrait button:hover { border-color: var(--prune); }
+#carnet { margin-top: 14px; padding: 10px 12px; border: 1px solid #a79dab; border-radius: 8px; font-size: .875rem; } #carnet:empty { display: none; } #carnet p { margin: 0 0 4px; } #carnet ul { margin: 4px 0 0; padding-left: 18px; overflow-wrap: anywhere; } #carnet summary { cursor: pointer; padding: 4px 0; }
 #corrections { margin-top: 14px; display: grid; gap: 4px; padding: 8px 12px; background: var(--rose); border-radius: 8px; font-size: .875rem; } #corrections:empty { display: none; } #corrections p { margin: 0; }
 .exemple { margin-bottom: 10px !important; padding: 8px 12px; background: var(--rose); border-radius: 8px; color: var(--encre) !important; }
 #lecture { margin-top: 6px; font-size: .875rem; color: var(--doux); } #lecture summary { display: inline-block; padding: 6px 0; color: var(--prune); text-decoration: underline; text-underline-offset: 3px; } #lecture summary:hover { background: none; }
@@ -183,5 +184,5 @@ footer a { color: var(--prune); font-weight: 600; text-underline-offset: 3px; } 
   .trajet, .jours, .minute, .detail, .duo, .conclusion { margin-left: 0; }
   .vers-carte { display: block; }
 }
-@media (pointer: coarse) { .suivi select, .grille input { height: 44px; } .grille .lettre { margin-top: 11px; } .retour input { width: 24px; height: 24px; } .texte { padding: 10px 0; margin: -4px 0; } footer a { display: inline-block; padding: 12px 0; } .modes button { height: 40px; } }
+@media (pointer: coarse) { .pistes button { height: auto; min-height: 44px; } .suivi select, .grille input { height: 44px; } .grille .lettre { margin-top: 11px; } .retour input { width: 24px; height: 24px; } .texte { padding: 10px 0; margin: -4px 0; } footer a { display: inline-block; padding: 12px 0; } .modes button { height: 40px; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }

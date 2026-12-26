@@ -5,7 +5,7 @@ import { arbitrer, departager } from '../public/src/compromis.mjs'
 let graine = 11
 const tirer = n => (graine = graine * 48271 % 2147483647) % n
 // peu de valeurs différentes, pour que les égalités soient fréquentes
-const liste = () => Array.from({ length: 1 + tirer(8) }, () => ({ a: 10 + tirer(12), b: 10 + tirer(12), l: 600 + 10 * tirer(20), m2: 30 + 5 * tirer(4) }))
+const liste = () => Array.from({ length: 1 + tirer(12) }, () => ({ a: 10 + tirer(12), b: 10 + tirer(12), l: 600 + 10 * tirer(20), m2: 30 + 5 * tirer(4) }))
 // une fois sur deux des valeurs rondes, qui font des égalités
 const avis = () => { const rond = tirer(2); return { minute: tirer(8) ? rond ? 5 * tirer(5) : tirer(300) / 10 : null, m2: tirer(3) ? rond ? tirer(5) : tirer(200) / 10 : null } }
 const pire = (p, q) => q.a <= p.a && q.b <= p.b && q.l <= p.l && q.m2 >= p.m2 && (q.a < p.a || q.b < p.b || q.l < p.l || q.m2 > p.m2)
