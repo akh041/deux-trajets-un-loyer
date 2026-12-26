@@ -136,12 +136,23 @@ const reponses = {
     }
     annonces = L
     return L.map(x => x.reponse)
+  },
+  /** Une annonce sans adresse, connue par ses `gares` (noms) et sa `commune` (code) : { probleme } ou son jugement et ses `lieux` (voir quartier.mjs). */
+  async quartier(R, { gares, commune, prix, surface }) {
+    const { quartier, jugerQuartier } = await import('./quartier.mjs'), { lieux, probleme } = await quartier(R, { gares, commune })
+    if (probleme) return { probleme }
+    const cas = aSurface(R, surface), r = jugerQuartier(R, cas, lieux, prix)
+    return { ...r, lieux, possibles: cas.lieux.length, communes: [...new Set(lieux.map(i => nomCommune(R.lieux.communes[R.lieux.commune[i]].nom)))], partout: r.partout.map(q => decrire(R, q, cas.detail)) }
   }
+}
+/** La dernière recherche, refaite pour une autre surface au plus une fois. */
+function aSurface(R, surface) {
+  if (!surfaces.has(surface)) surfaces.set(surface, R.aSurface(etat, surface))
+  return surfaces.get(surface)
 }
 /** Une annonce jugée : { reponse, cas, domicile }, où `rejouerJours` ajoute `bilan`. */
 async function evaluerUne(R, { ici, prix, surface }) {
-  if (!surfaces.has(surface)) surfaces.set(surface, R.aSurface(etat, surface))
-  const cas = surfaces.get(surface), r = await R.evaluer(cas, ici, prix)
+  const cas = aSurface(R, surface), r = await R.evaluer(cas, ici, prix)
   if (!r) return { reponse: null }
   const { p, jours, commune, estime, chez, chezSoir, trajets, retours, horaires, nombre, mieux } = r
   return {

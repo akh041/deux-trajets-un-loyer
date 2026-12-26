@@ -59,11 +59,27 @@ export function tuilesDe(la, lo, max, index) {
   return tuilesAutour(...plan(la, lo), max * PAS.vitesse, index.cote).filter(n => existe.has(n))
 }
 
+/** Assemble les tuiles nommées et y prépare la marche : { g, M }. */
+async function ouvrirRues(noms, ouvrir) {
+  const g = assembler(await Promise.all(noms.map(async n => [n, await ouvrir(n)])))
+  return { g, M: new Marcheur(g) }
+}
+/** Secondes de marche déjà calculées par `M.explorer` jusqu'à un point, Infinity au-delà de `max`. */
+const jusqua = (M, max, la, lo) => { const t = Math.min(Infinity, ...M.accrocher(...plan(la, lo)).map(d => M.temps(d))); return t <= max ? Math.round(t) : Infinity }
+
+const ACCES_GARE = 600 // m : en Île-de-France, l'accès le plus loin du centre de sa gare est à 443 m (Orly)
+/** Marche depuis les accès d'une gare en (la, lo), dont `quais` (Set) sont les arrêts, sans le temps passé à l'intérieur : fonction (la, lo) -> secondes, Infinity au-delà de `max`. */
+export async function marcheDepuisGare(la, lo, quais, max, { index, portes, ouvrir }) {
+  const noms = tuilesDe(la, lo, max + ACCES_GARE / PAS.vitesse, index), { g, M } = await ouvrirRues(noms, ouvrir), departs = []
+  for (const n of noms) for (const p of portes.get(n) ?? []) if (quais.has(p.arret)) { const ici = g.noeud.get(n); departs.push({ n: ici[p.a], t: p.ta, p: p.p }, { n: ici[p.b], t: p.tb, p: p.p }) }
+  M.explorer(departs, max)
+  return (la, lo) => jusqua(M, max, la, lo)
+}
+
 /** Marche autour d'une adresse, à `max` secondes au plus. `ouvrir(nom)` rend le contenu décompressé d'une tuile ; `index` : { cote, tuiles }. */
 export async function ruesAutour(la, lo, max, { index, portes, ouvrir }) {
   const [x, y] = plan(la, lo), noms = tuilesDe(la, lo, max, index)
-  const g = assembler(await Promise.all(noms.map(async n => [n, await ouvrir(n)])))
-  const M = new Marcheur(g)
+  const { g, M } = await ouvrirRues(noms, ouvrir)
   M.explorer(M.accrocher(x, y), max)
   return {
     noms,
@@ -77,6 +93,6 @@ export async function ruesAutour(la, lo, max, { index, portes, ouvrir }) {
       return [...r].map(([s, t]) => [s, Math.round(t)])
     },
     /** Marche directe jusqu'à un point, Infinity au-delà de `max`. */
-    vers(la, lo) { const t = Math.min(Infinity, ...M.accrocher(...plan(la, lo)).map(d => M.temps(d))); return t <= max ? Math.round(t) : Infinity }
+    vers: (la, lo) => jusqua(M, max, la, lo)
   }
 }

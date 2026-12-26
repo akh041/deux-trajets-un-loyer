@@ -1,7 +1,7 @@
 // La page : lit les réglages, interroge le calcul (ouvrier.mjs) et montre les propositions.
 import { h, remplir } from './dom.mjs'
 import { brancher, simple } from './adresse.mjs'
-import { arbitrer, departager } from './compromis.mjs'
+import { PRES, arbitrer, auNiveau, departager } from './compromis.mjs'
 import { ANNONCES_MAX, ETATS, AVIS, vierge, sansValeurs, lirePrix, lireM2, lireNom, lireUrl, lireValeur, lireAnnonces, ecrireAnnonces, lireValeurs, ecrireValeurs, nommer, doublon } from './annonces.mjs'
 import * as carnet from './carnet.mjs'
 import { a_, de_, jours as enJours } from './mots.mjs'
@@ -471,7 +471,6 @@ function fermer() {
 }
 
 // --- « Et ici ? » : une annonce face à la recherche en cours
-const PRES = { minutes: 5, euros: 50 } // en dessous des deux, l'écart est plus petit que la précision des durées et des loyers
 const CHAMPS = { m2: { lire: lireM2, nom: 'Surface', attendu: 'de 10 à 200 m²' }, prix: { lire: lirePrix, nom: 'Loyer', attendu: 'de 100 à 20 000 € par mois' } }
 const SUIVI = { nom: { lire: lireNom }, url: { lire: lireUrl, attendu: 'une adresse en https://' } } // ne changent rien au calcul
 const illisible = c => !!$(c).value.trim() && !(CHAMPS[c] ?? SUIVI[c]).lire($(c).value)
@@ -516,7 +515,7 @@ async function juger(montrerPoint = false) {
 }
 /** Place d'une annonce parmi les lieux de la recherche : `serre` si ceux qui font mieux le font de trop peu, `depasse` les limites franchies, `titre` le verdict en quelques mots. */
 function place({ possibles, nombre: n, mieux, l, ...r }) {
-  const fini = v => Math.min(v, 360), serre = n > 0 && mieux.every(q => fini(r.a) + fini(r.b) - q.a - q.b < PRES.minutes && l - q.loyer < PRES.euros), depasse = depassements(r, l)
+  const serre = auNiveau({ ...r, l }, mieux.map(q => ({ ...q, l: q.loyer }))), depasse = depassements(r, l)
   return { serre, depasse, titre: !possibles ? 'Rien à quoi la comparer' : !n ? depasse.length ? 'Hors de vos limites' : 'Aucun lieu ne fait mieux' : serre ? 'Au niveau des meilleurs' : n > 1 ? `${nombre.format(n)} lieux font mieux` : 'Un lieu fait mieux' }
 }
 function verdict(r) {

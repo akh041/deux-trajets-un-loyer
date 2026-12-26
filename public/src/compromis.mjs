@@ -91,6 +91,15 @@ export function battants(F, p) {
   return F.filter(q => q.a <= p.a && q.b <= p.b && q.l <= p.l && (q.a < p.a || q.b < p.b || q.l < p.l)).sort((q, r) => gain(r) - gain(q))
 }
 
+/** Trois lieux au plus pour montrer ce qui bat une annonce, parmi ses `battants` : celui qui la bat du plus, le moins cher, le plus court ; du moins cher au plus cher. */
+export function meilleurs(M) {
+  const min = f => M.reduce((m, q) => f(q) < f(m) ? q : m)
+  return M.length ? [...new Set([M[0], min(q => q.l), min(q => q.a + q.b)])].sort((q, r) => q.l - r.l) : []
+}
+export const PRES = { minutes: 5, euros: 50 } // en dessous des deux, l'écart est plus petit que la précision des durées et des loyers
+/** Les `meilleurs` qui battent `p` le font-ils tous de trop peu pour que ce soit sûr ? */
+export const auNiveau = (p, mieux) => mieux.length > 0 && mieux.every(q => Math.min(p.a, 360) + Math.min(p.b, 360) - q.a - q.b < PRES.minutes && p.l - q.l < PRES.euros)
+
 /**
  * Prix d'une minute de moins depuis `p` : { prix (€/mois par minute), minutes, euros, vers } ; null si aucun lieu du front ne le permet.
  * `qui` : 'a' ou 'b' (sans que l'autre y perde), ou 'total' (somme des deux trajets, l'un peut y perdre, et le loyer ne baisse pas).

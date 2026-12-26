@@ -3,7 +3,7 @@ import { MARCHE_MAX, Trajets } from './trajets.mjs'
 import { tuilesDe } from './rues.mjs'
 import { plan } from './marche.mjs'
 import { simple } from './adresse.mjs'
-import { PAS_LOYER, battants, choisir, extremes, front, loyer, prixMinute } from './compromis.mjs'
+import { PAS_LOYER, battants, choisir, extremes, front, loyer, meilleurs, prixMinute } from './compromis.mjs'
 
 export const LOCATAIRES_MIN = 10 // ménages locataires du privé dans un carreau pour qu'il soit proposé
 
@@ -61,9 +61,7 @@ export class Recherche extends Trajets {
     const chez = await this.porte(ici), chezSoir = recherche.retour && await this.soir.porte(ici), { trajets, retours } = await this.itineraires(recherche, chez, chezSoir), horaires = await this.horaires(recherche, chez, chezSoir)
     const durees = (q, k) => critere ? horaires[q].map(s => s[critere]) : [trajets, ...retours ? [retours] : []].map(t => t[k]?.minutes ?? Infinity), a = durees('a', 0), b = durees('b', 1), jours = retours && { a, b }
     const estime = Math.round(detail[commune].mois / PAS_LOYER) * PAS_LOYER, p = { a: jours ? moyenne(...a) : a[0], b: jours ? moyenne(...b) : b[0], l: prix ?? estime }
-    const M = battants(F, p), min = f => M.reduce((m, q) => f(q) < f(m) ? q : m)
-    const mieux = M.length ? [...new Set([M[0], min(q => q.l), min(q => q.a + q.b)])].sort((q, r) => q.l - r.l) : []
-    return { p, jours, commune, estime, chez, chezSoir, trajets, retours, horaires, mieux, nombre: battants(lieux.map(i => ({ a: A[i], b: B[i], l: mois[i] })), p).length }
+    return { p, jours, commune, estime, chez, chezSoir, trajets, retours, horaires, mieux: meilleurs(battants(F, p)), nombre: battants(lieux.map(i => ({ a: A[i], b: B[i], l: mois[i] })), p).length }
   }
   /** Trajets détaillés de A et de B : { trajets, retours }, `retours` valant null sans heure de `retour`. `chezSoir` : le même domicile, vu par `this.soir`. */
   async itineraires({ a, b, heure, retour }, chez, chezSoir) {
@@ -84,13 +82,18 @@ export class Recherche extends Trajets {
     }
     return r && { nom: this.reseau.meta.noms[r.s], lignes: r.rail ? this.lignes(r.s) : [], minutes: Math.round(r.t / 60) }
   }
-  /** Lignes ferrées [nom, type] qui passent aux quais de même nom que l'arrêt `s`, à moins de 500 m. */
+  /** Arrêts ferrés de même nom que l'arrêt `s`, à moins de 500 m : les quais d'une même gare. */
+  quais(s) {
+    const { la, lo, meta } = this.reseau
+    return [...this.rails.keys()].filter(q => meta.noms[q] === meta.noms[s] && Math.hypot(la[q] - la[s], (lo[q] - lo[s]) * .66) < 450)
+  }
+  /** Lignes ferrées [nom, type] qui passent aux quais de la gare de l'arrêt `s`. */
   lignes(s) {
-    const { la, lo, meta } = this.reseau, r = new Map()
-    for (const [q, l] of this.rails) if (meta.noms[q] === meta.noms[s] && Math.hypot(la[q] - la[s], (lo[q] - lo[s]) * .66) < 450) for (const x of l) r.set(meta.routes[x].join(), meta.routes[x])
+    const r = new Map(), { meta } = this.reseau
+    for (const q of this.quais(s)) for (const x of this.rails.get(q)) r.set(meta.routes[x].join(), meta.routes[x])
     return [...r.values()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fr', { numeric: true }))
   }
-  /** Gares et stations : [{ nom, la, lo, lignes }], une par nom et par secteur, pour saisir une adresse sans géocodeur. Les gares hors d'Île-de-France n'ont pas d'accès à pied connu : elles n'y sont pas. */
+  /** Gares et stations : [{ s (un de ses arrêts), nom, la, lo, lignes }], une par nom et par secteur, pour saisir une adresse sans géocodeur. Les gares hors d'Île-de-France n'ont pas d'accès à pied connu : elles n'y sont pas. */
   gares() {
     const { la, lo, meta } = this.reseau, r = []
     const parNom = new Map(), ouverts = new Set([...this.rues.portes.values()].flatMap(l => l.map(p => p.arret)))
@@ -98,7 +101,7 @@ export class Recherche extends Trajets {
       if (!ouverts.has(s)) continue
       const l = parNom.get(meta.noms[s]) ?? []; parNom.set(meta.noms[s], l)
       if (l.some(q => Math.hypot(la[q] - la[s], (lo[q] - lo[s]) * .66) < 450)) continue
-      l.push(s); r.push({ nom: meta.noms[s], la: la[s] / 1e5, lo: lo[s] / 1e5, lignes: this.lignes(s) })
+      l.push(s); r.push({ s, nom: meta.noms[s], la: la[s] / 1e5, lo: lo[s] / 1e5, lignes: this.lignes(s) })
     }
     return r
   }
