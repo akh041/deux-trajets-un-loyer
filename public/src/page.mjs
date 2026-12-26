@@ -125,7 +125,7 @@ function montrer() {
         : `Nous écartons un lieu quand un autre fait au moins aussi bien sur le loyer et les deux trajets, et mieux sur l’un des trois : il en reste ${nombre.format(nonBattus)}. ${nonBattus === P.length ? 'Les voici' : `En voici ${P.length}, pour des priorités différentes`}, du moins cher au plus cher.`)),
     h('p', { class: 'reserve' }, `« Souvent » : votre durée médiane si l’heure change, ${plages(retour)}. « Parfois » : neuf fois sur dix, vous ferez aussi bien ou mieux.`),
     retour && h('p', { class: 'reserve' }, 'Chaque durée est la moyenne de l’aller et du retour. Vos durées maximales valent pour l’un et pour l’autre.'),
-    P.length > 1 && h('p', { class: 'reserve' }, 'Les loyers sont estimés par commune : quelques dizaines d’euros d’écart ne suffisent pas à départager deux lieux.'),
+    P.length > 1 && h('p', { class: 'reserve' }, 'Les loyers sont estimés par commune, et par zone dans Paris : quelques dizaines d’euros d’écart ne suffisent pas à départager deux lieux.'),
     P[0].extrapole ? h('p', { class: 'exemple' }, `Loyers moins sûrs à ${E.surface}\u00a0m² : l’ANIL n’étudie que 37 et 72\u00a0m², nous prolongeons ses chiffres. Le classement des communes peut en dépendre.`) : '')
   const partage = P.find(p => p.i === etiquettes.long), titres = new Map() // extrêmes cherchés parmi tous les lieux possibles
   if (P.length > 2) for (const [i, t] of [[etiquettes.cher, 'Le moins cher'], [etiquettes.total, 'Le moins de trajet au total'], [etiquettes.long, `Personne au-delà de ${Math.max(partage.a, partage.b)} min${retour ? ' en moyenne' : ''}`]]) titres.set(i, [...(titres.get(i) ?? []), t])
@@ -152,8 +152,10 @@ const souvent = (s, choisie) => s.valeurs.every(v => v === s.souvent) ? 'la mêm
 const enumerer = L => L.join(', ').replace(/, (?=[^,]*$)/, ' et ')
 const depassements = (p, l) => [l > limite('budget') && 'le loyer', ...['a', 'b'].flatMap(q => (p.jours?.[q] ?? [p[q]]).map((v, k) => v > limite('max' + q.toUpperCase()) && `${!p.jours ? 'le trajet' : k ? 'le retour' : 'l’aller'} de ${q.toUpperCase()}`))].filter(Boolean)
 const situe = m => m.repere && m.repere.nom !== m.commune ? `${m.commune} (${m.repere.nom})` : m.commune, aller = (m, texte) => h('button', { type: 'button', class: 'texte', onclick: () => ouvrir(m.i, 'lien') }, texte)
-/** Réserves à joindre à un loyer estimé. */
-const reserves = p => [(E.surface < 72 && p.voisines[0] || E.surface > 37 && p.voisines[1]) && ' Peu d’annonces ici : estimation tirée des communes voisines.', p.extrapole && ' Surface hors des deux tailles étudiées par l’ANIL : estimation prolongée.',
+/** Place du quartier dans son arrondissement, d'après l'OLAP ; à 1 % près, on ne distingue rien. */
+const quartier = ({ facteur, commune }) => { const e = Math.round(100 * (facteur - 1)); return Math.abs(e) < 2 ? `Quartier au niveau moyen de ${commune}, d’après l’observatoire des loyers (OLAP).` : `Quartier ${Math.abs(e)} % ${e > 0 ? 'plus' : 'moins'} cher que la moyenne de ${commune}, d’après l’observatoire des loyers (OLAP) : l’estimation en tient compte.` }
+/** Précisions et réserves à joindre à un loyer estimé. */
+const reserves = p => [p.commune.startsWith('Paris ') && ` ${quartier(p)}`, (E.surface < 72 && p.voisines[0] || E.surface > 37 && p.voisines[1]) && ' Peu d’annonces ici : estimation tirée des communes voisines.', p.extrapole && ' Surface hors des deux tailles étudiées par l’ANIL : estimation prolongée.',
   p.commune.startsWith('Paris ') && [' À Paris, les loyers sont encadrés : ', h('a', { href: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F1314' }, 'vérifiez le plafond légal'), '.']].flat()
 function fiche(p, n, max, titres = []) {
   // un prix à la minute tiré d'une ou deux minutes serait trompeur : on donne alors l'échange tel quel
@@ -241,7 +243,7 @@ async function ouvrir(i, depuis = 'carte') {
       : h('p', { class: 'verdict' }, depasse.length > 0 && `Hors de vos limites : ${enumerer(depasse)}. `, r.mieux ? ['Mieux ou aussi bien sur tout : ', aller(r.mieux, situe(r.mieux)), `, ${euros(r.mieux.loyer)}, ${r.mieux.a} min pour A et ${r.mieux.b} min pour B.`] : depasse.length ? '' : 'Aucun lieu dans vos limites ne fait mieux à la fois sur le loyer et sur les deux trajets : il mérite aussi d’être comparé.'),
     carte && h('p', { class: 'vers-carte' }, h('button', { type: 'button', class: 'texte', onclick: () => { annoncer(); $('carte').scrollIntoView({ behavior: 'smooth', block: 'center' }) } }, 'Voir sur la carte')),
     itineraires(r),
-    h('p', { class: 'note' }, `Loyer d’annonce estimé par l’ANIL à ${p.commune} pour un logement type : ${p.m2.toFixed(1).replace('.', ',')} €/m² charges comprises, non meublé, ${E.surface} m². La fourchette doit contenir 95 % des annonces, d’après le modèle de l’ANIL.`,
+    h('p', { class: 'note' }, `Loyer d’annonce estimé ${p.facteur === 1 ? `par l’ANIL à ${p.commune}` : `à partir de celui de l’ANIL pour ${p.commune}, ajusté au quartier,`} pour un logement type : ${p.m2.toFixed(1).replace('.', ',')} €/m² charges comprises, non meublé, ${E.surface} m². La fourchette ${p.facteur === 1 ? 'doit contenir 95\u00a0% des annonces, d’après le modèle de l’ANIL' : 'est celle de l’ANIL (95\u00a0% des annonces de l’arrondissement), décalée d’autant'}.`,
       reserves(p)))
   d.hidden = false; f.classList.add('ouverte'); f.querySelector('.tete').setAttribute('aria-expanded', 'true')
   carte?.choisir(p)
@@ -284,7 +286,7 @@ function verdict(r) {
     h('p', {}, depasse.length > 0 && `${n || !resultat.possibles ? 'Hors de vos limites' : 'Ce qui dépasse'} : ${enumerer(depasse)}. `, !resultat.possibles ? 'Aucun lieu ne tient dans vos limites : élargissez-les pour situer cette annonce.'
       : !n ? 'Dans vos limites, aucun autre lieu n’offre à la fois un loyer et deux trajets au moins aussi bons.'
         : serre ? `${n > 1 ? `${nombre.format(n)} lieux font` : 'Un lieu fait'} un peu mieux, mais de moins de ${PRES.minutes} min au total et de moins de ${euros(PRES.euros)} : c’est plus fin que la précision de nos chiffres.`
-          : 'Au moins aussi bien sur le loyer et les deux trajets, et mieux sur l’un des trois.', !E.prix && ' Sans loyer demandé, nous prenons le loyer estimé de la commune.'),
+          : 'Au moins aussi bien sur le loyer et les deux trajets, et mieux sur l’un des trois.', !E.prix && ' Sans loyer demandé, nous prenons le loyer estimé à cet endroit.'),
     trajet(r, 'a', max), trajet(r, 'b', max),
     n > 0 && h('ul', { class: 'mieux' }, mieux.map(q => h('li', {}, aller(q, situe(q)), ` ${euros(q.loyer)}, A ${q.a} min, B ${q.b} min`, h('small', {}, versus(q))))),
     h('div', { class: 'suite' },
@@ -293,7 +295,7 @@ function verdict(r) {
       h('p', {}, `${r.commune}, ${E.surface} m² : environ ${euros(estime)}, le plus souvent entre ${euros(Math.round(r.bas / 10) * 10)} et ${euros(Math.round(r.haut / 10) * 10)}.`,
         l > r.haut ? ' Cette annonce dépasse la fourchette : vérifiez la surface et les charges.' : l < r.bas && ' Cette annonce est sous la fourchette : vérifiez la surface, les charges et le sérieux de l’annonce.')),
     h('details', {}, h('summary', {}, 'Détail des trajets'), itineraires(r)),
-    h('p', { class: 'note' }, 'Trajets calculés depuis cette adresse ; ceux des autres lieux, depuis le centre de leur carré de 200 m.' + (resultat.retour ? ' Chaque durée est la moyenne de l’aller et du retour.' : '') + ' Les autres loyers sont des estimations de l’ANIL par commune, non meublé.', reserves(r)),
+    h('p', { class: 'note' }, 'Trajets calculés depuis cette adresse ; ceux des autres lieux, depuis le centre de leur carré de 200 m.' + (resultat.retour ? ' Chaque durée est la moyenne de l’aller et du retour.' : '') + ' Les autres loyers sont des estimations par commune, et par zone dans Paris, non meublé.', reserves(r)),
     h('div', { class: 'pistes' }, h('button', { type: 'button', onclick: () => { Object.assign(E, { ici: null, prix: null }); afficherAnnonce(); annoncee(); $('ici').focus() } }, 'Retirer cette annonce')))
 }
 /** Après un changement de l'annonce : lien, carte et verdict. */
@@ -358,7 +360,7 @@ function sources() {
   const d = donnees.date, jour = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeZone: 'UTC' }).format(Date.UTC(d.slice(0, 4), d.slice(4, 6) - 1, d.slice(6)))
   remplir($('sources'),
     h('p', {}, `Horaires théoriques du ${jour}, sans les retards ni les lignes pas encore ouvertes, comme la 15 Sud. Trajets en transports et à pied, 2 minutes de marge à chaque changement, depuis le centre d’un carré de 200 m. Seuls les carrés où au moins 10 ménages louent dans le privé sont proposés.`),
-    h('p', {}, 'Horaires : Île-de-France Mobilités (Licence Mobilités). Rues : © contributeurs OpenStreetMap (ODbL). Loyers : Estimations ANIL, à partir des données du Groupe SeLoger et de leboncoin, 2025. Population : Source : Insee, Filosofi 2021. Fond de carte et recherche d’adresses : IGN.'),
+    h('p', {}, 'Horaires : Île-de-France Mobilités (Licence Mobilités). Rues : © contributeurs OpenStreetMap (ODbL). Loyers : Estimations ANIL, à partir des données du Groupe SeLoger et de leboncoin, 2025 ; dans Paris, écarts entre quartiers d’après l’OLAP, 2025. Population : Source : Insee, Filosofi 2021. Fond de carte et recherche d’adresses : IGN.'),
     h('p', {}, 'Le calcul se fait dans votre navigateur. Seul le texte tapé dans les champs d’adresse part chez l’IGN, qui trouve le lieu et fournit le fond de carte.'),
     h('p', {}, h('a', { href: 'methode.html' }, 'Méthode, écarts mesurés et limites')))
 }

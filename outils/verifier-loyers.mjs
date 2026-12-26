@@ -8,8 +8,9 @@ import { loyer } from '../public/src/compromis.mjs'
 const b = gunzipSync(readFileSync(new URL('../public/donnees/lieux.bin.gz', import.meta.url))), L = lireLieux(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))
 const tous = new Map(readFileSync(process.argv[2], 'latin1').split('\n').slice(1).map(l => l.replaceAll('"', '').split(';')).map(c => [c[1], +c[6]?.replace(',', '.')]))
 const q = (v, p) => [...v].sort((x, y) => x - y)[Math.floor(p * (v.length - 1))], pct = v => (100 * v).toFixed(1) + ' %'
-const ecarts = f => { const e = L.communes.map(c => f(c) / tous.get(c.code) - 1), a = e.map(Math.abs); return `écart absolu médian ${pct(q(a, .5))}, p90 ${pct(q(a, .9))}, max ${pct(q(a, 1))}, biais médian ${pct(q(e, .5))}` }
-console.log(`52 m², ${L.communes.length} communes, adapté   :`, ecarts(c => loyer(c, 52).m2))
+const uniques = [...new Map(L.communes.map(c => [c.code, c])).values()] // dans Paris, l'écart entre zones est retiré (facteur)
+const ecarts = f => { const e = uniques.map(c => f(c) / c.facteur / tous.get(c.code) - 1), a = e.map(Math.abs); return `écart absolu médian ${pct(q(a, .5))}, p90 ${pct(q(a, .9))}, max ${pct(q(a, 1))}, biais médian ${pct(q(e, .5))}` }
+console.log(`52 m², ${uniques.length} communes, adapté   :`, ecarts(c => loyer(c, 52).m2))
 console.log('                      sans adapter (37 m²) :', ecarts(c => c.petit.m2))
 // Paris : loyer moyen au m² par nombre de pièces, tous baux, hors charges (OLAP, résultats 2025, zone L7501) ; seul le profil se compare, pas le niveau.
 const olap = [[25, 30.4], [43, 26.7], [64, 25.1], [101, 24.8]], poids = new Float64Array(L.communes.length)

@@ -18,7 +18,7 @@ export class Recherche extends Trajets {
   ajouterSoir({ reseau, acces, portes }) { this.soir = new Trajets({ reseau, lieux: this.lieux, acces, rues: { ...this.rues, portes }, soir: true }) }
   /** L'adresse a-t-elle des rues connues à portée de marche ? Sinon, elle est hors d'Île-de-France. */
   couvre({ la, lo }) { const { index } = this.rues, connues = this.tuiles ??= new Set(index.tuiles); return tuilesAutour(...plan(la, lo), MARCHE_MAX * PAS.vitesse, index.cote).some(n => connues.has(n)) }
-  /** Loyer mensuel par commune (€, arrondi) : { detail, mois (par lieu) }. */
+  /** Loyer mensuel par secteur (€, arrondi) : { detail, mois (par lieu) }. */
   loyers(surface) {
     const detail = this.lieux.communes.map(c => loyer(c, surface)), arrondi = detail.map(d => Math.round(d.mois / PAS_LOYER) * PAS_LOYER)
     return { detail, mois: Float64Array.from(this.lieux.commune, c => arrondi[c]) }
@@ -26,7 +26,7 @@ export class Recherche extends Trajets {
   /** Compromis entre deux tableaux de trajets et le loyer, sous des plafonds facultatifs (minutes, €/mois). `pire` : durées soumises aux plafonds, si ce ne sont pas celles que l'on compare (voir `journee`). */
   comparer(a, b, mois, { maxA = Infinity, maxB = Infinity, budget = Infinity } = {}, pire = { a, b }) {
     const ok = this.louables.filter(i => pire.a[i] <= maxA && pire.b[i] <= maxB && mois[i] <= budget && a[i] < Infinity && b[i] < Infinity)
-    const F = front(a, b, mois, this.lieux.locataires, ok), { choix, regret } = choisir(F, p => this.lieux.commune[p.i])
+    const F = front(a, b, mois, this.lieux.locataires, ok), { choix, regret } = choisir(F, p => this.lieux.communes[this.lieux.commune[p.i]].code)
     const etiquettes = F.length ? Object.fromEntries(Object.entries(extremes(F)).map(([nom, j]) => [nom, F[j].i])) : {}
     return { possibles: ok.length, lieux: ok, front: F, regret, etiquettes, propositions: choix.sort((p, q) => p.l - q.l || (q.i === etiquettes.cher) - (p.i === etiquettes.cher)).map(p => chiffrer(F, p)) } // à loyer égal, le lieu titré « le moins cher » d'abord
   }

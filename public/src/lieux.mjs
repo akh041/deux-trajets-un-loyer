@@ -16,7 +16,7 @@ export function versDegres(est, nord) {
   return [la / rad, lo / rad]
 }
 
-/** Lit lieux.bin : { L, communes, est, nord (m, centre du carreau), la, lo, commune, habitants, locataires (ménages, hors logement social) }. */
+/** Lit lieux.bin ; `communes` : secteurs de loyer, un par commune, plusieurs de même nom par arrondissement de Paris (`facteur` : loyer du secteur rapporté à l'arrondissement). { L, communes, est, nord (m, centre du carreau), la, lo, commune, habitants, locataires (ménages, hors logement social) }. */
 export function lireLieux(ab) {
   const { meta, s } = sections(ab), L = s.dn.length
   const est = new Int32Array(L), nord = new Int32Array(L), la = new Float32Array(L), lo = new Float32Array(L)
@@ -25,8 +25,8 @@ export function lireLieux(ab) {
     est[i] = e * 200 + 100; nord[i] = n * 200 + 100;
     [la[i], lo[i]] = versDegres(est[i], nord[i])
   }
-  const loyer = ([m2, bas, haut, voisines, annonces]) => ({ m2, bas, haut, voisines: !!voisines, annonces })
-  const communes = meta.communes.map(([code, nom, petit, grand]) => ({ code, nom, petit: loyer(petit), grand: loyer(grand) }))
+  const loyer = ([m2, bas, haut, voisines, annonces], f) => ({ m2: m2 * f, bas: bas * f, haut: haut * f, voisines: !!voisines, annonces })
+  const communes = meta.communes.map(([code, nom, petit, grand, facteur = 1]) => ({ code, nom, facteur, petit: loyer(petit, facteur), grand: loyer(grand, facteur) }))
   return { L, communes, est, nord, la, lo, commune: s.commune, habitants: s.habitants, locataires: s.locataires }
 }
 

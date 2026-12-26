@@ -86,8 +86,8 @@ const domicile = (R, i) => [R.lieu(i), etat.retour && R.soir.lieu(i)]
 
 /** Nom d'une commune, fourchette de son loyer et provenance de l'estimation. */
 function loyerDe(R, c, detail) {
-  const { bas, haut, m2, extrapole } = detail[c], { nom, petit, grand } = R.lieux.communes[c]
-  return { commune: nomCommune(nom), bas, haut, m2, extrapole, voisines: [petit.voisines, grand.voisines] }
+  const { bas, haut, m2, extrapole } = detail[c], { nom, facteur, petit, grand } = R.lieux.communes[c]
+  return { commune: nomCommune(nom), bas, haut, m2, extrapole, facteur, voisines: [petit.voisines, grand.voisines] }
 }
 function decrire(R, p, detail) {
   const vers = m => m && { minutes: m.minutes, euros: m.euros, i: m.vers.i, a: m.vers.a, b: m.vers.b, commune: nomCommune(R.lieux.communes[R.lieux.commune[m.vers.i]].nom), repere: R.repere(R.lieu(m.vers.i)) }

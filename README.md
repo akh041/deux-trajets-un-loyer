@@ -26,7 +26,7 @@ Certains des trajets du matin ont servi à corriger le moteur : ce n'est pas une
 ## Limites principales
 
 - Horaires théoriques d'un seul jour (mardi 12 janvier 2027), sans les retards.
-- Un seul loyer estimé par commune ou arrondissement : pas de différence entre quartiers.
+- Hors de Paris, un seul loyer estimé par commune : pas de différence entre quartiers. Dans Paris, l'écart entre quartiers vient des 14 zones de l'OLAP, appliqué au niveau de l'ANIL : une hypothèse contrôlée entre arrondissements (2 % d'écart médian), pas à l'intérieur.
 - Ni voiture, ni vélo.
 - Les lieux sont triés pour une seule heure d'arrivée et une seule heure de départ. « Souvent » et « parfois » décrivent les horaires théoriques autour de ces heures, pas les retards.
 
@@ -47,7 +47,7 @@ npm test
 - `public/src/ouvrier.mjs` : le calcul, dans un Web Worker. `page.mjs` et `carte.mjs` : l'interface, avec MapLibre GL.
 - `outils/` : préparation des données. Chaque fichier commence par sa commande d'utilisation.
 
-Pour reconstruire les données, il faut le GTFS d'Île-de-France Mobilités, un extrait OpenStreetMap de la région, les carreaux Filosofi 2021 de l'Insee et les indicateurs de loyers de l'ANIL. Lancer ensuite, dans l'ordre, `reseau.py`, `marche.mjs`, `lieux.py`, `acces.mjs` et `rues.mjs`.
+Pour reconstruire les données, il faut le GTFS d'Île-de-France Mobilités, un extrait OpenStreetMap de la région, les carreaux Filosofi 2021 de l'Insee, les indicateurs de loyers de l'ANIL et les résultats de l'OLAP pour Paris (L7501). Lancer ensuite, dans l'ordre, `reseau.py`, `marche.mjs`, `lieux.py`, `acces.mjs` et `rues.mjs`.
 
 ## Licences
 

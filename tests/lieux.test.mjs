@@ -14,9 +14,20 @@ test('projection : point de contrôle publié par l’EPSG', () => {
 })
 
 test('chaque commune et arrondissement a des lieux et deux loyers dans leur intervalle', () => {
-  assert.equal(lieux.communes.length, 1285)
-  assert.equal(new Set(lieux.commune).size, 1285)
+  assert.equal(new Set(lieux.communes.map(c => c.code)).size, 1285)
+  assert.equal(new Set(lieux.commune).size, lieux.communes.length)
   for (const c of lieux.communes) for (const l of [c.petit, c.grand]) assert.ok(5 < l.bas && l.bas < l.m2 && l.m2 < l.haut && l.haut < 100, c.nom)
+})
+
+test('dans Paris, le loyer suit la zone de l’OLAP et l’arrondissement garde le niveau moyen de l’ANIL', () => {
+  const S = new Map()
+  lieux.commune.forEach((c, i) => { const { code, facteur } = lieux.communes[c], s = S.get(code) ?? [0, 0]; s[0] += facteur * lieux.locataires[i]; s[1] += lieux.locataires[i]; S.set(code, s) })
+  for (const [code, [f, n]] of S) assert.ok(code.startsWith('75') ? Math.abs(f / n - 1) < .001 : f === n, code)
+  // relevé dans les résultats publiés, loyer médian en €/m² : zone 113 (quartier 50, Gare) 23,0 ; zone 112 (51, Maison-Blanche) 26,7 ; zone 105 (52, Croulebarbe) 28,1
+  const pres = (la, lo) => { let r = 0, d = Infinity; lieux.la.forEach((x, i) => { const e = Math.hypot(x - la, (lieux.lo[i] - lo) * .66); if (e < d) { d = e; r = i } }); return lieux.communes[lieux.commune[r]] }
+  const [olympiades, butte, gobelins] = [[48.8245, 2.3655], [48.8275, 2.3505], [48.8325, 2.3490]].map(p => pres(...p))
+  for (const c of [olympiades, butte, gobelins]) assert.equal(c.code, '75113')
+  assert.ok(Math.abs(butte.facteur / olympiades.facteur - 26.7 / 23) < .003 && Math.abs(gobelins.facteur / olympiades.facteur - 28.1 / 23) < .003)
 })
 
 test('la table d’accès correspond aux lieux et au réseau, et ses durées restent plausibles', () => {

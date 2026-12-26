@@ -1,7 +1,9 @@
-# Carreaux habités (Insee, Filosofi 2021, 200 m) et loyers d'annonce par commune (ANIL 2025) -> public/donnees/lieux.bin(.gz)
-# usage : python -I lieux.py Filosofi2021_carreaux_200m_csv.zip app12.csv app3.csv
+# Carreaux habités (Insee, Filosofi 2021, 200 m), loyers d'annonce par commune (ANIL 2025) et par zone dans Paris (OLAP 2025) -> public/donnees/lieux.bin.gz, public/mesures/loyers-paris.csv
+# usage : python -I lieux.py Filosofi2021_carreaux_200m_csv.zip app12.csv app3.csv Base_OP_2025_L7501.zip
 import sys, zipfile, gzip, json, os
 import numpy as np, pandas as pd
+ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, ICI)
+from paris import zones
 IDF = '75 77 78 91 92 93 94 95'.split()
 POP_MIN = 10  # habitants ; en dessous, le carreau est surtout une estimation de l'Insee
 FUSIONS = {'93059': '93066', '95282': '95169'}  # communes de 2021 absorbées avant 2025 (api.insee.fr, « suivants »)
@@ -26,13 +28,26 @@ assert set(d.com) == set(codes), set(d.com) ^ set(codes)
 r2 = lambda v: round(float(v), 2)
 # [loyer, bas, haut (€/m² charges comprises), 1 si estimé avec des communes voisines, annonces dans la commune]
 ligne = lambda x: [r2(x.loypredm2), r2(x['lwr.IPm2']), r2(x['upr.IPm2']), int(x.TYPPRED != 'commune'), int(x.nbobs_com)]
-communes = [[k, loyers[0].LIBGEO[k], ligne(loyers[0].loc[k]), ligne(loyers[1].loc[k])] for k in codes]
-
 # ménages locataires hors logement social : là où un appartement peut vraiment se libérer au loyer du marché
 libre = np.round((d.men - d.men_prop - d.log_soc).clip(0))
+
+# secteurs de loyer : les communes, et dans Paris les morceaux d'arrondissement situés dans une même zone de l'OLAP
+# [code, nom, loyer T1-T2, loyer T3+, facteur] ; facteur : loyer de la zone rapporté à celui de l'arrondissement (absent hors de Paris)
+paris = (d.com.str[:2] == '75').to_numpy(); q = d[paris]; cle = d.com.to_numpy().astype(object)
+zone, facteur, olap, quartier = zones(sys.argv[4], q.com.to_numpy(), q.e.to_numpy() * 200. + 100, q.n.to_numpy() * 200. + 100, libre[paris].to_numpy())
+cle[paris] = [f'{c}/{z}' for c, z in zip(q.com, zone)]; facteurs = dict(zip(cle[paris], facteur))
+secteurs = sorted(set(cle)); communes = [[c := k[:5], loyers[0].LIBGEO[c], ligne(loyers[0].loc[c]), ligne(loyers[1].loc[c])] + ([round(facteurs[k], 3)] if k in facteurs else []) for k in secteurs]
+
+# contrôle : l'OLAP classe-t-il les arrondissements comme l'ANIL, qu'il ne connaît pas ?
+t = pd.DataFrame({'olap_median_hors_charges': olap, **{f'anil_{n}': x.loypredm2[olap.index] for n, x in zip(('t1_t2', 't3_plus'), loyers)}})
+for n in ('t1_t2', 't3_plus'):
+    k = np.exp(np.log(t[f'anil_{n}'] / olap).mean()); t[f'anil_{n}_prevu'] = olap * k; t[f'ecart_{n}_pct'] = 100 * (t[f'anil_{n}_prevu'] / t[f'anil_{n}'] - 1)
+    e = t[f'ecart_{n}_pct'].abs(); print(n, f"corrélation {t[f'anil_{n}'].corr(olap):.3f}, écart absolu médian {e.median():.1f} %, max {e.max():.1f} %, pente log-log {np.polyfit(np.log(olap), np.log(t[f'anil_{n}']), 1)[0]:.2f}")
+t['facteur_min'], t['facteur_max'] = (pd.Series(facteur).groupby(q.com.to_numpy()).agg(f) for f in ('min', 'max'))
+t.round({c: 3 if 'facteur' in c else 1 if 'ecart' in c else 2 for c in t}).to_csv(os.path.join(ICI, '../public/mesures/loyers-paris.csv'), index_label='arrondissement', lineterminator='\n')
 n, e = d.n.to_numpy(), d.e.to_numpy()
 dn = np.diff(n, prepend=n[0]); de = np.where(dn > 0, e - e.min(), np.diff(e, prepend=e.min()))
-secs = [('dn', dn.astype(np.uint8)), ('de', de.astype(np.uint16)), ('commune', d.com.map({k: i for i, k in enumerate(codes)}).to_numpy().astype(np.uint16)), ('habitants', np.round(d.ind).clip(1).to_numpy().astype(np.uint16)),
+secs = [('dn', dn.astype(np.uint8)), ('de', de.astype(np.uint16)), ('commune', pd.Series(cle).map({k: i for i, k in enumerate(secteurs)}).to_numpy().astype(np.uint16)), ('habitants', np.round(d.ind).clip(1).to_numpy().astype(np.uint16)),
         ('locataires', libre.to_numpy().astype(np.uint16))]
 assert dn.max() < 256
 meta = {'n0': int(n[0]), 'e0': int(e.min()), 'communes': communes, 'secs': [[k, v.dtype.name, len(v)] for k, v in secs]}
@@ -40,5 +55,5 @@ j = json.dumps(meta, ensure_ascii=False, separators=(',', ':')).encode(); j += b
 b = len(j).to_bytes(4, 'little') + j
 for _, v in secs: y = v.tobytes(); b += y + b'\0' * (-len(y) % 4)
 gz = gzip.compress(b, 9, mtime=0)
-open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../public/donnees/lieux.bin.gz'), 'wb').write(gz)
-print(len(d), 'carreaux', len(codes), 'communes', f'{d.ind.sum() / total:.2%} des habitants', len(gz), 'octets gz ;', int(libre.sum()), 'ménages locataires du privé')
+open(os.path.join(ICI, '../public/donnees/lieux.bin.gz'), 'wb').write(gz)
+print(len(d), 'carreaux', len(codes), 'communes,', len(secteurs), 'secteurs de loyer,', f'{d.ind.sum() / total:.2%} des habitants', len(gz), 'octets gz ;', int(libre.sum()), 'ménages locataires du privé')
