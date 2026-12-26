@@ -35,6 +35,9 @@
     <div class="heure"><label for="heure">Arriver au travail avant</label>
       <select id="heure"><option value="28800">8 h</option><option value="30600">8 h 30</option><option value="32400">9 h</option><option value="34200">9 h 30</option><option value="36000">10 h</option></select>
       <button type="button" id="lien">Copier le lien</button></div>
+    <div class="heure retour"><input id="retour" type="checkbox" aria-describedby="retour-etat"><label for="retour">Compter le retour, en partant à</label>
+      <select id="soir" aria-label="Heure de départ du travail"><option value="63000">17 h 30</option><option value="64800">18 h</option><option value="66600">18 h 30</option><option value="68400">19 h</option><option value="70200">19 h 30</option></select>
+      <span id="retour-etat" role="status"></span></div>
   </form>
 </section>
 <section class="vue" aria-label="Carte">

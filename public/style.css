@@ -40,6 +40,8 @@ form { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14p
 .heure { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-size: .9375rem; flex-wrap: wrap; }
 .heure select, .heure button, .pistes button { height: 36px; padding: 0 12px; border: 1px solid #a79dab; border-radius: 8px; background: var(--plan); }
 .heure button { margin-left: auto; }
+.retour { gap: 4px 8px; } .retour input { width: 20px; height: 20px; margin: 0; accent-color: var(--prune); cursor: pointer; } .retour label { cursor: pointer; padding: 6px 0; } .retour select:disabled { color: var(--doux); border-color: var(--trait); }
+.retour span { flex-basis: 100%; font-size: .8125rem; color: var(--doux); } .retour span:empty { display: none; }
 .heure button:hover, .pistes button:hover { border-color: var(--prune); background: var(--rose); }
 .pistes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
@@ -85,6 +87,7 @@ summary:hover { background: var(--rose); }
 .trajet { display: grid; grid-template-columns: 22px 1fr 58px; gap: 8px; align-items: center; margin: 6px 0 0 38px; font-size: .9375rem; }
 .trajet .lettre { width: 18px; height: 18px; font-size: .6875rem; }
 .trajet b { text-align: right; font-weight: 600; }
+.trajet small { grid-column: 2 / -1; margin-top: -6px; font-size: .8125rem; color: var(--doux); }
 .barre span { display: block; height: 8px; border-radius: 0 4px 4px 0; }
 .titres + .trajet { margin-top: 8px; }
 .barre .a { background: var(--a); } .barre .b { background: var(--b); }

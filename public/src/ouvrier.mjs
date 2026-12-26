@@ -2,7 +2,7 @@
 import { lire } from './reseau.mjs'
 import { lireAcces, lireLieux, versDegres } from './lieux.mjs'
 import { lirePortes } from './rues.mjs'
-import { Recherche, chiffrer } from './recherche.mjs'
+import { Recherche, chiffrer, journee } from './recherche.mjs'
 import { battants } from './compromis.mjs'
 
 const DONNEES = new URL('../donnees/', import.meta.url)
@@ -34,40 +34,49 @@ const pret = (async () => {
 pret.catch(e => postMessage({ type: 'panne', message: String(e.message ?? e) }))
 const nomCommune = n => n.replace(/ Arrondissement$/, '')
 
+let soir = null
+/** Charge le retour, une seule fois ; un échec n'est pas retenu. */
+const chargerSoir = () => soir ??= (async () => {
+  let lus = 0
+  const R = await pret, [reseau, marche, acces, portes] = await Promise.all(['reseau', 'marche', 'acces', 'portes'].map(n => charger(`soir/${n}.bin.gz`).then(v => { postMessage({ type: 'progres', soir: true, part: ++lus / 4 }); return v })))
+  R.ajouterSoir({ reseau: lire(reseau, new Uint16Array(marche)), acces: lireAcces(acces), portes: lirePortes(portes) })
+})().catch(e => { soir = null; throw e })
+
 const memoire = new Map()
-/** Trajets vers une adresse, gardés pour les dix dernières. */
+/** Trajets vers une adresse (`R`) ou depuis elle (`R.soir`), gardés pour les vingt derniers calculs. */
 async function trajets(R, adresse, heure) {
-  const cle = [adresse.la, adresse.lo, heure].join()
+  const cle = [adresse.la, adresse.lo, heure, R.signe].join()
   const t = memoire.get(cle) ?? await R.trajets(adresse, heure)
   memoire.delete(cle); memoire.set(cle, t)
-  if (memoire.size > 10) memoire.delete(memoire.keys().next().value)
+  if (memoire.size > 20) memoire.delete(memoire.keys().next().value)
   return t
 }
 
 const reponses = {
-  async chercher(R, { a, b, heure, surface, limites }) {
-    const debut = performance.now(), A = await trajets(R, a, heure), B = await trajets(R, b, heure), { detail, mois } = R.loyers(surface)
-    const r = R.comparer(A, B, mois, limites), voir = p => decrire(R, p, detail)
-    etat = { a, b, heure, A, B, detail, mois, lieux: r.lieux, front: r.front, choix: new Set(r.propositions.map(p => p.i)) }
+  /** `retour` : heure de départ du travail, ou null pour ne compter que l'aller. */
+  async chercher(R, { a, b, heure, retour, surface, limites }) {
+    const debut = performance.now(), vers = async q => journee(await trajets(R, q, heure), retour ? await trajets(R.soir, q, retour) : null), JA = await vers(a), JB = await vers(b), A = JA.moyenne, B = JB.moyenne, { detail, mois } = R.loyers(surface)
+    const r = R.comparer(A, B, mois, limites, { a: JA.pire, b: JB.pire }), voir = p => decrire(R, p, detail)
+    etat = { a, b, heure, retour, A, B, JA, JB, detail, mois, lieux: r.lieux, front: r.front, choix: new Set(r.propositions.map(p => p.i)) }
     const minutes = T => Uint16Array.from(R.louables, i => Math.min(T[i], 65535))
     return {
-      possibles: r.possibles, nonBattus: r.front.length, etiquettes: r.etiquettes, propositions: r.propositions.map(voir), a: minutes(A), b: minutes(B), loyer: Uint16Array.from(R.louables, i => mois[i]),
-      couverts: [a, b].map(q => R.couvre(q)), joignables: [A, B].map(T => R.louables.some(i => T[i] < Infinity)), debloquer: r.possibles ? null : R.debloquer(A, B, mois, limites), duree: performance.now() - debut
+      retour, pire: retour ? { a: minutes(JA.pire), b: minutes(JB.pire) } : null, possibles: r.possibles, nonBattus: r.front.length, etiquettes: r.etiquettes, propositions: r.propositions.map(voir), a: minutes(A), b: minutes(B), loyer: Uint16Array.from(R.louables, i => mois[i]),
+      couverts: [a, b].map(q => R.couvre(q)), joignables: [A, B].map(T => R.louables.some(i => T[i] < Infinity)), debloquer: r.possibles ? null : R.debloquer(JA.pire, JB.pire, mois, limites), duree: performance.now() - debut
     }
   },
   /** Les lieux non battus que la sélection ne montre pas. */
   async autres(R) { const { front, choix, detail } = etat; return front.filter(p => !choix.has(p.i)).map(p => decrire(R, chiffrer(front, p), detail)) },
   /** Trajets détaillés d'un lieu et, s'il n'est pas proposé, sa place par rapport au front. */
   async detailler(R, { i }) {
-    const { a, b, heure, A, B, detail, mois, front, choix } = etat, p = { a: A[i], b: B[i], l: mois[i], i }, [mieux] = battants(front, p), chez = R.lieu(i)
-    return { lieu: decrire(R, p, detail), propose: choix.has(i), mieux: mieux && decrire(R, mieux, detail), trajets: [await R.itineraire(a, heure, chez), await R.itineraire(b, heure, chez)] }
+    const { A, B, detail, mois, front, choix } = etat, p = { a: A[i], b: B[i], l: mois[i], i }, [mieux] = battants(front, p)
+    return { lieu: decrire(R, p, detail), propose: choix.has(i), mieux: mieux && decrire(R, mieux, detail), ...await R.itineraires(etat, R.lieu(i), etat.retour && R.soir.lieu(i)) }
   },
   /** Une annonce face à la dernière recherche ; null hors de la zone couverte. */
   async evaluer(R, { ici, prix }) {
     const r = await R.evaluer(etat, ici, prix)
     if (!r) return null
-    const { p, commune, estime, chez, trajets, nombre, mieux } = r
-    return { ...p, estime, trajets, nombre, repere: R.repere(chez), ...loyerDe(R, commune, etat.detail), mieux: mieux.map(q => decrire(R, q, etat.detail)) }
+    const { p, jours, commune, estime, chez, trajets, retours, nombre, mieux } = r
+    return { ...p, jours, estime, trajets, retours, nombre, repere: R.repere(chez), ...loyerDe(R, commune, etat.detail), mieux: mieux.map(q => decrire(R, q, etat.detail)) }
   }
 }
 let etat = null
@@ -79,16 +88,20 @@ function loyerDe(R, c, detail) {
 }
 function decrire(R, p, detail) {
   const vers = m => m && { minutes: m.minutes, euros: m.euros, i: m.vers.i, a: m.vers.a, b: m.vers.b, commune: nomCommune(R.lieux.communes[R.lieux.commune[m.vers.i]].nom), repere: R.repere(R.lieu(m.vers.i)) }
+  const { JA, JB, retour } = etat
   return {
+    jours: retour ? { a: [JA.aller[p.i], JA.retour[p.i]], b: [JB.aller[p.i], JB.retour[p.i]] } : null, // minutes à l'aller et au retour
     i: p.i, la: R.lieux.la[p.i], lo: R.lieux.lo[p.i], a: p.a, b: p.b, loyer: p.l, egaux: p.egaux?.length ?? 1, repere: R.repere(R.lieu(p.i)), ...loyerDe(R, R.lieux.commune[p.i], detail),
     minuteA: vers(p.minuteA), minuteB: vers(p.minuteB), minuteTotal: vers(p.minuteTotal)
   }
 }
 
 let file = Promise.resolve() // une réponse à la fois : `detailler` lit l'état laissé par la dernière recherche
+const repondre = async (id, travail) => {
+  try { postMessage({ type: 'reponse', id, r: await travail() }) }
+  catch (e) { postMessage({ type: 'reponse', id, erreur: String(e.message ?? e) }) }
+}
 onmessage = ({ data }) => {
-  file = file.then(async () => {
-    try { postMessage({ type: 'reponse', id: data.id, r: await reponses[data.type](await pret, data) }) }
-    catch (e) { postMessage({ type: 'reponse', id: data.id, erreur: String(e.message ?? e) }) }
-  })
+  if (data.type === 'soir') repondre(data.id, chargerSoir) // hors de la file : la page reste utilisable pendant ce chargement
+  else file = file.then(() => repondre(data.id, async () => reponses[data.type](await pret, data)))
 }

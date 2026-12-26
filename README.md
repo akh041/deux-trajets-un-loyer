@@ -6,7 +6,7 @@ Où habiter à deux en Île-de-France quand on ne travaille pas au même endroit
 
 ![La carte et les propositions pour La Défense et Champs-sur-Marne](apercu.png)
 
-Indiquez deux adresses de travail, une surface et un loyer maximum. Le site calcule les deux trajets du matin depuis chaque carré habité de 200 m, écarte les lieux battus à la fois sur le loyer et sur les deux trajets, et propose au plus 15 lieux parmi ceux qui restent. « Et ici ? » juge une annonce : ses deux trajets, son loyer face à l'estimation de la commune, et les lieux qui font mieux. Tout le calcul se fait dans le navigateur, sans serveur ni compte.
+Indiquez deux adresses de travail, une surface et un loyer maximum. Le site calcule les deux trajets du matin depuis chaque carré habité de 200 m, écarte les lieux battus à la fois sur le loyer et sur les deux trajets, et propose au plus 15 lieux parmi ceux qui restent. Une case ajoute le retour du soir : les lieux sont alors comparés sur la moyenne de l'aller et du retour. « Et ici ? » juge une annonce : ses deux trajets, son loyer face à l'estimation de la commune, et les lieux qui font mieux. Tout le calcul se fait dans le navigateur, sans serveur ni compte.
 
 ## Ce qui est vérifié
 
@@ -15,10 +15,10 @@ Indiquez deux adresses de travail, une surface et un loyer maximum. Le site calc
 | Durées de porte à porte, arrivée avant 9 h | OpenTripPlanner 2.10, 496 trajets tirés au hasard | écart médian 0,5 min, 9 sur 10 sous 5,5 min, pire 26,8 min |
 | Durées depuis le centre du carré, comme sur le site | la même référence, 387 trajets | écart médian 1,4 min, 9 sur 10 sous 5,4 min |
 | Trajets d'une annonce, depuis son adresse exacte (30 min de marche au plus) | OpenTripPlanner, les mêmes 496 trajets | écart médian 0,5 min, 9 sur 10 sous 5,8 min, 1 trajet introuvable |
-| Retour, départ à 18 h, de porte à porte (calcul prêt, pas encore dans la page) | OpenTripPlanner, les mêmes adresses en sens inverse, 494 trajets | écart médian 0,5 min, 9 sur 10 sous 5,6 min, pire 31,0 min, 1 trajet introuvable |
-| Recherche d'horaires | méthode naïve, 197 027 trajets | 0 écart |
+| Retour, départ à 18 h, de porte à porte | OpenTripPlanner, les mêmes adresses en sens inverse, 494 trajets | écart médian 0,5 min, 9 sur 10 sous 5,6 min, pire 31,0 min, 1 trajet introuvable |
+| Recherche d'horaires | méthode naïve, 197 027 trajets le matin et 242 299 le soir | 0 écart |
 | Trajet le moins pénible à départ égal (un changement compte comme 5 min à pied) | méthode naïve, 116 trajets | 0 écart |
-| Choix des lieux non battus | force brute, 2 000 petits cas et 4 recherches réelles | 0 écart |
+| Choix des lieux non battus | force brute, 2 000 petits cas, 4 recherches réelles et 2 avec le retour | 0 écart |
 
 Certains des trajets du matin ont servi à corriger le moteur : ce n'est pas une validation sur des cas jamais vus. Ceux du soir n'ont servi à aucune correction, mais ils relient les mêmes adresses. La [page de méthode](https://akh041.github.io/deux-trajets-un-loyer/methode.html) détaille les écarts et les limites, et `public/mesures/` les donne trajet par trajet.
 
@@ -26,7 +26,8 @@ Certains des trajets du matin ont servi à corriger le moteur : ce n'est pas une
 
 - Horaires théoriques d'un seul jour (mardi 12 janvier 2027), sans les retards.
 - Un seul loyer estimé par commune ou arrondissement : pas de différence entre quartiers.
-- Ni voiture, ni vélo. Le trajet du soir est calculé et vérifié, mais la page ne s'en sert pas encore.
+- Ni voiture, ni vélo.
+- Une seule heure d'arrivée et une seule heure de départ à la fois : la durée peut changer un quart d'heure plus tôt ou plus tard.
 
 ## Lancer en local
 
