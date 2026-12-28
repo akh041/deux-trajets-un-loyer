@@ -4,7 +4,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; display: grid; grid-template: "demande vue" auto "resultats vue" 1fr / 460px minmax(0, 1fr); min-height: 100dvh; font-variant-numeric: tabular-nums; }
+body { --colonne: clamp(460px, 36vw, 540px); margin: 0; display: grid; grid-template: "demande vue" auto "resultats vue" 1fr / var(--colonne) minmax(0, 1fr); min-height: 100dvh; font-variant-numeric: tabular-nums; }
 .demande { grid-area: demande; padding: 16px 24px 14px; border-bottom: 1px solid var(--trait); min-width: 0; }
 .resultats { grid-area: resultats; padding: 14px 24px 32px; min-width: 0; }
 .vue { grid-area: vue; position: sticky; top: 0; height: 100dvh; }
@@ -44,6 +44,9 @@ form { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px
 .heure select, #lien, .pistes button { height: 36px; padding: 0 12px; border: 1px solid #a79dab; border-radius: 8px; background: var(--plan); }
 .quand > div { flex: 1 1 200px; display: flex; align-items: center; gap: 10px; } #critere { flex: 1; min-width: 0; }
 .retour { gap: 4px 8px; } .retour input { width: 20px; height: 20px; margin: 0; accent-color: var(--prune); cursor: pointer; } .retour label { cursor: pointer; padding: 6px 0; } .retour select:disabled { color: var(--doux); border-color: var(--trait); }
+#options { grid-column: 1 / -1; border: 0; } #options > summary { padding: 5px 3px 5px 0; font-size: .875rem; font-weight: 400; } #options-lues::after { content: 'Modifier'; margin-left: 10px; color: var(--prune); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; } #options[open] #options-lues::after { content: 'Replier'; } #options .heure { margin-top: 8px; }
+#retour-etat { grid-column: 1 / -1; font-size: .8125rem; color: var(--doux); } #retour-etat:empty { display: none; }
+#bref { display: none; }
 .heure span { flex: 0 1 auto; font-size: .8125rem; color: var(--doux); } .heure span:empty { display: none; }
 #lien:hover, .pistes button:hover { border-color: var(--prune); background: var(--rose); }
 .tri { display: inline-flex; margin-top: 10px; border: 1px solid #a79dab; border-radius: 8px; overflow: hidden; }
@@ -103,7 +106,8 @@ summary:hover { background: var(--rose); }
 .calage { margin-top: 14px; } .calage > summary { color: var(--prune); font-weight: 400; } .calage > summary i { margin-left: 6px; font-style: normal; font-size: .8125rem; text-decoration: underline; text-underline-offset: 3px; } .calage p { margin: 0; font-size: .9375rem; text-wrap: pretty; } .calage .note { margin: 6px 0 0; font-size: .8125rem; color: var(--doux); }
 #etat .exemple { margin: 8px 0 0; padding: 4px 10px; background: var(--rose); border-radius: 8px; color: var(--encre); font-size: .875rem; }
 #entete { position: relative; } #etat p { line-height: 1.4; }
-#lecture {  font-size: .875rem; color: var(--doux); } #lecture summary { position: absolute; right: 0; top: 0; padding: 4px 0; color: var(--prune); text-decoration: underline; text-underline-offset: 3px; } #lecture summary:hover { background: none; }
+#etat .essai { color: var(--prune); font-weight: 600; }
+#lecture { font-size: .875rem; color: var(--doux); } #lecture summary { position: absolute; right: 0; top: 0; padding: 4px 0; color: var(--prune); text-decoration: underline; text-underline-offset: 3px; } #lecture summary:hover { background: none; }
 #lecture dl { margin: 4px 0 8px; display: grid; gap: 6px; } #lecture dt, #lecture dd { display: inline; margin: 0; } #lecture dt { color: var(--encre); font-weight: 600; } #lecture dt::after { content: ' : '; }
 .alerte { padding: 12px; color: var(--encre); }
 #propositions, #ailleurs ul, #autres ol, #rares ol { list-style: none; margin: 0; padding: 0; }
@@ -194,6 +198,9 @@ footer a { color: var(--prune); font-weight: 600; text-underline-offset: 3px; } 
 .bulle .maplibregl-popup-content { padding: 8px 11px; font: 13px/1.4 inherit; font-family: inherit; border-radius: 8px; box-shadow: 0 2px 10px #221a2640; }
 .bulle { pointer-events: none; z-index: 4; } .bulle button { pointer-events: auto; padding: 6px 0; } .bulle span, .bulle strong { display: block; }
 
+/* Des annonces à comparer : leur tableau prend la moitié de l'écran, et la carte le reste. */
+@media (min-width: 1100px) { body:has(#annonce[open] #comparaison:not(:empty)) { --colonne: clamp(540px, 50vw, 760px); } }
+
 @media (max-width: 899px) {
   form { gap: 14px 20px; } h1 { font-size: 1.4375rem; } summary { padding: 11px 14px; }
   body { grid-template: "demande" auto "vue" auto "resultats" auto / minmax(0, 1fr); }
@@ -207,12 +214,21 @@ footer a { color: var(--prune); font-weight: 600; text-underline-offset: 3px; } 
   .reglage { grid-template-columns: 1fr; } .reglage output { text-align: left; }
   .trajet, .jours, .minute, .detail, .duo, .conclusion { margin-left: 0; }
   .vers-carte { display: block; }
+  /* L'exemple : la recherche en deux lignes, une petite carte et sa légende sur une ligne, pour qu'un premier lieu se voie sans défiler. */
+  .bref #bref { display: grid; gap: 10px; margin-top: 10px; } .bref #formulaire, .bref .essai { display: none; }
+  #bref p { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 16px; font-weight: 600; } #bref small { flex: 1 0 100%; font-size: .875rem; font-weight: 400; color: var(--doux); }
+  #bref button { min-height: 44px; border: 0; border-radius: 10px; background: var(--prune); color: #fff; font-weight: 600; }
+  .bref #carte:not(.grande) { height: 24svh; min-height: 170px; }
+  .bref .legende { display: flex; align-items: center; gap: 8px; padding: 6px 16px; } .bref .legende > p, .bref .modes { display: none; } .bref .bornes { display: contents; } .bref .rampe { order: 1; flex: 1; } .bref #borne-max { order: 2; } .bref .maplibregl-ctrl-top-right { display: none; } .bref .legende::before { content: 'A + B :'; color: var(--doux); }
 }
+/* Petit téléphone : l'ordre de la liste attend, lui aussi, que l'exemple soit remplacé. */
+@media (max-width: 899px) and (max-height: 740px) { .bref #carte:not(.grande) { min-height: 140px; height: 140px; } .bref .tri { display: none; } .bref .demande { padding: 10px 16px; } .bref .resultats { padding-top: 10px; } .bref #annonce { margin-bottom: 10px; } .bref .fiche:first-child { padding-top: 8px; } }
 /* Écran agrandi à 200 % ou tablette : les champs côte à côte, pour que le bouton reste visible. */
 @media (min-width: 600px) and (max-width: 899px) { #formulaire { grid-template-columns: repeat(4, 1fr); gap: 10px 20px; } #formulaire .champ { grid-column: span 2; } }
 /* Le bouton collé en bas ne doit rien cacher : il reste à sa place sur un écran bas ou très agrandi. */
 @media (max-width: 899px) and (min-height: 540px) { html { scroll-padding-bottom: 72px; } #vers-lieux { position: sticky; bottom: 12px; z-index: 4; } }
 @media (pointer: coarse) { .tri button { min-height: 44px; } .reglage input, .heure select, #lien, #retrait button, .ajuste button { height: 44px; } .maplibregl-ctrl-group button { width: 44px; height: 44px; } .tete { padding: 2px 0; } #lecture summary, .retour label, .velo label { padding: 11px 0; } .repere { width: 24px; height: 24px; font-size: .75rem; border-width: 1.5px; } .repere.choisi { width: 32px; height: 32px; } .repere.libre { width: 22px; height: 22px; } .adresse:not(.gardee) { width: 28px; height: 28px; font-size: .8125rem; } .pistes button { height: auto; min-height: 44px; } .suivi select, .grille input { height: 44px; } .grille .lettre { margin-top: 11px; } .precisions > summary { min-height: 44px; } .retour input { width: 24px; height: 24px; } .texte { padding: 10px 0; margin: -4px 0; } #comparaison th .texte { margin: -10px 0; } footer a { display: inline-block; padding: 12px 0; } .modes button { height: 44px; } }
-@media (max-width: 379px) { #lecture summary { position: static; width: fit-content; } }
+@media (max-width: 379px) { h1 { font-size: 1.3125rem; } #lien { padding: 0 9px; font-size: .8125rem; } #lecture summary { position: static; width: fit-content; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 [aria-invalid="false"] ~ .a-choisir, #annonce [aria-invalid="false"] + span { color: var(--doux); }
+@media (min-width: 900px) { #annonce { margin-bottom: 10px; } #propositions .fiche { padding: 11px 0; } }

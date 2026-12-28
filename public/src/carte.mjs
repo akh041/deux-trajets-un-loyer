@@ -137,7 +137,7 @@ export class Carte {
       pris[i].x += e * x; pris[i].y += e * y; pris[j].x -= e * x; pris[j].y -= e * y
     }
     this.reperes.forEach(({ r }, k) => r.setOffset([pris[k].x - vrais[k].x, pris[k].y - vrais[k].y]))
-    const places = placer(this.adresses.map(r => { const { x, y } = this.m.project(r.getLngLat()); return { x, y, large: r.getElement().offsetWidth / 2 || 17 } }), pris, pas / 2 + 3.5)
+    const places = placer(this.adresses.map(r => { const { x, y } = this.m.project(r.getLngLat()); return { x, y, large: r.getElement().offsetWidth / 2 || 17 } }), pris, pas / 2 + 3.5, { large: this.m.getContainer().clientWidth, haut: this.m.getContainer().clientHeight })
     this.adresses.forEach((r, k) => {
       const { x, y, d, angle } = places[k], s = r.getElement().style
       r.setOffset([x, y]); s.setProperty('--trait', d + 'px'); s.setProperty('--angle', angle + 180 + 'deg')
@@ -187,7 +187,10 @@ export class Carte {
     this.voir(p)
   }
   /** Infobulle qui reste, pour les écrans où la fiche est hors de vue. */
-  annoncer({ la, lo }, contenu) { this.bulle.setLngLat([lo, la]).setDOMContent(contenu).addTo(this.m) }
+  annoncer({ la, lo }, contenu) {
+    const boite = this.m.getContainer(); if (boite.clientHeight < 300) { boite.classList.add('grande'); this.m.resize() } // la petite carte de l'exemple couperait la bulle et son bouton
+    this.bulle.setLngLat([lo, la]).setDOMContent(contenu).addTo(this.m)
+  }
   /** Centres des carrés colorés. */
   zone() { const L = []; for (let k = 0; k < (this.carres?.n ?? 0); k++) if (this.carres.couleur[4 * k + 3]) L.push(this.centre(k)); return L }
   /** Vrai si la zone colorée sort du cadre, sauf si la personne a déplacé la carte. */
@@ -199,6 +202,7 @@ export class Carte {
     const b = L.reduce((b, p) => b.extend(p), new ml.LngLatBounds()), { clientWidth: l, clientHeight: h } = this.m.getContainer(), M = L.map(p => ml.MercatorCoordinate.fromLngLat(p))
     const vue = padding => this.m.cameraForBounds(b, { padding, maxZoom: 13 })
     const couvre = ({ center, zoom }) => { const o = ml.MercatorCoordinate.fromLngLat(center), e = 512 * 2 ** zoom; return M.some(({ x, y }) => (x - o.x) * e + l / 2 < cache.large && (y - o.y) * e + h / 2 > h - cache.haut) }
+    if (h < 300) { const petite = { top: 34, left: 20, right: 20, bottom: 12 }; const c = this.m.cameraForBounds(b, { padding: petite, maxZoom: 13 }); if (c) { this.bougee = false; this.m.easeTo({ ...c, duration: 0 }, { seule: true }) } return }
     let choix = vue(MARGES)
     if (cache && (!choix || couvre(choix))) choix = [vue({ ...MARGES, bottom: cache.haut }), vue({ ...MARGES, left: cache.large })].filter(Boolean).sort((x, y) => y.zoom - x.zoom)[0]
     if (!choix) return

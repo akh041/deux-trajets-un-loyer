@@ -157,7 +157,7 @@ function panne(texte, reessayer) {
 // --- Retour du soir : chargé à la première demande, sans bloquer la page
 let soir = 'absent' // puis 'attendu', puis 'pret'
 const VOLUME = '1,5 Mo à télécharger'
-/** Près de la case, et à la place des résultats s'il n'y en a pas encore. */
+/** Sous les réglages, et à la place des résultats s'il n'y en a pas encore. */
 function direSoir(texte) { if (!E.retour) texte = ''; remplir($('retour-etat'), texte && resultat ? texte + ' En attendant, les résultats ne comptent que l’aller.' : texte); if (texte && !resultat && !enPanne) $('etat').textContent = texte }
 async function preparerSoir() {
   direSoir('Chargement des horaires du soir…')
@@ -170,14 +170,14 @@ async function preparerSoir() {
     remplir($('retour-etat'), 'Les horaires du soir n’ont pas pu être chargés : le retour n’est pas compté. ', h('button', { type: 'button', class: 'texte', onclick: () => compterRetour(true) }, 'Réessayer'))
   }
 }
-function afficherRetour() { $('retour').checked = E.retour; $('soir').value = E.soir; $('soir').disabled = !E.retour; remplir($('retour-etat'), soir === 'absent' && !E.retour ? VOLUME : '') }
+function afficherRetour() { $('retour').checked = E.retour; $('soir').value = E.soir; $('soir').disabled = !E.retour; remplir($('retour-etat')); $('retour-volume').textContent = soir === 'absent' && !E.retour ? VOLUME : '' }
 function compterRetour(oui) { E.retour = oui; E.touche = true; afficherRetour(); chercher() }
 
 const limite = c => E[c] === SANS[c] ? Infinity : E[c]
 /** Premier cran d'un réglage qui accepte `x`, sans jamais tomber sur « sans limite ». */
 const cran = (c, x) => { const pas = +$(c).step, v = Math.ceil(x / pas) * pas; return v === SANS[c] ? v + pas : v }
 async function chercher(cadrer = false) {
-  if (!donnees) return
+  resumer(); if (!donnees) return
   if (occupe) { encore = { cadrer: cadrer || encore?.cadrer }; return }
   if (!E.a || !E.b) {
     chargerCarte(); resultat = detail = null; juger(); carte?.effacer(); $('legende').hidden = true; vider(); carte?.situer(adresses())
@@ -248,12 +248,12 @@ function montrer() {
     vider(); versLieux('Aucun lieu : voir quoi changer'); return
   }
   remplir(etat, h('h2', {}, P.length > 1 ? `${P.length} lieux à comparer` : possibles > 1 ? 'Un lieu se détache' : 'Un seul lieu possible'),
-    h('p', {}, nonBattus > P.length ? `Choisis parmi ${nombre.format(possibles)} dans vos limites, ${ordre()}.` : possibles === 1 ? 'Aucun autre ne tient dans vos limites.' : `${nombre.format(possibles)} lieux tiennent dans vos limites`, possibles > 1 && nonBattus <= P.length && (nonBattus === 1 ? '. Aucun ne fait mieux que celui-ci, ni sur le loyer ni sur les trajets.'
+    h('p', {}, E.exemple && h('strong', { class: 'essai' }, 'Adresses d’exemple : mettez les vôtres. '), nonBattus > P.length ? `Choisis parmi ${nombre.format(possibles)} dans vos limites.` : possibles === 1 ? 'Aucun autre ne tient dans vos limites.' : `${nombre.format(possibles)} lieux tiennent dans vos limites`, possibles > 1 && nonBattus <= P.length && (nonBattus === 1 ? '. Aucun ne fait mieux que celui-ci, ni sur le loyer ni sur les trajets.'
       : nonBattus === possibles && nonBattus === P.length ? `. Les voici, ${ordre()}.`
-        : `, ${P.length} méritent d’être comparés. Les voici, ${ordre()}.`), ` Loyers estimés, ${ANNONCE.date}, logement ${LOUE[E.location]}. ${retour ? 'Durées : moyenne de l’aller et du retour, attente et avance comprises.' : `Durées jusqu’à ${heure(E.heure)}, avance comprise.`}`),
+        : `, ${P.length} méritent d’être comparés. Les voici, ${ordre()}.`), ` Loyers estimés, ${ANNONCE.date}, ${E.location === 'tous' ? '' : 'logement '}${LOUE[E.location]}. ${retour ? 'Durées : moyenne de l’aller et du retour, attente et avance comprises.' : `Durées jusqu’à ${heure(E.heure).replaceAll(' ', '\u00a0')}, avance comprise.`}`),
     P[0].offres.rare && h('p', { class: 'exemple' }, `Dans vos limites, il n’y a que des communes où presque rien ne se loue à cette taille : moins d’une annonce par mois. Élargissez-les pour en voir d’autres.`),
     P[0].extrapole && h('p', { class: 'exemple' }, `Loyers moins sûrs à ${E.surface}\u00a0m² : l’ANIL n’étudie que 37 et 72\u00a0m².`),
-    E.exemple && h('p', { class: 'exemple' }, 'Adresses d’exemple : remplacez-les par les vôtres.'), bandeau(), P.length > 2 && choixTri())
+    bandeau(), P.length > 2 && choixTri())
   const partage = P.find(p => p.i === etiquettes.long), titres = new Map() // extrêmes cherchés parmi tous les lieux possibles
   if (P.length > 2) for (const [i, t] of [[etiquettes.cher, 'Le moins cher'], [etiquettes.total, 'Le moins de trajet'], [etiquettes.long, `${Math.max(partage.a, partage.b)}\u00a0min au plus chacun`]].slice(0, ensemble() ? 2 : 3)) titres.set(i, [...(titres.get(i) ?? []), t])
   const max = Math.max(...P.map(p => Math.max(p.a, p.b)))
@@ -1105,12 +1105,15 @@ async function chargerCarte() {
     $('legende').querySelector('.rampe').style.background = `linear-gradient(90deg, ${TEINTES})`; remplir($('carte'))
     carte = await Carte.creer($('carte'), { auSurvol: survol, auClic: (k, point) => { if (!resultat) return; if (k >= 0) ouvrir(donnees.lieux[k]); else carte.annoncer(point, h('div', {}, 'Pas de proposition ici : moins de 10 ménages y louent dans le privé, ou l’endroit est hors d’Île-de-France.')) }, autour: [E.a, E.b].filter(Boolean) })
     dessiner(true)
+    // la colonne s'élargit pour le tableau des annonces, le formulaire se déplie : la zone reste cadrée
+    let taille = '', attente
+    new ResizeObserver(([{ contentRect: { width, height } }]) => { const t = [width, height].map(Math.round).join(); if (taille && t !== taille) { clearTimeout(attente); attente = setTimeout(() => cadrer(), 150) } taille = t }).observe($('carte'))
   } catch (e) {
     console.warn(e); sansCarte = true
     remplir($('carte'), h('p', { class: 'alerte' }, arrivee ? 'La carte ne peut pas s’afficher ici (WebGL indisponible). Les propositions restent utilisables.' : 'La carte n’a pas pu être chargée. Vérifiez votre connexion, puis rechargez la page. Les propositions restent utilisables.'))
   }
 }
-function dessiner(cadrer) {
+function dessiner(recadrer) {
   if (!carte || !donnees) return
   if (!carte.carres) carte.poser(donnees.coins)
   carte.situer(adresses()); entourer(false)
@@ -1126,9 +1129,14 @@ function dessiner(cadrer) {
   $('legende').hidden = !tri.length
   const lire = mode === 'loyer' ? euros : v => `${v} min`
   $('borne-min').textContent = `${lire(min)}${tri[0] < min ? ' et moins' : ''}`; $('borne-max').textContent = `${lire(max)}${tri.at(-1) > max ? ' et plus' : ''}`
-  const g = $('legende'), pose = !g.hidden && getComputedStyle(g).position === 'absolute' // sur téléphone, la légende est sous la carte
-  if (cadrer || carte.deborde([E.a, E.b])) carte.cadrer([E.a, E.b, ...P, ...annonces().map(x => x.ici).filter(l => !l.zone)], pose && { large: g.offsetLeft + g.offsetWidth + 20, haut: $('carte').clientHeight - g.offsetTop + 20 })
+  if (recadrer || carte.deborde([E.a, E.b])) cadrer(true)
   performance.mark('carte')
+}
+/** Montre toute la zone ; sans `reprendre`, jamais si la personne a déplacé la carte. */
+function cadrer(reprendre = false) {
+  if (!resultat || carte.bougee && !reprendre) return
+  const g = $('legende'), pose = !g.hidden && getComputedStyle(g).position === 'absolute' // sur téléphone, la légende est sous la carte
+  carte.cadrer([E.a, E.b, ...resultat.propositions, ...annonces().map(x => x.ici).filter(l => !l.zone)], pose && { large: g.offsetLeft + g.offsetWidth + 20, haut: $('carte').clientHeight - g.offsetTop + 20 })
 }
 $('legende').addEventListener('click', e => {
   const b = e.target.closest('[data-mode]'); if (!b) return
@@ -1154,6 +1162,15 @@ $('lien').addEventListener('click', async () => {
   setTimeout(() => { b.textContent = 'Copier le lien' }, 2000)
 })
 function afficherCritere() { $('critere').value = E.critere ?? ''; $('critere-aide').textContent = { souvent: 'Si votre heure varie : une fois sur deux au moins, vous ne mettrez pas plus que la durée affichée.', parfois: 'Si votre heure varie : neuf fois sur dix au moins, vous ne mettrez pas plus que la durée affichée.' }[E.critere] ?? '' }
+/** Les réglages repliés, en une ligne ; et, tant que l'exemple est affiché sur un téléphone, toute la recherche en deux lignes à la place du formulaire. */
+function resumer() {
+  const heureDite = s => heure(s).replace(' h 00', ' h')
+  $('options-lues').textContent = [`Avant ${heureDite(E.heure)}`, LOUE[E.location], E.critere && `durée ${DITE[E.critere]}`, E.retour ? `retour de ${heureDite(E.soir)}` : 'sans le retour'].filter(Boolean).join(' · ')
+  if (!E.exemple) document.body.classList.remove('bref')
+  if (!document.body.classList.contains('bref')) return
+  remplir($('bref').querySelector('p'), ...['a', 'b'].map(q => h('span', {}, lettre(q), ' ', E[q].nom.split(',')[0])), h('small', {}, `${lire.surface(E.surface)}, ${lire.budget(E.budget)} au plus, ${E.maxA} min au plus chacun`))
+}
+$('bref').querySelector('button').addEventListener('click', () => { document.body.classList.remove('bref'); $('a').focus(); $('a').select() })
 function afficherReglages() { for (const q of ['a', 'b']) ecrire[q](E[q]?.nom ?? ''); for (const c in lire) { $(c).value = E[c]; lu(c) } $('heure').value = E.heure; $('location').value = E.location; afficherCritere(); afficherRetour(); afficherAnnonce(); afficherValeurs(); if (E.annonce.ici || E.autres.length || E.iciRefus) $('annonce').open = true; direPertes() }
 /** Ce que le lien demandait et que la page n'a pas repris tel quel. */
 function direPertes() {
@@ -1168,7 +1185,7 @@ function direPertes() {
 }
 function ouvrirLien(continuer = false) {
   frappes.forEach(f => f.annuler()); frappes.clear(); ecrit = -Infinity
-  E = lireLien() ?? exemple(); relu = true; reprise = null; remplir($('retrait')); afficherReglages(); situerCarnet(continuer); if (continuer && suit) remplir($('carnet')); else direCarnet(); chercher(true)
+  E = lireLien() ?? exemple(); document.body.classList.toggle('bref', !!E.exemple); relu = true; reprise = null; remplir($('retrait')); afficherReglages(); situerCarnet(continuer); if (continuer && suit) remplir($('carnet')); else direCarnet(); chercher(true)
 }
 addEventListener('hashchange', () => ouvrirLien(history.state?.suit === true))
 function sources() {
@@ -1180,5 +1197,5 @@ function sources() {
     h('p', {}, h('a', { href: 'methode.html' }, 'Méthode, écarts mesurés et limites')))
 }
 
-afficherReglages(); situerCarnet(); direCarnet()
+document.body.classList.toggle('bref', !!E.exemple); afficherReglages(); resumer(); situerCarnet(); direCarnet()
 ouvrier.postMessage({ type: 'adresses', points: [E.a, E.b].filter(Boolean) }) // leurs rues arrivent avec le reste

@@ -35,10 +35,11 @@
   <header>
     <h1>Deux trajets, un loyer</h1>
     <button type="button" id="lien">Copier le lien</button>
-    <p>Où habiter à deux en Île-de-France, et ce que coûte chaque minute de trajet gagnée par l’un ou par l’autre.</p>
+    <p>Où habiter à deux en Île-de-France, et ce que coûte chaque minute gagnée.</p>
   </header>
   <div id="carnet" role="status"></div>
   <div id="corrections" role="status"></div>
+  <div id="bref"><p></p><button type="button">Mettre vos adresses</button></div>
   <form id="formulaire" autocomplete="off">
     <div class="champ adresse-a">
       <label for="a"><span class="lettre a">A</span> travaille à</label>
@@ -54,6 +55,7 @@
     <div class="reglage"><label for="budget">Loyer maximum</label><output for="budget" id="budget-lu"></output><input id="budget" type="range" min="400" max="3000" step="50"></div>
     <div class="reglage"><label for="maxA">Trajet de A, au plus</label><output for="maxA" id="maxA-lu"></output><input id="maxA" type="range" min="10" max="125" step="5"></div>
     <div class="reglage"><label for="maxB">Trajet de B, au plus</label><output for="maxB" id="maxB-lu"></output><input id="maxB" type="range" min="10" max="125" step="5"></div>
+    <details class="volet" id="options"><summary><span id="options-lues"></span></summary>
     <div class="heure loue"><label for="location">Logement</label>
       <select id="location"><option value="tous">vide ou meublé, peu importe</option><option value="vide">vide</option><option value="meuble">meublé</option></select></div>
     <div class="heure quand"><label for="heure">Arriver avant</label>
@@ -61,9 +63,11 @@
       <div><label for="critere">Durée</label>
       <select id="critere"><option value="">à l’heure choisie</option><option value="souvent">habituelle, si l’heure varie</option><option value="parfois">prudente, si l’heure varie</option></select></div>
       <span id="critere-aide"></span></div>
-    <div class="heure retour"><input id="retour" type="checkbox" aria-describedby="retour-etat"><label for="retour">Compter le retour de</label>
+    <div class="heure retour"><input id="retour" type="checkbox" aria-describedby="retour-volume retour-etat"><label for="retour">Compter le retour de</label>
       <select id="soir" aria-label="Heure de départ du travail"><option value="63000">17 h 30</option><option value="64800">18 h</option><option value="66600">18 h 30</option><option value="68400">19 h</option><option value="70200">19 h 30</option></select>
-      <span id="retour-etat" role="status"></span></div>
+      <span id="retour-volume"></span></div>
+    </details>
+    <div id="retour-etat" role="status"></div>
     <button type="button" id="vers-lieux" hidden></button>
   </form>
 </section>
@@ -81,7 +85,7 @@
 </section>
 <main class="resultats" aria-label="Propositions">
   <details id="annonce">
-    <summary>Et ici ? Coller, juger, comparer des annonces</summary>
+    <summary>Et ici ? Juger, comparer des annonces</summary>
     <div id="retrait" role="status"></div>
     <div id="comparaison"></div>
     <form id="formulaire-annonce" autocomplete="off">
