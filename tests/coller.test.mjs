@@ -137,3 +137,27 @@ test('annonce collée : annexes sans virgule, surface au sol, ancien loyer, rue 
   assert.equal(lireAnnonce('T2 42 m² Créteil. Loyer 1000 € charges incluses (50€)', noms).loyer.part, 50)
   assert.deepEqual(lireAnnonce('Studio 28 m2 au sol, Montreuil, 760€ cc', noms).ignores, [])
 })
+
+test('annonce collée : « E » pour euro, « pces », noms courts de gares, grande ville d’ailleurs, sous-location', () => {
+  const lire = t => { const r = lireAnnonce(t, noms); return [r.loyer.valeur, r.loyer.charges, r.pieces.valeur, r.gares.valeur, r.commune.valeur?.nom ?? null] }
+  for (const [texte, voulu] of [
+    ['A louer 3 pces 58 m2, Maisons-Alfort, 1390 E/mois, charges 130 E en plus', [1520, 'cc', 3, [], 'Maisons-Alfort']],
+    ['Bel appt 3 pces, 58 M2, Maisons Alfort centre, ligne 8 à 300m, 1390 E/mois, chges 130 E en plus, chauffage collectif', [1520, 'cc', 3, [], 'Maisons-Alfort']],
+    ['T3 2 ch. 58 m² Gagny, 1 050 E + 90 E ch, RER E Le Chénay à 5 min à pied', [1140, 'cc', 3, ['Le Chénay Gagny'], 'Gagny']],
+    ['T2 44 m² Paris 75012 E, DPE 230 E, GES 110 E. Loyer 1 250 E cc', [1250, 'cc', 2, [], 'Paris 12e Arrondissement']],
+    ['T2 45 m² Vincennes, 1100 € tt compris', [1100, 'cc', 2, [], 'Vincennes']],
+    ['A louer Saint Denis (93) 2P 44m2, loyer 990€ + 120€ charges, 8 mn à pied du RER D Stade de france', [1110, 'cc', 2, ['Stade de France Saint-Denis'], 'Saint-Denis']],
+    ['T2 44 m² Saint-Denis 990 € cc, 8 min à pied du RER B Stade de France', [990, 'cc', 2, ['La Plaine Stade de France'], 'Saint-Denis']],
+    ['T2 44 m² Saint-Denis 990 € cc, 8 min à pied du RER Stade de France', [990, 'cc', 2, [], 'Saint-Denis']], // deux gares possibles
+    ['T2 44 m² Saint-Denis 990 € cc, à 8 min à pied du Stade de France', [990, 'cc', 2, [], 'Saint-Denis']], // le stade, pas une gare
+    ['T2 44 m² Saint-Denis 990 € cc, 8 min à pied du RER D', [990, 'cc', 2, ['Saint-Denis'], 'Saint-Denis']],
+    ['T2 44 m² Saint-Denis 990 € cc, 8 min à pied du RER D Truc Machin', [990, 'cc', 2, [], 'Saint-Denis']],
+    ['T2 40 m² Bagnolet 990 € cc, Mo Gallieni à 6mn', [990, 'cc', 2, ['Gallieni'], 'Bagnolet']],
+    ['T2 40 m² Montreuil 990 € cc, metro 9 robespierre 4mn', [990, 'cc', 2, ['Robespierre'], 'Montreuil']]
+  ]) assert.deepEqual(lire(texte), voulu, texte)
+  assert.deepEqual(lireAnnonce('T2 44 m² Saint-Denis 990 € cc, 8 min à pied du RER Stade de France', noms).ignores, ['Stade de France (station non reconnue)'])
+  for (const t of ['T2 45 m² à louer Lyon 7e, avenue Jean Jaurès, 900 € cc', 'T2 45 m² à louer Marseille, rue Paradis, 900 € cc', 'T2 45 m² Bordeaux, 700 € cc']) assert.equal(lireAnnonce(t, noms).commune.hors, true, t)
+  for (const t of ['T2 45 m² Vincennes, rue de Lille, 900 € cc', 'T2 45 m² à louer, métro Strasbourg Saint-Denis, 1300 € cc', 'T2 45 m² Paris 12e, rue de Lyon, 1300 € cc', 'T2 45 m², proche Gare de Lyon, 1300 € cc']) assert.equal(lireAnnonce(t, noms).commune.hors, undefined, t)
+  assert.match(lireAnnonce('Sous-location 2 mois, T2 45 m² Vincennes 1200 € cc', noms).loyer.dit, /^Sous-location/)
+  assert.equal(lireAnnonce('T2 45 m² Vincennes 1200 € cc, sous-location interdite', noms).loyer.dit, undefined)
+})

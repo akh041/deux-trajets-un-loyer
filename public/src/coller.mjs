@@ -5,7 +5,12 @@ import { simple } from './adresse.mjs'
 /** Une lettre pour une lettre : les positions restent celles du texte. */
 const plat = t => Array.from(t, c => c.length > 1 ? ' ' : (c.normalize('NFD')[0] || ' ').toLowerCase()).join('')
 const ABREGE = /\b(?:(D\.\s?G\.)|(Hon\.(?:\s?loc\.)?)|(prov\.\s?(?:s\/|sur )?ch\.)|(Loy\.)|(Surf\.))\s?/gi
-const preparer = t => Array.from(t.replace(/\bm°\s*/gi, 'métro ').replace(ABREGE, (_, a, b, c, d, e) => a ? 'DG ' : b ? 'honoraires ' : c ? 'provisions sur charges ' : d ? 'loyer ' : 'surface ').replace(/[\u2018\u2019]/g, '\'').replace(/[\u2010-\u2015]/g, '-').replace(/\r\n?/g, '\n').replace(/(\d) ?'(?= ?(?:à |a |de )?(?:pied|marche))/g, '$1 min').replace(/(?<!\d ?)(?:€|\bEUR\b) ?(\d{1,3}(?:[ ,.]\d{3})+|\d+)(?![\d,.]*\d| ?(?:€|m2|m²))/g, (_, v) => `${v.replace(',', ' ')} €`).replace(/(?<=^|\n)((?:loyer|charges?|provisions?|surface|prix|d[ée]p[ôo]t|garantie|honoraires)[^\n\d€]{0,30})\n(?=\d)|(?<=^|\n)((?:m[ée]tro|rer|gare|tram)s? ?:?)\n(?=\S)/gi, (_, a, b) => `${a ?? b} `), c => /[^\S\n]/.test(c) ? ' ' : c.length > 1 ? ' ' : c).join('')
+/** « 1390 E », « chges », « 3 pces », « tt compris », « Mo Gallieni » : écrits en entier avant la lecture. Un « E » après une note d'énergie n'est pas un euro. */
+const abreger = t => t.replace(/(?<![\p{L}\d])ch(?:ges|gs|arg)\b\.?/giu, 'charges').replace(/(?<![\p{L}\d]|\d )ch\.?(?= ?:? ?\d{2,3} ?(?:€|E\b|eur))/gu, 'charges')
+  .replace(/(?<=\d ?|\b(?:deux|trois|quatre|cinq|six) )pces?\b\.?/gi, 'pièces').replace(/\btt(?:es)?\.? (?=compris|inclus)/gi, 'tout ').replace(/(?<!\d ?)\bM[oO] (?=\p{Lu})/gu, 'métro ')
+  .replace(/(?<![\d,.])((?:\d{1,2}[ .])?\d{3}) ?E(?![\p{L}\d'’])(?! ?(?:arr|[ée]tage))/gu, (tout, v, d, texte) => /(?:dpe|ges|[ée]nergie|[ée]nerg[ée]tique|classe|kwh|consommation)[^\n]{0,25}$/i.test(texte.slice(0, d)) ? tout : `${v} €`)
+  .replace(/((?:charges?|provisions?)[^\d\n]{0,12}\d{2,3}|(?<=€[^\d\n]{0,8})\+ ?\d{2,3}) ?E(?![\p{L}\d'’])/giu, '$1 €')
+const preparer = t => Array.from(abreger(t).replace(/\bm°\s*/gi, 'métro ').replace(ABREGE, (_, a, b, c, d, e) => a ? 'DG ' : b ? 'honoraires ' : c ? 'provisions sur charges ' : d ? 'loyer ' : 'surface ').replace(/[\u2018\u2019]/g, '\'').replace(/[\u2010-\u2015]/g, '-').replace(/\r\n?/g, '\n').replace(/(\d) ?'(?= ?(?:à |a |de )?(?:pied|marche))/g, '$1 min').replace(/(?<!\d ?)(?:€|\bEUR\b) ?(\d{1,3}(?:[ ,.]\d{3})+|\d+)(?![\d,.]*\d| ?(?:€|m2|m²))/g, (_, v) => `${v.replace(',', ' ')} €`).replace(/(?<=^|\n)((?:loyer|charges?|provisions?|surface|prix|d[ée]p[ôo]t|garantie|honoraires)[^\n\d€]{0,30})\n(?=\d)|(?<=^|\n)((?:m[ée]tro|rer|gare|tram)s? ?:?)\n(?=\S)/gi, (_, a, b) => `${a ?? b} `), c => /[^\S\n]/.test(c) ? ' ' : c.length > 1 ? ' ' : c).join('')
 const nombre = t => parseFloat(t.replace(/[ .](?=\d{3})/g, '').replace(',', '.'))
 const distincts = L => [...new Set(L)]
 const euros = v => `${v.toLocaleString('fr-FR')} €`
@@ -62,7 +67,7 @@ function lireLoyer(T, ignores, ou) {
     if (/^ *\+ ?$/.test(avantT) && k && m.v < M[k - 1].v * .4 && !/^ ?(?:de |d'|pour )?[a-z]/.test(apres.replace(/^ ?(?:\/ ?mois|par mois|(?:de )?ch(?:arges?)?\b|cc\b)/, ''))) { vus.ch.push(m.v); plus = true; muette = !/^ ?(?:de )?ch/.test(apres); continue }
     if (!somme && (/^ ?de (?:provisions?|charges?) ?:/.test(apres) || /^ ?(?:\/ ?mois |par mois |mensuels? )?(?:de |d'|for )?(?:provisions?|charges?|ch|bills|utilities)\b(?!\.? ?(?:are )?(?:locatives )?(?:comp\b|comprises?|incluses?|inclus|included|excluded|extra|not|non|en sus|:))/.test(apres) || /(?:charges?|provisions?)[^,]{0,50}$/.test(pres) && !/loyer[^;\d]*charges?|total|soit/.test(pres))) {
       const parMois = /^ ?(?:(?:de |d'|pour )?(?:les )?(?:charges?|provisions?) ?)?\(?(?:\/ ?|par |chaque )?(?:mois|mensuel)/.test(apres), dites = apres.replace(/regularis[a-z]*(?: (?:des charges|est|sera))? ?(?:une fois )?(?:annuel\w*|(?:par|\/|l') ?an\b|trimestriel\w*)/g, ''), mois = parMois ? 1 : /^[^,;+]{0,30}\b(?:trimestre|trimestriel|trimestrielles?)\b/.test(dites) || /\btrimestriel/.test(pres) ? 3 : /^[^,;+]{0,30}(?:\bannuel|\bannuelles?|\bpar an|\/ ?an)\b/.test(dites) || /charges? annuel/.test(pres) ? 12 : 1
-      vus.ch.push(Math.round(m.v / mois)); if (mois > 1) ramenees = `Charges ${mois === 3 ? 'au trimestre' : 'à l’année'} ramenées au mois : ${euros(m.v)} ÷ ${mois}.`; if (/\b(?:dont|comprises|incluses|inclus)\b/.test(pres) || /^ ?(?:de |d')?[^.,]*\bcomprises/.test(apres)) dont = true; if (/\+|plus/.test(avantT)) plus = true; continue
+      vus.ch.push(Math.round(m.v / mois)); if (mois > 1) ramenees = `Charges ${mois === 3 ? 'au trimestre' : 'à l’année'} ramenées au mois : ${euros(m.v)} ÷ ${mois}.`; if (/\b(?:dont|comprises|incluses|inclus)\b/.test(pres) || /^ ?(?:de |d')?[^.,]*\bcomprises/.test(apres)) dont = true; if (/\+|plus/.test(avantT) || /^ ?(?:\/ ?mois |par mois )?en (?:plus|sus)\b/.test(apres)) plus = true; continue
     }
     const inclus = INCLUS.test(pres) || INCLUS.test(apres.split(/ dont /)[0]), exclus = EXCLUS.test(pres) || /^[^,.;\n(]*\+ ?(?:les )?charges\b/.test(entier) || !INCLUS.test(pres) && EXCLUS.test(apres.replace(/^ ?(?:\/ ?mois|par mois|mensuels?)?,/, '').split(/[,(]/)[0])
     const total = somme || /\b(?:total|soit)\b[^,]*$/.test(pres)
@@ -212,12 +217,15 @@ export function preparerNoms(communes, gares) {
   for (const nom of uniques.keys()) { const t = simple(nom.split(' - ').slice(1).join(' ')); if (t.includes(' ') && !deja.has(t) && !noms.has(t)) range(tetes, t, nom) }
   // « métro École Vétérinaire » pour « École Vétérinaire de Maisons-Alfort »
   for (const nom of uniques.keys()) { const m = simple(nom).match(/^(.+? .+?) (?:de|d) (.+)$/); if (m && noms.has(m[2]) && !/ (?:de|du|la|le)$|^(?:gare|mairie|porte|pont|eglise|hopital|centre|place) /.test(m[1]) && !deja.has(m[1]) && !noms.has(m[1])) range(tetes, m[1], nom) }
-  for (const [t, L] of tetes) if (L.length === 1) G.push([t, L[0]])
+  // « Stade de France » pour « Stade de France Saint-Denis » (RER D) ou « La Plaine Stade de France » (RER B) : la commune, ou le début, est omis
+  const partages = new Map()
+  for (const nom of uniques.keys()) { const m = simple(nom).split(' '), k = m.findIndex((x, i) => i > 1 && noms.has(m.slice(i).join(' '))), t = m.slice(0, k).join(' '); if (k > 1 && !nom.includes(' - ') && !LIEN.test(m[k - 1]) && !deja.has(t) && !noms.has(t) && !noms.has(simple(nom)) && !tetes.has(t)) { range(tetes, t, nom); for (const autre of uniques.keys()) if (autre !== nom && simple(autre).endsWith(' ' + t)) range(tetes, t, autre) } }
+  for (const [t, L] of tetes) if (L.length === 1) G.push([t, L[0]]); else { partages.set(t, L); for (const nom of L) G.push([t, nom]) }
   // « gare d'Asnières » pour Asnières-sur-Seine, si une seule gare commence ainsi
   const courts = new Map(), connus = new Set([...uniques.keys()].map(simple))
   for (const nom of uniques.keys()) { const d = noms.has(simple(nom)) && debutNom(nom); if (d && !connus.has(d)) range(courts, d, nom) }
   for (const [d, L] of courts) if (L.length === 1) G.push([d, L[0]])
-  return { parCode, communes: index([...noms].map(([n, L]) => [n, L])), gares: index(G), listeGares: [...uniques.values()] }
+  return { parCode, communes: index([...noms].map(([n, L]) => [n, L])), gares: index(G), partages, listeGares: [...uniques.values()] }
 }
 
 // --- Adresse
@@ -332,10 +340,13 @@ function lireGares(texte, T, W, noms, ignores) {
     }
     return false
   }
-  const vues = reperer(W, noms.gares, (k, n) => {
+  const partage = (k, n) => noms.partages.get(W.slice(k, k + n).map(w => w.m).join(' '))
+  const vues = reperer(W, noms.gares, (k, n, x) => {
     const a = annonce(k, n); if (a === false) return false
+    // deux gares du même nom d'usage : seule la ligne écrite juste avant les départage
+    if (partage(k, n)) { const l = T.slice(0, W[k].d).match(/\b(?:rer|metro|ligne) (\w{1,2})[ :,-]*$/)?.[1].toUpperCase(), L = noms.listeGares.filter(g => partage(k, n).includes(g.nom) && g.lignes.some(y => y[0] === l)); if (L.length !== 1 || L[0].nom !== x) return false }
     const l = texte[W[W[k].m === 'gare' ? k + n - 1 : k].d]; if // « la gare de Lyon »
-      (l === l.toLowerCase() && !minuscules && a !== k - 1) return false
+      (l === l.toLowerCase() && !minuscules && a !== k - 1 && !(a === k - 2 && /^(?:\d{1,2}|[a-e])$/.test(W[k - 1].m) && /^(?:metro|rer|ligne)$/.test(W[a].m))) return false
     for (let j = 0; j < n; j++) pris.add(k + j)
     return true
   })
@@ -347,14 +358,15 @@ function lireGares(texte, T, W, noms, ignores) {
   }
   // une station lue sans être retenue se dit : son temps à pied manque, ou elle n'est pas dans nos horaires
   const villes = reperer(W, noms.communes), dansVille = (d, f) => villes.some(v => d < v.f && f > v.d && (v.d < d || v.f > f)) // « Bussy-Saint-Georges » n'est pas la station Saint-Georges
-  const libre = (d, f) => !vues.some(v => d < v.f && f > v.d), citees = reperer(W, noms.gares, (k, n) => n > 1 && libre(W[k].d, W[k + n - 1].f) && !dansVille(W[k].d, W[k + n - 1].f) && (minuscules || /[A-ZÀ-Ý]/.test(texte[W[k].d])) && !noms.communes.get(W[k].m)?.some(e => e.m.length === n && e.m.every((m, i) => W[k + i].m === m)) && !DANS_RUE.test(T.slice(0, W[k].d)))
+  const libre = (d, f) => !vues.some(v => d < v.f && f > v.d), citees = reperer(W, noms.gares, (k, n) => n > 1 && !partage(k, n) && libre(W[k].d, W[k + n - 1].f) && !dansVille(W[k].d, W[k + n - 1].f) && (minuscules || /[A-ZÀ-Ý]/.test(texte[W[k].d])) && !noms.communes.get(W[k].m)?.some(e => e.m.length === n && e.m.every((m, i) => W[k + i].m === m)) && !DANS_RUE.test(T.slice(0, W[k].d)))
   for (const x of distincts(citees.map(g => g.x))) if (!gardees.some(g => g.x === x)) ignores.push(`${x} (station citée, non retenue)`)
-  if (!minuscules && /[a-z]/.test(texte)) for (const m of cherche(texte, /(?<![\p{L}\d])(?:[Mm]étro|[Mm]etro|[Ss]tation)(?: (?:de |d'|: ?)?)((?!RER|SNCF|RATP|Ligne|Lignes|Métro|Gare|Bus|Tram)\p{Lu}[\p{Ll}'-][\p{L}'-]*(?: (?:de |du |des |la |le |d'|et )*\p{Lu}[\p{L}'-]+)*)/gu)) { const f = m.index + m[0].length, d = f - m[1].length; if (libre(d, f) && !citees.some(g => d < g.f && f > g.d)) ignores.push(`${m[1]} (station non reconnue)`) }
+  if (!minuscules && /[a-z]/.test(texte)) for (const m of cherche(texte, /(?<![\p{L}\d])(?:[Mm]étro|[Mm]etro|[Ss]tation|RER(?: [A-E])?|(?:[Mm]étro|[Mm]etro|[Ll]igne) \d{1,2})(?: (?:de |d'|: ?)?)((?!RER|Proche|Loyer|Libre|Appart|Direct|Station|Commerce|Charges|SNCF|RATP|Ligne|Lignes|Métro|Gare|Bus|Tram)\p{Lu}[\p{Ll}'-][\p{L}'-]*(?: (?:de |du |des |la |le |d'|et )*\p{Lu}[\p{L}'-]+)*)/gu)) { const f = m.index + m[0].length, d = f - m[1].length; if (libre(d, f) && !citees.some(g => d < g.f && f > g.d)) ignores.push(`${m[1]} (station non reconnue)`) }
   return { vues, marches: lireMarches(T, vues, citees), gardees: gardees.filter((g, i) => gardees.findIndex(x => x.x === g.x) === i) }
 }
 /** « à 5 min de la gare », sans la nommer : celle qui porte le nom de la commune, ou la seule gare de train de la commune. */
-function gareSansNom(T, commune, noms, vues) {
+function gareSansNom(texte, T, commune, noms, vues) {
   const m = cherche(T, /\b(?:gare|rer)\b(?! ?(?:routiere|des? |du |d'))(?: (?:sncf|rer|[a-z]\/[a-z]|[a-e]\b))*/g).find(m => !vues.some(v => m.index < v.f && m.index + m[0].length >= v.d - 1)); if (!m) return null
+  if (/^ (?:: ?)?\p{Lu}[\p{Ll}'-]{2}/u.test(texte.slice(m.index + m[0].length)) && /^rer/.test(m[0])) return null // « RER D Xyz » : une gare est nommée, que nous n'avons pas reconnue
   const phrase = T.slice(0, m.index).split(/[;\n]|\. |, /).at(-1), e = eloignement(phrase) ?? eloignement(T.slice(m.index + m[0].length).split(/[;\n,]|\. /)[0]); if (!e || !aPortee(e)) return null
   const trains = noms.listeGares.filter(g => g.lignes.some(l => l[1] === 2)), nom = simple(commune.nom), porte = trains.filter(g => [nom, debutNom(commune.nom)].includes(simple(g.nom))), dans = trains.filter(g => g.commune === commune.nom)
   const nomme = (porte.length === 1 ? porte : dans.length === 1 ? dans : [])[0]
@@ -367,7 +379,8 @@ const LOIN = /(?:\b(?:proche|pres|proximite|minutes?|min|mn|km|direct|vers|rejoi
 const A_COTE = /\b(?:portes? (?:de |d')|(?:universite|fac|campus|hopital|parc|foret|bois|chateau) (?:de |d'|du )|aeroport (?:de |d')|plateau (?:de |d'))$/
 const NOM_AGENCE = /\b(?:agence|cabinet|orpi|century 21|laforet|foncia|guy hoquet|nestenn|era|stephane plaza|immobiliere?|immo)(?: (?!vous|propose|presente|loue|a |au |aux |situe|dans)[a-z\d&'.]+){0,3} (?:de |d'|du )?$/
 /** Un code postal ou une grande ville d'ailleurs : tout chercher ici tromperait. */
-const HORS = /(?<=\b(?:rue|avenue|av|bd|boulevard|place|impasse|allee|quai|cours|chemin)\b[^\n\d€]{2,40})(?!7[578]|9[1-5]|00)\d{5}\b(?! ?(?:€|eur|km|m2|m²))|\b(?!7[578]|9[1-5]\d|00)(\d{5}) ?(?=[a-z])(?!e\b|eur|km|m2|m²)|\b(?:a|sur) (lyon|marseille|lille|toulouse|bordeaux|nantes|strasbourg|montpellier|rennes|grenoble|rouen|reims|orleans|tours|dijon|angers)\b/
+const HORS = /(?<=\b(?:rue|avenue|av|bd|boulevard|place|impasse|allee|quai|cours|chemin)\b[^\n\d€]{2,40})(?!7[578]|9[1-5]|00)\d{5}\b(?! ?(?:€|eur|km|m2|m²))|\b(?!7[578]|9[1-5]\d|00)(\d{5}) ?(?=[a-z])(?!e\b|eur|km|m2|m²)|\b(?:a|sur) (lyon|marseille|lille|toulouse|bordeaux|nantes|strasbourg|montpellier|rennes|grenoble|rouen|reims|orleans|tours|dijon|angers)\b|\b(?:lyon|marseille) ?\(?\d{1,2} ?(?:ers?|emes?|e|ieme)\b/
+const HORS_NOM = /(?:^|\n|[,(] ?|\b(?:louer|location|m2|pieces?) |m² )(?:lyon|marseille|lille|toulouse|bordeaux|nantes|strasbourg|montpellier|rennes|grenoble|rouen|reims|dijon)(?= ?(?:$|[,.(\n]| centre\b))/
 function lireCommune(texte, T, W, noms, exclus, ou) {
   const libre = (d, f) => !exclus.some(x => d < x.f && f > x.d), arr = new Set(), ville = new Map(), alentour = new Map(), rien = dit => ({ valeur: null, dit })
   const ajouter = (n, { index: d, 0: { length } }) => { const c = noms.parCode.get(`751${String(n).padStart(2, '0')}`); if (c) { arr.add(c); ou.push({ v: c.code, d, f: d + length }) } }
@@ -393,8 +406,8 @@ function lireCommune(texte, T, W, noms, exclus, ou) {
   const V = [...ville.values()].filter((c, _, D) => c.length === 1 || !D.some(d => d.length === 1 && c.includes(d[0])))
   if (arr.size > 1 || arr.size && V.length) return rien(`Plusieurs communes possibles : ${[...arr, ...V.flat()].map(c => c.nom).join(', ')}.`)
   if (arr.size) return { valeur: [...arr][0] }
-  const hors = !V.length && T.match(HORS)
-  if (hors && !arr.size) return { valeur: null, hors: true, dit: `Hors d’Île-de-France, semble-t-il (${texte.substr(hors.index, hors[0].length).trim()}) : ce site ne connaît pas les trajets là-bas.` }
+  const hors = !V.length && (T.match(HORS) ?? (/\bparis\b/.test(T) ? null : T.match(HORS_NOM)))
+  if (hors && !arr.size) return { valeur: null, hors: true, dit: `Hors d’Île-de-France, semble-t-il (${texte.substr(hors.index, hors[0].length).replace(/^[^\p{L}\d]+|^(?:à )?(?:louer|location|m2|m²|pièces?) /giu, '').trim()}) : ce site ne connaît pas les trajets là-bas.` }
   if (V.length > 1 || V[0]?.length > 1) return rien(`Plusieurs communes possibles : ${V.flat().slice(0, 5).map(c => c.nom).join(', ')}.`)
   if (V.length) return { valeur: V[0][0], dit: limite && limite !== V[0][0] ? `Le texte dit aussi « limite ${limite.nom} ».` : undefined }
   if (/\bparis\b/.test(T.replace(/(?:min|minutes|mn|de|d'|du|a|proche|pres) paris\b/g, ''))) return rien('Paris, sans arrondissement.')
@@ -412,12 +425,13 @@ export function lireAnnonce(brut, noms) {
   const loyer = lireLoyer(T, ignores, ouL), m2 = lireSurface(T, ignores, ouS), location = lireLocation(T, ouV), pieces = lirePieces(T, ouP), epoque = lireEpoque(T, ouE), G = lireGares(texte, T, W, noms, ignores), A = lireAdresses(texte, T, noms, ignores, G.vues)
   // la ville écrite après l'adresse d'une agence n'est pas celle du logement
   const exclus = [...G.vues, ...A.map(a => a.agence ? { d: a.d, f: a.f + T.slice(a.f).split(/\n| - |\. /)[0].length } : a)], commune = lireCommune(texte, T, W, noms, exclus, ouC)
+  if (loyer.valeur && /(?<!pas de |aucune |sans )\bsous[ -]location\b(?! (?:interdite|non|pas|exclue|impossible))|\bsublet\b/.test(T)) loyer.dit = `Sous-location : durée et règles d’un bail habituel ne s’appliquent pas.${loyer.dit ? ' ' + loyer.dit : ''}`
   // dernier garde-fou : un loyer au m² jamais vu trahit une somme ou une surface mal lue
   if (loyer.valeur && m2.valeur) { const x = loyer.valeur / m2.valeur; if (x > 65 || x < 7) loyer.dit = `${Math.round(x)} €/m² : inhabituel. Vérifiez le loyer et la surface.${loyer.dit ? ' ' + loyer.dit : ''}` }
   const miennes = A.filter(a => !a.agence && !a.vague), mien = distincts(miennes.map(a => a.texte)), une = miennes[0]
   const adresse = mien.length > 1 ? { valeur: null, dit: `Plusieurs adresses possibles : ${mien.join(' ; ')}.` } : { valeur: une?.texte ?? null, numero: !!une?.numero }
   let trouvees = G.gardees, deduite = false
-  if (!trouvees.length && commune.valeur) { const g = gareSansNom(T, commune.valeur, noms, G.vues); if (g) { trouvees = [g]; deduite = true } }
+  if (!trouvees.length && commune.valeur) { const g = gareSansNom(texte, T, commune.valeur, noms, G.vues); if (g) { trouvees = [g]; deduite = true } }
   const gares = { valeur: trouvees.map(g => g.x), deduite, extraits: trouvees.map(g => extrait(texte, g)) }
   // un montant répété n'est montré qu'une fois ; « 850 € + 60 € » l'est en deux passages
   montrer(loyer, ouL.filter((x, i) => (loyer.detail || x.v === loyer.valeur) && ouL.findIndex(y => y.v === x.v) === i)); montrer(m2, ouS.filter(x => Math.abs(x.v - m2.valeur) < 1).slice(0, 1)); montrer(location, ouV.slice(0, 1)); montrer(pieces, ouP.slice(0, 1)); montrer(epoque, ouE.slice(0, 1)); montrer(adresse, une ? [une] : []); montrer(commune, ouC.filter(x => x.v === commune.valeur?.code).slice(0, 1))
