@@ -151,6 +151,7 @@ p.heures:empty { display: none; }
 .gains .lettre { margin-right: 4px; }
 .vraies { margin: 0 0 12px; } .vraies a { padding: 0; }
 .detail > .trajet, .detail .jours { margin-left: 0; } .selon p { margin: 0 0 4px; font-size: .8125rem; color: var(--doux); } .selon strong { color: var(--encre); font-weight: 600; } .selon .lettre { width: 18px; height: 18px; font-size: .6875rem; } .fourchette { margin: 0; color: var(--doux); font-size: .8125rem; }
+.battu { margin: 6px 0 0; font-size: .8125rem; font-weight: 600; } .battu:empty { display: none; }
 .prudence { margin: 6px 0 12px; padding-left: 18px; font-size: .8125rem; list-style: disc; } .prudence:empty { margin: 0 0 8px; } .prudence li { margin: 2px 0; }
 .ouverte .minute.repris, .ouverte .duo { display: none; } /* la fiche ouverte dit la même chose en entier */
 .itineraire small { display: block; font-size: .8125rem; color: var(--doux); }
