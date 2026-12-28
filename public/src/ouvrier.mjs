@@ -108,17 +108,19 @@ async function trajets(T, adresse, heure, critere, choix) {
 const reponses = {
   /** `retour` : heure de départ du travail, ou null pour ne compter que l'aller. `critere` : voir `trajets`. */
   async chercher(R, { a, b, heure, retour, critere, surface, location, limites }) {
-    const debut = performance.now(), vers = async q => journee(await trajets(R, q, heure, critere, R.louables), retour ? await trajets(R.soir, q, retour, critere, R.louables) : null), JA = await vers(a), JB = await vers(b), A = JA.moyenne, B = JB.moyenne, { detail, mois } = R.loyers(surface, location)
-    const r = R.comparer(A, B, mois, limites, { a: JA.pire, b: JB.pire }), voir = p => decrire(R, p, detail)
-    etat = { a, b, heure, retour, critere, surface, location, limites, pire: { a: JA.pire, b: JB.pire }, A, B, JA, JB, detail, mois, lieux: r.lieux, front: r.front, choix: new Set(r.propositions.map(p => p.i)) }; surfaces = new Map([[`${surface} ${location}`, etat]]); jugees = new Map()
+    const debut = performance.now(), vers = async q => journee(await trajets(R, q, heure, critere, R.louables), retour ? await trajets(R.soir, q, retour, critere, R.louables) : null), JA = await vers(a), JB = await vers(b), A = JA.moyenne, B = JB.moyenne, { detail, mois, rares } = R.loyers(surface, location)
+    const r = R.comparer(A, B, mois, limites, { a: JA.pire, b: JB.pire }, rares), voir = p => decrire(R, p, detail)
+    etat = { a, b, heure, retour, critere, surface, location, limites, pire: { a: JA.pire, b: JB.pire }, A, B, JA, JB, detail, mois, lieux: r.lieux, front: r.front, aussi: r.aussi, choix: new Set(r.propositions.map(p => p.i)) }; surfaces = new Map([[`${surface} ${location}`, etat]]); jugees = new Map()
     const minutes = T => Uint16Array.from(R.louables, i => Math.min(T[i], 65535))
     return {
-      retour, critere, pire: retour ? { a: minutes(JA.pire), b: minutes(JB.pire) } : null, possibles: r.possibles, nonBattus: r.front.length, etiquettes: r.etiquettes, propositions: r.propositions.map(voir), a: minutes(A), b: minutes(B), loyer: Uint16Array.from(R.louables, i => mois[i]),
-      couverts: [a, b].map(q => R.couvre(q)), joignables: [A, B].map(T => R.louables.some(i => T[i] < Infinity)), debloquer: r.possibles ? null : R.debloquer(JA.pire, JB.pire, mois, limites), duree: performance.now() - debut
+      retour, critere, pire: retour ? { a: minutes(JA.pire), b: minutes(JB.pire) } : null, possibles: r.possibles, ecartes: r.ecartes, aussi: r.aussi.length, rares: r.ecartes ? Uint8Array.from(R.louables, i => rares[i]) : null, nonBattus: r.front.length, etiquettes: r.etiquettes, propositions: r.propositions.map(voir), a: minutes(A), b: minutes(B), loyer: Uint16Array.from(R.louables, i => mois[i]),
+      couverts: [a, b].map(q => R.couvre(q)), joignables: [A, B].map(T => R.louables.some(i => T[i] < Infinity)), debloquer: r.possibles ? null : R.debloquer(JA.pire, JB.pire, mois, limites, rares), duree: performance.now() - debut
     }
   },
   /** Les lieux non battus que la sélection ne montre pas. */
   async autres(R) { const { front, choix, detail } = etat; return front.filter(p => !choix.has(p.i)).map(p => decrire(R, chiffrer(front, p), detail)) },
+  /** Les lieux où presque rien ne se loue, mais que nul autre ne bat. */
+  async rares(R) { return etat.aussi.map(p => decrire(R, p, etat.detail)) },
   /** Trajets détaillés d'un lieu et, s'il n'est pas proposé, sa place par rapport au front ; le prix d'une minute seulement s'il n'est pas battu. */
   async detailler(R, { i }) {
     const { A, B, detail, mois, front, choix } = etat, egal = front.find(q => q.egaux.includes(i)), p = egal ? chiffrer(front, { ...egal, i }) : { a: A[i], b: B[i], l: mois[i], i }, [mieux] = battants(front, p)
@@ -164,11 +166,11 @@ async function evaluerUne(R, { ici, prix, surface, location }) {
 let etat = null, surfaces, jugees, annonces = [] // dernière recherche ; la même à d'autres surfaces ou locations, et ses annonces déjà jugées ; les dernières demandées
 const domicile = (R, i) => [R.lieu(i), etat.retour && R.soir.lieu(i)]
 
-/** Nom d'une commune, fourchette de son loyer, `portee` (part des annonces à `prix` ou moins, le budget par défaut ; null sans limite) et provenance de l'estimation. */
+/** Nom d'une commune, fourchette de son loyer, `portee` (part des annonces à `prix` ou moins, le budget par défaut ; null sans limite) et provenance de l'estimation ; `offres` : annonces comptées par l'ANIL (voir compromis.mjs). */
 function loyerDe(R, c, detail, prix = null) {
   prix ??= etat.limites.budget
-  const { loi, m2, extrapole } = detail[c], { nom, facteur, petit, grand } = R.lieux.communes[c]
-  return { commune: nomCommune(nom), ...fourchette(loi), portee: prix < Infinity ? portee(loi, prix) : null, m2, extrapole, facteur, voisines: [petit.voisines, grand.voisines] }
+  const { loi, m2, extrapole, offres } = detail[c], { nom, facteur, petit, grand } = R.lieux.communes[c]
+  return { commune: nomCommune(nom), ...fourchette(loi), portee: prix < Infinity ? portee(loi, prix) : null, m2, extrapole, offres, facteur, voisines: [petit.voisines, grand.voisines] }
 }
 function decrire(R, p, detail) {
   const vers = m => m && { minutes: m.minutes, euros: m.euros, i: m.vers.i, a: m.vers.a, b: m.vers.b, commune: nomCommune(R.lieux.communes[R.lieux.commune[m.vers.i]].nom), repere: R.repere(R.lieu(m.vers.i)) }

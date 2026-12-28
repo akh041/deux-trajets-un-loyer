@@ -68,7 +68,7 @@
 <li>Rien ne dit que 2027 ressemblera à 2025.</li>
 </ul>
 <h3>Si ces hypothèses sont fausses</h3>
-<p>Nous avons refait le calcul en changeant une hypothèse à la fois, sur 8 recherches choisies par nous, avec le retour : 93 lieux proposés, 186 trajets dans chaque sens.</p>
+<p>Nous avons refait le calcul en changeant une hypothèse à la fois, sur 8 recherches choisies par nous, avec le retour : 92 lieux proposés, 184 trajets dans chaque sens.</p>
 <div class="defile" tabindex="0" role="region" aria-label="Tableau de sensibilité">
 <table>
 <thead><tr><th scope="col">Hypothèse changée</th><th scope="col">À l’heure le matin, à 5 min près<br><small>jours sur 60, en moyenne</small></th><th scope="col">Marge changée de plus de 5 min<br><small>part des trajets</small></th><th scope="col">« Un autre lieu faisait mieux » changé de plus de 5 jours<br><small>part des lieux</small></th></tr></thead>
@@ -77,8 +77,8 @@
 <tr><th scope="row">Trains supprimés au hasard, au taux de 2025</th><td>56</td><td>10 %</td><td>0 %</td></tr>
 <tr><th scope="row">Métro, tram et bus parfois en retard</th><td>57</td><td>2 %</td><td>3 %</td></tr>
 <tr><th scope="row">Aucun retard dans les gares sans horaires observés</th><td>58</td><td>8 %</td><td>8 %</td></tr>
-<tr><th scope="row">Retards doublés dans ces gares</th><td>56</td><td>9 %</td><td>3 %</td></tr>
-<tr><th scope="row">Suppressions, métro et bus en retard, retards doublés dans ces gares</th><td>55</td><td>23 %</td><td>10 %</td></tr>
+<tr><th scope="row">Retards doublés dans ces gares</th><td>56</td><td>8 %</td><td>3 %</td></tr>
+<tr><th scope="row">Suppressions, métro et bus en retard, retards doublés dans ces gares</th><td>54</td><td>23 %</td><td>8 %</td></tr>
 </tbody>
 </table>
 </div>
@@ -134,6 +134,8 @@
 <li><strong>« 6 sur 10 dans votre budget » est une part estimée, pas un compte d’annonces.</strong> Nous supposons que les loyers d’un même endroit, à surface égale, se répartissent selon une loi log-normale, la forme que suppose l’intervalle de l’ANIL. Nous l’élargissons de 14 %, car l’ANIL a retiré de son calcul les annonces les plus éloignées de son modèle. La fourchette affichée réunit 8 annonces sur 10 ; un logement au loyer affiché laisse la moitié des annonces en dessous. Le budget garde donc les lieux où environ une annonce sur deux, ou plus, est à votre portée.</li>
 <li>Contrôle : l’observatoire des loyers (OLAP) publie, pour les locataires installés à Paris depuis moins d’un an, les loyers sous lesquels se trouvent 25 % et 75 % des logements vides. Autour du même loyer médian, notre calcul y trouve 23 et 86 % pour une pièce, 32 et 67 % pour deux, 33 et 73 % pour trois : l’erreur va jusqu’à 11 points, soit une annonce sur dix. Ces trois résultats reposent sur 343 logements. Hors de Paris, l’OLAP mélange plusieurs communes : nous n’avons pas pu y faire ce contrôle.</li>
 <li>Les 15 % et les 55 % valent pour toute l’agglomération. Nous les appliquons à chaque commune d’Île-de-France et à toutes les surfaces, alors que les meublés sont en général plus petits : « peu importe » est sans doute un peu trop cher pour un grand logement, et pas assez pour un studio.</li>
+<li><strong>Presque rien à louer, peu d’offres.</strong> L’ANIL donne le nombre d’annonces qui a servi à chaque estimation : des appartements vides, sans les doublons, de janvier 2019 à septembre 2025, soit 81 mois. Nous le lisons pour les T1 et T2 jusqu’à 51 m², pour les T3 et plus au-delà. À moins d’une annonce par mois dans toute la commune, un lieu passe à part, en bas de la liste, et reste sans couleur sur la carte. C’est le cas de 339 communes sur 869 pour les petites surfaces et de 426 pour les grandes, mais elles sont peu peuplées : 4 et 6 % des carrés habités. Sous 3 par mois, la fiche le signale. Ces deux seuils sont notre choix.</li>
+<li>Ce nombre dit ce qui s’est loué, pas ce qui est libre aujourd’hui. Il ne compte pas les meublés : si vous en cherchez un, le tri se fait quand même sur les logements vides. Il vaut pour toute la commune, pas pour le quartier.</li>
 <li>Beaucoup de petites communes ont trop peu d’annonces. Sur 1 285, 784 sont estimées avec leurs voisines pour les T1 et T2, 875 pour les T3 et plus. La fiche du lieu le signale.</li>
 <li>L’ANIL donne deux tailles, 37 et 72 m². Pour les autres surfaces, nous passons par une courbe calée sur ces deux points. À 52 m², elle s’écarte d’un troisième indicateur de l’ANIL de 3,1 % en médiane, et de 9,6 % au plus dans neuf communes sur dix.</li>
 <li>Sous 37 m² et au-dessus de 72 m², la courbe est prolongée, sans indicateur de l’ANIL pour la contrôler. La page le signale, car le classement des communes peut en dépendre.</li>

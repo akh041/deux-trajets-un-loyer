@@ -71,8 +71,8 @@ async function calculer(fil) {
 
   const recherches = []
   for (const [nom, a, b, maxA, maxB, budget] of CAS) {
-    const f = async q => journee(await R.trajets(q, 32400), await R.soir.trajets(q, 64800)), A = await f(a), B = await f(b), { mois } = R.loyers(45)
-    const r = R.comparer(A.moyenne, B.moyenne, mois, { maxA, maxB, budget }, { a: A.pire, b: B.pire }), c = { a, b, heure: 32400, retour: 64800, mois, lieux: r.lieux }, D = []
+    const f = async q => journee(await R.trajets(q, 32400), await R.soir.trajets(q, 64800)), A = await f(a), B = await f(b), { mois, rares } = R.loyers(45)
+    const r = R.comparer(A.moyenne, B.moyenne, mois, { maxA, maxB, budget }, { a: A.pire, b: B.pire }, rares), c = { a, b, heure: 32400, retour: 64800, mois, lieux: r.lieux }, D = []
     for (const p of r.propositions) { const chez = R.lieu(p.i), chezSoir = R.soir.lieu(p.i); D.push({ i: p.i, chez, chezSoir, l: p.l, ...await R.itineraires(c, chez, chezSoir) }) }
     recherches.push([nom, c, D])
   }

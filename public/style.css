@@ -100,9 +100,9 @@ summary:hover { background: var(--rose); }
 #lecture {  font-size: .875rem; color: var(--doux); } #lecture summary { position: absolute; right: 0; top: 0; padding: 4px 0; color: var(--prune); text-decoration: underline; text-underline-offset: 3px; } #lecture summary:hover { background: none; }
 #lecture dl { margin: 4px 0 8px; display: grid; gap: 6px; } #lecture dt, #lecture dd { display: inline; margin: 0; } #lecture dt { color: var(--encre); font-weight: 600; } #lecture dt::after { content: ' : '; }
 .alerte { padding: 12px; color: var(--encre); }
-#propositions, #ailleurs ul, #autres ol { list-style: none; margin: 0; padding: 0; }
+#propositions, #ailleurs ul, #autres ol, #rares ol { list-style: none; margin: 0; padding: 0; }
 #propositions { margin-top: 2px; }
-#autres h2 { margin-top: 28px; outline: 0; }
+#autres h2, #rares h2 { margin-top: 28px; outline: 0; }
 .plus { width: 100%; min-height: 44px; margin-top: 16px; padding: 8px 12px; border: 1px solid #a79dab; border-radius: 8px; background: var(--plan); }
 .plus:hover { border-color: var(--prune); background: var(--rose); }
 .vers-carte { display: none; margin: 0 0 12px; }
@@ -118,7 +118,7 @@ summary:hover { background: var(--rose); }
 .numero.libre { background: var(--plan); border: 6px solid var(--encre); }
 .ouverte .numero:not(.libre) { background: #d13c8f; }
 .tete::after { content: ''; position: absolute; right: 3px; top: 8px; width: 7px; height: 7px; border: solid var(--prune); border-width: 0 2px 2px 0; transform: rotate(45deg); } .tete[aria-expanded=true]::after { top: 11px; transform: rotate(225deg); }
-.portee { margin: 0 0 0 38px; font-size: .8125rem; line-height: 1.35; color: var(--doux); } .portee strong { color: var(--encre); font-weight: 600; }
+.portee, .offres { margin: 0 0 0 38px; font-size: .8125rem; line-height: 1.35; color: var(--doux); } .portee strong, .offres strong { color: var(--encre); font-weight: 600; }
 .duo { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 16px; margin: 6px 0 0 38px; font-size: .9375rem; } .duo > span { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; } .duo b { font-weight: 600; } .duo .lettre { width: 18px; height: 18px; font-size: .6875rem; }
 .conclusion { margin: 4px 0 0 38px; font-size: .875rem; text-wrap: pretty; } .conclusion strong { font-weight: 600; color: var(--prune); }
 .trajet { display: grid; grid-template-columns: 22px 1fr 58px; gap: 8px; align-items: center; margin: 6px 0 0 38px; font-size: .9375rem; }

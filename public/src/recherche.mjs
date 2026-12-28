@@ -3,7 +3,7 @@ import { MARCHE_MAX, Trajets } from './trajets.mjs'
 import { tuilesDe } from './rues.mjs'
 import { plan } from './marche.mjs'
 import { simple } from './adresse.mjs'
-import { PAS_LOYER, battants, choisir, extremes, front, loyer, meilleurs, prixMinute } from './compromis.mjs'
+import { PAS_LOYER, battants, choisir, extremes, front, loyer, meilleurs, offres, prixMinute } from './compromis.mjs'
 
 export const LOCATAIRES_MIN = 10 // ménages locataires du privé dans un carreau pour qu'il soit proposé
 
@@ -18,17 +18,20 @@ export class Recherche extends Trajets {
   ajouterSoir({ reseau, acces, portes }) { this.soir = new Trajets({ reseau, lieux: this.lieux, acces, rues: { ...this.rues, portes }, soir: true }) }
   /** L'adresse a-t-elle des rues connues à portée de marche ? Sinon, elle est hors d'Île-de-France. */
   couvre({ la, lo }) { return tuilesDe(la, lo, MARCHE_MAX, this.rues.index).length > 0 }
-  /** Loyer mensuel d'une annonce par secteur (€, arrondi) : { detail, mois (par lieu) }. `location` : 'vide', 'meuble' ou 'tous' (voir `loyer`). */
+  /** Loyer mensuel d'une annonce par secteur (€, arrondi) : { detail, mois (par lieu), rares (par lieu : 1 si presque rien ne se loue dans la commune à cette taille, voir `offres`) }. `location` : 'vide', 'meuble' ou 'tous' (voir `loyer`). */
   loyers(surface, location = 'tous') {
-    const detail = this.lieux.communes.map(c => loyer(c, surface, location)), arrondi = detail.map(d => Math.round(d.mois / PAS_LOYER) * PAS_LOYER)
-    return { detail, mois: Float64Array.from(this.lieux.commune, c => arrondi[c]) }
+    const detail = this.lieux.communes.map(c => ({ ...loyer(c, surface, location), offres: offres(c, surface) })), arrondi = detail.map(d => Math.round(d.mois / PAS_LOYER) * PAS_LOYER)
+    return { detail, mois: Float64Array.from(this.lieux.commune, c => arrondi[c]), rares: Uint8Array.from(this.lieux.commune, c => detail[c].offres.rare) }
   }
-  /** Compromis entre deux tableaux de trajets et le loyer, sous des plafonds facultatifs (minutes, €/mois). `pire` : durées soumises aux plafonds, si ce ne sont pas celles que l'on compare (voir `journee`). */
-  comparer(a, b, mois, { maxA = Infinity, maxB = Infinity, budget = Infinity } = {}, pire = { a, b }) {
-    const ok = this.louables.filter(i => pire.a[i] <= maxA && pire.b[i] <= maxB && mois[i] <= budget && a[i] < Infinity && b[i] < Infinity)
-    const F = front(a, b, mois, this.lieux.locataires, ok), { choix, regret } = choisir(F, p => this.lieux.communes[this.lieux.commune[p.i]].code)
+  /**
+   * Compromis entre deux tableaux de trajets et le loyer, sous des plafonds facultatifs (minutes, €/mois). `pire` : durées soumises aux plafonds, si ce ne sont pas celles que l'on compare (voir `journee`).
+   * Les lieux `rares` ne sont comparés que s'il n'y en a pas d'autres : sinon, un lieu où presque rien ne se loue en battrait d'autres où l'on peut vraiment s'installer. `ecartes` : leur nombre ; `aussi` : ceux que rien ne bat, à montrer à part.
+   */
+  comparer(a, b, mois, { maxA = Infinity, maxB = Infinity, budget = Infinity } = {}, pire = { a, b }, rares = null) {
+    const tous = this.louables.filter(i => pire.a[i] <= maxA && pire.b[i] <= maxB && mois[i] <= budget && a[i] < Infinity && b[i] < Infinity), courants = rares ? tous.filter(i => !rares[i]) : tous, ok = courants.length ? courants : tous
+    const F = front(a, b, mois, this.lieux.locataires, ok), aussi = ok.length < tous.length ? front(a, b, mois, this.lieux.locataires, tous.filter(i => rares[i])).filter(p => !battants(F, p).length) : [], { choix, regret } = choisir(F, p => this.lieux.communes[this.lieux.commune[p.i]].code)
     const etiquettes = F.length ? Object.fromEntries(Object.entries(extremes(F)).map(([nom, j]) => [nom, F[j].i])) : {}
-    return { possibles: ok.length, lieux: ok, front: F, regret, etiquettes, propositions: choix.sort((p, q) => p.l - q.l || (q.i === etiquettes.cher) - (p.i === etiquettes.cher)).map(p => chiffrer(F, p)) } // à loyer égal, le lieu titré « le moins cher » d'abord
+    return { possibles: ok.length, lieux: ok, ecartes: tous.length - ok.length, aussi, front: F, regret, etiquettes, propositions: choix.sort((p, q) => p.l - q.l || (q.i === etiquettes.cher) - (p.i === etiquettes.cher)).map(p => chiffrer(F, p)) } // à loyer égal, le lieu titré « le moins cher » d'abord
   }
   /** Numéro de la commune d'une adresse : celle que son nom indique (« …, 93100 Montreuil ») si elle a un carreau habité à moins de 1,5 km, sinon celle du carreau le plus proche ; null si personne n'habite à moins de 1,5 km. */
   commune({ la, lo, nom = '' }) {
@@ -44,7 +47,7 @@ export class Recherche extends Trajets {
   }
   /** La même recherche pour une autre surface, ou une autre location : tous les loyers changent, donc aussi les lieux possibles et le front. `limites` et `pire` : voir `comparer`. */
   aSurface(recherche, surface, location = recherche.location) {
-    const { A, B, limites, pire } = recherche, { detail, mois } = this.loyers(surface, location), { lieux, front } = this.comparer(A, B, mois, limites, pire)
+    const { A, B, limites, pire } = recherche, { detail, mois, rares } = this.loyers(surface, location), { lieux, front } = this.comparer(A, B, mois, limites, pire, rares)
     return { ...recherche, surface, location, detail, mois, lieux, front }
   }
   /**
@@ -105,17 +108,19 @@ export class Recherche extends Trajets {
     }
     return r
   }
-  /** Quand rien n'est possible : pour chaque plafond, la plus petite valeur qui suffirait sans toucher aux deux autres (null : aucune) ; `ensemble` : les trois valeurs du lieu qui dépasse le moins, en proportion. */
-  debloquer(a, b, mois, { maxA = Infinity, maxB = Infinity, budget = Infinity } = {}) {
+  /** Quand rien n'est possible : pour chaque plafond, la plus petite valeur qui suffirait sans toucher aux deux autres (null : aucune) ; `ensemble` : les trois valeurs du lieu qui dépasse le moins, en proportion. Les lieux `rares` ne comptent que si aucun autre n'est joignable. */
+  debloquer(a, b, mois, { maxA = Infinity, maxB = Infinity, budget = Infinity } = {}, rares = null) {
     const r = { maxA: Infinity, maxB: Infinity, budget: Infinity }
     let ensemble = null, pire = Infinity
     for (const i of this.louables) {
+      if (rares?.[i]) continue
       if (b[i] <= maxB && mois[i] <= budget && a[i] < r.maxA && b[i] < Infinity) r.maxA = a[i]
       if (a[i] <= maxA && mois[i] <= budget && b[i] < r.maxB && a[i] < Infinity) r.maxB = b[i]
       if (a[i] <= maxA && b[i] <= maxB && a[i] < Infinity && b[i] < Infinity && mois[i] < r.budget) r.budget = mois[i]
       const e = Math.max(a[i] / maxA, b[i] / maxB, mois[i] / budget)
       if (e < pire && a[i] < Infinity && b[i] < Infinity) { pire = e; ensemble = { maxA: a[i], maxB: b[i], budget: mois[i] } }
     }
+    if (rares && !ensemble) return this.debloquer(a, b, mois, { maxA, maxB, budget })
     for (const k in r) if (r[k] === Infinity) r[k] = null
     return { ...r, ensemble }
   }

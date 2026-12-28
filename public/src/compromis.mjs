@@ -57,6 +57,14 @@ export function loyer({ petit, grand }, surface, location) {
   return { m2, mois: m2 * surface, loi: { ecart: L(v('haut') / v('bas')) / INTERVALLE, melange: f.melange.map(([p, k]) => [p, brut * k * surface]) }, extrapole: hors !== 1 }
 }
 
+/**
+ * Annonces d'appartements vides que l'ANIL a comptées dans la commune, sans les doublons, du 1er janvier 2019 au 30 septembre 2025, soit `MOIS` mois : { annonces, parMois, rare }.
+ * Seule compte la taille la plus proche de `surface` : une ou deux pièces, ou trois et plus. `rare` : moins d'une annonce par mois, ce qui laisse peu de chances d'en voir une pendant une recherche.
+ */
+export const MOIS = 81
+export const petite = surface => surface < Math.sqrt(SURFACE.petit * SURFACE.grand)
+export function offres({ petit, grand }, surface) { const { annonces } = petite(surface) ? petit : grand; return { annonces, parMois: annonces / MOIS, rare: annonces < MOIS } }
+
 /** Finesse de la comparaison : une minute, dix euros par mois. En dessous, deux lieux se valent, vu la précision des données. */
 export const PAS_LOYER = 10
 
