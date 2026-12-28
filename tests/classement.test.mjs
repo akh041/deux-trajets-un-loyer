@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { recherche } from '../outils/publie.mjs'
 import { journee } from '../public/src/recherche.mjs'
 import { resumer } from '../public/src/trajets.mjs'
+import { choisir } from '../public/src/compromis.mjs'
 
 const R = recherche()
 
@@ -38,4 +39,22 @@ test('classement sur une plage : durées de tous les lieux louables, front et an
     }
   }
   t.diagnostic(`${vus} durées comparées`)
+})
+
+test('propositions : jamais deux fiches de même commune, même gare et même loyer sans titre qui les distingue', async t => {
+  const L = [defense, champs, massy, denis, { la: 48.8443, lo: 2.3743 }, { la: 48.7097, lo: 2.1647 }], T = await Promise.all(L.map(q => R.trajets(q, 32400))); let reunis = 0
+  for (const surface of [30, 45, 60]) {
+    const { mois, rares } = R.loyers(surface), limites = { maxA: 60, maxB: 60, budget: 1700 }
+    for (let x = 0; x < L.length; x++) for (let y = x + 1; y < L.length; y++) {
+      const c = R.comparer(T[x], T[y], mois, limites, undefined, rares), titres = Object.values(c.etiquettes), vus = new Map(), P = c.propositions
+      const temoin = choisir(c.front, p => R.lieux.communes[R.lieux.commune[p.i]].code).choix.map(p => p.i).sort()
+      assert.deepEqual(P.flatMap(p => [p.i, ...(p.jumeaux ?? []).map(q => q.i)]).sort(), temoin) // rien n'est perdu
+      for (const i of titres) assert.ok(P.some(p => p.i === i))
+      for (const p of P) {
+        const cle = q => [R.lieux.communes[R.lieux.commune[q.i]].code, R.repere(R.lieu(q.i)).nom, q.l].join('|'), autre = vus.get(cle(p)); vus.set(cle(p), p)
+        assert.ok(!autre || titres.includes(p.i) && titres.includes(autre.i)); for (const q of p.jumeaux ?? []) { reunis++; assert.equal(cle(q), cle(p)) }
+      }
+    }
+  }
+  assert.ok(reunis > 0); t.diagnostic(`${reunis} lieux réunis à un autre`)
 })

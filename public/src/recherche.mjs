@@ -29,8 +29,9 @@ export class Recherche extends Trajets {
    */
   comparer(a, b, mois, { maxA = Infinity, maxB = Infinity, budget = Infinity } = {}, pire = { a, b }, rares = null) {
     const tous = this.louables.filter(i => pire.a[i] <= maxA && pire.b[i] <= maxB && mois[i] <= budget && a[i] < Infinity && b[i] < Infinity), courants = rares ? tous.filter(i => !rares[i]) : tous, ok = courants.length ? courants : tous
-    const F = front(a, b, mois, this.lieux.locataires, ok), aussi = ok.length < tous.length ? front(a, b, mois, this.lieux.locataires, tous.filter(i => rares[i])).filter(p => !battants(F, p).length) : [], { choix, regret } = choisir(F, p => this.lieux.communes[this.lieux.commune[p.i]].code)
+    const F = front(a, b, mois, this.lieux.locataires, ok), aussi = ok.length < tous.length ? front(a, b, mois, this.lieux.locataires, tous.filter(i => rares[i])).filter(p => !battants(F, p).length) : [], choisis = choisir(F, p => this.lieux.communes[this.lieux.commune[p.i]].code), { regret } = choisis
     const etiquettes = F.length ? Object.fromEntries(Object.entries(extremes(F)).map(([nom, j]) => [nom, F[j].i])) : {}
+    const choix = regrouper(choisis.choix, p => [this.lieux.communes[this.lieux.commune[p.i]].code, this.repere(this.lieu(p.i))?.nom, p.l].join('|'), Object.values(etiquettes))
     return { possibles: ok.length, lieux: ok, ecartes: tous.length - ok.length, aussi, front: F, regret, etiquettes, propositions: choix.sort((p, q) => p.l - q.l || (q.i === etiquettes.cher) - (p.i === etiquettes.cher)).map(p => chiffrer(F, p)) } // à loyer égal, le lieu titré « le moins cher » d'abord
   }
   /** Le loyer qui s'écarte le plus de celui du lieu `i` à moins de 500 m, s'il s'en écarte d'au moins 15 % : { l, commune }, sinon null. Les loyers changent d'un coup à la limite d'une zone ; dans la rue, non. */
@@ -133,6 +134,19 @@ export class Recherche extends Trajets {
     for (const k in r) if (r[k] === Infinity) r[k] = null
     return { ...r, ensemble }
   }
+}
+
+/**
+ * Une seule proposition par `cle` (même commune, même gare, même loyer) : à la lecture, deux telles fiches passent pour la même. Reste un lieu étiqueté (`titres` : leurs numéros), sinon celui au plus petit total ; les autres vont dans ses `jumeaux`.
+ * Deux lieux étiquetés restent tous deux : leurs titres les distinguent.
+ */
+export function regrouper(choix, cle, titres = []) {
+  const G = new Map(); for (const p of choix) G.set(cle(p), [...G.get(cle(p)) ?? [], p])
+  return [...G.values()].flatMap(L => {
+    if (L.length < 2) return L
+    const gardes = L.filter(p => titres.includes(p.i)), tetes = gardes.length ? gardes : [L.reduce((m, p) => p.a + p.b < m.a + m.b ? p : m)]
+    return tetes.map((p, k) => k ? p : { ...p, jumeaux: L.filter(q => !tetes.includes(q)) })
+  })
 }
 
 export const moyenne = (aller, retour) => Math.ceil((aller + retour) / 2)
