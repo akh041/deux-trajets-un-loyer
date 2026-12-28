@@ -125,16 +125,16 @@ const PROCHE = 50
  * Au plus `max` lieux du front : { choix: [{ ...lieu, essentiel }], regret }.
  * D'abord les trois extrêmes que la page étiquette (EXTREMES), puis les essentiels, le moins de lieux possible pour qu'aucun goût n'y perde plus d'un pas de loyer (méthode gloutonne, puis retrait des inutiles).
  * Puis, pour élargir la recherche, une proposition par secteur encore absent, si elle est presque aussi bonne pour un goût au moins.
- * `regret` : perte la plus forte, en €/mois, entre le meilleur lieu du front et la meilleure proposition. `secteur(p)` : commune du lieu.
+ * `regret` : perte la plus forte, en €/mois, entre le meilleur lieu du front et la meilleure proposition. `secteur(p)` : commune du lieu. `tenus` : rangs dans `F` de lieux à garder aussi (voir `visiter`).
  */
-export function choisir(F, secteur, max = 15, gouts = GOUTS) {
+export function choisir(F, secteur, max = 15, gouts = GOUTS, tenus = []) {
   if (!F.length) return { choix: [], regret: 0 }
   const C = gouts.map(g => F.map(p => cout(p, g))), ideal = C.map(c => c.reduce((m, v) => Math.min(m, v)))
   const ecart = F.map((_, j) => C.reduce((m, c, k) => Math.min(m, c[j] - ideal[k]), Infinity)) // au goût qui convient le mieux à ce lieu
   const candidats = [...F.keys()].filter(j => !ecart[j])
   const pertes = S => C.map((c, k) => S.reduce((m, j) => Math.min(m, c[j]), Infinity) - ideal[k]), pire = S => Math.max(...pertes(S))
   const somme = S => pertes(S).reduce((s, v) => s + v * v, 0) // les grosses pertes pèsent plus que les petites
-  const fixes = [...new Set(Object.values(extremes(F)))]
+  const fixes = [...new Set([...Object.values(extremes(F)), ...tenus])]
   let S = [...fixes]
   while (S.length < max && candidats.some(j => !S.includes(j)) && pire(S) > PAS_LOYER) {
     let mieux = -1, m = Infinity
@@ -232,4 +232,41 @@ export function departager(L, V) {
     return { choix, suivant, ecarts: C.map(v => Math.max(0, v - C[choix])) }
   }
   return { a: vue(a), b: vue(b), commun: vue(commun) }
+}
+
+/**
+ * Ce que vaut une minute de trajet, en €/mois, pour qui ne l'a pas dit : notre réglage de départ, pas un avis.
+ * Pour ses projets de transport, l'État compte 15,5 € de 2022 par heure de trajet domicile-travail en Île-de-France (référentiel DGITM, cité par l'IGEDD, rapport 014363-01, tableau 1) : 10,3 €/mois par minute, à 40 trajets par mois.
+ */
+export const MINUTE = 10
+/** Loyer et trajets réunis, en €/mois, quand la minute vaut `v.a` pour A et `v.b` pour B. */
+export const reunis = ({ a, b, l }, v) => l + v.a * a + v.b * b
+
+/**
+ * Le lieu de `F` à visiter d'abord : celui au plus petit loyer + trajets (`reunis`) ; à égalité, le moins cher, puis le total le plus court.
+ * { premier, second, ecart, seuils }, null si `F` est vide. `premier`, `second` : rangs dans `F`, le second étant le meilleur des lieux dont `cle(p)` (commune et gare) diffère, null s'il n'y en a pas ; `ecart` : ce qu'il coûte de plus, en €/mois.
+ * `seuils` : { a, b } si seule la valeur de l'un bouge, { deux } si les deux valeurs sont égales et bougent ensemble. Chacun : { de, avant, a, apres }.
+ * Entre `de` et `a`, le premier garde sa commune et sa gare ; en dessous de `de`, le lieu de rang `avant` passe devant, au-dessus de `a` celui de rang `apres`. `avant` ou `apres` null : rien ne change jusqu'à zéro, ou sans fin.
+ */
+export function visiter(F, v, cle) {
+  if (!F.length) return null
+  const C = F.map(p => reunis(p, v)), EGAL = 1e-6, avant = (i, j) => { const e = C[i] - C[j]; return Math.abs(e) > EGAL ? e : F[i].l - F[j].l || total(F[i]) - total(F[j]) || i - j }
+  const [premier, ...suite] = F.map((_, i) => i).sort(avant), nom = cle(F[premier]), second = suite.find(i => cle(F[i]) !== nom) ?? null
+  /** De proche en proche depuis la valeur `x`, le lieu en tête quand elle monte (`sens` 1) ou descend (-1), jusqu'à changer de commune ou de gare. `minutes(p)` : ce que cette valeur multiplie. */
+  const seuil = (minutes, x, sens) => {
+    let i = premier, d = 0 // d : écart à `x`
+    for (;;) {
+      let mieux = null, quand = Infinity
+      for (let j = 0; j < F.length; j++) {
+        const pente = sens * (minutes(F[i]) - minutes(F[j])); if (pente <= 0) continue
+        const t = Math.max(d, (C[j] - C[i]) / pente), e = mieux === null ? -1 : sens * (minutes(F[j]) - minutes(F[mieux]))
+        if (t < quand - EGAL || t < quand + EGAL && (e < 0 || !e && cle(F[j]) === nom)) { quand = Math.min(quand, t); mieux = j } // à égalité de seuil, celui qui prend la tête ensuite ; puis le même endroit
+      }
+      if (mieux === null || sens < 0 && quand >= x) return [sens < 0 ? 0 : Infinity, null]
+      if (cle(F[mieux]) !== nom) return [x + sens * quand, mieux]
+      i = mieux; d = quand
+    }
+  }
+  const autour = (minutes, x) => { const [de, avant] = seuil(minutes, x, -1), [a, apres] = seuil(minutes, x, 1); return { de, avant, a, apres } }
+  return { premier, second, ecart: second === null ? null : C[second] - C[premier], seuils: v.a === v.b ? { deux: autour(total, v.a) } : { a: autour(p => p.a, v.a), b: autour(p => p.b, v.b) } }
 }

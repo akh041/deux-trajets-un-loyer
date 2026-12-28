@@ -137,6 +137,12 @@
   <div id="etat" role="status" aria-live="polite">Chargement des horaires et des loyers…</div>
   <details id="lecture" hidden><summary>Comment lire ces fiches</summary><dl></dl></details>
   </div>
+  <section id="premier" aria-label="Le lieu à visiter d’abord" hidden>
+    <div id="premier-choix" role="status"></div>
+    <div class="valoir" role="group" aria-label="Ce que vaut une minute"><span>1 min vaut, par mois :</span> <label><span class="lettre a">A</span> <input id="minute-a" type="text" inputmode="decimal" maxlength="7" placeholder="10" autocomplete="off" aria-label="Ce que vaut une minute de moins pour A, en euros par mois" aria-describedby="premier-note"> €</label> <label><span class="lettre b">B</span> <input id="minute-b" type="text" inputmode="decimal" maxlength="7" placeholder="10" autocomplete="off" aria-label="Ce que vaut une minute de moins pour B, en euros par mois" aria-describedby="premier-note"> €</label> <span id="minute-faux" role="alert"></span></div>
+    <p id="premier-seuils"></p>
+    <p id="premier-note"></p>
+  </section>
   <div id="ailleurs"></div>
   <ol id="propositions"></ol>
   <div id="autres"></div>

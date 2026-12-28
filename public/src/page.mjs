@@ -1,7 +1,7 @@
 // La page : lit les réglages, interroge le calcul (ouvrier.mjs) et montre les propositions.
 import { h, remplir } from './dom.mjs'
 import { brancher, complet, localiser, simple } from './adresse.mjs'
-import { ANNONCE, LOCATIONS, PRES, arbitrer, auNiveau, departager, petite } from './compromis.mjs'
+import { ANNONCE, LOCATIONS, MINUTE, PRES, arbitrer, auNiveau, departager, petite, reunis } from './compromis.mjs'
 import { ANNONCES_MAX, LOCATION, EPOQUES, ETATS, AVIS, vierge, sansValeurs, lirePrix, lireM2, lireNom, lireUrl, lireValeur, lireAnnonces, ecrireAnnonces, lireValeurs, ecrireValeurs, nommer, doublon, lireZone, ecrireZone, nommerZone } from './annonces.mjs'
 import * as carnet from './carnet.mjs'
 import { ANNONCES_MIN, caler, lireAjustement } from './calage.mjs'
@@ -136,7 +136,7 @@ const eurosFins = v => `${nombre.format(v)}\u00a0€`
 
 // --- Dialogue avec le calcul : pendant un calcul, seule la dernière demande attend
 const ouvrier = new Worker(new URL('./ouvrier.mjs', import.meta.url), { type: 'module' }), attentes = new Map()
-let tri = 'loyer' // ordre de la liste : du moins cher, ou du plus de logements par mois
+let tri = 'meilleur' // ordre de la liste : du meilleur compromis (voir `visiter`), du moins cher, ou du plus de logements par mois
 let numero = 0, donnees = null, enPanne = false, relu = true, carte = null, resultat = null, detail = null, mode = 'total', occupe = false, encore = false
 const demander = (type, d) => new Promise((ok, non) => { attentes.set(++numero, { ok, non }); ouvrier.postMessage({ type, id: numero, ...d }) })
 ouvrier.onerror = () => panne('Ce navigateur ne sait pas lancer le calcul. Mettez-le à jour, ou essayez Firefox, Chrome, Edge ou Safari récents.')
@@ -147,7 +147,8 @@ ouvrier.onmessage = ({ data }) => {
   else if (data.type === 'panne') { console.warn(data.message); panne('Les horaires et les loyers n’ont pas pu être chargés. Vérifiez votre connexion.', () => location.reload()) }
   else if (data.type === 'pret') { donnees = data; donnees.rang = new Map([...data.lieux].map((i, k) => [i, k])); sources(); chercher(true); if ($('coller').value) lireColle() }
 }
-const vider = () => { $('vers-lieux').hidden = $('lecture').hidden = true; for (const id of ['propositions', 'ailleurs', 'autres', 'rares']) remplir($(id)) }
+/** `garde` : le lieu à visiter d'abord reste affiché, pour ne pas interrompre la frappe dans ses champs. */
+const vider = garde => { if (!garde) $('premier').hidden = true; $('vers-lieux').hidden = $('lecture').hidden = true; for (const id of ['propositions', 'ailleurs', 'autres', 'rares']) remplir($(id)) }
 /** Message d'échec ; rien d'une recherche précédente ne reste affiché dessous. */
 function panne(texte, reessayer) {
   chargerCarte(); enPanne = true; resultat = detail = null; juger(); carte?.effacer(); $('legende').hidden = true; vider()
@@ -185,10 +186,10 @@ async function chercher(cadrer = false) {
     remplir($('etat'), h('p', dit ? { class: 'alerte' } : {}, dit ? `Le lien place le travail de ${q.toUpperCase()} hors d’Île-de-France, ou à un endroit illisible. Indiquez une adresse en Île-de-France.` : `Indiquez aussi où ${q.toUpperCase()} travaille.`)); return
   }
   if (E.retour && soir !== 'pret') { preparerSoir(); if (!resultat) return } // un lien qui compte le retour attend ; sinon l'aller seul reste affiché
-  occupe = true
+  occupe = true; const minute = minutes()
   carte?.situer(adresses())
   try {
-    resultat = Object.assign(await demander('chercher', { a: E.a, b: E.b, heure: E.heure, retour: E.retour && soir === 'pret' ? E.soir : null, critere: E.critere, surface: E.surface, location: E.location, ajustement: 1 + E.calage / 100, limites: { budget: limite('budget'), maxA: limite('maxA'), maxB: limite('maxB') } }), { rejoues: new Map() })
+    resultat = Object.assign(await demander('chercher', { a: E.a, b: E.b, heure: E.heure, retour: E.retour && soir === 'pret' ? E.soir : null, critere: E.critere, surface: E.surface, location: E.location, ajustement: 1 + E.calage / 100, limites: { budget: limite('budget'), maxA: limite('maxA'), maxB: limite('maxB') }, minute }), { rejoues: new Map(), minute })
     detail = null; enPanne = false
     if (!resultat.possibles) E.i = null // aucune fiche à montrer sous « aucun lieu ne tient »
     if (E.i != null && !(resultat.a[donnees.rang.get(E.i)] < 65535 && resultat.b[donnees.rang.get(E.i)] < 65535)) E.i = null
@@ -196,9 +197,18 @@ async function chercher(cadrer = false) {
     document.documentElement.dataset.duree = resultat.duree.toFixed(0); performance.mark('resultat')
     if (E.i != null) await ouvrir(E.i, false)
   } catch (e) { console.warn(e); panne('Les rues autour de ces adresses n’ont pas pu être chargées. Vérifiez votre connexion.', () => chercher(true)) }
-  occupe = false
-  if (encore) { const { cadrer: c } = encore; encore = false; chercher(c) }
+  finir()
 }
+
+/** Une minute vaut autre chose : le choix et l'ordre des lieux changent, pas les trajets, ni les annonces jugées. */
+async function classer() {
+  if (!resultat || occupe) return chercher()
+  occupe = true; const minute = minutes()
+  try { Object.assign(resultat, await demander('classer', { minute }), { minute }); montrer(); dessiner(false); if (E.i != null) await ouvrir(E.i, false) } catch (e) { console.warn(e); encore ||= {} }
+  finir()
+}
+/** Une recherche demandée pendant le calcul part maintenant. */
+function finir() { occupe = false; if (encore) { const { cadrer } = encore; encore = false; chercher(cadrer) } }
 
 // --- Calage des loyers sur les annonces collées (voir calage.mjs)
 const enPc = v => `${Math.abs(v)}\u00a0%`, deplacer = v => v > 0 ? 'relev' : 'baiss'
@@ -223,15 +233,40 @@ function direCalage({ L, r }) {
 
 // --- Propositions
 const lettre = q => h('span', { class: 'lettre ' + q }, q.toUpperCase())
-const ordre = () => tri === 'loyer' ? 'du moins cher au plus cher' : 'de celui où il se loue le plus à celui où il se loue le moins'
-const choixTri = () => h('div', { class: 'tri', role: 'group', 'aria-label': 'Ordre de la liste' }, [['loyer', 'Moins cher d’abord'], ['chances', 'Plus de logements d’abord']].map(([cle, dit]) => h('button', { type: 'button', 'aria-pressed': String(tri === cle), onclick: () => trier(cle) }, dit)))
+const ordre = () => ({ meilleur: 'du meilleur compromis au moins bon', loyer: 'du moins cher au plus cher', chances: 'de celui où il se loue le plus à celui où il se loue le moins' })[tri]
+const choixTri = () => h('div', { class: 'tri', role: 'group', 'aria-label': 'Ordre de la liste' }, [['meilleur', 'Meilleur choix'], ['loyer', 'Moins cher'], ['chances', 'Plus de logements']].map(([cle, dit]) => h('button', { type: 'button', 'aria-pressed': String(tri === cle), onclick: () => trier(cle) }, dit)))
 /** Range la liste autrement : les numéros suivent, sur la carte aussi ; la fiche ouverte le reste. */
 async function trier(cle) {
   tri = cle; montrer(); dessiner(false); $('etat').querySelector('.tri [aria-pressed=true]').focus({ preventScroll: true })
   if (E.i != null) await ouvrir(E.i, false)
 }
+/** Ce que vaut une minute pour A et pour B dans la liste : leur réponse, sinon notre réglage de départ. */
+const minutes = () => ({ a: E.valeurs.a.minute ?? MINUTE, b: E.valeurs.b.minute ?? MINUTE })
+/** Loyer et trajets réunis d'un lieu, en € par mois, aux valeurs de la liste affichée. */
+const ensembleCoute = ({ a, b, loyer: l }) => reunis({ a, b, l }, resultat.minute)
+/** Le lieu à visiter d'abord, le suivant, et ce qui changerait ce choix ; les champs, eux, restent en place. */
+function direPremier() {
+  const V = resultat.visite, montre = resultat.propositions.length > 1; $('premier').hidden = !montre; if (!montre) return
+  const { premier: p, second: s, ecart, seuils: { deux, a, b } } = V, lien = m => aller(m, situe(m))
+  // au dixième d'euro si le seuil est tout près de la valeur : arrondi à l'euro, il se confondrait avec elle
+  const prix = (v, x) => `${decimal.format(Math.abs(v - x) < 1 ? Math.round(10 * v) / 10 : Math.round(v))}\u00a0€`, nomme = m => m.commune === p.commune ? `un autre endroit ${de_(m.commune)}` : m.commune
+  const { minute: m } = resultat, dessous = q => q.avant, dessus = q => q.a <= 200 && q.apres // 200 € : la plus grande valeur acceptée
+  const bascule = (q, x) => [dessous(q) && `moins de ${prix(q.de, x)} (${nomme(q.avant)})`, dessus(q) && `plus de ${prix(q.a, x)} (${nomme(q.apres)})`].filter(Boolean).join(' ou ')
+  const tournants = deux ? [] : [['A', bascule(a, m.a)], ['B', bascule(b, m.b)]].filter(([, t]) => t)
+  remplir($('premier-choix'), h('h2', { id: 'premier-titre' }, 'À visiter d’abord : ', aller(p, tri === 'meilleur' ? p.commune : situe(p))),
+    h('p', {}, `${ensemble() ? `${duree(p.a)} chacun` : `${duree(p.a)} pour A, ${duree(p.b)} pour B`}, ${euros(p.loyer)} par mois.`, s && [' ', ecart < .5 ? h('strong', {}, 'À égalité avec ') : ecart < serre() && h('strong', {}, 'Choix serré : '), lien(s), ecart < .5 ? ' : visitez les deux.' : ` suit à ${euros(ecart)} par mois, ${ecart < serre() ? 'moins que la précision de nos estimations. Visitez les deux.' : 'loyer et trajets réunis.'}`]))
+  remplir($('premier-seuils'), !s ? '' : tournants.length ? `Un autre lieu passerait devant si la minute de ${tournants.map(([q, t]) => `${q} valait ${t}`).join(', ou celle de ')}.`
+    : !deux || !dessous(deux) && !dessus(deux) ? `Ce lieu reste en tête à tout prix de la minute${deux ? ', le même pour A et pour B' : ''}.`
+      : `${[dessous(deux) && `sous ${prix(deux.de, m.a)}`, dessus(deux) && `au-dessus de ${prix(deux.a, m.a)}`].filter(Boolean).map((t, k) => `${k ? t : t[0].toUpperCase() + t.slice(1)}, ${k ? '' : 'ce serait '}${nomme(k || !dessous(deux) ? deux.apres : deux.avant)}`).join(' ; ')}.`)
+  const muets = ['a', 'b'].filter(q => E.valeurs[q].minute === null), regle = `${MINUTE}\u00a0€`
+  remplir($('premier-note'), muets.length > 1 ? `${regle} : notre réglage de départ, pas votre avis.` : muets.length ? `Pour ${muets[0].toUpperCase()}, ${regle} : notre réglage de départ, pas son avis.` : '')
+}
+/** Un écart plus petit ne départage pas deux lieux : 5 min d'erreur sur un trajet, ou l'imprécision des loyers estimés, suffirait à l'inverser. */
+const serre = () => Math.max(PRES.euros, erreur(resultat.minute))
+const erreur = ({ a, b }) => PRES.minutes * (ensemble() ? a + b : Math.max(a, b))
 function montrer() {
-  resultat.propositions.sort((p, q) => tri === 'chances' && q.reloues.budget - p.reloues.budget || p.loyer - q.loyer || p.a - q.a || p.b - q.b)
+  const premier = resultat.visite?.premier.i, avant = { meilleur: (p, q) => (q.i === premier) - (p.i === premier) || ensembleCoute(p) - ensembleCoute(q), chances: (p, q) => q.reloues.budget - p.reloues.budget, loyer: () => 0 }[tri]
+  resultat.propositions.sort((p, q) => avant(p, q) || p.loyer - q.loyer || p.a - q.a || p.b - q.b)
   const { propositions: P, possibles, nonBattus, aussi, etiquettes, couverts, joignables, debloquer: D, retour, critere } = resultat, etat = $('etat')
   if (!possibles) {
     const loin = joignables.findIndex(x => !x)
@@ -256,8 +291,9 @@ function montrer() {
     bandeau(), P.length > 2 && choixTri())
   const partage = P.find(p => p.i === etiquettes.long), titres = new Map() // extrêmes cherchés parmi tous les lieux possibles
   if (P.length > 2) for (const [i, t] of [[etiquettes.cher, 'Le moins cher'], [etiquettes.total, 'Le moins de trajet'], [etiquettes.long, `${Math.max(partage.a, partage.b)}\u00a0min au plus chacun`]].slice(0, ensemble() ? 2 : 3)) titres.set(i, [...(titres.get(i) ?? []), t])
+  if (P.length > 2 && tri !== 'meilleur') titres.set(premier, ['À visiter d’abord', ...titres.get(premier) ?? []])
   const max = Math.max(...P.map(p => Math.max(p.a, p.b)))
-  vider(); expliquer(resultat); versLieux(P.length > 1 ? `Voir les ${P.length} lieux, dès ${euros(Math.min(...P.map(p => p.loyer)))}` : 'Voir le lieu')
+  vider(true); direPremier(); expliquer(resultat); versLieux(P.length > 1 ? `Voir les ${P.length} lieux, dès ${euros(Math.min(...P.map(p => p.loyer)))}` : 'Voir le lieu')
   if (nonBattus > P.length) $('autres').append(h('button', { type: 'button', class: 'plus', onclick: montrerAutres }, `Voir aussi ${nonBattus - P.length > 1 ? `les ${nonBattus - P.length} autres lieux restants` : 'l’autre lieu restant'}`))
   if (aussi) $('rares').append(h('button', { type: 'button', class: 'plus', onclick: montrerRares }, `Voir aussi ${aussi > 1 ? `${aussi} lieux` : 'un lieu'} où presque rien ne se loue`))
   remplir($('propositions'), ...P.map((p, n) => fiche(p, n + 1, max, titres.get(p.i) ?? [])))
@@ -275,7 +311,8 @@ function expliquer({ propositions: P, nonBattus, ecartes, retour, critere }) {
     ['Mauvais jour', `neuf jours sur dix, le trajet ne dure pas plus, retards compris. D’après 60 vrais jours de 2025 rejoués ; seuls les retards des RER et des Transilien sont connus. Rien n’est écrit sur la fiche fermée jusqu’à ${TOLERANCE}\u00a0min de retard.`],
     ['À d’autres heures', `la durée change avec l’heure, même sans retard : la fiche fermée le dit quand elle dépasse souvent vos limites ou s’allonge d’au moins 10\u00a0min. Nous la calculons toutes les 5 minutes, ${plages(retour)} ; le détail est dans la fiche ouverte.`],
     ['Marge', 'partir d’autant plus tôt évite tout retard, sauf un mauvais jour.'],
-    ['Gagner 1\u00a0min coûte', 'le loyer en plus, par mois, pour chaque minute de trajet gagnée en s’installant ailleurs, sans allonger l’autre trajet. « À deux » : sur la somme des deux trajets. Ouvrez la fiche pour voir où. Ce prix laisse la place à un lieu nommé quand un autre est moins cher et plus court au total, ou qu’un loyer à peine plus élevé ferait gagner beaucoup.'],
+    P.length > 1 && ['À visiter d’abord', `le plus petit total, loyer et trajets réunis, quand une minute vaut par mois ${euros(resultat.minute.a)} pour A et ${euros(resultat.minute.b)} pour B. C’est aussi l’ordre « Meilleur choix ». Une autre valeur peut donner un autre lieu.`],
+    ['Gagner 1\u00a0min au total coûte', 'le loyer en plus, par mois, pour chaque minute gagnée ailleurs sur la somme des deux trajets. Ouvrez la fiche pour voir où, et ce que chacun y gagne. Un lieu est nommé à la place quand, à vos valeurs, il fait mieux : moins cher et plus court au total, ou beaucoup de minutes pour un loyer à peine plus élevé.'],
     ['Loyers', `estimés pour une annonce d’${ANNONCE.date}, charges comprises, ${E.location === 'tous' ? 'en moyenne entre appartements vides et meublés' : `pour un appartement ${LOUE[E.location]}`}, par commune, et par zone dans Paris. Quelques dizaines d’euros d’écart ne suffisent pas à départager deux lieux.${P[0].extrapole ? ` À ${E.surface}\u00a0m², nous prolongeons les chiffres de l’ANIL : le classement des communes peut en dépendre.` : ''}${E.calage ? ` Ils sont ${deplacer(E.calage)}és de ${enPc(E.calage)} d’après des annonces collées.` : ''}`]
   ].filter(Boolean)
   remplir($('lecture').querySelector('dl'), L.map(([t, d]) => h('div', {}, h('dt', {}, t), h('dd', {}, d)))); $('lecture').hidden = false
@@ -418,17 +455,19 @@ const parMinute = m => m.euros / m.minutes < 1 ? 'moins d’1\u00a0€' : euros(
 const bref = m => !m.euros ? 'rien (même loyer)' : `${parMinute(m).replace('moins d’', '<\u00a0')}/mois`
 /** Le même lieu est le meilleur échange pour A et pour B : un seul loyer en plus raccourcit les deux trajets, donc un seul prix, sur leur somme. */
 const commun = p => !ensemble() && p.minuteA && p.minuteB && p.minuteA.i === p.minuteB.i ? { ...p.minuteA, minutes: p.minuteA.minutes + p.minuteB.minutes } : null
-/** Qui paie le raccourci vers `p.moinsCher`, et de combien : un lieu moins cher qui raccourcirait les deux trajets aurait écarté `p`. */
+/** Qui paie le raccourci vers `m`, et de combien : un lieu moins cher qui raccourcirait les deux trajets aurait écarté `p`. */
 const plusLong = p => { const q = ['a', 'b'].reduce((x, y) => p.moinsCher[y] - p[y] > p.moinsCher[x] - p[x] ? y : x); return `${p.moinsCher[q] - p[q]} de plus pour ${q.toUpperCase()}` }
-/** Sur une fiche fermée, le plus utile à savoir d'un autre lieu : beaucoup de minutes pour presque rien, sinon moins cher et plus court au total, sinon le prix d'une minute. Un gain sous `PRES.minutes` ne donne pas de prix. */
+/** Sur une fiche fermée, le plus utile à savoir d'un autre lieu, s'il fait mieux aux valeurs de la minute de cette liste : beaucoup de minutes pour presque rien, sinon moins cher et plus court au total. Sinon, le prix d'une minute, toujours sur la somme des deux trajets. Un gain sous `PRES.minutes` ne donne pas de prix. */
 function echangeFerme(p) {
   const vers = m => { const ou = a_(m.commune); return aller(m, m.commune === p.commune ? `Ailleurs ${ou}` : ou[0].toUpperCase() + ou.slice(1)) }, dire = (...x) => h('span', { class: 'phrase' }, ...x)
-  if (p.aubaine) return dire(vers(p.aubaine), ', ', h('strong', {}, `${p.aubaine.minutes}\u00a0min de moins`), ` au total${p.aubaine.euros ? ` pour ${euros(p.aubaine.euros)}` : ', même loyer'}.`)
-  if (p.moinsCher) return dire(vers(p.moinsCher), `, ${euros(p.moinsCher.euros)} et ${p.moinsCher.minutes}\u00a0min de moins au total.`)
-  const c = commun(p), gains = [['a', p.minuteA], ['b', p.minuteB]].filter(([q, m]) => net(m) && !(q === 'b' && ensemble())), deux = [c, p.minuteTotal].find(net)
-  if (net(c) || !gains.length && deux) return deux.euros ? ['Gagner 1\u00a0min à deux coûte : ', h('span', {}, bref(deux))] : dire(vers(deux), `, ${deux.minutes}\u00a0min de moins au total, même loyer.`)
-  if (gains.length) return ['Gagner 1\u00a0min coûte : ', ...gains.map(([q, m]) => h('span', {}, qui(q), ` ${bref(m)}`))]
-  return p.minuteA || p.minuteB || p.minuteTotal ? `Ailleurs, moins de ${PRES.minutes}\u00a0min à gagner.` : 'Aucun lieu n’a un total de trajets plus court.'
+  const chacun = m => ['a', 'b'].filter(q => m[q] !== p[q]).map(q => `${q.toUpperCase()} ${m[q] > p[q] ? '+' : '−'}${Math.abs(m[q] - p[q])}\u00a0min`).join(', ')
+  const mieux = m => m && ensembleCoute(m) < ensembleCoute(p), t = p.minuteTotal
+  if (mieux(p.aubaine)) return dire(vers(p.aubaine), ', ', h('strong', {}, `${p.aubaine.minutes}\u00a0min de moins`), ` au total${p.aubaine.euros ? ` pour ${euros(p.aubaine.euros)}` : ', même loyer'}.`)
+  if (mieux(p.moinsCher) || p.moinsCher && !t) return dire(vers(p.moinsCher), `, ${euros(p.moinsCher.euros)} de moins, ${chacun(p.moinsCher)}.`)
+  if (!t) return 'Aucun lieu n’a un total de trajets plus court.'
+  if (!net(t)) return `Ailleurs, moins de ${PRES.minutes}\u00a0min à gagner.`
+  if (t.euros) return ['Gagner 1\u00a0min au total coûte : ', h('span', {}, bref(t))]
+  return dire(vers(t), `, même loyer, ${chacun(t)}.`)
 }
 /** Tout ce qu'on sait du loyer d'un lieu, replié en bas de sa fiche : fourchette, volume d'annonces, mises en garde, source. */
 const loyerEnDetail = p => volet(['Le loyer en détail', h('small', {}, `fourchette, logements par mois, ${encadree(p.code) ? 'plafond légal, ' : ''}source`)],
@@ -916,11 +955,21 @@ function aidesValeurs() {
     const faux = !!champ.value.trim() && lireValeur(champ.value) === null, v = E.valeurs[q][quoi]; champ.setAttribute('aria-invalid', faux)
     remplir(aide, faux ? 'Attendu : de 0 à 200 €' : quoi === 'minute' && v > 0 && `soit ${euros(v * 60 / TRAJETS)} l’heure`)
   }
+  const faux = ['a', 'b'].map(q => $('minute-' + q)).filter(c => { const f = !!c.value.trim() && lireValeur(c.value) === null; c.setAttribute('aria-invalid', f); return f })
+  $('minute-faux').textContent = faux.length ? 'Attendu : de 0 à 200\u00a0€' : ''
   const dites = ['a', 'b'].map(q => [q, [['minute', '/min'], ['m2', '/m²']].filter(([quoi]) => E.valeurs[q][quoi] !== null).map(([quoi, par]) => `${decimal.format(E.valeurs[q][quoi])}\u00a0€${par}`)]).filter(([, L]) => L.length)
   remplir(titreValeurs, h('span', { class: 'resume' }, dites.length ? ['Vos valeurs :', ...dites.map(([q, L]) => h('span', {}, lettre(q), ` ${L.join(', ')}`))] : 'Dites ce que vaut une minute pour chacun'))
 }
 const decimal = new Intl.NumberFormat('fr-FR', { useGrouping: false })
-function afficherValeurs() { for (const { q, quoi, champ } of Object.values(saisies)) champ.value = E.valeurs[q][quoi] === null ? '' : decimal.format(E.valeurs[q][quoi]); aidesValeurs() }
+const valeurEcrite = (q, quoi) => E.valeurs[q][quoi] === null ? '' : decimal.format(E.valeurs[q][quoi])
+function afficherValeurs() { for (const { q, quoi, champ } of Object.values(saisies)) champ.value = valeurEcrite(q, quoi); for (const q of ['a', 'b']) $('minute-' + q).value = valeurEcrite(q, 'minute'); aidesValeurs() }
+/** Une valeur tapée dans `champ` ; `jumeau` : l'autre champ de la même valeur (tableau d'annonces, liste des lieux). Une minute range aussi les lieux. */
+function prendreValeur(q, quoi, champ, jumeau) {
+  const v = lireValeur(champ.value), change = v !== E.valeurs[q][quoi]; E.valeurs[q][quoi] = v
+  if (change && jumeau) jumeau.value = valeurEcrite(q, quoi)
+  aidesValeurs(); if (!change) return
+  suivre(); if (quoi === 'minute') classer()
+}
 /** Qui a dit non à cette annonce. */
 const refusent = x => ['A', 'B'].filter(q => x['avis' + q] === 'non')
 /** Ce que chacun choisirait parmi les annonces départagées `C`, le choix commun, ce qu'il coûte à l'un et à l'autre, et les avis donnés. */
@@ -931,8 +980,8 @@ function direAccord(C, D) {
     if (!perdants.length) L.push(h('p', {}, refus.length ? [h('strong', {}, `En tête selon vos chiffres, mais ${enumerer(refus)} ${refus.length > 1 ? 'ont' : 'a'} dit non : ${nom(z)}`), '. Une raison que ces chiffres ne voient pas ?'] : [h('strong', {}, `D’accord à deux : ${nom(z)}`), ', en tête pour A comme pour B.']))
     else L.push(h('p', {}, D.a.choix === D.b.choix ? '' : `Chacun de son côté, A choisirait ${choix('a')}, B ${choix('b')}. `, h('strong', {}, `À deux${refus.length ? `, selon vos chiffres seulement (${enumerer(refus)} ${refus.length > 1 ? 'ont' : 'a'} dit non)` : ''} : ${nom(z)}`), `. ${enumerer(perdants.map(q => `${q.toUpperCase()} y perd l’équivalent de ${euros(perte(q))} par mois`))} face à son propre choix${perdants.length < 2 ? `, ${perdants[0] === 'a' ? 'B' : 'A'} rien` : ''}.`))
     // 5 min d'erreur sur un seul trajet : de quoi passer devant ?
-    const { a, b } = E.valeurs, marge = commun.ecarts[commun.suivant], erreur = PRES.minutes * (ensemble() ? a.minute + b.minute : Math.max(a.minute, b.minute))
-    L.push(h('p', { class: 'note' }, marge < .5 ? `À égalité avec ${nom(commun.suivant)}.` : marge <= erreur ? `Choix serré : ${nom(commun.suivant)} suit à ${euros(marge)} par mois, et ${PRES.minutes} min d’erreur sur un trajet suffiraient à l’inverser.` : `${nom(commun.suivant)} suit à ${euros(marge)} par mois.`))
+    const { a, b } = E.valeurs, marge = commun.ecarts[commun.suivant]
+    L.push(h('p', { class: 'note' }, marge < .5 ? `À égalité avec ${nom(commun.suivant)}.` : marge <= erreur({ a: a.minute, b: b.minute }) ? `Choix serré : ${nom(commun.suivant)} suit à ${euros(marge)} par mois, et ${PRES.minutes} min d’erreur sur un trajet suffiraient à l’inverser.` : `${nom(commun.suivant)} suit à ${euros(marge)} par mois.`))
   } else for (const q of ['a', 'b']) if (D[q]) L.push(h('p', {}, h('strong', {}, `De son côté, ${q.toUpperCase()} choisirait ${choix(q)}`), `. Avec la valeur d’une minute pour ${q === 'a' ? 'B' : 'A'}, vous verrez si vous êtes d’accord.`))
   for (const q of ['a', 'b']) if (!D[q] && E.valeurs[q].m2 !== null) L.push(h('p', { class: 'note' }, `Il manque la valeur d’une minute pour ${q.toUpperCase()}.`))
   for (const q of ['a', 'b']) if (D[q] && D[q].choix !== commun?.choix && C[D[q].choix]['avis' + q.toUpperCase()] === 'non') L.push(h('p', { class: 'note' }, `${q.toUpperCase()} a pourtant dit non à ${choix(q)} : une raison que ces chiffres ne voient pas ?`))
@@ -1062,10 +1111,8 @@ for (const c in { ...CHAMPS, ...SUIVI }) ecouter(c, $(c), () => {
   E.annonce[c] = v
   if (!change || !E.annonce.ici) aides(); else if (CHAMPS[c]) annoncee(); else suivre()
 })
-for (const [c, { q, quoi, champ }] of Object.entries(saisies)) ecouter(c, champ, () => {
-  const v = lireValeur(champ.value), change = v !== E.valeurs[q][quoi]
-  E.valeurs[q][quoi] = v; aidesValeurs(); if (change) suivre()
-})
+for (const [c, { q, quoi, champ }] of Object.entries(saisies)) ecouter(c, champ, () => prendreValeur(q, quoi, champ, quoi === 'minute' && $('minute-' + q)))
+for (const q of ['a', 'b']) ecouter('minute-' + q, $('minute-' + q), () => prendreValeur(q, 'minute', $('minute-' + q), saisies['minute' + q].champ))
 $('pieces').addEventListener('change', () => { E.annonce.pieces = +$('pieces').value || null; if (E.annonce.ici) annoncee(); else aides() })
 $('epoque').addEventListener('change', () => { E.annonce.epoque = +$('epoque').value || null; if (E.annonce.ici) annoncee(); else aides() })
 $('location-ici').addEventListener('change', () => { E.annonce.location = $('location-ici').value || null; if (E.annonce.ici) annoncee(); else aides() })

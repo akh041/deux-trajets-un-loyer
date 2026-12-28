@@ -46,8 +46,8 @@ test('propositions : jamais deux fiches de même commune, même gare et même lo
   for (const surface of [30, 45, 60]) {
     const { mois, rares } = R.loyers(surface), limites = { maxA: 60, maxB: 60, budget: 1700 }
     for (let x = 0; x < L.length; x++) for (let y = x + 1; y < L.length; y++) {
-      const c = R.comparer(T[x], T[y], mois, limites, undefined, rares), titres = Object.values(c.etiquettes), vus = new Map(), P = c.propositions
-      const temoin = choisir(c.front, p => R.lieux.communes[R.lieux.commune[p.i]].code).choix.map(p => p.i).sort()
+      const c = R.comparer(T[x], T[y], mois, limites, undefined, rares), titres = [...Object.values(c.etiquettes), c.visite.premier.i], vus = new Map(), P = c.propositions
+      const temoin = choisir(c.front, p => R.lieux.communes[R.lieux.commune[p.i]].code, undefined, undefined, [c.visite.premier, c.visite.second].filter(Boolean).map(p => c.front.indexOf(p))).choix.map(p => p.i).sort()
       assert.deepEqual(P.flatMap(p => [p.i, ...(p.jumeaux ?? []).map(q => q.i)]).sort(), temoin) // rien n'est perdu
       for (const i of titres) assert.ok(P.some(p => p.i === i))
       for (const p of P) {
