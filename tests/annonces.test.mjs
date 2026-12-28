@@ -63,3 +63,12 @@ test('sans adresse, même quartier ne suffit pas : il faut aussi le même loyer 
   assert.equal(doublon(z(900, 30), [a], m2)?.par, 'zone'); assert.equal(doublon(z(950, 30), [a], m2), null); assert.equal(doublon(z(900, 31), [a], m2), null)
   assert.equal(doublon(annonce('Près de Nation', { prix: 900, m2: 30 }), [a], m2), null)
 })
+
+test('charges, époque et type d’une annonce dans le lien, zéro compris', () => {
+  const ecrire = l => `${l.la},${l.lo},${l.nom}`, lire = t => { const [la, lo, nom] = t.split(','); return { la: +la, lo: +lo, nom } }
+  for (const plus of [{ prix: 1390, charges: 150, epoque: 2, type: 'appartement' }, { prix: 900, charges: 0 }]) {
+    const p = new URLSearchParams(), x = annonce('Nation', plus); ecrireAnnonces(p, [x], ecrire)
+    const r = lireAnnonces(new URLSearchParams(p.toString()), lire); assert.deepEqual(r.annonces, [x]); assert.equal(r.tronque, false); assert.equal(r.perdus, 0)
+  }
+  const p = new URLSearchParams('ici=48,2,X&charges=-5&epoque=7&type=chateau'); assert.equal(lireAnnonces(p, lire).perdus, 3)
+})

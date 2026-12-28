@@ -48,3 +48,11 @@ test('nombre de pièces : une seule valeur dite, sinon rien', () => {
   const noms = preparerNoms([{ code: '93048', nom: 'Montreuil' }], []), lire = t => lireAnnonce(t, noms).pieces.valeur
   for (const [t, n] of [['T2 40 m² Montreuil 950 €', 2], ['Studio meublé 20 m²', 1], ['Appartement 3 pièces de 60 m²', 3], ['F5 de 110 m²', 4], ['T1 bis 32 m²', null], ['Appartement 45 m², proche T3 et métro', null], ['T2 45 m² à 5 min du T3', 2], ['Studio ou T2', null], ['deux pièces lumineux 38 m²', 2], ['Appartement 45 m²', null], ['T2 avec 2 pièces d’eau', 2], ['À louer 2P 41 m²', 2], ['3-pièces, 2 chambres, 62 m²', 3]]) assert.equal(lire(t), n, t)
 })
+test('époque et appartement connus : une seule case de l’arrêté reste', () => {
+  const S = [{ table: 'plaine-commune 311' }], T = P.tables['plaine-commune 311']
+  for (const epoque of [1, 2, 3, 4]) for (const [k, location] of ['vide', 'meuble'].entries()) for (const n of [1, 2, 3, 4]) {
+    const v = T[0][k][n - 1][epoque - 1]
+    assert.deepEqual(bornes(P, S, { pieces: [n], location, epoque, appart: true }), { min: v, max: v })
+    assert.deepEqual(bornes(P, S, { pieces: [n], location, epoque }), { min: Math.min(v, T[1][k][n - 1][epoque - 1]), max: Math.max(v, T[1][k][n - 1][epoque - 1]) })
+  }
+})

@@ -1,15 +1,17 @@
 // Les annonces suivies : lecture d'une saisie ou d'un lien, écriture dans le lien, noms affichés, doublons.
-// Une annonce : { ici: { la, lo, nom }, prix, m2, pieces (4 : quatre ou plus), location, nom, url, etat, avisA, avisB } ; tout sauf `ici` peut être null.
+// Une annonce : { ici: { la, lo, nom }, prix, charges (comprises dans `prix` ; 0 : `prix` est hors charges), m2, pieces (4 : quatre ou plus), epoque (voir EPOQUES), type ('appartement' ou rien), location, nom, url, etat, avisA, avisB } ; tout sauf `ici` peut être null.
 // Sans adresse, `ici` est { zone: { gares: [noms], commune: code ou null }, nom } : à pied de toutes ces gares, et dans cette commune.
 
 export const ANNONCES_MAX = 12, NOM_MAX = 60, URL_MAX = 1000
 /** Location d'une annonce ; null : non précisée, donc celle de la recherche. */
 export const LOCATION = { vide: 'vide', meuble: 'meublé' }
+/** Époque de construction, au sens de l'encadrement des loyers ; null : inconnue. */
+export const EPOQUES = { 1: 'avant 1946', 2: '1946 à 1970', 3: '1971 à 1990', 4: 'après 1990' }
 /** États possibles ; null : à visiter. */
 export const ETATS = { vue: 'Vue', ecartee: 'Écartée' }
 /** Avis de A ou de B sur une annonce ; null : pas encore donné. */
 export const AVIS = { oui: 'Oui', bof: 'Peut-être', non: 'Non' }
-export const vierge = () => ({ ici: null, prix: null, m2: null, pieces: null, location: null, nom: null, url: null, etat: null, avisA: null, avisB: null })
+export const vierge = () => ({ ici: null, prix: null, charges: null, m2: null, pieces: null, epoque: null, type: null, location: null, nom: null, url: null, etat: null, avisA: null, avisB: null })
 /** Ce que valent une minute et un m² pour chacun, en € par mois ; null : pas encore dit. */
 export const sansValeurs = () => ({ a: { minute: null, m2: null }, b: { minute: null, m2: null } })
 
@@ -27,7 +29,7 @@ export function lireUrl(t) {
   try { const u = new URL(brut); return /^https?:$/.test(u.protocol) && u.hostname.includes('.') && !u.username && !u.password && u.href.length <= URL_MAX ? u.href : null } catch { return null }
 }
 const parmi = choix => t => Object.hasOwn(choix, t) ? t : null
-const CHAMPS = { prix: lirePrix, m2: lireM2, pieces: t => /^[1-4]$/.test(t) ? +t : null, location: parmi(LOCATION), nom: lireNom, url: lireUrl, etat: parmi(ETATS), avisA: parmi(AVIS), avisB: parmi(AVIS) }
+const CHAMPS = { prix: lirePrix, charges: t => /^\d{1,4}$/.test(t) ? +t : null, m2: lireM2, pieces: t => /^[1-4]$/.test(t) ? +t : null, epoque: t => /^[1-4]$/.test(t) ? +t : null, type: t => t === 'appartement' ? t : null, location: parmi(LOCATION), nom: lireNom, url: lireUrl, etat: parmi(ETATS), avisA: parmi(AVIS), avisB: parmi(AVIS) }
 
 /**
  * Annonces d'un lien : chaque `ici` en ouvre une, les champs qui le suivent sont les siens. `lieu(texte)` lit une adresse.
@@ -42,7 +44,7 @@ export function lireAnnonces(p, lieu) {
 }
 /** `n` : longueur de tout ce qui suit, pour reconnaître un lien coupé. */
 export function ecrireAnnonces(p, L, lieu) {
-  const T = L.flatMap(x => [['ici', lieu(x.ici)], ...Object.keys(CHAMPS).filter(c => x[c]).map(c => [c, String(x[c])])])
+  const T = L.flatMap(x => [['ici', lieu(x.ici)], ...Object.keys(CHAMPS).filter(c => x[c] || x[c] === 0).map(c => [c, String(x[c])])])
   if (T.length) p.set('n', T.reduce((s, [, t]) => s + t.length + 1, 0))
   for (const [c, t] of T) p.append(c, t)
 }

@@ -181,7 +181,7 @@ function decrire(R, p, detail) {
   return {
     jours: retour ? { a: [JA.aller[p.i], JA.retour[p.i]], b: [JB.aller[p.i], JB.retour[p.i]] } : null, // minutes à l'aller et au retour
     i: p.i, la: R.lieux.la[p.i], lo: R.lieux.lo[p.i], a: p.a, b: p.b, loyer: p.l, egaux: p.egaux?.length ?? 1, repere: R.repere(R.lieu(p.i)), ...loyerDe(R, R.lieux.commune[p.i], detail),
-    minuteA: vers(p.minuteA), minuteB: vers(p.minuteB), minuteTotal: vers(p.minuteTotal)
+    minuteA: vers(p.minuteA), minuteB: vers(p.minuteB), minuteTotal: vers(p.minuteTotal), moinsCher: vers(p.moinsCher)
   }
 }
 

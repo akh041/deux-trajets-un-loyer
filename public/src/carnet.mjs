@@ -17,7 +17,7 @@ export function memeRecherche(x, y) {
 }
 
 const memeLieu = (x, y) => x.la === y.la && x.lo === y.lo
-const COMPARES = ['prix', 'pieces', 'location', 'nom', 'url', 'etat', 'avisA', 'avisB']
+const COMPARES = ['prix', 'pieces', 'epoque', 'location', 'nom', 'url', 'etat', 'avisA', 'avisB']
 /**
  * Ajoute à une recherche les annonces et les valeurs d'une autre ; chacune est { a, b, surface, location, annonces, valeurs }.
  * La même annonce : même lien web ; ou même adresse, même surface, sans lien web ni loyer qui diffère.

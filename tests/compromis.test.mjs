@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { lieux, recherche } from '../outils/publie.mjs'
-import { ANNONCE, GOUTS, PAS_LOYER, choisir, cout, fourchette, front, loyer, portee, prixMinute } from '../public/src/compromis.mjs'
+import { ANNONCE, GOUTS, PAS_LOYER, choisir, cout, fourchette, front, loyer, moinsCher, portee, prixMinute } from '../public/src/compromis.mjs'
 
 let graine = 20270112
 const hasard = n => { graine = Math.imul(graine ^ graine >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return (graine >>> 0) % n }
@@ -96,3 +96,15 @@ test('sur les vraies données : front exact, propositions non dominées, perte a
 })
 
 test('aucun lieu possible : rien, sans erreur', () => assert.deepEqual(choisir(front([], [], [], [], []), () => 0), { choix: [], regret: 0 }))
+
+test('lieu moins cher au total plus court : égal à la force brute, et il allonge toujours l’un des deux trajets', () => {
+  for (let n = 0; n < 300; n++) {
+    const F = Array.from({ length: 30 }, () => ({ a: 10 + hasard(40), b: 10 + hasard(40), l: 700 + 10 * hasard(80) })), front = F.filter(p => !F.some(q => q.a <= p.a && q.b <= p.b && q.l <= p.l && (q.a < p.a || q.b < p.b || q.l < p.l)))
+    for (const p of front) {
+      const L = front.filter(q => q.l < p.l && q.a + q.b < p.a + p.b), m = moinsCher(front, p)
+      if (!L.length) { assert.equal(m, null); continue }
+      assert.equal(p.a + p.b - m.minutes, Math.min(...L.map(q => q.a + q.b))); assert.equal(m.euros, p.l - m.vers.l)
+      assert.ok(m.euros > 0 && Math.max(m.vers.a - p.a, m.vers.b - p.b) > 0)
+    }
+  }
+})

@@ -65,3 +65,23 @@ test('annonce collée : vide, meublé, ou rien quand le texte ne tranche pas', (
   for (const [t, v] of [['Appartement meublé et équipé.', 'meuble'], ['Fully furnished flat.', 'meuble'], ['Bail mobilité accepté.', 'meuble'], ['Meublé : oui', 'meuble'], ['Location vide, bail 3 ans.', 'vide'], ['Appartement non meublé.', 'vide'], ['Unfurnished.', 'vide'], ['Meublé : non', 'vide'],
     ['Loyer nu 880 €.', null], ['Cuisine meublée et équipée.', null], ['Cave et balcon.', null], ['Vide ou meublé au choix.', '?'], ['Location possible en meublé (+ 80 €).', '?'], ['Studio semi-meublé.', '?']]) assert.equal(lue(t), v, t)
 })
+
+test('annonce collée : charges dites, époque et appartement, pour le plafond légal', () => {
+  const lire = t => { const r = lireAnnonce(t, noms); return [r.loyer.valeur, r.loyer.part ?? null, r.epoque.valeur, r.type] }
+  assert.deepEqual(lire('Appartement 3 pièces 60 m² meublé, immeuble de 1965, 24 rue de la République 93200 Saint-Denis. Loyer 1390 € CC dont 150 € de charges'), [1390, 150, 2, 'appartement'])
+  assert.deepEqual(lire('Studio 20 m² Paris 11e, loyer HC 700 € + charges 50 €, résidence construite en 1992'), [750, 50, 4, 'appartement'])
+  assert.deepEqual(lire('T2 40 m² Montreuil, 890 € HC / 985 € CC, immeuble des années 30'), [985, 95, 1, null])
+  assert.deepEqual(lire('T2 40 m² Montreuil, 900 € hors charges. Immeuble haussmannien.'), [900, 0, 1, null])
+  assert.deepEqual(lire('Appartement 40 m² Montreuil, 900 € cc'), [900, null, null, 'appartement'])
+  // des travaux, une décennie à cheval, deux époques, une maison : rien de sûr
+  for (const t of ['immeuble rénové en 2019', 'immeuble ravalé en 2015', 'immeuble des années 70', 'immeuble de 1930, extension construite en 2010 ; bâtiment de 1980', 'disponible en 2027', 'extension construite en 2010']) assert.equal(lireAnnonce(`T2 40 m² Montreuil 900 € cc, ${t}`, noms).epoque.valeur, null, t)
+  assert.equal(lireAnnonce('Appartement dans maison, 40 m², Montreuil, 900 € cc', noms).type, null)
+})
+
+test('annonce collée : ce qui n’est pas un logement entier loué au mois est refusé, pas le reste', () => {
+  for (const t of ['Chambre 11 m² dans colocation de 4 personnes, Ivry-sur-Seine (94200). 610 € par mois', 'Vente appartement 62 m² Créteil 239 000 €', 'Location saisonnière 350 € la semaine studio 25 m² Paris 18', 'Parking à louer 90 € par mois Montreuil']) assert.equal(lireAnnonce(t, noms).loyer.refus, true, t)
+  for (const t of ['T2 40 m² Vincennes, 900 € cc', 'T2 40 m² Vincennes']) assert.equal(lireAnnonce(t, noms).loyer.refus, undefined, t)
+  const lille = lireAnnonce('Appartement 48 m² Lille centre 12 rue Nationale 59000, 850 € CC', noms).commune
+  assert.equal(lille.hors, true); assert.match(lille.dit, /Hors d’Île-de-France/)
+  assert.equal(lireAnnonce('T2 48 m², 12 rue de Lille 75007 Paris, 1850 € CC', noms).commune.hors, undefined)
+})

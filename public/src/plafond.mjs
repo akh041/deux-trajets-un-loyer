@@ -29,15 +29,15 @@ export function secteursDe({ secteurs }, points) {
   }
   return { secteurs: [...vus], dehors }
 }
-/** Le plus bas et le plus haut plafond, en €/m², de tous les cas possibles. `pieces` : nombres de pièces possibles ; `location` : 'vide', 'meuble', ou autre chose si on l'ignore. */
-export function bornes({ tables }, secteurs, { pieces = [1, 2, 3, 4], location }) {
-  const V = secteurs.flatMap(s => tables[s.table]).flatMap(t => location === 'vide' ? [t[0]] : location === 'meuble' ? [t[1]] : t).flatMap(t => pieces.flatMap(n => t[Math.min(n, 4) - 1]))
+/** Le plus bas et le plus haut plafond, en €/m², de tous les cas possibles. `pieces` : nombres de pièces possibles ; `location` : 'vide', 'meuble', ou autre chose si on l'ignore ; `appart` : vrai si c'est sûrement un appartement ; `epoque` : 1 à 4 (voir EPOQUES), rien si on l'ignore. */
+export function bornes({ tables }, secteurs, { pieces = [1, 2, 3, 4], location, appart, epoque }) {
+  const V = secteurs.flatMap(s => appart ? tables[s.table].slice(0, 1) : tables[s.table]).flatMap(t => location === 'vide' ? [t[0]] : location === 'meuble' ? [t[1]] : t).flatMap(t => pieces.flatMap(n => t[Math.min(n, 4) - 1])).filter((_, k) => !epoque || k % 4 === epoque - 1)
   return { min: Math.min(...V), max: Math.max(...V) }
 }
 /** Les plafonds changent chaque année : après cette date, ceux du fichier ne valent plus rien pour ces secteurs. */
 export const perime = ({ revoir }, secteurs, jour) => secteurs.some(s => jour > revoir[s.table.split(' ')[0]])
 /**
- * Un loyer `prix`, charges comprises, face au plafond, hors charges : { bas, haut } en € par mois, et `cas` :
+ * Un loyer `prix`, hors charges si on les connaît, sinon charges comprises, face au plafond, hors charges : { bas, haut } en € par mois, et `cas` :
  * 'dessus' s'il dépasse, de `ecart` € au moins, le plafond le plus haut possible (`haut` vaut alors `prix` - `ecart`) ; 'dessous' s'il tient sous le plus bas ; null si cela dépend, ou si `sur` est faux (surface ou lieu incertains).
  * La surface est arrondie au m² : le vrai logement peut avoir un demi-mètre carré de plus ou de moins.
  */

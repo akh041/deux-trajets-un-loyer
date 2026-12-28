@@ -166,6 +166,11 @@ export function prixMinute(F, p, qui) {
   }
   return r
 }
+/** Le lieu moins cher que `p` dont le total des deux trajets est le plus court, s'il bat celui de `p` : { minutes, euros (économisés), vers } ; il allonge forcément l'un des deux trajets. */
+export function moinsCher(F, p) {
+  const total = q => q.a + q.b, q = F.filter(q => q.l < p.l && total(q) < total(p)).sort((x, y) => total(x) - total(y) || x.l - y.l)[0]
+  return q ? { minutes: total(p) - total(q), euros: p.l - q.l, vers: q } : null
+}
 
 /**
  * Départage quelques logements { a, b (minutes finies), l (€/mois), m2 } : pour chacun, { battu, de, a }.
