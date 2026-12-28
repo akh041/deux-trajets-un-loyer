@@ -257,6 +257,39 @@ function eloignement(t) {
   if (k) return { m: k[2] === 'km' ? nombre(k[1].replace('.', ',')) * 1000 : +k[1] }
   return null
 }
+// --- Marche annoncée : « à 5 min à pied du RER A », « Voltaire (350 m) »
+const LIGNE = String.raw`(?:(?:gare |station )?(?:du |de la |sncf )?rer (?<rer>[a-e](?: ?(?:\/|et|,) ?[a-e])*)|(?:(?:station |du |de )*(?:metro|m) )?ligne (?<ligne>\d{1,2}(?: ?bis)?|[hjklnpru](?![\w'’]))|metro (?<metro>\d{1,2}(?: ?bis)?)(?! ?(?:min|mn|m\b|metres|km))|tram(?:way)? (?:ligne )?(?<tram>t?\d{1,2}[ab]?)(?! ?(?:min|mn|m\b|metres|km))|(?<t>t3[ab])|(?:station de |arret de )?(?<genre>metro|rer|tram(?:way)?|gare(?: sncf)?))(?![\w'])`
+const DUREE = String.raw`(?:(?:a|environ|seulement|moins de|en) )*(?:\d+ ?(?:a|-|\/|ou) ?)?(?<n>\d+(?:[.,]\d+)?) ?(?<u>mn|min|minutes?|metres|km|m)\b(?!²)(?<pied> ?(?:a |de )?(?:pieds?|marche)\b)?`
+/** Mots permis entre une gare et la durée qui la concerne. */
+const ENTRE = /^(?:[ ,:()/+-]|(?:a|est|se|trouve|situee?|accessible|de|du|des|la|le|les|station|stations|gare|metro|metros|rer|tram|tramway|sncf|transilien|lignes?|et|pied|pieds|marche|ratp|[a-z]|t?\d{1,2}(?: ?bis|[ab])?)(?![\w])|[dl]')*$/
+const AILLEURS = /^[ ,]*(?:(?:en |a |de )?(?:voiture|bus|velo|train|rer|metro|tram|transilien)|(?:de|du|des|d'|vers|pour|jusqu)\b)/
+const APRES_DUREE = /^(?:$| ?[.,;:)(\n!|/•+-]| (?:et|ou|chacune?|environ)\b)/
+/** { min } ou { m } d'après les groupes de DUREE ; null si ce n'est pas une marche plausible. */
+const enMarche = ({ n, u, pied }) => { const v = nombre(n.replace('.', ',')); return /^m[in]/.test(u) ? v >= 1 && v <= (pied ? 45 : 15) ? { min: v } : null : (u === 'km' ? v * 1000 : v) >= 50 && (u !== 'km' || v <= 3) ? { m: u === 'km' ? v * 1000 : v } : null }
+/** Marches dites par le texte, vers une gare de `vues` ou vers une ligne sans gare nommée : [{ gare } ou { type, lignes, nom }, avec { min } ou { m }, d, f]. Seulement si durée et gare se touchent ; un temps en bus, en voiture ou vers ailleurs n'en est pas un. */
+function lireMarches(T, vues, citees) {
+  const D = cherche(T, new RegExp(String.raw`(?<![\w,.])${DUREE}`, 'g')).map(m => ({ d: m.index, f: m.index + m[0].length, e: enMarche(m.groups), pied: !!m.groups.pied, en: /\ben /.test(m[0]) })), pris = new Set(), R = []
+  // sans « à pied », il faut « métro », « RER » ou « gare » devant le nom, et rien qui dise un trajet : « Saint-Lazare en 7 min », « à 10 min de La Défense »
+  const marche = (x, g, i) => x.pied || !x.en && !AILLEURS.test(T.slice(Math.max(x.f, g.f)).slice(0, 25)) && (/^gare\b/.test(T.slice(g.d)) || /(?:\b(?:metros?|rer|gare|(?<!\d )stations?|tram|tramway|m)|\bligne \w+)\b[^,;.\n]{0,20}$/.test(T.slice(Math.max(vues[i - 1]?.f ?? 0, g.d - 30), g.d)))
+  for (const [i, g] of vues.entries()) {
+    const apres = D.find(x => x.d >= g.f && x.d < (vues[i + 1]?.d ?? Infinity) && ENTRE.test(T.slice(g.f, x.d))), avant = D.findLast(x => x.f <= g.d && x.f > (vues[i - 1]?.f ?? 0) && !pris.has(x) && ENTRE.test(T.slice(x.f, g.d)) && !/^ ?[,:)]/.test(T.slice(x.f, g.d)))
+    // « Charonne 3 min » plutôt que « 3 min Charonne » si les deux se peuvent, sauf « à 3 min de Charonne »
+    const x = avant && (!apres || / (?:de|du) |d'|^ (?:metro|rer|gare|tram)/.test(T.slice(avant.f, g.d) + ' ')) ? avant : apres
+    if (!x) continue
+    pris.add(x); if (x.e && marche(x, g, i)) R.push({ gare: g.x, ...x.e, d: Math.min(x.d, g.d), f: Math.max(x.f, g.f) })
+  }
+  const nommee = (d, f) => [...vues, ...citees].some(g => g.d < f + 2 && g.f > d - 4)
+  const garder = (m, { index: d, 0: { length } }) => {
+    const f = d + length, e = enMarche(m); if (!e || nommee(d, f) || D.some(x => pris.has(x) && x.d < f && x.f > d) || R.some(x => d < x.f && f > x.d)) return
+    const brut = m.metro ?? m.ligne, lettres = m.rer?.match(/[a-e]\b/g) ?? (/^[a-z]/.test(m.ligne ?? '') ? [m.ligne] : null), tram = m.t ?? m.tram
+    const c = lettres ? { type: 2, lignes: lettres.map(l => l.toUpperCase()), nom: `${m.rer ? 'RER' : 'ligne'} ${lettres.map(l => l.toUpperCase()).join('/')}` } : brut ? { type: 1, lignes: [brut.replace(/ ?bis/, 'B')], nom: `métro ${brut.replace(/ ?bis/, ' bis')}` }
+      : tram ? { type: 0, lignes: [`T${tram.replace('t', '')}`], nom: `tram T${tram.replace('t', '')}` } : /^gare/.test(m.genre) ? { type: 2, lignes: [], nom: 'gare' } : m.genre === 'rer' ? { type: 2, lignes: [], nom: 'RER' } : m.genre === 'metro' ? { type: 1, lignes: [], nom: 'métro' } : { type: 0, lignes: [], nom: 'tram' }
+    R.push({ ...c, ...e, d, f })
+  }
+  for (const m of cherche(T, new RegExp(String.raw`(?<![\w,.])${DUREE}(?: (?:de |du |de la |des |d'une |d'un |de l')| )(?:la |station |stations )*${LIGNE}`, 'g'))) if (APRES_DUREE.test(T.slice(m.index + m[0].length)) && !/\ben $/.test(T.slice(0, m.index)) && !/^en /.test(m[0])) garder(m.groups, m)
+  for (const m of cherche(T, new RegExp(String.raw`(?<![\w'])${LIGNE}(?: ?[,:(]| est| se trouve)* ?${DUREE}`, 'g'))) if ((m.groups.pied || APRES_DUREE.test(T.slice(m.index + m[0].length))) && !/\ben \d[^]*$/.test(m[0]) && !(!m.groups.pied && AILLEURS.test(T.slice(m.index + m[0].length)))) garder(m.groups, m)
+  return R.sort((x, y) => x.d - y.d)
+}
 const DANS_RUE = /\b(?:rue|avenue|av\.?|boulevard|bd|quai|allees?|place|square|impasse|chemin|cours|residence)(?: (?:de|du|des|la|le|les|d'|l'))*[ ']*$/
 const aPortee = e => !e || !e.loin && !(e.min > 10) && !(e.m > 800)
 function lireGares(texte, T, W, noms, ignores) {
@@ -295,7 +328,7 @@ function lireGares(texte, T, W, noms, ignores) {
   const libre = (d, f) => !vues.some(v => d < v.f && f > v.d), citees = reperer(W, noms.gares, (k, n) => n > 1 && libre(W[k].d, W[k + n - 1].f) && !dansVille(W[k].d, W[k + n - 1].f) && (minuscules || /[A-ZÀ-Ý]/.test(texte[W[k].d])) && !noms.communes.get(W[k].m)?.some(e => e.m.length === n && e.m.every((m, i) => W[k + i].m === m)) && !DANS_RUE.test(T.slice(0, W[k].d)))
   for (const x of distincts(citees.map(g => g.x))) if (!gardees.some(g => g.x === x)) ignores.push(`${x} (station citée, non retenue)`)
   if (!minuscules && /[a-z]/.test(texte)) for (const m of cherche(texte, /(?<![\p{L}\d])(?:[Mm]étro|[Mm]etro|[Ss]tation)(?: (?:de |d'|: ?)?)((?!RER|SNCF|RATP|Ligne|Lignes|Métro|Gare|Bus|Tram)\p{Lu}[\p{Ll}'-][\p{L}'-]*(?: (?:de |du |des |la |le |d'|et )*\p{Lu}[\p{L}'-]+)*)/gu)) { const f = m.index + m[0].length, d = f - m[1].length; if (libre(d, f) && !citees.some(g => d < g.f && f > g.d)) ignores.push(`${m[1]} (station non reconnue)`) }
-  return { vues, gardees: gardees.filter((g, i) => gardees.findIndex(x => x.x === g.x) === i) }
+  return { vues, marches: lireMarches(T, vues, citees), gardees: gardees.filter((g, i) => gardees.findIndex(x => x.x === g.x) === i) }
 }
 /** « à 5 min de la gare », sans la nommer : celle qui porte le nom de la commune, ou la seule gare de train de la commune. */
 function gareSansNom(T, commune, noms, vues) {
@@ -351,7 +384,7 @@ function extrait(texte, { d, f }) {
   const net = t => t.replace(/\s+/g, ' '), avant = net(texte.slice(Math.max(0, d - 28), d)), apres = net(texte.slice(f, f + 28))
   return [d > 28 ? '…' + avant.replace(/^\S*(?= )/, '') : avant.trimStart(), net(texte.slice(d, f)), f + 28 < texte.length ? apres.replace(/(?<= )\S*$/, '').trimEnd() + ' …' : apres.trimEnd()]
 }
-/** Lit le texte d'une annonce. `noms` vient de `preparerNoms`. Rend { loyer: { valeur, charges: 'cc' | 'hc' | '?', part (charges comprises dans `valeur`, si elles sont dites), detail, refus (vrai : ce n'est pas la location d'un logement entier, au mois) }, m2, pieces: 1 à 4, epoque: 1 à 4, type: 'appartement' ou null, location: 'vide' | 'meuble', adresse: { texte, numero }, gares: { valeur, deduite }, commune: { valeur: { code, nom } } ; `dit` : alerte du champ, `extraits` : passages d'où vient la valeur (voir `extrait`), pour chaque gare dans `gares` }, et `ignores`. */
+/** Lit le texte d'une annonce. `noms` vient de `preparerNoms`. Rend { loyer: { valeur, charges: 'cc' | 'hc' | '?', part (charges comprises dans `valeur`, si elles sont dites), detail, refus (vrai : ce n'est pas la location d'un logement entier, au mois) }, m2, pieces: 1 à 4, epoque: 1 à 4, type: 'appartement' ou null, location: 'vide' | 'meuble', adresse: { texte, numero }, gares: { valeur, deduite }, commune: { valeur: { code, nom } } ; `dit` : alerte du champ, `extraits` : passages d'où vient la valeur (voir `extrait`), pour chaque gare dans `gares` }, `marches` (temps ou distances à pied dits par le texte, voir `lireMarches`), et `ignores`. */
 export function lireAnnonce(brut, noms) {
   const texte = preparer(brut.slice(0, 20000)), T = plat(texte), W = mots(T), ignores = [], ouL = [], ouS = [], ouC = [], ouV = [], ouP = [], ouE = [], montrer = (r, ou) => { r.extraits = r.valeur === null ? [] : ou.map(x => extrait(texte, x)); return r }
   const loyer = lireLoyer(T, ignores, ouL), m2 = lireSurface(T, ignores, ouS), location = lireLocation(T, ouV), pieces = lirePieces(T, ouP), epoque = lireEpoque(T, ouE), G = lireGares(texte, T, W, noms, ignores), A = lireAdresses(texte, T, noms, ignores, G.vues)
@@ -366,5 +399,5 @@ export function lireAnnonce(brut, noms) {
   const gares = { valeur: trouvees.map(g => g.x), deduite, extraits: trouvees.map(g => extrait(texte, g)) }
   // un montant répété n'est montré qu'une fois ; « 850 € + 60 € » l'est en deux passages
   montrer(loyer, ouL.filter((x, i) => (loyer.detail || x.v === loyer.valeur) && ouL.findIndex(y => y.v === x.v) === i)); montrer(m2, ouS.filter(x => Math.abs(x.v - m2.valeur) < 1).slice(0, 1)); montrer(location, ouV.slice(0, 1)); montrer(pieces, ouP.slice(0, 1)); montrer(epoque, ouE.slice(0, 1)); montrer(adresse, une ? [une] : []); montrer(commune, ouC.filter(x => x.v === commune.valeur?.code).slice(0, 1))
-  return { loyer, m2, pieces, epoque, type: estAppart(T) ? 'appartement' : null, location, adresse, gares, commune, ignores }
+  return { loyer, m2, pieces, epoque, type: estAppart(T) ? 'appartement' : null, location, adresse, gares, commune, marches: G.marches.map(({ d, f, ...x }) => ({ ...x, extrait: extrait(texte, { d, f }) })), ignores }
 }

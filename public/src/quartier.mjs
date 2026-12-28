@@ -2,32 +2,37 @@
 import { auNiveau, battants, meilleurs } from './compromis.mjs'
 import { marcheDepuisGare } from './rues.mjs'
 import { plan } from './marche.mjs'
+import { rayon } from './pied.mjs'
 
 /** Secondes de marche au plus entre les accès de la gare et le centre d'un carré : 10 min, et 2 min de la pointe d'un carré de 200 m à son centre, pour garder ceux dont une partie seulement est à 10 min. */
-export const A_PIED = 600 + 120
+const COIN = 120
+export const A_PIED = 600 + COIN
 
-/** Carrés proposables dont une partie peut être à 10 min à pied d'une gare de `R.gares()`. */
+/** Carrés proposables dont une partie peut être à 10 min à pied d'une gare de `R.gares()`, avec leurs secondes de marche (Map). */
 async function autourDe(R, { s, la, lo }) {
   const vers = await marcheDepuisGare(la, lo, new Set(R.quais(s)), A_PIED, R.rues), [x, y] = plan(la, lo)
-  return R.louables.filter(i => Math.hypot(R.plan[i][0] - x, R.plan[i][1] - y) < 1500 && vers(R.lieux.la[i], R.lieux.lo[i]) < Infinity)
+  return new Map(R.louables.filter(i => Math.hypot(R.plan[i][0] - x, R.plan[i][1] - y) < 1500).map(i => [i, vers(R.lieux.la[i], R.lieux.lo[i])]).filter(([, t]) => t < Infinity))
 }
 
 /**
- * Carrés où peut se trouver un logement à pied de toutes les `gares` (noms) et dans la `commune` (code), l'un des deux pouvant manquer : { lieux, probleme }.
+ * Carrés où peut se trouver un logement à pied de toutes les `gares` (noms) et dans la `commune` (code), l'un des deux pouvant manquer : { lieux, probleme, elargi }.
+ * `pied` : la marche que dit l'annonce pour certaines de ces gares, { nom: { min } ou { m } } ; la zone s'y resserre (voir `rayon`), sauf si rien n'y reste : `elargi` est alors vrai.
  * `probleme`, si `lieux` est vide : 'inconnue' (gare absente du réseau), 'ambigue' (deux gares de ce nom, et rien pour choisir), 'aucun' (aucun carré n'a à la fois tout cela), 'rien' (ni gare ni commune).
  */
-export async function quartier(R, { gares = [], commune = null }) {
+export async function quartier(R, { gares = [], commune = null, pied = {} }) {
   const rien = probleme => ({ lieux: [], probleme }), { communes, commune: secteur } = R.lieux
   if (!gares.length && !commune) return rien('rien')
-  let lieux = commune ? R.louables.filter(i => communes[secteur[i]].code === commune) : R.louables
+  let lieux = commune ? R.louables.filter(i => communes[secteur[i]].code === commune) : R.louables, pres = () => true
   for (const nom of gares) {
     const meme = R.gares().filter(g => g.nom === nom); if (!meme.length) return rien('inconnue')
     const zones = []
-    for (const g of meme) { const ici = new Set(await autourDe(R, g)), z = lieux.filter(i => ici.has(i)); if (z.length) zones.push(z) }
+    for (const g of meme) { const ici = await autourDe(R, g), z = lieux.filter(i => ici.has(i)); if (z.length) zones.push({ z, ici }) }
     if (zones.length > 1 || meme.length > 1 && !commune && gares.length === 1) return rien('ambigue') // même si l'autre gare n'a aucun carré proposable alentour
-    lieux = zones[0] ?? []
+    lieux = zones[0]?.z ?? []
+    if (zones[0] && Object.hasOwn(pied, nom)) { const { ici } = zones[0], max = 60 * rayon(pied[nom]) + COIN, avant = pres; pres = i => avant(i) && ici.get(i) <= max }
   }
-  return lieux.length ? { lieux, probleme: null } : rien('aucun')
+  const serres = lieux.filter(pres)
+  return lieux.length ? { lieux: serres.length ? serres : lieux, probleme: null, elargi: !serres.length } : rien('aucun')
 }
 
 /** Bornes d'une valeur sur les carrés, et `courant` : ce qui reste sans le dixième des ménages locataires le mieux placé ni le dixième le moins bien placé. */

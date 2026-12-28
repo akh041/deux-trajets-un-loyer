@@ -8,6 +8,7 @@ import { ANNONCES_MIN, caler, lireAjustement } from './calage.mjs'
 import { a_, de_, jours as enJours } from './mots.mjs'
 import { TOLERANCE } from './retards.mjs'
 import { ACCUEILS, bienici } from './offres.mjs'
+import { rayon } from './pied.mjs'
 
 const $ = id => document.getElementById(id), SANS = { budget: 3000, maxA: 125, maxB: 125 } // cette valeur exacte, tout à droite, veut dire « sans limite » ; une limite plus haute reste une limite
 const exemple = () => ({ exemple: true, annonce: vierge(), a: { nom: 'La Défense', la: 48.8919, lo: 2.2385 }, b: { nom: 'Cité Descartes, Champs-sur-Marne', la: 48.8411, lo: 2.5878 }, surface: 45, location: 'tous', calage: 0, budget: 1700, maxA: 60, maxB: 60, heure: 32400, retour: false, soir: 64800, critere: null, velo: '', autres: [], valeurs: sansValeurs() })
@@ -658,7 +659,7 @@ async function juger(montrerPoint = false) {
     if (jeton !== jugement) return
     if (ouverte) remplir(ou, r[0]?.zone ? verdictZone(r[0]) : r[0] ? verdict(r[0]) : [h('p', { class: 'alerte' }, 'Cette adresse est hors de la zone couverte : le site ne connaît que l’Île-de-France.'), !E.autres.length || gestes()])
     juge = { L, r, ouverte }; comparer(juge); entourer(montrerPoint); if (amener) montrerVerdict()
-    direVelo()
+    direPied(); direVelo()
     if (montrerPoint && ouverte && !E.annonce.ici.zone) carte?.voir(E.annonce.ici)
     if (!r.some(x => x && !x.zone)) return
     await attendre(); if (jeton !== jugement) return
@@ -689,6 +690,7 @@ function verdict(r) {
         : serre ? `${n > 1 ? `${nombre.format(n)} lieux font` : 'Un lieu fait'} un peu mieux, mais de moins de ${PRES.minutes} min au total et de moins de ${euros(PRES.euros)} : c’est plus fin que la précision de nos chiffres.`
           : 'Au moins aussi bien sur le loyer et les deux trajets, et mieux sur l’un des trois.', !demande && ' Sans loyer demandé, nous prenons le loyer estimé à cet endroit.', !memeBase() && ` Tous les loyers sont estimés pour un logement ${loue} de ${m2}\u00a0m².`),
     trajet(r, 'a', max), trajet(r, 'b', max)),
+    h('div', { class: 'apied' }), // rempli par direPied
     h('div', { class: 'avelo' }), // rempli par direVelo
     h('p', { class: 'note' }, `${adresse.nom}, ${m2} m²${E.annonce.location ? `, ${loue}` : ''}`),
     selon(autresHeures(r)),
@@ -725,7 +727,7 @@ const situerZone = ({ min, max }) => { const [x, y] = [min, max].map(v => Math.r
 const part = (n, sur) => n === sur ? 'partout' : n / sur < .1 ? 'presque nulle part' : n / sur > .9 ? 'presque partout' : `dans ${Math.round(10 * n / sur)} cas sur 10`
 function verdictZone(r) {
   const { ici, prix } = E.annonce, m2 = surfaceDe(E.annonce)
-  if (r.probleme) return [h('p', { class: 'alerte' }, PROBLEMES[r.probleme], ' Indiquez l’adresse, ou une gare, dans le champ Adresse.'), zoneModifiable(ici.zone), !E.autres.length || gestes()]
+  if (r.probleme) return [h('p', { class: 'alerte' }, PROBLEMES[r.probleme], ' Indiquez l’adresse, ou une gare, dans le champ Adresse.'), zoneModifiable(ici.zone)[0], !E.autres.length || gestes()]
   const { classes: { libre, serre, battu }, hors, carres, estime } = r, { titre, partout } = placeZone(r), fini = v => v < Infinity, max = Math.max(1, ...[r.a, r.b].flatMap(f => [f.min, f.max]).filter(fini))
   const ligne = q => h('div', { class: 'trajet zone' }, lettre(q), h('span', { class: 'barre' }, h('span', { class: q, style: fini(r[q].min) ? `margin-left:${100 * r[q].min / max * .97}%;width:${Math.max(3, 100 * ((fini(r[q].max) ? r[q].max : max) - r[q].min) / max)}%` : 'width:0' })), h('b', {}, etendue(r[q])))
   return h('div', { class: 'jugee' },
@@ -734,21 +736,31 @@ function verdictZone(r) {
         : [hors.tout ? `Dépasse vos limites ${part(hors.tout, carres)}. ` : 'Tient partout dans vos limites. ', r.verdict === 'libre' ? 'Aucun lieu ne fait mieux. ' : r.verdict === 'serre' ? 'Au niveau des meilleurs. ' : r.verdict ? '' : `D’autres lieux font mieux ${part(battu + serre, carres)}${!serre || battu >= serre ? '' : battu ? ', mais souvent de peu' : ', mais de peu'}. `],
         `L’adresse manque : nous comptons ${carres > 1 ? `les ${nombre.format(carres)} carrés habités` : 'le seul carré habité'} où le logement peut être, ${carres > 1 ? 'entourés' : 'entouré'} sur la carte.`, !prix && ' Sans loyer demandé, nous prenons le loyer estimé à chaque endroit.'),
       ligne('a'), ligne('b')),
-    zoneModifiable(ici.zone),
+    zoneModifiable(ici.zone, r.elargi),
     h('div', { class: 'avelo' }),
     r.partout.length > 0 && [h('p', {}, 'Font mieux où que soit ce logement :'), h('ul', { class: 'mieux' }, r.partout.map(q => h('li', {}, memeBase() ? aller(q, situe(q)) : h('strong', {}, situe(q, false)), ` ${euros(q.loyer)}, A ${q.a} min, B ${q.b} min`)))],
     h('p', {}, `Loyer estimé ici pour ${m2} m², ${LOUE[locationDe(E.annonce)]} : ${deA(estime.min, estime.max, euros)} par mois, et 8 annonces sur 10 ${entre(r)}.`, prix && situerZone(r.portee)),
     plafondAnnonce(E.annonce, { code: ici.zone.commune, zone: true }, M => r.lieux.flatMap(i => M.carre(coinsDe(i)))),
-    h('p', { class: 'note' }, 'Durées depuis le centre de chaque carré de 200 m. Sur 3\u00a0341 adresses tirées au hasard, 95 % donnaient des trajets dans la fourchette, 98 % à une minute près. Demandez l’adresse, ou la rue : tapée ci-dessus, elle donne les trajets exacts et les retards.'),
+    h('p', { class: 'note' }, `Durées depuis le centre de chaque carré de 200 m. ${ici.zone.pied && !r.elargi ? 'Zone resserrée au temps annoncé : sur des annonces simulées où ce temps était juste, 91 % des trajets restaient dans la fourchette, 98 % à une minute près.' : 'Sur 3\u00a0341 adresses tirées au hasard, 95 % donnaient des trajets dans la fourchette, 98 % à une minute près.'} Demandez l’adresse, ou la rue : tapée ci-dessus, elle donne les trajets exacts et les retards.`),
     !E.autres.length && gestes())
 }
-/** Les gares et la commune qui situent l'annonce, chacune retirable si la lecture s'est trompée. */
-function zoneModifiable({ gares, commune }) {
+/** Les gares et la commune qui situent l'annonce, chacune retirable si la lecture s'est trompée, puis ce que le temps à pied annoncé y change : deux paragraphes. */
+function zoneModifiable({ gares, commune, pied }, elargi) {
   const C = commune && donnees ? donnees.communes[donnees.codes.indexOf(commune)] ?? commune : null, n = gares.length + (C ? 1 : 0)
-  const jeton = (texte, reste) => h('span', { class: 'jeton' }, texte, n > 1 && h('button', { type: 'button', 'aria-label': `Ne pas tenir compte de « ${texte} »`, onclick: () => { E.annonce.ici = faireZone(reste.gares, reste.commune); afficherAnnonce(); annoncee() } }, '×'))
-  return h('p', { class: 'jetons' }, 'Lieu retenu : ', gares.map(g => jeton(`à pied de ${g}`, { gares: gares.filter(x => x !== g), commune })), C && jeton(`à ${C}`.replace(/^à Le /, 'au ').replace(/^à Les /, 'aux '), { gares, commune: null }))
+  const changer = (...zone) => { E.annonce.ici = faireZone(...zone); afficherAnnonce(); annoncee() }, serrees = gares.filter(g => pied?.[g])
+  const jeton = (texte, reste) => h('span', { class: 'jeton' }, texte, n > 1 && h('button', { type: 'button', 'aria-label': `Ne pas tenir compte de « ${texte} »`, onclick: () => changer(reste.gares, reste.commune, pied) }, '×'))
+  return [h('p', { class: 'jetons' }, 'Lieu retenu : ', gares.map(g => jeton(`à pied de ${g}`, { gares: gares.filter(x => x !== g), commune })), C && jeton(`à ${C}`.replace(/^à Le /, 'au ').replace(/^à Les /, 'aux '), { gares, commune: null })),
+    serrees.length > 0 && h('p', { class: 'serree' }, `L’annonce dit ${enumerer(serrees.map(g => `${dite(pied[g])} à pied de ${g}`))}. `, elargi ? 'Aucun carré habité n’en est aussi près : nous cherchons jusqu’à 10 min à pied.'
+      : [`Par prudence, nous cherchons jusqu’à ${enumerer(serrees.map(g => `${Math.round(rayon(pied[g]))} min`))}. `, h('button', { type: 'button', class: 'texte', onclick: () => changer(gares, commune) }, 'Élargir à 10 min')])]
 }
-const faireZone = (gares, commune) => ({ zone: { gares, commune }, nom: nommerZone(gares, commune && donnees.communes[donnees.codes.indexOf(commune)]) })
+/** « 5 min » ou « 350 m », tel que dit par l'annonce. */
+const dite = ({ min, m }) => min ? `${nombre.format(min)}\u00a0min` : `${nombre.format(m)}\u00a0m`
+/** La marche que dit l'annonce pour chaque gare d'une zone, là où elle resserre la recherche ; undefined s'il n'y en a pas. Deux temps pour une même gare : le plus long. */
+function piedDe(gares, deduite, marches) {
+  const P = gares.flatMap(g => { const X = marches.filter(x => x.gare === g || deduite && x.nom === 'gare').sort((x, y) => rayon(y) - rayon(x)); return X.length && rayon(X[0]) < 10 ? [[g, X[0].min ? { min: X[0].min } : { m: X[0].m }]] : [] })
+  return P.length ? Object.fromEntries(P) : undefined
+}
+const faireZone = (gares, commune, pied) => ({ zone: { gares, commune, ...pied && gares.some(g => pied[g]) && { pied: Object.fromEntries(gares.filter(g => pied[g]).map(g => [g, pied[g]])) } }, nom: nommerZone(gares, commune && donnees.communes[donnees.codes.indexOf(commune)]) })
 
 // --- Coller une annonce : le texte est lu ici (coller.mjs), seule son adresse part chez l'IGN
 /** Deux textes sans grand-chose en commun : une autre annonce, pas une retouche. */
@@ -767,7 +779,8 @@ async function lireColle(malgre = false) {
     const { lireAnnonce, noms } = await nomsLus(); if (jeton !== lecture) return
     const r = lireAnnonce(texte, noms), { adresse, gares, commune } = r, G = donnees.gares.filter(g => gares.valeur.includes(g.nom)); let point = null, dit = null
     if (r.loyer.refus && malgre !== true) return remplir(ou, h('p', { class: 'alerte' }, `${r.loyer.dit} Annonce non ajoutée : ce site compare des logements entiers, loués au mois.`), h('div', { class: 'pistes' }, h('button', { type: 'button', onclick: () => lireColle(true) }, 'Lire quand même')))
-    const cle = JSON.stringify([adresse.valeur, gares.valeur, commune.valeur?.code]), deja = !autre && collee === E.annonce && derniere?.cle === cle
+    const pied = piedDe(gares.valeur, gares.deduite, r.marches)
+    const cle = JSON.stringify([adresse.valeur, gares.valeur, commune.valeur?.code, pied]), deja = !autre && collee === E.annonce && derniere?.cle === cle
     if (adresse.valeur && !commune.hors && !deja) try {
       const t = await localiser(adresse.valeur, commune.valeur, G.map(g => ({ ...g, commune: noms.listeGares.find(x => x.nom === g.nom)?.commune })))
       if (t.lieu) { point = { nom: t.lieu.nom, la: +t.lieu.la.toFixed(5), lo: +t.lieu.lo.toFixed(5) }; dit = t.numero ? `Le n° ${t.numero} est inconnu de l’IGN : le calcul part d’un point de la rue.` : adresse.numero ? null : 'Sans numéro : le calcul part d’un point de la rue.' }
@@ -777,7 +790,7 @@ async function lireColle(malgre = false) {
     // un point donné par l'IGN loin des gares citées : l'une des deux lectures est fausse
     if (point && G.length && !G.some(g => Math.hypot(g.la - point.la, (g.lo - point.lo) * .66) < .018)) dit = `Cette adresse est à plus de 2 km de ${enumerer(gares.valeur)} : vérifiez.`
     if (nouvelle && (autre || E.annonce !== collee)) { E.autres = annonces(); E.annonce = vierge() } else if (autre) E.annonce = vierge()
-    const avant = collee === E.annonce ? derniere : null, ici = point ?? (!commune.hors && (gares.valeur.length || commune.valeur) ? faireZone(gares.valeur, commune.valeur?.code ?? null) : null)
+    const avant = collee === E.annonce ? derniere : null, ici = point ?? (!commune.hors && (gares.valeur.length || commune.valeur) ? faireZone(gares.valeur, commune.valeur?.code ?? null, pied) : null)
     const prix = r.loyer.valeur && lirePrix(`${r.loyer.valeur}`.replace('.', ',')), m2 = r.m2.valeur && lireM2(`${r.m2.valeur}`.replace('.', ','))
     // une correction faite à la main reste, tant que le texte dit la même chose
     if (!avant || avant.prix !== prix) E.annonce.prix = prix, E.annonce.charges = prix && r.loyer.part != null ? Math.round(r.loyer.part) : null
@@ -787,7 +800,7 @@ async function lireColle(malgre = false) {
     E.annonce.type = r.type
     if (!avant || avant.location !== r.location.valeur) E.annonce.location = r.location.valeur
     if (!deja) E.annonce.ici = ici
-    derniere = { texte, cle, prix, m2, pieces: r.pieces.valeur, epoque: r.epoque.valeur, location: r.location.valeur, dit: deja ? derniere.dit : dit }; collee = E.annonce
+    derniere = { texte, cle, prix, m2, pieces: r.pieces.valeur, epoque: r.epoque.valeur, location: r.location.valeur, marches: r.marches, dit: deja ? derniere.dit : dit }; collee = E.annonce
     frappes.forEach(f => f.annuler()); frappes.clear(); afficherAnnonce(true); remplir(ou, nouvelle && h('p', { class: 'note' }, 'Annonce ajoutée au tableau, sans toucher aux précédentes.'), compris(r, derniere.dit)); amener = !!E.annonce.ici
     if (E.annonce.ici || nouvelle) annoncee(); else { aides(); $('compris').scrollIntoView({ block: 'nearest' }) }
     if (matchMedia('(pointer: coarse)').matches) $('coller').blur() // le clavier du téléphone cacherait le verdict
@@ -810,6 +823,20 @@ function compris({ loyer, m2, pieces, epoque, location, adresse, gares, commune,
     ligne('Commune', commune.valeur?.nom, commune.extraits, commune.valeur || commune.hors || /^Plusieurs/.test(commune.dit) ? commune.dit : null),
     !lieux && !commune.hors && ligne('Lieu', null, [], 'Aucun lieu sûr dans ce texte : indiquez-le dans le champ Adresse.', true)),
     ignores.length > 0 && h('p', { class: 'note' }, `Laissé de côté : ${ignores.join(' ; ')}.`)]
+}
+
+// --- À pied : le temps que dit le texte collé, face au nôtre
+let demandePied = 0
+async function direPied() {
+  const jeton = ++demandePied, ou = $('jugement').querySelector('.apied'), dites = collee === E.annonce ? derniere.marches : []
+  if (!ou || !dites.length) return
+  try {
+    const M = (await demander('marches', { ici: E.annonce.ici, dites }))?.map((m, k) => m && { ...m, x: dites[k] }).filter(Boolean) ?? []
+    if (jeton !== demandePied || !M.length) return
+    const lieu = ({ x, nom }) => x.gare ? nom : `${x.nom} (${nom})`.replace(/^[a-z]/, c => c.toUpperCase()), temps = ({ secondes: s }) => s === Infinity ? 'plus de 30\u00a0min' : `${Math.max(1, Math.round(s / 60))}\u00a0min`, exacte = /^\d/.test(E.annonce.ici.nom), trop = M.filter(m => exacte && m.trop), bien = M.filter(m => !trop.includes(m)) // sans numéro, la rue peut être longue : pas d'alerte
+    remplir(ou, trop.length > 0 && h('div', { class: 'alerte' }, trop.map(m => h('p', {}, h('strong', {}, `${lieu(m)} : l’annonce dit ${dite(m.x)}, nous trouvons ${temps(m)} à pied.`))), h('p', {}, 'Vérifiez l’adresse, ou demandez d’où vient ce temps.')),
+      bien.length > 0 && h('p', { class: 'note' }, `À pied : ${bien.map(m => `${lieu(m)}, ${dite(m.x)} selon l’annonce, ${temps(m)} selon nous`).join(' ; ')}.${exacte ? '' : ' Sans numéro, notre point de départ est approximatif : l’écart peut venir de là.'}`))
+  } catch (e) { console.warn(e) } // un complément : sans lui, le verdict reste entier
 }
 
 // --- À vélo jusqu'à la gare, pour l'annonce du formulaire : à côté du verdict, qui reste sans vélo

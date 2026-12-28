@@ -54,6 +54,9 @@ test('une annonce sans adresse revient intacte d’un lien ; un texte abîmé n�
     const r = lireAnnonces(new URLSearchParams(p.toString()), t => lireZone(t) ?? lieu(t))
     assert.deepEqual(r.annonces.map(x => x.ici), [ici, { la: 48.85, lo: 2.35, nom: 'Nation' }]); assert.equal(r.annonces[0].prix, 900)
   }
+  const marche = { zone: { gares: ['Croix de Chavaux', 'Robespierre', 'Nation'], commune: null, pied: { 'Croix de Chavaux': { min: 5 }, Nation: { m: 350 } } }, nom: 'x' }
+  assert.equal(ecrireZone(marche), 'zone,,Croix de Chavaux~5|Robespierre|Nation~350m,x'); assert.deepEqual(lireZone(ecrireZone(marche)), marche)
+  assert.deepEqual(lireZone('zone,,Nation~0|Picpus~abc,x').zone, { gares: ['Nation', 'Picpus~abc'], commune: null })
   for (const t of ['zone', 'zone,,,', 'zone,abc,Nation,x', 'zone,,A|B|C|D|E|F|G|H|I,x', 'zone,,' + 'x'.repeat(90) + ',x', '48.85,2.35,Nation']) assert.equal(lireZone(t), null, t)
 })
 

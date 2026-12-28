@@ -93,6 +93,12 @@ export async function ruesAutour(la, lo, max, { index, portes, ouvrir }) {
       return [...r].map(([s, t]) => [s, Math.round(t)])
     },
     /** Marche directe jusqu'à un point, Infinity au-delà de `max`. */
-    vers: (la, lo) => jusqua(M, max, la, lo)
+    vers: (la, lo) => jusqua(M, max, la, lo),
+    /** Secondes jusqu'à l'accès le plus proche d'une gare, dont `quais` (Set) sont les arrêts, sans le temps passé à l'intérieur ; Infinity au-delà de `max`. */
+    acces(quais) {
+      let r = Infinity
+      for (const n of noms) for (const p of portes.get(n) ?? []) if (quais.has(p.arret)) { const ici = g.noeud.get(n); r = Math.min(r, M.temps({ n: ici[p.a], t: p.ta, p: p.p }), M.temps({ n: ici[p.b], t: p.tb, p: p.p })) }
+      return r <= max ? Math.round(r) : Infinity
+    }
   }
 }

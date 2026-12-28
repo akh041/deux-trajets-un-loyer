@@ -1,6 +1,6 @@
 // Les annonces suivies : lecture d'une saisie ou d'un lien, écriture dans le lien, noms affichés, doublons.
 // Une annonce : { ici: { la, lo, nom }, prix, charges (comprises dans `prix` ; 0 : `prix` est hors charges), m2, pieces (4 : quatre ou plus), epoque (voir EPOQUES), type ('appartement' ou rien), location, nom, url, etat, avisA, avisB } ; tout sauf `ici` peut être null.
-// Sans adresse, `ici` est { zone: { gares: [noms], commune: code ou null }, nom } : à pied de toutes ces gares, et dans cette commune.
+// Sans adresse, `ici` est { zone: { gares: [noms], commune: code ou null, pied }, nom } : à pied de toutes ces gares, et dans cette commune ; `pied`, s'il existe : la marche que dit l'annonce, { gare: { min } ou { m } }.
 
 export const ANNONCES_MAX = 12, NOM_MAX = 60, URL_MAX = 1000
 /** Location d'une annonce ; null : non précisée, donc celle de la recherche. */
@@ -49,13 +49,14 @@ export function ecrireAnnonces(p, L, lieu) {
   for (const [c, t] of T) p.append(c, t)
 }
 
-/** Une annonce sans adresse, dans un lien : « zone,93048,Croix de Chavaux|Robespierre,nom affiché ». */
-export const ecrireZone = ({ zone: { gares, commune }, nom }) => ['zone', commune ?? '', gares.join('|'), nom].join()
+/** Une annonce sans adresse, dans un lien : « zone,93048,Croix de Chavaux~5|Robespierre~300m,nom affiché », le temps ou la distance à pied n'étant là que si l'annonce les dit. */
+export const ecrireZone = ({ zone: { gares, commune, pied = {} }, nom }) => ['zone', commune ?? '', gares.map(g => g + (pied[g] ? `~${pied[g].min ?? `${pied[g].m}m`}` : '')).join('|'), nom].join()
 /** `ici` d'une annonce sans adresse, null si ce texte n'en est pas une. */
 export function lireZone(t) {
-  const [mot, commune, liste, ...nom] = t.split(','), gares = [...new Set((liste ?? '').split('|').map(g => g.trim()).filter(Boolean))]
+  const [mot, commune, liste, ...nom] = t.split(','), pied = {}
+  const gares = [...new Set((liste ?? '').split('|').map(g => { const [, n, v, m] = g.match(/^(.*?)(?:~(\d{1,4}(?:\.\d+)?)(m?))?$/), gare = n.trim(); if (gare && +v) pied[gare] = m ? { m: +v } : { min: +v }; return gare }).filter(Boolean))]
   if (mot !== 'zone' || commune && !/^\d{5}$/.test(commune) || !commune && !gares.length || gares.length > 8 || gares.some(g => g.length > 80)) return null
-  return { zone: { gares, commune: commune || null }, nom: nom.join(',').slice(0, 120).trim() || nommerZone(gares, null) }
+  return { zone: { gares, commune: commune || null, ...Object.keys(pied).length && { pied } }, nom: nom.join(',').slice(0, 120).trim() || nommerZone(gares, null) }
 }
 export const nommerZone = (gares, commune) => gares.length ? `Près de ${gares.join(' et ')}${commune ? `, ${commune}` : ''}` : commune ?? 'Adresse inconnue'
 

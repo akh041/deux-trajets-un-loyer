@@ -196,6 +196,9 @@
 <li>Elles lisent aussi si le logement est vide ou meublé, sauf quand le texte laisse le choix. Cette lecture, ajoutée après, n’a pas eu de test sur des textes neufs.</li>
 <li>Sans adresse, le site prend tous les carrés habités à la fois à pied des gares citées et dans la commune citée. « Où que ce soit » n’apparaît que si le verdict est le même dans tous ces carrés.</li>
 <li>Les durées vont de la plus courte à la plus longue de ces carrés. Sur 3 341 adresses tirées au hasard, 95 % donnaient des trajets dans la fourchette, et 98 % à une minute près. Quand le verdict était le même partout, l’adresse exacte l’a contredit 9 fois sur 2 445.</li>
+<li>Quand le texte dit une marche, comme « à 5 min à pied du RER A », la page la compare à la nôtre depuis l’adresse. Elle alerte au-delà d’une fois et demie le temps annoncé, plus 3 minutes : pour 5 minutes annoncées, à partir de 10 minutes et demie. Une distance compte 1 minute pour 75 m, avec un seuil un peu plus large. Sans numéro de rue, les deux temps s’affichent sans alerte.</li>
+<li>Ce seuil vient de 399 adresses réelles, dont nous avons comparé la marche jusqu’à une gare aux itinéraires à pied de l’IGN. Des annonces simulées, au temps de l’IGN pour un marcheur de 4,5 à 6 km/h, ont été signalées à tort 11 fois sur 1 594. Avec une distance à vol d’oiseau, 1 fois sur 399.</li>
+<li>Sans adresse, le temps annoncé resserre la zone, avec une marge : 9 minutes pour 5 annoncées. Un bouton revient à 10 minutes. Sur ces annonces simulées, la zone passe de 29 à 16 carrés en médiane et 91 % des trajets restent dans la fourchette, au lieu de 92 %. Si l’annonce embellit ce temps, la zone est trop petite.</li>
 <li>Une annonce sans adresse reste dans le tableau, sans être départagée. Ses retards et le trajet à vélo demandent l’adresse.</li>
 </ul>
 <h3>Plusieurs annonces</h3>
