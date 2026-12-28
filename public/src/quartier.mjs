@@ -15,12 +15,13 @@ async function autourDe(R, { s, la, lo }) {
 }
 
 /**
- * Carrés où peut se trouver un logement à pied de toutes les `gares` (noms) et dans la `commune` (code), l'un des deux pouvant manquer : { lieux, probleme, elargi }.
+ * Carrés où peut se trouver un logement à pied de toutes les `gares` (noms) et dans la `commune` (code), l'un des deux pouvant manquer : { lieux, probleme, elargi, pieds }.
+ * `pieds` : secondes de marche de chaque carré jusqu'à chaque gare, { nom: Map }.
  * `pied` : la marche que dit l'annonce pour certaines de ces gares, { nom: { min } ou { m } } ; la zone s'y resserre (voir `rayon`), sauf si rien n'y reste : `elargi` est alors vrai.
  * `probleme`, si `lieux` est vide : 'inconnue' (gare absente du réseau), 'ambigue' (deux gares de ce nom, et rien pour choisir), 'aucun' (aucun carré n'a à la fois tout cela), 'rien' (ni gare ni commune).
  */
 export async function quartier(R, { gares = [], commune = null, pied = {} }) {
-  const rien = probleme => ({ lieux: [], probleme }), { communes, commune: secteur } = R.lieux
+  const rien = probleme => ({ lieux: [], probleme }), pieds = {}, { communes, commune: secteur } = R.lieux
   if (!gares.length && !commune) return rien('rien')
   let lieux = commune ? R.louables.filter(i => communes[secteur[i]].code === commune) : R.louables, pres = () => true
   for (const nom of gares) {
@@ -28,11 +29,11 @@ export async function quartier(R, { gares = [], commune = null, pied = {} }) {
     const zones = []
     for (const g of meme) { const ici = await autourDe(R, g), z = lieux.filter(i => ici.has(i)); if (z.length) zones.push({ z, ici }) }
     if (zones.length > 1 || meme.length > 1 && !commune && gares.length === 1) return rien('ambigue') // même si l'autre gare n'a aucun carré proposable alentour
-    lieux = zones[0]?.z ?? []
+    lieux = zones[0]?.z ?? []; if (zones[0]) pieds[nom] = zones[0].ici
     if (zones[0] && Object.hasOwn(pied, nom)) { const { ici } = zones[0], max = 60 * rayon(pied[nom]) + COIN, avant = pres; pres = i => avant(i) && ici.get(i) <= max }
   }
   const serres = lieux.filter(pres)
-  return lieux.length ? { lieux: serres.length ? serres : lieux, probleme: null, elargi: !serres.length } : rien('aucun')
+  return lieux.length ? { lieux: serres.length ? serres : lieux, probleme: null, elargi: !serres.length, pieds } : rien('aucun')
 }
 
 /** Bornes d'une valeur sur les carrés, et `courant` : ce qui reste sans le dixième des ménages locataires le mieux placé ni le dixième le moins bien placé. */
@@ -46,15 +47,17 @@ function fourchette(lieux, poids, valeur) {
  * Juge une annonce dont on ne connaît que les `lieux` possibles (non vides), face à une recherche (voir `Recherche.evaluer`, avec `limites` et `pire`). `prix` : loyer demandé ; sans lui, le loyer estimé de chaque carré.
  * { carres, a, b, l, estime (fourchettes ; `estime` : loyer estimé), hors: { a, b, budget, tout } (carrés qui dépassent chaque limite, ou l'une d'elles), classes: { libre, serre, battu }, verdict, partout }
  * libre : aucun lieu ne fait mieux ; serre : de trop peu pour en être sûr ; battu : nettement. `verdict` : la classe commune à tous les carrés, null si elle dépend de l'endroit ou si aucun lieu ne tient dans les limites.
+ * `points` : chaque carré, { a, b, l, hors (dépasse une limite), pied (secondes jusqu'aux gares de `pieds`, { nom: s }) }, pour le comparer à d'autres annonces (voir floues.mjs).
  * `partout` : trois lieux au plus qui font mieux que l'annonce où qu'elle soit.
  */
-export function jugerQuartier(R, { A, B, mois, lieux: possibles, front, limites, pire }, lieux, prix) {
+export function jugerQuartier(R, { A, B, mois, lieux: possibles, front, limites, pire }, lieux, prix, pieds = {}) {
   const { maxA = Infinity, maxB = Infinity, budget = Infinity } = limites, loyer = i => prix ?? mois[i], compter = f => lieux.filter(f).length
   const hors = { a: i => pire.a[i] > maxA, b: i => pire.b[i] > maxB, budget: i => loyer(i) > budget }, classes = { libre: 0, serre: 0, battu: 0 }
   for (const i of lieux) { const p = { a: A[i], b: B[i], l: loyer(i) }, mieux = meilleurs(battants(front, p)); classes[!mieux.length ? 'libre' : auNiveau(p, mieux) ? 'serre' : 'battu']++ }
+  const depasse = i => hors.a(i) || hors.b(i) || hors.budget(i), points = lieux.map(i => ({ a: A[i], b: B[i], l: loyer(i), hors: depasse(i), pied: Object.fromEntries(Object.entries(pieds).map(([nom, t]) => [nom, t.get(i)])) }))
   const [a, b, l, estime] = [i => A[i], i => B[i], loyer, i => mois[i]].map(f => fourchette(lieux, R.lieux.locataires, f))
   return {
-    carres: lieux.length, a, b, l, estime, classes, hors: { a: compter(hors.a), b: compter(hors.b), budget: compter(hors.budget), tout: compter(i => hors.a(i) || hors.b(i) || hors.budget(i)) },
+    carres: lieux.length, a, b, l, estime, classes, hors: { a: compter(hors.a), b: compter(hors.b), budget: compter(hors.budget), tout: compter(depasse) }, points,
     verdict: possibles.length ? Object.keys(classes).find(c => classes[c] === lieux.length) ?? null : null, partout: meilleurs(battants(front, { a: a.min, b: b.min, l: l.min }))
   }
 }

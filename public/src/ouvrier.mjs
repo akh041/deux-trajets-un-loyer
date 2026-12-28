@@ -156,9 +156,9 @@ const reponses = {
 }
 /** Une annonce sans adresse, connue par les `gares` et la `commune` de `ici.zone` : { reponse: { zone: true, probleme } }, ou son jugement et ses `lieux` (voir quartier.mjs). */
 async function evaluerZone(R, { ici, prix, surface, location }) {
-  const { quartier, jugerQuartier } = await import('./quartier.mjs'), { lieux, probleme, elargi } = await quartier(R, ici.zone)
+  const { quartier, jugerQuartier } = await import('./quartier.mjs'), { lieux, probleme, elargi, pieds } = await quartier(R, ici.zone)
   if (probleme) return { reponse: { zone: true, probleme } }
-  const cas = aSurface(R, surface, location), r = jugerQuartier(R, cas, lieux, prix), D = [...new Set(lieux.map(i => R.lieux.commune[i]))].map(c => loyerDe(R, c, cas.detail, prix)), P = D.map(d => d.portee)
+  const cas = aSurface(R, surface, location), r = jugerQuartier(R, cas, lieux, prix, pieds), D = [...new Set(lieux.map(i => R.lieux.commune[i]))].map(c => loyerDe(R, c, cas.detail, prix)), P = D.map(d => d.portee)
   return { reponse: { ...r, zone: true, probleme, elargi, lieux, residu: ecartDe(R, cas, prix, lieux.map(i => R.lieux.commune[i])), bas: Math.min(...D.map(d => d.bas)), haut: Math.max(...D.map(d => d.haut)), portee: P[0] === null ? null : { min: Math.min(...P), max: Math.max(...P) }, possibles: cas.lieux.length, partout: r.partout.map(q => decrire(R, q, cas.detail)) } }
 }
 /** Ce que le loyer demandé dit de nos estimations, ajustement retiré (voir calage.mjs) ; `C` : secteur de chaque endroit possible. */

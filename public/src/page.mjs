@@ -2,6 +2,7 @@
 import { h, remplir } from './dom.mjs'
 import { brancher, complet, localiser, simple } from './adresse.mjs'
 import { ANNONCE, LOCATIONS, MINUTE, PARIS, PRES, arbitrer, auNiveau, departager, petite, reunis } from './compromis.mjs'
+import { situer } from './floues.mjs'
 import { ANNONCES_MAX, LOCATION, EPOQUES, ETATS, AVIS, vierge, sansValeurs, lirePrix, lireM2, lireNom, lireUrl, lireValeur, lireAnnonces, ecrireAnnonces, lireValeurs, ecrireValeurs, nommer, doublon, lireZone, ecrireZone, nommerZone } from './annonces.mjs'
 import * as carnet from './carnet.mjs'
 import { ANNONCES_MIN, caler, lireAjustement } from './calage.mjs'
@@ -980,7 +981,7 @@ function prendreValeur(q, quoi, champ, jumeau) {
 /** Qui a dit non à cette annonce. */
 const refusent = x => ['A', 'B'].filter(q => x['avis' + q] === 'non')
 /** Ce que chacun choisirait parmi les annonces départagées `C`, le choix commun, ce qu'il coûte à l'un et à l'autre, et les avis donnés. */
-function direAccord(C, D) {
+function direAccord(C, D, floues) {
   const nom = i => `«\u00a0${C[i].nom}\u00a0»`, choix = q => D[q] && nom(D[q].choix), L = [], commun = D.commun
   if (commun) {
     const z = commun.choix, perte = q => D[q].ecarts[z], perdants = ['a', 'b'].filter(q => perte(q) >= .5), refus = refusent(C[z])
@@ -992,6 +993,7 @@ function direAccord(C, D) {
   } else for (const q of ['a', 'b']) if (D[q]) L.push(h('p', {}, h('strong', {}, `De son côté, ${q.toUpperCase()} choisirait ${choix(q)}`), `. Avec la valeur d’une minute pour ${q === 'a' ? 'B' : 'A'}, vous verrez si vous êtes d’accord.`))
   for (const q of ['a', 'b']) if (!D[q] && E.valeurs[q].m2 !== null) L.push(h('p', { class: 'note' }, `Il manque la valeur d’une minute pour ${q.toUpperCase()}.`))
   for (const q of ['a', 'b']) if (D[q] && D[q].choix !== commun?.choix && C[D[q].choix]['avis' + q.toUpperCase()] === 'non') L.push(h('p', { class: 'note' }, `${q.toUpperCase()} a pourtant dit non à ${choix(q)} : une raison que ces chiffres ne voient pas ?`))
+  if (floues && L.length) L.push(h('p', { class: 'note' }, 'Entre annonces avec adresse. Les autres sont situées dans le tableau.'))
   remplir(accord, L)
 }
 /** Où les avis donnés se rejoignent et où ils s'opposent. */
@@ -1017,11 +1019,14 @@ function comparer({ L, r, ouverte }) {
   if (!E.autres.length) return remplir(ou)
   if (!ou.contains(corps)) remplir(ou, haut, valeurs, accord, corps, calage)
   const N = noms(L), court = x => x.ici.nom.split(',')[0], ecartees = L.filter(x => x.etat === 'ecartee').length, floues = L.filter((x, k) => x.etat !== 'ecartee' && r[k]?.zone).length, prixDe = x => x.r?.probleme ? 0 : x.r?.zone ? x.r.l.min : x.r?.l ?? 0
-  const X = L.map((x, k) => ({ ...x, x, r: r[k], k, m2: surfaceDe(x), nom: N.get(x), ...r[k] && !r[k].zone && place(r[k]) }))
+  const X = L.map((x, k) => ({ ...x, x, r: r[k], k, m2: surfaceDe(x), nom: N.get(x), ...r[k] && (!r[k].zone ? place(r[k]) : !r[k].probleme && r[k].hors.tout < r[k].carres && { titre: placeZone(r[k]).titre }) }))
   const possible = x => x.r && !x.r.zone && x.r.a < 65535 && x.r.b < 65535, C = X.filter(x => x.etat !== 'ecartee' && possible(x) && !x.depasse.length).sort((x, y) => x.r.l - y.r.l || x.r.a + x.r.b - y.r.a - y.r.b)
   arbitrer(C.map(({ r: { a, b, l }, m2 }) => ({ a, b, l, m2 }))).forEach((v, k) => Object.assign(C[k], v))
   const D = departager(C.map(({ r: { a, b, l }, m2 }) => ({ a, b, l, m2 })), E.valeurs), vues = [['commun', 'à deux'], ['a', 'pour A'], ['b', 'pour B']].filter(([v]) => D[v])
   C.forEach((x, k) => { x.rangCommun = D.commun?.ecarts[k] ?? 0 })
+  // annonces sans adresse : chaque endroit possible face à toutes les autres, aux valeurs de la minute de la liste
+  const vagues = X.filter(x => x.etat !== 'ecartee' && x.r?.zone && !x.r.probleme && x.r.hors.tout < x.r.carres), T = [...C, ...vagues], v = minutes(), parM2 = (E.valeurs.a.m2 ?? 0) + (E.valeurs.b.m2 ?? 0), comparees = vagues.length > 0 && T.length > 1
+  if (comparees) situer(T.map(({ r, m2 }) => ({ m2, points: r.zone ? r.points : [r] })), (p, m2) => reunis(p, v) - parM2 * m2).forEach((s, k) => { const x = T[k]; x.s = { ...s, face: T[s.rival] }; if (x.r.zone) x.rangCommun = -s.chance })
   const tetes = C.filter(x => x.de !== null), restantes = C.filter(x => x.battu === null), qs = ensemble() ? ['a'] : ['a', 'b'], prix = v => v < .5 ? '1\u00a0€' : euros(v)
   const seul = (x, f) => restantes.every(y => y === x || f(y) > f(x))
   /** Ce que cette annonce offre de plus que l'autre. */
@@ -1031,34 +1036,55 @@ function comparer({ L, r, ouverte }) {
     const deux = L.find(([v]) => v === 'commun'), seuls = L.filter(([v]) => v !== 'commun')
     return deux ? `À deux, ${deux[1]} par mois derrière${seuls.length ? ` (${seuls.map(([v, e]) => `${v.toUpperCase()}\u00a0${e}`).join(', ')})` : ''}.` : seuls.length > 0 && `${enumerer(seuls.map(([v, e]) => `${e} par mois derrière pour ${v.toUpperCase()}`))}.`
   }
+  const enTete = p => p < .1 ? 'En tête dans moins d’un cas sur 10' : p > .9 ? 'En tête dans plus de 9 cas sur 10' : `En tête dans ${Math.round(10 * p)} cas sur 10`
+  /** L'écart garanti, en €/mois, et s'il tient à peu de chose. */
+  const auMoins = e => `${e < 1 ? 'de très peu' : `d’au moins ${euros(e)} par mois`} (loyer et trajets réunis).${e <= erreur(v) ? ` Écart serré : ${PRES.minutes} min d’erreur sur un trajet pourraient l’inverser.` : ''}`
+  /** Une annonce sans adresse face aux autres : ce qui est vrai où qu'elle soit, sinon à quels endroits. */
+  const situerVague = x => {
+    const { s, r } = x, dite = y => `«\u00a0${y.nom}\u00a0»`, y = s.battu === null ? s.face : T[s.battu], bornes = ({ r, m2 }, f) => ({ m2, r: r.zone ? { a: r.a[f], b: r.b[f], l: r.l[f] } : r })
+    const ou = `${y.r.zone ? 'quelles que soient leurs adresses' : 'où que soit ce logement'}${s.tient < r.carres ? ', tant qu’il tient dans vos limites' : ''}`, m2 = parM2 ? 0 : y.m2 - x.m2
+    const surface = Math.abs(m2) >= 5 && ` Mais ${Math.abs(m2)} m² de ${m2 < 0 ? 'plus' : 'moins'}.`
+    if (s.battu !== null) { const p = plus(bornes(y, 'max'), bornes(x, 'min')); return `${dite(y)} fait mieux sans rien perdre, ${ou}${p ? ` : au moins ${p}` : ''}.` }
+    if (s.place === 'jamais') return [`Derrière ${dite(y)} ${ou}, ${auMoins(s.ecart)}`, m2 < 0 && surface]
+    if (s.place === 'toujours') return [h('strong', {}, `En tête ${ou}`), `, ${auMoins(s.ecart)}`, m2 > 0 && surface]
+    const m = s.marche, avec = s.avec.map(k => T[k]).filter(y => y.r.zone), pied = `min à pied environ de ${m?.gare}`
+    return [h('strong', {}, enTete(s.chance)), `, selon ${avec.length > 2 ? 'son adresse et celles des autres' : avec.length ? `son adresse et ${avec.length > 1 ? 'celles' : 'celle'} de ${enumerer(avec.map(dite))}` : 'son adresse'}.`,
+      m && ` ${m.sur === null ? `Jamais en tête à plus de ${m.jamais} ${pied}` : `Toujours en tête à moins de ${m.sur} ${pied}${m.jamais === null ? '' : `, jamais à plus de ${m.jamais} min`}`}.`]
+  }
+  /** Une annonce située peut être devancée par une autre qui n'a pas d'adresse. */
+  const devancee = x => x.s?.place === 'jamais' && x.s.face.r.zone && ` «\u00a0${x.s.face.nom}\u00a0», sans adresse, passe devant où qu’elle soit.`
   const conclure = x => {
     if (x.etat === 'ecartee') return 'Écartée : elle ne compte plus dans la comparaison.'
     if (!x.r) return 'Hors de la zone couverte.'
     if (x.r.probleme) return `${PROBLEMES[x.r.probleme]} Il faut l’adresse.`
-    if (x.r.zone) { const { titre, partout } = placeZone(x.r); return `Sans adresse, pas départagée. ${titre}${partout.length ? ` : ${enumerer(partout)}` : ''}.` }
+    if (x.r.zone) {
+      if (x.s) return situerVague(x)
+      const { titre, partout } = placeZone(x.r); return `${titre}${partout.length ? ` : ${enumerer(partout)}` : ''}.${x.r.hors.tout < x.r.carres ? ' Aucune autre annonce à comparer dans vos limites.' : ''}`
+    }
     if (!possible(x)) return 'Un des deux trajets est impossible à ces heures.'
     if (x.depasse.length) return `Hors de vos limites : ${enumerer(x.depasse)}.`
+    if (C.length < 2 && x.s) return devancee(x) || (x.s.place === 'toujours' ? h('strong', {}, 'En tête, où que soient les annonces sans adresse.') : [h('strong', {}, enTete(x.s.chance)), `, selon l’adresse ${vagues.length > 1 ? 'des autres' : `de «\u00a0${x.s.face.nom}\u00a0»`}.`])
     if (C.length < 2) return L.length > 1 && (floues ? 'Rien à comparer pour l’instant : les autres annonces n’ont pas d’adresse, sont écartées ou dépassent vos limites.' : ecartees ? 'Rien à comparer : vous avez écarté les autres annonces.' : 'La seule annonce dans vos limites.')
     if (x.battu !== null) { const y = C[x.battu]; return `${y.nom} fait mieux sans rien perdre : ${plus(y, x)}.${proches(x, y) ? ' Mais l’écart est trop fin pour l’écarter.' : ''}` }
     if (vues.length) {
       const k = C.indexOf(x), tete = vues.filter(([v]) => D[v].choix === k).map(([v]) => ({ commun: 'à deux', a: 'de A', b: 'de B' })[v]), loin = vues.filter(([v]) => D[v].choix !== k)
-      return [tete.length > 0 && h('strong', {}, refusent(x).length ? `En tête ${enumerer(tete.map(t => ({ 'de A': 'pour A', 'de B': 'pour B' })[t] ?? t))}, mais ${enumerer(refusent(x))} ${refusent(x).length > 1 ? 'ont' : 'a'} dit non. ` : `Choix ${enumerer(tete)}. `), derriere(loin.map(([v]) => [v, euros(D[v].ecarts[k])]))]
+      return [tete.length > 0 && h('strong', {}, refusent(x).length ? `En tête ${enumerer(tete.map(t => ({ 'de A': 'pour A', 'de B': 'pour B' })[t] ?? t))}, mais ${enumerer(refusent(x))} ${refusent(x).length > 1 ? 'ont' : 'a'} dit non. ` : `Choix ${enumerer(tete)}. `), derriere(loin.map(([v]) => [v, euros(D[v].ecarts[k])])), devancee(x)]
     }
     if (x.de === null) {
       const atouts = [seul(x, y => -y.m2) && 'la plus grande', ...qs.map(q => seul(x, y => y.r[q]) && `le trajet le plus court${ensemble() ? '' : ` pour ${q.toUpperCase()}`}`)].filter(Boolean)
-      return `Moins bon sur l’ensemble loyer et trajets${atouts.length ? `, mais ${enumerer(atouts)}` : ''}.`
+      return `Moins bon sur l’ensemble loyer et trajets${atouts.length ? `, mais ${enumerer(atouts)}` : ''}.${devancee(x) || ''}`
     }
     const voisine = tetes.find(y => y !== x && proches(x, y))
     return [h('strong', {}, x.de === 0 && x.a === Infinity ? 'La meilleure sur l’ensemble loyer et trajets, que votre temps compte peu ou beaucoup' : x.de === 0 ? `À choisir si gagner 1 min vaut moins de ${prix(x.a)} par mois` : x.a === Infinity ? `À choisir si gagner 1 min vaut plus de ${prix(x.de)} par mois`
-      : Math.round(x.de) === Math.round(x.a) ? `À choisir si gagner 1 min vaut environ ${prix(x.a)} par mois` : `À choisir si gagner 1 min vaut de ${prix(x.de)} à ${prix(x.a)} par mois`), voisine ? `. Écart trop fin avec ${voisine.nom} pour trancher.` : '.']
+      : Math.round(x.de) === Math.round(x.a) ? `À choisir si gagner 1 min vaut environ ${prix(x.a)} par mois` : `À choisir si gagner 1 min vaut de ${prix(x.de)} à ${prix(x.a)} par mois`), voisine ? `. Écart trop fin avec ${voisine.nom} pour trancher.` : '.', devancee(x)]
   }
-  const rang = x => x.etat === 'ecartee' ? 5 : !x.r || x.r.probleme ? 4 : x.r.zone ? x.r.hors.tout === x.r.carres ? 2 : 1 : !possible(x) ? 3 : x.depasse.length ? 2 : x.battu !== null ? 1 : 0, ordre = [...X].sort((x, y) => rang(x) - rang(y) || (x.rangCommun ?? 0) - (y.rangCommun ?? 0) || prixDe(x) - prixDe(y) || C.indexOf(x) - C.indexOf(y))
+  const rang = x => x.etat === 'ecartee' ? 5 : !x.r || x.r.probleme ? 4 : x.r.zone ? x.r.hors.tout === x.r.carres ? 2 : { toujours: -1, selon: .5 }[x.s?.place] ?? 1 : !possible(x) ? 3 : x.depasse.length ? 2 : x.battu !== null ? 1 : devancee(x) ? .7 : 0, ordre = [...X].sort((x, y) => rang(x) - rang(y) || (x.rangCommun ?? 0) - (y.rangCommun ?? 0) || prixDe(x) - prixDe(y) || C.indexOf(x) - C.indexOf(y))
   const garde = viser ? [viser, 'nom'] : corps.contains(document.activeElement) && porteur.get(document.activeElement); viser = null
   const semblable = (x, i) => { const d = doublon(x.x, ordre.slice(0, i).map(y => y.x), surfaceDe); return d && h('small', { class: 'semblable' }, `${{ lien: 'Même lien', adresse: 'Même adresse et même surface', zone: 'Même quartier, même surface et même loyer' }[d.par]} que « ${N.get(d.de)} » : est-ce la même annonce ?`) }
-  valeurs.hidden = C.length < 2; if (valeurs.hidden) remplir(accord); else direAccord(C, D)
+  valeurs.hidden = C.length < 2 && !comparees; if (C.length < 2) remplir(accord); else direAccord(C, D, comparees)
   remplir(haut, h('h2', {}, L.length > 1 ? `Vos ${L.length} annonces${ecartees ? `, dont ${ecartees} écartée${ecartees > 1 ? 's' : ''}` : ''}` : 'Annonce gardée'),
     E.iciRefus && h('p', { class: 'note' }, 'Une annonce du lien, hors d’Île-de-France ou illisible, n’est pas reprise.'),
-    L.length > 1 && !C.length && h('p', {}, ecartees === L.length ? 'Vous les avez toutes écartées.' : floues ? 'Aucune à départager pour l’instant : il faut l’adresse des annonces.' : `Aucune ${ecartees ? 'des autres ' : ''}ne tient dans vos limites : élargissez-les pour les départager.`),
+    L.length > 1 && !C.length && !comparees && h('p', {}, ecartees === L.length ? 'Vous les avez toutes écartées.' : floues ? 'Aucune à départager pour l’instant : il faut l’adresse des annonces.' : `Aucune ${ecartees ? 'des autres ' : ''}ne tient dans vos limites : élargissez-les pour les départager.`),
     direAvis(X.filter(x => x.etat !== 'ecartee')))
   remplir(corps, h('table', {}, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Annonce'), h('th', { scope: 'col' }, 'Loyer'), qs.map(q => h('th', { scope: 'col', 'aria-label': ensemble() ? 'Trajet' : `Trajet de ${q.toUpperCase()}` }, qui(q))))),
       ordre.map((x, i) => { const la = ouverte && x.k === 0, hors = x.etat === 'ecartee'; return h('tbody', { class: [la && 'ouverte', hors && 'ecartee'].filter(Boolean).join(' ') || null },
@@ -1066,6 +1092,7 @@ function comparer({ L, r, ouverte }) {
           h('td', {}, x.r && !x.r.probleme && (x.r.zone ? deA(x.r.l.min, x.r.l.max, euros) : euros(x.r.l)), x.r && !x.r.probleme && !x.prix && h('small', {}, 'estimé')), qs.map(q => h('td', { class: x.r?.zone ? 'plage' : null }, !x.r || x.r.probleme ? '—' : x.r.zone ? courte(x.r[q]).replace('–', '\u2060–\u2060') : duree(x.r[q])))),
         h('tr', {}, h('td', { colspan: 2 + qs.length }, h('p', {}, conclure(x), h('span', { 'data-tard': x.k })), semblable(x, i), precisions(x)))) })),
     new Set(C.map(x => x.m2)).size > 1 && tetes.length > 0 && !vues.length && h('p', { class: 'note' }, 'Surfaces différentes : le prix de la minute ne tient compte que du loyer et des trajets.'),
+    comparees && h('p', { class: 'note', id: 'sans-adresse' }, `Annonces sans adresse : chaque endroit possible est comparé à toutes les autres annonces, une minute de trajet comptée ${v.a === v.b ? `${eurosFins(v.a)} par mois` : `${eurosFins(v.a)} par mois pour A, ${eurosFins(v.b)} pour B`}${E.valeurs.a.minute === null && E.valeurs.b.minute === null ? ' (notre réglage de départ)' : E.valeurs.a.minute === null || E.valeurs.b.minute === null ? ` (${MINUTE}\u00a0€ : notre réglage de départ)` : ''}. Un cas : un endroit possible pour chacune, tous comptés autant.${parM2 || new Set(T.map(x => x.m2)).size < 2 ? '' : ' La surface n’est pas comptée.'}`),
     h('p', { class: 'note', id: 'reserve' }), gestes())
   if (garde) [...corps.querySelectorAll('button, select, a, summary')].find(e => { const p = porteur.get(e); return p && p[0] === garde[0] && p[1] === garde[1] })?.focus()
   direCalage({ L, r })
