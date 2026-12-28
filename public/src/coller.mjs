@@ -13,7 +13,7 @@ const cherche = (t, re) => [...t.matchAll(re)]
 
 /** Un parking, un local, ou quelqu'un qui cherche : les chiffres ne sont pas ceux d'un logement à louer. */
 const pasUneOffre = T => /^\s*(?:loue |location |a louer )?(?:un |une )?(?:parking|box|garage|cave|place de stationnement|bureaux?)\b|\blocal (?:de|commercial|professionnel|d'activite)\b|\bbail (?:commercial|professionnel)|\bht\b ?(?:\/|par|et|hc)/.test(T) ? 'Le texte ne semble pas décrire un logement.'
-  : /\b(?:cherche|cherchons|recherche|recherchons) (?:a louer|activement|(?:un |une |des )?(?:\d|deux|trois|appart|studio|logement|maison|location|[tf]\d))|\bbudget\b/.test(T) ? 'Le texte semble être une recherche de logement, pas une offre.' : null
+  : /\b(?:cherche|cherchons|recherche|recherchons) (?:a louer|activement|(?:un |une |des )?(?:\d|deux|trois|appart|studio|logement|maison|location|[tf]\d))|\b(?:mon|notre) budget\b|\bbudget(?: (?:de|d'|max\w*|mensuel|total|loyer|jusqu'a|entre|environ|autour))* ?[:=]? ?\d/.test(T) ? 'Le texte semble être une recherche de logement, pas une offre.' : null
 
 /** Une chambre chez quelqu'un ou en colocation : ni le prix ni la surface ne sont ceux d'un logement entier. */
 const uneChambre = T => /\bchambre\b[^.\n]{0,40} dans un|\bcolocation ?:|\bchambre\b[^.,\n]{0,40} (?:dans|en|pour)(?: (?:une|la|notre|belle|grande|petite))* coloc|\bchez l'habitant|\bchambre\b[^.\n]{0,60} dans (?:notre|mon) |^[^a-z\d]*(?:(?:a louer|loue|location|belle|grande|jolie|petite|dispo(?:nible)?)[ :,-]*)*chambre\b(?! (?:de (?:bonne|service)|parentale))[^]*\bcoloc/.test(T)

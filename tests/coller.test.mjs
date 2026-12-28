@@ -22,6 +22,10 @@ test('annonce collée : tournures relevées en revue', () => {
   assert.deepEqual(lire('Rent 1450 € charges included, deposit 2700 €. 45 m², Courbevoie'), [1450, 'cc', 45, 'Courbevoie'])
   assert.deepEqual(lire('T3 Massy 1190 € cc, séjour 24 m², chambres 11 m² et 10 m²'), [1190, 'cc', null, 'Massy'])
   assert.equal(lireAnnonce('T2 40 m² 12 rue de la République 69003 Lyon 900 € cc', noms).commune.hors, true)
+  // « budget » dans une offre n'en fait pas une recherche
+  assert.deepEqual(lire('T2 45 m² à Vincennes, non meublé, 1 520 € cc. Budget travaux: refait en 2024. Cave.'), [1520, 'cc', 45, 'Vincennes'])
+  assert.deepEqual(lire('Idéal petit budget ! T2 45 m² à Vincennes, 1 200 € cc'), [1200, 'cc', 45, 'Vincennes'])
+  for (const t of ['T2 à Vincennes, 40 m², budget max 1200 €', 'Couple sérieux, notre budget est de 1200 €, T2 40 m² Vincennes', 'T2 40 m² Vincennes, budget : 1200 €']) assert.deepEqual(lire(t).slice(0, 3), [null, null, null], t)
   // charges au mois, régularisées chaque année
   assert.deepEqual(lire('Loyer 900 € HC, charges 80 €/mois (régularisation annuelle). T2 40 m² à Vincennes.'), [980, 'cc', 40, 'Vincennes'])
   assert.deepEqual(lire('Loyer 900 € HC, charges 80 € par mois avec régularisation annuelle. T2 40 m² à Vincennes.'), [980, 'cc', 40, 'Vincennes'])

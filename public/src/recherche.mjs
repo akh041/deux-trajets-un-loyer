@@ -33,6 +33,15 @@ export class Recherche extends Trajets {
     const etiquettes = F.length ? Object.fromEntries(Object.entries(extremes(F)).map(([nom, j]) => [nom, F[j].i])) : {}
     return { possibles: ok.length, lieux: ok, ecartes: tous.length - ok.length, aussi, front: F, regret, etiquettes, propositions: choix.sort((p, q) => p.l - q.l || (q.i === etiquettes.cher) - (p.i === etiquettes.cher)).map(p => chiffrer(F, p)) } // à loyer égal, le lieu titré « le moins cher » d'abord
   }
+  /** Le loyer qui s'écarte le plus de celui du lieu `i` à moins de 500 m, s'il s'en écarte d'au moins 15 % : { l, commune }, sinon null. Les loyers changent d'un coup à la limite d'une zone ; dans la rue, non. */
+  aCote(i, mois) {
+    const { est, nord, commune, communes } = this.lieux; let r = null, d = Math.log(1.15)
+    for (const j of this.louables) {
+      if (Math.hypot(est[j] - est[i], nord[j] - nord[i]) > 500) continue
+      const e = Math.abs(Math.log(mois[j] / mois[i])); if (e >= d && (!r || e > d)) { d = e; r = { l: mois[j], commune: communes[commune[j]].nom } }
+    }
+    return r
+  }
   /** Numéro de la commune d'une adresse : celle que son nom indique (« …, 93100 Montreuil ») si elle a un carreau habité à moins de 1,5 km, sinon celle du carreau le plus proche ; null si personne n'habite à moins de 1,5 km. */
   commune({ la, lo, nom = '' }) {
     const { communes, commune } = this.lieux, [x, y] = plan(la, lo), fin = nom.split(',').pop(), paris = fin.match(/\b75[01](\d\d)\b/)

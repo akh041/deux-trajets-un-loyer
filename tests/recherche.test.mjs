@@ -98,3 +98,12 @@ test('vide ou meublé : le même loyer sert à la liste, au budget, au prix de l
   }
   assert.ok(vus.vide > vus.tous && vus.tous > vus.meuble, JSON.stringify(vus))
 })
+
+test('à côté : le loyer le plus éloigné à moins de 500 m, et rien sous 15 % d’écart', () => {
+  const { mois } = R.loyers(40), { est, nord, commune, communes } = R.lieux; let vus = 0
+  for (let k = 0; k < R.louables.length; k += 97) {
+    const i = R.louables[k], r = R.aCote(i, mois), pres = R.louables.filter(j => Math.hypot(est[j] - est[i], nord[j] - nord[i]) <= 500).map(j => Math.max(mois[j] / mois[i], mois[i] / mois[j])), max = Math.max(...pres)
+    assert.equal(!!r, max >= 1.15); if (r) { vus++; assert.equal(Math.max(r.l / mois[i], mois[i] / r.l), max); assert.ok(communes.some(c => c.nom === r.commune)) }
+  }
+  assert.ok(vus > 0 && vus < R.louables.length / 97 / 2, `${vus} lieux signalés`)
+})
