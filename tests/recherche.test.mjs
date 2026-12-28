@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { recherche } from '../outils/publie.mjs'
+import { loyer } from '../public/src/compromis.mjs'
 
 const R = recherche(false)
 const defense = { la: 48.8919, lo: 2.2385 }, champs = { la: 48.8433, lo: 2.5837 }
@@ -81,4 +82,19 @@ test('une annonce d’une autre surface est jugée face aux loyers de cette surf
     for (const j of R.louables) if (A[j] <= 60 && B[j] <= 60 && petit[j] <= 1100 && A[j] <= p.a && B[j] <= p.b && petit[j] <= p.l && (A[j] < p.a || B[j] < p.b || petit[j] < p.l)) n++
     assert.equal(estime, petit[i]); assert.equal(nombre, n)
   }
+})
+
+test('vide ou meublé : le même loyer sert à la liste, au budget, au prix de la minute et au verdict d’une annonce', async () => {
+  const A = await R.trajets(defense, 32400), B = await R.trajets(champs, 32400), limites = { maxA: 60, maxB: 60, budget: 1300 }, vus = {}
+  for (const location of ['vide', 'tous', 'meuble']) {
+    const { detail, mois } = R.loyers(45, location), r = R.comparer(A, B, mois, limites), etat = { a: defense, b: champs, heure: 32400, surface: 45, location, detail, lieux: r.lieux, front: r.front, A, B, mois, limites, pire: { a: A, b: B } }
+    for (const i of R.louables) assert.equal(mois[i], Math.round(loyer(R.lieux.communes[R.lieux.commune[i]], 45, location).mois / 10) * 10)
+    assert.deepEqual([...r.lieux].sort((i, j) => i - j), Array.from(R.louables).filter(i => A[i] <= 60 && B[i] <= 60 && mois[i] <= 1300).sort((i, j) => i - j), 'budget')
+    for (const p of r.propositions) assert.equal(p.l, mois[p.i], 'loyer affiché')
+    const i = r.propositions[0].i; assert.equal((await R.evaluer(etat, { la: R.lieux.la[i], lo: R.lieux.lo[i] })).estime, mois[i], 'verdict')
+    // une annonce meublée, dans cette recherche : jugée comme si toute la recherche était meublée
+    assert.deepEqual(R.aSurface(etat, 45, 'meuble').mois, R.loyers(45, 'meuble').mois); assert.deepEqual(R.aSurface(etat, 45).mois, mois)
+    vus[location] = r.lieux.length
+  }
+  assert.ok(vus.vide > vus.tous && vus.tous > vus.meuble, JSON.stringify(vus))
 })

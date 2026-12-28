@@ -86,7 +86,7 @@ async function rejouerJours(R, lieux) {
       for (const i of lieux) { const chez = R.lieu(i), chezSoir = cas.retour && R.soir.lieu(i); domiciles.push({ chez, chezSoir, l: cas.mois[i], ...await R.itineraires(cas, chez, chezSoir) }) }
       return await bilans(cas, domiciles)
     }
-    // les annonces de même surface affrontent les mêmes loyers : un seul passage pour elles, et rien pour celles déjà rejouées
+    // les annonces de même surface et de même location affrontent les mêmes loyers : un seul passage pour elles, et rien pour celles déjà rejouées
     const parSurface = new Map()
     for (const x of new Set(jugees)) if (x.domicile && !x.bilan) parSurface.set(x.cas, [...parSurface.get(x.cas) ?? [], x])
     for (const [c, X] of parSurface) { const r = await bilans(c, X.map(x => x.domicile)); X.forEach((x, k) => { x.bilan = r[k] }) }
@@ -107,10 +107,10 @@ async function trajets(T, adresse, heure, critere, choix) {
 
 const reponses = {
   /** `retour` : heure de départ du travail, ou null pour ne compter que l'aller. `critere` : voir `trajets`. */
-  async chercher(R, { a, b, heure, retour, critere, surface, limites }) {
-    const debut = performance.now(), vers = async q => journee(await trajets(R, q, heure, critere, R.louables), retour ? await trajets(R.soir, q, retour, critere, R.louables) : null), JA = await vers(a), JB = await vers(b), A = JA.moyenne, B = JB.moyenne, { detail, mois } = R.loyers(surface)
+  async chercher(R, { a, b, heure, retour, critere, surface, location, limites }) {
+    const debut = performance.now(), vers = async q => journee(await trajets(R, q, heure, critere, R.louables), retour ? await trajets(R.soir, q, retour, critere, R.louables) : null), JA = await vers(a), JB = await vers(b), A = JA.moyenne, B = JB.moyenne, { detail, mois } = R.loyers(surface, location)
     const r = R.comparer(A, B, mois, limites, { a: JA.pire, b: JB.pire }), voir = p => decrire(R, p, detail)
-    etat = { a, b, heure, retour, critere, surface, limites, pire: { a: JA.pire, b: JB.pire }, A, B, JA, JB, detail, mois, lieux: r.lieux, front: r.front, choix: new Set(r.propositions.map(p => p.i)) }; surfaces = new Map([[surface, etat]]); jugees = new Map()
+    etat = { a, b, heure, retour, critere, surface, location, limites, pire: { a: JA.pire, b: JB.pire }, A, B, JA, JB, detail, mois, lieux: r.lieux, front: r.front, choix: new Set(r.propositions.map(p => p.i)) }; surfaces = new Map([[`${surface} ${location}`, etat]]); jugees = new Map()
     const minutes = T => Uint16Array.from(R.louables, i => Math.min(T[i], 65535))
     return {
       retour, critere, pire: retour ? { a: minutes(JA.pire), b: minutes(JB.pire) } : null, possibles: r.possibles, nonBattus: r.front.length, etiquettes: r.etiquettes, propositions: r.propositions.map(voir), a: minutes(A), b: minutes(B), loyer: Uint16Array.from(R.louables, i => mois[i]),
@@ -126,7 +126,7 @@ const reponses = {
   },
   /** Durées d'un lieu selon l'heure : demandées une fois sa fiche affichée, pour ne pas la retarder. */
   async selonHeure(R, { i }) { return R.horaires(etat, ...domicile(R, i)) },
-  /** Des annonces [{ ici, prix, surface }] face à la dernière recherche, chacune jugée seule ; null pour celles qui sont hors de la zone couverte ; `zone: true` pour celles sans adresse (voir `evaluerZone`). */
+  /** Des annonces [{ ici, prix, surface, location }] face à la dernière recherche, chacune jugée seule ; null pour celles qui sont hors de la zone couverte ; `zone: true` pour celles sans adresse (voir `evaluerZone`). */
   async evaluer(R, { annonces: demandees }) {
     const L = []
     for (const x of demandees) {
@@ -139,20 +139,21 @@ const reponses = {
   }
 }
 /** Une annonce sans adresse, connue par les `gares` et la `commune` de `ici.zone` : { reponse: { zone: true, probleme } }, ou son jugement et ses `lieux` (voir quartier.mjs). */
-async function evaluerZone(R, { ici, prix, surface }) {
+async function evaluerZone(R, { ici, prix, surface, location }) {
   const { quartier, jugerQuartier } = await import('./quartier.mjs'), { lieux, probleme } = await quartier(R, ici.zone)
   if (probleme) return { reponse: { zone: true, probleme } }
-  const cas = aSurface(R, surface), r = jugerQuartier(R, cas, lieux, prix), D = lieux.map(i => cas.detail[R.lieux.commune[i]])
+  const cas = aSurface(R, surface, location), r = jugerQuartier(R, cas, lieux, prix), D = lieux.map(i => cas.detail[R.lieux.commune[i]])
   return { reponse: { ...r, zone: true, probleme, lieux, bas: Math.min(...D.map(d => d.bas)), haut: Math.max(...D.map(d => d.haut)), possibles: cas.lieux.length, partout: r.partout.map(q => decrire(R, q, cas.detail)) } }
 }
-/** La dernière recherche, refaite pour une autre surface au plus une fois. */
-function aSurface(R, surface) {
-  if (!surfaces.has(surface)) surfaces.set(surface, R.aSurface(etat, surface))
-  return surfaces.get(surface)
+/** La dernière recherche, refaite au plus une fois pour chaque surface et chaque location. */
+function aSurface(R, surface, location) {
+  const cle = `${surface} ${location}`
+  if (!surfaces.has(cle)) surfaces.set(cle, R.aSurface(etat, surface, location))
+  return surfaces.get(cle)
 }
 /** Une annonce jugée : { reponse, cas, domicile }, où `rejouerJours` ajoute `bilan`. */
-async function evaluerUne(R, { ici, prix, surface }) {
-  const cas = aSurface(R, surface), r = await R.evaluer(cas, ici, prix)
+async function evaluerUne(R, { ici, prix, surface, location }) {
+  const cas = aSurface(R, surface, location), r = await R.evaluer(cas, ici, prix)
   if (!r) return { reponse: null }
   const { p, jours, commune, estime, chez, chezSoir, trajets, retours, horaires, nombre, mieux } = r
   return {
@@ -160,7 +161,7 @@ async function evaluerUne(R, { ici, prix, surface }) {
     reponse: { ...p, jours, estime, trajets, retours, horaires, nombre, possibles: cas.lieux.length, repere: R.repere(chez), ...loyerDe(R, commune, cas.detail), mieux: mieux.map(q => decrire(R, q, cas.detail)) }
   }
 }
-let etat = null, surfaces, jugees, annonces = [] // dernière recherche ; la même à d'autres surfaces, et ses annonces déjà jugées ; les dernières demandées
+let etat = null, surfaces, jugees, annonces = [] // dernière recherche ; la même à d'autres surfaces ou locations, et ses annonces déjà jugées ; les dernières demandées
 const domicile = (R, i) => [R.lieu(i), etat.retour && R.soir.lieu(i)]
 
 /** Nom d'une commune, fourchette de son loyer et provenance de l'estimation. */

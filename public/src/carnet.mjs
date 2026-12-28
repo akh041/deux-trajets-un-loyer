@@ -1,5 +1,5 @@
 // Le carnet : la dernière recherche modifiée ici, gardée dans ce navigateur sous la forme de son lien ; et la réunion de deux carnets.
-import { ANNONCES_MAX } from './annonces.mjs'
+import { ANNONCES_MAX, LOCATION } from './annonces.mjs'
 
 const CLE = 'deux-trajets-un-loyer:carnet' // le stockage est partagé par tous les sites du même domaine
 /** { lien, quand } ou null ; un navigateur qui refuse le stockage n'a simplement pas de carnet. */
@@ -17,9 +17,9 @@ export function memeRecherche(x, y) {
 }
 
 const memeLieu = (x, y) => x.la === y.la && x.lo === y.lo
-const COMPARES = ['prix', 'nom', 'url', 'etat', 'avisA', 'avisB']
+const COMPARES = ['prix', 'location', 'nom', 'url', 'etat', 'avisA', 'avisB']
 /**
- * Ajoute à une recherche les annonces et les valeurs d'une autre ; chacune est { a, b, surface, annonces, valeurs }.
+ * Ajoute à une recherche les annonces et les valeurs d'une autre ; chacune est { a, b, surface, location, annonces, valeurs }.
  * La même annonce : même lien web ; ou même adresse, même surface, sans lien web ni loyer qui diffère.
  * Une case vide se remplit ; une case qui diffère garde ce que dit `mienne`, et c'est dit. Si A et B sont échangés, leurs avis et leurs valeurs le sont aussi.
  * { annonces, valeurs, ajoutees, completees, enTrop, differences: [{ x, champ, garde, recu }] }, `x` null pour une valeur.
@@ -32,7 +32,7 @@ export function reunir(mienne, recue) {
     const m2 = r.m2 ?? recue.surface, y = { ...r, m2: r.m2 ?? (m2 === mienne.surface ? null : m2), ...croise && { avisA: r.avisB, avisB: r.avisA } }
     const libres = annonces.slice(0, mienne.annonces.length).filter(x => !prises.has(x))
     const x = y.url && libres.find(x => x.url === y.url) || libres.find(x => memeLieu(x.ici, y.ici) && surface(x) === m2 && !distinct(x.url, y.url) && !distinct(x.prix, y.prix))
-    if (!x) { if (annonces.length < ANNONCES_MAX) { annonces.push(y); ajoutees.push(y) } else enTrop.push(y); continue }
+    if (!x) { if (annonces.length < ANNONCES_MAX) { y.location ??= recue.location in LOCATION && recue.location !== mienne.location ? recue.location : null; annonces.push(y); ajoutees.push(y) } else enTrop.push(y); continue }
     prises.add(x)
     if (!memeLieu(x.ici, y.ici)) differences.push({ x, champ: 'adresse', garde: x.ici.nom, recu: y.ici.nom })
     if (surface(x) !== m2) differences.push({ x, champ: 'm2', garde: surface(x), recu: m2 })

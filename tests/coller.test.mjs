@@ -55,3 +55,9 @@ test('annonce collée : ce qui est écarté est dit', () => {
   assert.deepEqual([r.loyer.valeur, r.m2.valeur, r.adresse.valeur, r.commune.valeur.nom], [900, 40, null, 'Massy'])
   assert.deepEqual(r.ignores, ['800 € (dépôt de garantie)', '3 rue Basse (adresse de l’agence)'])
 })
+
+test('annonce collée : vide, meublé, ou rien quand le texte ne tranche pas', () => {
+  const lue = t => { const { valeur, dit } = lireAnnonce(`T2 40 m² à Vincennes, 950 € charges comprises. ${t}`, noms).location; return valeur ?? (dit ? '?' : null) }
+  for (const [t, v] of [['Appartement meublé et équipé.', 'meuble'], ['Fully furnished flat.', 'meuble'], ['Bail mobilité accepté.', 'meuble'], ['Meublé : oui', 'meuble'], ['Location vide, bail 3 ans.', 'vide'], ['Appartement non meublé.', 'vide'], ['Unfurnished.', 'vide'], ['Meublé : non', 'vide'],
+    ['Loyer nu 880 €.', null], ['Cuisine meublée et équipée.', null], ['Cave et balcon.', null], ['Vide ou meublé au choix.', '?'], ['Location possible en meublé (+ 80 €).', '?'], ['Studio semi-meublé.', '?']]) assert.equal(lue(t), v, t)
+})

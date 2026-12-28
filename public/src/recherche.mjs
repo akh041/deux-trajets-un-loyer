@@ -18,9 +18,9 @@ export class Recherche extends Trajets {
   ajouterSoir({ reseau, acces, portes }) { this.soir = new Trajets({ reseau, lieux: this.lieux, acces, rues: { ...this.rues, portes }, soir: true }) }
   /** L'adresse a-t-elle des rues connues à portée de marche ? Sinon, elle est hors d'Île-de-France. */
   couvre({ la, lo }) { return tuilesDe(la, lo, MARCHE_MAX, this.rues.index).length > 0 }
-  /** Loyer mensuel par secteur (€, arrondi) : { detail, mois (par lieu) }. */
-  loyers(surface) {
-    const detail = this.lieux.communes.map(c => loyer(c, surface)), arrondi = detail.map(d => Math.round(d.mois / PAS_LOYER) * PAS_LOYER)
+  /** Loyer mensuel d'une annonce par secteur (€, arrondi) : { detail, mois (par lieu) }. `location` : 'vide', 'meuble' ou 'tous' (voir `loyer`). */
+  loyers(surface, location = 'tous') {
+    const detail = this.lieux.communes.map(c => loyer(c, surface, location)), arrondi = detail.map(d => Math.round(d.mois / PAS_LOYER) * PAS_LOYER)
     return { detail, mois: Float64Array.from(this.lieux.commune, c => arrondi[c]) }
   }
   /** Compromis entre deux tableaux de trajets et le loyer, sous des plafonds facultatifs (minutes, €/mois). `pire` : durées soumises aux plafonds, si ce ne sont pas celles que l'on compare (voir `journee`). */
@@ -42,10 +42,10 @@ export class Recherche extends Trajets {
     })
     return r
   }
-  /** La même recherche pour une autre surface : tous les loyers changent, donc aussi les lieux possibles et le front. `limites` et `pire` : voir `comparer`. */
-  aSurface(recherche, surface) {
-    const { A, B, limites, pire } = recherche, { detail, mois } = this.loyers(surface), { lieux, front } = this.comparer(A, B, mois, limites, pire)
-    return { ...recherche, detail, mois, lieux, front }
+  /** La même recherche pour une autre surface, ou une autre location : tous les loyers changent, donc aussi les lieux possibles et le front. `limites` et `pire` : voir `comparer`. */
+  aSurface(recherche, surface, location = recherche.location) {
+    const { A, B, limites, pire } = recherche, { detail, mois } = this.loyers(surface, location), { lieux, front } = this.comparer(A, B, mois, limites, pire)
+    return { ...recherche, surface, location, detail, mois, lieux, front }
   }
   /**
    * Juge une annonce à l'adresse `ici` : { p: { a, b, l }, jours, commune, estime, chez, chezSoir, trajets, retours, horaires, nombre, mieux }, ou null hors de la zone couverte.

@@ -53,6 +53,8 @@
     <div class="reglage"><label for="budget">Loyer maximum</label><output for="budget" id="budget-lu"></output><input id="budget" type="range" min="400" max="3000" step="50"></div>
     <div class="reglage"><label for="maxA">Trajet de A, au plus</label><output for="maxA" id="maxA-lu"></output><input id="maxA" type="range" min="10" max="125" step="5"></div>
     <div class="reglage"><label for="maxB">Trajet de B, au plus</label><output for="maxB" id="maxB-lu"></output><input id="maxB" type="range" min="10" max="125" step="5"></div>
+    <div class="heure loue"><label for="location">Logement</label>
+      <select id="location"><option value="tous">vide ou meublé, peu importe</option><option value="vide">vide</option><option value="meuble">meublé</option></select></div>
     <div class="heure quand"><label for="heure">Arriver avant</label>
       <select id="heure"><option value="28800">8 h</option><option value="30600">8 h 30</option><option value="32400">9 h</option><option value="34200">9 h 30</option><option value="36000">10 h</option></select>
       <div><label for="critere">Durée</label>
@@ -103,6 +105,8 @@
         <input id="prix" type="text" inputmode="decimal" maxlength="9" placeholder="Estimé si vide" enterkeyhint="done" aria-describedby="prix-aide">
         <span id="prix-aide"></span>
       </div>
+      <div class="heure loue"><label for="location-ici">Loué</label>
+        <select id="location-ici"><option value="">Non précisé</option><option value="vide">vide</option><option value="meuble">meublé</option></select></div>
       <div class="velo" role="group" aria-labelledby="velo-titre"><span id="velo-titre">À vélo jusqu’à la gare :</span>
         <label><input id="velo-a" type="checkbox"><span class="lettre a">A</span></label>
         <label><input id="velo-b" type="checkbox"><span class="lettre b">B</span></label></div>

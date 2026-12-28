@@ -106,6 +106,23 @@ function lireSurface(T, ignores, ou) {
   return L[0] < 8 || L[0] > 400 ? rien(`${L[0]} m² : surface inhabituelle.`) : { valeur: L[0] }
 }
 
+// --- Vide ou meublé
+const MEUBLE = /\b(?:(non|pas|ni|semi|partiellement)[ -]|un(?=furnished))?(?:meublee?s?|furnished)\b(?: ?: ?(oui|non)\b)?|\bbail mobilite\b/g
+const VIDE = /\b(?:locations?|louee?s?|bail|(?<!en )baux|appartements?|apparts?|logements?|studios?|maisons?|t[1-7]|f[1-7]|pieces?) (?:non meublee?s?|vides?|nue?s?)\b(?! (?:sanitaire|ordure))|\bvides? de (?:tout )?meubles?\b|(?:^|, |\n|- )vides?(?=,|\n|\. | - |$)/g
+/** Location dite par le texte : 'vide' ou 'meuble', et rien si les deux sont dits ou si ce n'est qu'une option. « Loyer nu » veut dire hors charges, pas sans meubles. */
+function lireLocation(T, ou) {
+  const vues = new Set()
+  for (const m of cherche(T, MEUBLE)) {
+    const avant = T.slice(Math.max(0, m.index - 32), m.index)
+    if (/\b(?:cuisine|kitchenette|salle de bains?|sdb|photos?|virtuellement)(?: \w+){0,2} (?:et )?$/.test(avant) || /^ virtuellement/.test(T.slice(m.index + m[0].length))) continue // une cuisine meublée, des photos meublées
+    if (/^(?:semi|partiellement)/.test(m[0]) || /\b(?:possib\w*|option|ou|eventuellement|peut etre)(?: \w+){0,3} $/.test(avant) || /^ (?:ou (?:non|vide|nu)|sur demande|en option|possible)\b/.test(T.slice(m.index + m[0].length))) { vues.add('?'); continue }
+    const v = /^(?:non|pas|ni|unf)/.test(m[0]) !== (m[2] === 'non') ? 'vide' : 'meuble'
+    vues.add(v); ou.push({ v, d: m.index, f: m.index + m[0].length })
+  }
+  for (const m of cherche(T, VIDE)) { vues.add('vide'); ou.push({ v: 'vide', d: m.index + m[0].search(/[a-z]/), f: m.index + m[0].length }) }
+  return vues.size === 1 && !vues.has('?') ? { valeur: [...vues][0] } : { valeur: null, dit: vues.size ? 'Le texte ne tranche pas entre vide et meublé.' : undefined }
+}
+
 // --- Mots, avec leur place dans le texte
 const mots = T => cherche(T, /[a-z0-9]+/g).map(m => ({ m: m[0] === 'st' ? 'saint' : m[0] === 'ste' ? 'sainte' : m[0], d: m.index, f: m.index + m[0].length }))
 /** Table de noms : premier mot -> [{ mots, x }], les plus longs d'abord. */
@@ -299,10 +316,10 @@ function extrait(texte, { d, f }) {
   const net = t => t.replace(/\s+/g, ' '), avant = net(texte.slice(Math.max(0, d - 28), d)), apres = net(texte.slice(f, f + 28))
   return [d > 28 ? '…' + avant.replace(/^\S*(?= )/, '') : avant.trimStart(), net(texte.slice(d, f)), f + 28 < texte.length ? apres.replace(/(?<= )\S*$/, '').trimEnd() + ' …' : apres.trimEnd()]
 }
-/** Lit le texte d'une annonce. `noms` vient de `preparerNoms`. Rend { loyer: { valeur, charges: 'cc' | 'hc' | '?', detail }, m2, adresse: { texte, numero }, gares: { valeur, deduite }, commune: { valeur: { code, nom } } ; `dit` : alerte du champ, `extraits` : passages d'où vient la valeur (voir `extrait`), pour chaque gare dans `gares` }, et `ignores`. */
+/** Lit le texte d'une annonce. `noms` vient de `preparerNoms`. Rend { loyer: { valeur, charges: 'cc' | 'hc' | '?', detail }, m2, location: 'vide' | 'meuble', adresse: { texte, numero }, gares: { valeur, deduite }, commune: { valeur: { code, nom } } ; `dit` : alerte du champ, `extraits` : passages d'où vient la valeur (voir `extrait`), pour chaque gare dans `gares` }, et `ignores`. */
 export function lireAnnonce(brut, noms) {
-  const texte = preparer(brut.slice(0, 20000)), T = plat(texte), W = mots(T), ignores = [], ouL = [], ouS = [], ouC = [], montrer = (r, ou) => { r.extraits = r.valeur === null ? [] : ou.map(x => extrait(texte, x)); return r }
-  const loyer = lireLoyer(T, ignores, ouL), m2 = lireSurface(T, ignores, ouS), G = lireGares(texte, T, W, noms, ignores), A = lireAdresses(texte, T, noms, ignores, G.vues)
+  const texte = preparer(brut.slice(0, 20000)), T = plat(texte), W = mots(T), ignores = [], ouL = [], ouS = [], ouC = [], ouV = [], montrer = (r, ou) => { r.extraits = r.valeur === null ? [] : ou.map(x => extrait(texte, x)); return r }
+  const loyer = lireLoyer(T, ignores, ouL), m2 = lireSurface(T, ignores, ouS), location = lireLocation(T, ouV), G = lireGares(texte, T, W, noms, ignores), A = lireAdresses(texte, T, noms, ignores, G.vues)
   // la ville écrite après l'adresse d'une agence n'est pas celle du logement
   const exclus = [...G.vues, ...A.map(a => a.agence ? { d: a.d, f: a.f + T.slice(a.f).split(/\n| - |\. /)[0].length } : a)], commune = lireCommune(texte, T, W, noms, exclus, ouC)
   // dernier garde-fou : un loyer au m² jamais vu trahit une somme ou une surface mal lue
@@ -313,6 +330,6 @@ export function lireAnnonce(brut, noms) {
   if (!trouvees.length && commune.valeur) { const g = gareSansNom(T, commune.valeur, noms, G.vues); if (g) { trouvees = [g]; deduite = true } }
   const gares = { valeur: trouvees.map(g => g.x), deduite, extraits: trouvees.map(g => extrait(texte, g)) }
   // un montant répété n'est montré qu'une fois ; « 850 € + 60 € » l'est en deux passages
-  montrer(loyer, ouL.filter((x, i) => (loyer.detail || x.v === loyer.valeur) && ouL.findIndex(y => y.v === x.v) === i)); montrer(m2, ouS.filter(x => Math.abs(x.v - m2.valeur) < 1).slice(0, 1)); montrer(adresse, une ? [une] : []); montrer(commune, ouC.filter(x => x.v === commune.valeur?.code).slice(0, 1))
-  return { loyer, m2, adresse, gares, commune, ignores }
+  montrer(loyer, ouL.filter((x, i) => (loyer.detail || x.v === loyer.valeur) && ouL.findIndex(y => y.v === x.v) === i)); montrer(m2, ouS.filter(x => Math.abs(x.v - m2.valeur) < 1).slice(0, 1)); montrer(location, ouV.slice(0, 1)); montrer(adresse, une ? [une] : []); montrer(commune, ouC.filter(x => x.v === commune.valeur?.code).slice(0, 1))
+  return { loyer, m2, location, adresse, gares, commune, ignores }
 }

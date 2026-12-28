@@ -37,6 +37,13 @@ test('réunir : loyer, lien web ou surface qui diffère, deux annonces ; surface
   assert.deepEqual(r.annonces.map(x => x.m2), [null, 60], 'sans surface dite, celle de la recherche reçue ; à 45 m², la même que la mienne')
 })
 
+test('réunir : vide ou meublé suit l’annonce, et la recherche reçue quand l’annonce ne le dit pas', () => {
+  const m = recherche([annonce(1, { location: 'vide' }), annonce(2)], { location: 'tous' })
+  const r = reunir(m, recherche([annonce(1, { location: 'meuble' }), annonce(2, { location: 'meuble' }), annonce(3), annonce(4, { location: 'vide' })], { location: 'meuble' }))
+  assert.deepEqual(r.annonces.map(x => x.location), ['vide', 'meuble', 'meuble', 'vide']); assert.deepEqual(r.differences.map(d => [d.champ, d.garde, d.recu]), [['location', 'vide', 'meuble']])
+  assert.equal(reunir(m, recherche([annonce(5)], { location: 'tous' })).annonces.at(-1).location, null, '« peu importe » n’est pas dit de l’annonce')
+})
+
 test('réunir : A et B échangés, avis et valeurs suivent la personne', () => {
   const r = reunir(recherche([annonce(1)]), { a: B, b: A, surface: 45, annonces: [annonce(1, { avisA: 'oui', avisB: 'non' }), annonce(2, { avisA: 'bof' })], valeurs: { a: { minute: 5, m2: 1 }, b: { minute: 9, m2: 2 } } })
   assert.deepEqual(r.annonces.map(x => [x.avisA, x.avisB]), [['non', 'oui'], [null, 'bof']]); assert.deepEqual(r.valeurs, { a: { minute: 9, m2: 2 }, b: { minute: 5, m2: 1 } })

@@ -6,11 +6,11 @@ const borner = (v, a, b) => Math.min(b, Math.max(a, v))
 
 /**
  * De l'estimation de l'ANIL (logement vide, 3e trimestre 2025) au loyer d'une annonce d'aujourd'hui. Aucun de ces nombres n'est réglé sur des loyers de contrôle.
- * `hausse` : indice des loyers de l'Insee, secteur libre, agglomération parisienne (série 010600352), 108,5 en juillet 2025 et 109,8 en octobre 2026.
+ * `date` : mois du dernier indice connu, donc des loyers affichés. `hausse` : indice des loyers de l'Insee, secteur libre, agglomération parisienne (série 010600352), 108,5 en juillet 2025 et 109,8 en octobre 2026.
  * `meuble`, `part` : ANIL, « L'essor de la location meublée de longue durée », octobre 2026, agglomération de Paris. À logement comparable, un meublé
  * « dépasse 15 % » de plus qu'un vide ; plus de 55 % des annonces de 2025 sont meublées. Les deux sont des planchers : l'ANIL ne publie pas la valeur exacte.
  */
-export const ANNONCE = { hausse: 109.8 / 108.5, meuble: 1.15, part: .55 }
+export const ANNONCE = { date: 'octobre 2026', hausse: 109.8 / 108.5, meuble: 1.15, part: .55 }
 const { hausse, meuble, part } = ANNONCE
 /** Facteurs du loyer central, du bas et du haut de la fourchette. `tous` : vides et meublés dans leurs proportions, du bas des vides au haut des meublés. */
 export const LOCATIONS = {
