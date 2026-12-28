@@ -39,11 +39,11 @@ export const perime = ({ revoir }, secteurs, jour) => secteurs.some(s => jour > 
 /**
  * Un loyer `prix`, hors charges si on les connaît, sinon charges comprises, face au plafond, hors charges : { bas, haut } en € par mois, et `cas` :
  * 'dessus' s'il dépasse, de `ecart` € au moins, le plafond le plus haut possible (`haut` vaut alors `prix` - `ecart`) ; 'dessous' s'il tient sous le plus bas ; null si cela dépend, ou si `sur` est faux (surface ou lieu incertains).
- * La surface est arrondie au m² : le vrai logement peut avoir un demi-mètre carré de plus ou de moins.
+ * La surface est arrondie au m² : le vrai logement peut avoir un demi-mètre carré de plus ou de moins, et `bas` et `haut` en tiennent compte dans tous les cas.
  */
 export function juger({ min, max }, prix, m2, sur = true) {
-  const r = { bas: min * m2, haut: max * m2, cas: null, ecart: 0 }
+  const cent = x => Math.round(x * 100) / 100, r = { bas: cent(min * (m2 - .5)), haut: cent(max * (m2 + .5)), cas: null, ecart: 0 }
   if (!prix || !sur) return r
-  const ecart = Math.floor(prix - max * (m2 + .5))
-  return ecart >= 1 ? { ...r, haut: prix - ecart, cas: 'dessus', ecart } : prix <= min * (m2 - .5) ? { ...r, bas: min * (m2 - .5), cas: 'dessous' } : r
+  const ecart = Math.floor(prix - r.haut)
+  return ecart >= 1 ? { ...r, haut: prix - ecart, cas: 'dessus', ecart } : prix <= r.bas ? { ...r, cas: 'dessous' } : r
 }

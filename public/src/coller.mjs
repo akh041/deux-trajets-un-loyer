@@ -49,6 +49,8 @@ function lireLoyer(T, ignores, ou) {
     if (/loyer annuel[^,;\d]*$/.test(avantT)) { m.v = Math.round(m.v / 12); annuel = true }
     const pres = /\([^()]*$/.test(avantT) || /:/.test(avant) ? avant : avant.split(/, (?!dont)/).at(-1), ouverte = avantT.replace(/\d[.,]\d/g, '000').match(/([^,;.\n()]*)\((?:compter |soit |environ |env |\+ ?)*$/)?.[1], annexe = precedente && /^ ?(?:ttc )?,? ?(?:et|a|dont|ou|-) ?$/.test(avantT) ? precedente : precedente?.[1] === 'option' && !/\n|\. /.test(avantT) ? precedente : AUTRE.find(a => ouverte && a[0].test(ouverte)) || (/\bapl\b[^+;]*$/.test(avant) && AUTRE.find(a => a[1] === 'aide au logement')) || AUTRE.find(a => a[0].test(pres) && !/loyer (?:cc|hc|charges|hors|mensuel|:)|^ ?soit/.test(pres)) || APRES_AUTRE.find(a => a[0].test(apres) && !(a[1] === 'somme annuelle' && /charges? ?(?:locatives )?:? ?$/.test(pres)))
     precedente = annexe
+    // « + 25 € d'eau » : une consommation ajoutée, pas des charges
+    if (k && /\+ ?$/.test(avantT) && /^ ?(?:\/ ?mois |par mois )?(?:de |d'|pour (?:l'|le |la )?)?(?:eau|gaz|electricite|chauffage|internet)\b(?![^.;\n]*\b(?:compris|inclus))/.test(apres)) { ignores.push(`${euros(m.v)} (consommation)`); continue }
     if (annexe) { ignores.push(`${euros(m.v)} (${annexe[1]})`); continue }
     ou.push(m)
     const somme = /=\s*$/.test(avantT)
@@ -63,7 +65,7 @@ function lireLoyer(T, ignores, ou) {
     vus[exclus ? 'hc' : inclus || total ? 'cc' : 'seul'].push(m.v)
   }
   for (const k in vus) vus[k] = distincts(vus[k])
-  const { cc, hc, ch, seul } = vus, somme = ch.length === 1 && hc.length === 1 ? hc[0] + ch[0] : null, plusieurs = () => douteux(`Plusieurs loyers possibles : ${distincts([...cc, ...hc, ...seul]).map(euros).join(', ')}.`)
+  const { cc, hc, ch, seul } = vus, somme = ch.length === 1 && hc.length === 1 ? hc[0] + ch[0] : null, plusieurs = () => { const L = distincts([...cc, ...hc, ...seul]); return douteux(L.length > 1 ? `Plusieurs loyers possibles : ${L.map(euros).join(', ')}.` : `Loyer et charges mal distingués : ${distincts([...L, ...ch]).map(euros).join(', ')}.`) }
   // des charges au trimestre ou à l'année sont ramenées au mois ; plus de la moitié du loyer : l'une des deux sommes n'est pas ce qu'on croit
   if (ch.length === 1 && Math.max(...hc, ...seul, ...cc) <= ch[0] * 2) return douteux(`Loyer et charges mal distingués : ${distincts([...cc, ...hc, ...seul, ...ch]).map(euros).join(', ')}.`)
   const borner = r => r.valeur < 200 || r.valeur > 12000 ? douteux(`${euros(r.valeur)} : montant inhabituel pour un loyer mensuel.`) : annuel ? { ...r, dit: 'Loyer annuel divisé par 12.' } : r
@@ -73,6 +75,8 @@ function lireLoyer(T, ignores, ou) {
     if (somme && Math.abs(somme - cc[0]) > 2 || seul.some(v => !connus.includes(v)) || hc[0] > cc[0]) return plusieurs()
     return borner({ valeur: cc[0], charges: 'cc', part: ch.length ? ch[0] : hc.length ? cc[0] - hc[0] : null })
   }
+  // « 1 200 € (dont 1 080 € HC et 120 € de charges) » : le total est dit, puis détaillé
+  if (somme && seul.length && seul.every(v => v === hc[0] || Math.abs(v - somme) <= 2) && seul.some(v => v !== hc[0])) return borner({ valeur: seul.find(v => v !== hc[0]), charges: 'cc', part: ch[0] })
   if (hc.length) return seul.some(v => v !== hc[0]) ? plusieurs() : borner(somme ? { dit: muette ? AJOUT : ramenees, valeur: somme, charges: 'cc', part: ch[0], detail: `${euros(hc[0])} + ${euros(ch[0])} de charges` } : { valeur: hc[0], charges: 'hc', part: 0 })
   if (seul.length === 1 && ch.length === 1) {
     if (dont) return borner({ valeur: seul[0], charges: 'cc', part: ch[0] })
@@ -125,7 +129,7 @@ const EPOQUE = v => v < 1946 ? 1 : v <= 1970 ? 2 : v <= 1990 ? 3 : 4
 /** { valeur: 1 à 4 (voir EPOQUES) ou null }. Une date de travaux n'est pas une date de construction ; « années 70 » est à cheval sur deux époques. */
 function lireEpoque(T, ou) {
   const vues = new Set(), TRAVAUX = /renov|refait|raval|rehabilit|restaur|extension|sureleva|veranda|travaux|ascenseur/
-  for (const m of cherche(T, /\b(?:(?:immeuble|residence|batiment|copropriete|construction|logement|appartement)(?: [a-z]+){0,3},? (?:construite? en|datant de|date de|livree? en|achevee? en|de|annee)|construite? en|(?:annee|date) de (?:construction|l'immeuble) ?:?|construction ?:) ?(1[6-9]\d\d|20[0-4]\d)\b(?! ?(?:€|eur|m2|m²|euros))|\b(?:immeuble|residence|batiment|copropriete|construction|construite?)(?: [a-z]+){0,3} (?:des )?annees ((?:19|20)?\d0)\b|\bimmeuble(?: ancien| bourgeois)? haussmannien\b/g)) {
+  for (const m of cherche(T, /\b(?:(?:immeuble|residence|batiment|copropriete|construction|logement|appartement)(?: [a-z]+){0,3},? (?:construite? en|datant de|date de|livree? en|achevee? en|de|annee)|(?:immeuble|batiment)(?: ancien)?|construite? en|(?:annee|date) de (?:construction|l'immeuble) ?:?|construction ?:) ?(1[6-9]\d\d|20[0-4]\d)\b(?! ?(?:€|eur|m2|m²|euros))|\b(?:immeuble|residence|batiment|copropriete|construction|construite?)(?: [a-z]+){0,3} (?:des )?annees ((?:19|20)?\d0)\b|\bimmeuble(?: ancien| bourgeois)? haussmannien\b/g)) {
     if (TRAVAUX.test(m[0]) || /(?:extension|annexe|veranda|surelevation|quartier|garage|parking)[^.;\n]{0,15}$/.test(T.slice(0, m.index))) continue
     const d = m[2] && (m[2].length === 2 ? +m[2] >= 20 ? 1900 + +m[2] : NaN : +m[2])
     vues.add(m[1] ? EPOQUE(+m[1]) : !m[2] ? 1 : EPOQUE(d) === EPOQUE(d + 9) ? EPOQUE(d) : '?'); ou.push({ d: m.index, f: m.index + m[0].length })
@@ -137,7 +141,7 @@ const estAppart = T => /\b(?:appartements?|apparts?|studios?|studette)\b/.test(T
 
 // --- Vide ou meublé
 const MEUBLE = /\b(?:(non|pas|ni|semi|partiellement)[ -]|un(?=furnished))?(?:meublee?s?|furnished)\b(?: ?: ?(oui|non)\b)?|\bbail mobilite\b/g
-const VIDE = /\b(?:locations?|louee?s?|bail|(?<!en )baux|appartements?|apparts?|logements?|studios?|maisons?|t[1-7]|f[1-7]|pieces?) (?:non meublee?s?|vides?|nue?s?)\b(?! (?:sanitaire|ordure))|\bvides? de (?:tout )?meubles?\b|(?:^|, |\n|- )vides?(?=,|\n|\. | - |$)/g
+const VIDE = /\b(?:locations?|louee?s?|bail|(?<!en )baux|appartements?|apparts?|logements?|studios?|maisons?|t[1-7]|f[1-7]|pieces?) (?:non meublee?s?|vides?|nue?s?)\b(?! (?:sanitaire|ordure))|\bvides? de (?:tout )?meubles?\b|(?:^|, |\n|- |\. )vides?(?=,|\n|\.(?: |$)| - |$)|(?<=\d ?(?:m2|m²),? )vides?\b(?! (?:sanitaire|ordure|ou\b))/g
 /** Location dite par le texte : 'vide' ou 'meuble', et rien si les deux sont dits ou si ce n'est qu'une option. « Loyer nu » veut dire hors charges, pas sans meubles. */
 function lireLocation(T, ou) {
   const vues = new Set()
@@ -263,6 +267,8 @@ function lireGares(texte, T, W, noms, ignores) {
     if (/^ (?:metro|rer|tram|train)(?: (?:station|stop)| \d+[ -]min| is\b| ?[:,(])/.test(T.slice(W[k + n - 1].f))) return k - 1 // « Boucicaut metro station »
     // « Tolbiac 3 min à pied » : un nom de gare qui n'est pas aussi celui d'une commune, suivi d'un temps à pied
     if (/^ ?[:(,]? ?(?:a |est a )?\d+ ?(?:mn|min|minutes?)(?: (?:a )?(?:pieds?|de marche)\b(?! (?:de|du|des)\b| d')|, [^.\n]{0,40}\d ?(?:mn|min|minutes?) a pied)/.test(T.slice(W[k + n - 1].f)) && !(W[k].m === 'la' && W[k + 1]?.m === 'defense') && !/\b(?:rue|avenue|av|boulevard|bd|quai|allees?|place|square|impasse|chemin|cours)(?: (?:de|du|des|la|le|les|d'))* ?$/.test(T.slice(0, W[k].d)) && !noms.communes.get(W[k].m)?.some(e => e.m.length === n && e.m.every((m, i) => W[k + i].m === m))) return k - .5
+    // « proche Croix de Chavaux » : un nom de station en plusieurs mots, qui n'est ni une commune ni un lieu du même nom (« proche Porte de Versailles »)
+    if (n > 1 && /\b(?:proche|(?:tout )?pres|a deux pas|a proximite(?: immediate)?)(?: (?:de la|de l'|de|du|des|d'))? ?$/.test(T.slice(0, W[k].d)) && !/^(?:porte|place|pont|parc|bois|buttes|chateau|hopital|mairie|eglise|stade|cite|universite|jardin|canal|champ|musee)$/.test(W[k].m) && !(W[k].m === 'la' && W[k + 1]?.m === 'defense') && !noms.communes.get(W[k].m)?.some(e => e.m.every((m, i) => W[k + i]?.m === m))) return k - .5
     for (let j = k - 1, sauts = 0; j >= 0 && sauts < 14; j--, sauts++) {
       const entre = T.slice(W[j].f, W[j + 1].d); if (/[;\n]|\. /.test(entre)) return false
       if (pris.has(j)) continue
@@ -282,7 +288,7 @@ function lireGares(texte, T, W, noms, ignores) {
   for (const [i, g] of vues.entries()) {
     const fin = Math.min(vues[i + 1]?.d ?? T.length, T.length), apres = T.slice(g.f, fin).split(/[;\n]|\. |\.$/)[0].slice(0, 70), avant = T.slice(vues[i - 1]?.f ?? 0, g.d).split(/[;\n,(\u2022|]|\. /).at(-1)
     const direct = /\b(?:direct|directe?ment|vers|jusqu|rejoindre)\b/.test(avant) || /^ ?(?:(?:en )?direct|en (?:train|rer|metro|transilien)\b)/.test(apres), e = eloignement(avant.match(/\d+ ?(?:mn|min|minutes?|m|metres|km)\b(?!.*(?:\)| ou | et )).*$/)?.[0] ?? '') ?? eloignement(apres)
-    if (direct || !aPortee(e)) ignores.push(`${g.x} (pas à 10 min à pied au plus)`); else gardees.push(g)
+    if (direct || !aPortee(e)) ignores.push(`${g.x} (trop loin à pied, ou atteinte en train ou en bus)`); else gardees.push(g)
   }
   // une station lue sans être retenue se dit : son temps à pied manque, ou elle n'est pas dans nos horaires
   const villes = reperer(W, noms.communes), dansVille = (d, f) => villes.some(v => d < v.f && f > v.d && (v.d < d || v.f > f)) // « Bussy-Saint-Georges » n'est pas la station Saint-Georges

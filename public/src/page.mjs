@@ -331,7 +331,7 @@ const verifier = () => h('a', { class: 'texte', href: 'https://www.service-publi
 const plafonds = () => plafonds.fait ??= Promise.all([import('./plafond.mjs'), fetch('donnees/plafonds.json').then(r => { if (!r.ok) throw new Error(`plafonds : ${r.status}`); return r.json() })]).catch(e => { plafonds.fait = null; throw e })
 const aujourdhui = () => new Date().toISOString().slice(0, 10)
 /** « 1 200 à 1 650 € » : le bas arrondi vers le bas, le haut vers le haut, à 10 € près. */
-const dePlafond = ({ min, max }, m2) => `${nombre.format(Math.floor(min * m2 / 10) * 10)} à ${euros(Math.ceil(max * m2 / 10) * 10)}`
+const dePlafond = (bas, haut) => `${nombre.format(Math.floor(bas / 10) * 10)} à ${euros(Math.ceil(haut / 10) * 10)}`
 const coinsDe = i => donnees.coins.subarray(8 * donnees.rang.get(i), 8 * donnees.rang.get(i) + 8)
 /** Complète `li` avec les plafonds possibles dans le carré du lieu `p` ; en cas d'échec, le renvoi vers le simulateur reste. */
 function plafondFiche(p, li) {
@@ -339,7 +339,7 @@ function plafondFiche(p, li) {
   plafonds().then(([M, P]) => {
     const S = M.secteursDe(P, M.carre(coinsDe(p.i))).secteurs.filter(s => s.commune === p.code || p.code.startsWith('75') && s.commune.startsWith('75'))
     if (!S.length || M.perime(P, S, aujourdhui())) return
-    const de = location => dePlafond(M.bornes(P, S, { pieces, location }), m2)
+    const de = location => { const { min, max } = M.bornes(P, S, { pieces, location }); return dePlafond(min * m2, max * m2) }
     remplir(li, h('strong', {}, 'Loyer plafonné par la loi : '), `pour ${m2}\u00a0m² en ${pieces[0] === 1 ? 'une ou deux pièces' : 'trois pièces ou plus'}, `, location === 'tous' ? `${de('vide')} vide, ${de('meuble')} meublé` : `${de(location)} ${LOUE[location]}`, ', hors charges, selon l’époque de l’immeuble et le nombre de pièces. Notre estimation compte les charges et ignore ce plafond : ', verifier(), '.')
   }).catch(e => console.warn(e))
   return li
@@ -348,22 +348,23 @@ function plafondFiche(p, li) {
 const numerotee = nom => /^\d+ ?(?:bis|ter|quater|[a-z])? .*\b\d{5}\b/i.test(nom) && !/^\d+ (?:mai|novembre|septembre|juin|juillet|août)\b/i.test(nom)
 /**
  * Le loyer demandé face au plafond ; `points(M)` : où le logement peut être. Rien hors des secteurs concernés.
+ * `rue` : l'adresse n'a pas de numéro ; une rue peut être longue, donc tous les secteurs de sa commune comptent aussi.
  * `code` : sa commune, si on la connaît ; un simple rappel reste si les plafonds manquent ou sont périmés. `zone` : sans adresse, tous les secteurs de sa commune comptent (de chaque commune touchée si on l'ignore), car le logement peut être un peu plus loin que nos carrés.
  */
-function plafondAnnonce(x, { code, sur = true, zone = false }, points) {
+function plafondAnnonce(x, { code, sur = true, zone = false, rue = false }, points) {
   const ou = h('p', { class: 'plafond', hidden: !encadree(code) }, h('strong', {}, 'Loyer plafonné par la loi : '), 'avant de signer, ', verifier(), '.'), m2 = surfaceDe(x), { prix, pieces, location, epoque, charges } = x, appart = x.type === 'appartement', connues = charges !== null && prix > charges, nu = connues ? prix - charges : prix
   if (x === E.annonce && !encadree(code)) $('bati').hidden = !epoque
   plafonds().then(([M, P]) => {
     const { secteurs, dehors: sorti } = M.secteursDe(P, points(M)), dehors = sorti && !(zone && code)
-    const S = !zone ? secteurs : P.secteurs.filter(s => code ? s.commune === code : secteurs.some(v => v.commune === s.commune))
+    const S = rue ? P.secteurs.filter(s => s.commune === code || secteurs.includes(s)) : !zone ? secteurs : P.secteurs.filter(s => code ? s.commune === code : secteurs.some(v => v.commune === s.commune))
     if (!S.length || M.perime(P, S, aujourdhui())) return
     const b = M.bornes(P, S, { pieces: pieces ? [pieces] : undefined, location, epoque, appart }), r = M.juger(b, nu, m2, sur && !dehors && x.m2 !== null)
-    const inconnus = [!sur && 'l’adresse exacte', !epoque && 'l’époque de l’immeuble', !pieces && 'le nombre de pièces', !location && 'vide ou meublé', !appart && S.some(s => P.tables[s.table].length > 1) && 'appartement ou maison'].filter(Boolean), selon = inconnus.length ? ` selon ${enumerer(inconnus)}` : ''
+    const inconnus = [(!sur || rue && new Set(S.map(s => s.table)).size > 1) && 'l’adresse exacte', !epoque && 'l’époque de l’immeuble', !pieces && 'le nombre de pièces', !location && 'vide ou meublé', !appart && S.some(s => P.tables[s.table].length > 1) && 'appartement ou maison'].filter(Boolean), selon = inconnus.length ? ` selon ${enumerer(inconnus)}` : ''
     const logement = `${m2}\u00a0m²${pieces ? `, ${pieces === 4 ? 'quatre pièces ou plus' : pluriel(pieces, 'pièce')}` : ''}${location ? `, ${LOUE[location]}` : ''}${epoque ? `, immeuble ${epoque === 1 || epoque === 4 ? '' : 'de '}${EPOQUES[epoque]}` : ''}`
     const demande = !connues ? '' : charges ? `Hors charges, ce loyer est de ${euros(nu)} (${euros(prix)} moins ${euros(charges)}). ` : `L’annonce demande ${euros(prix)} hors charges. `
     remplir(ou, r.cas === 'dessus' ? [h('strong', {}, `Dépasse de ${euros(r.ecart)} le plafond légal, hors charges. `), `Pour ${logement}, la loi permet au plus ${euros(r.haut)} par mois hors charges, ${inconnus.length ? 'dans le cas le plus favorable au bailleur' : 'complément de loyer à part'}. ${connues ? `${demande}Seul un complément de loyer justifié peut expliquer l’écart` : 'Ce loyer compte les charges : elles, ou un complément de loyer justifié, doivent expliquer tout l’écart'}. Demandez le détail au bailleur et `]
       : r.cas === 'dessous' ? [h('strong', {}, 'Sous le plafond légal. '), `Pour ${logement}, il est d’au moins ${euros(Math.floor(r.bas))} par mois hors charges${inconnus.length ? ', même dans le cas le plus strict' : ''}. ${demande}Pour le connaître exactement, `]
-        : [h('strong', {}, 'Loyer plafonné par la loi : '), `pour ${logement}, ${dePlafond(b, m2)} hors charges${selon}.${dehors ? ' Selon l’endroit exact, ce plafond peut ne pas s’appliquer.' : ''}${prix && sur && !dehors && x.m2 !== null ? connues ? ` ${demande}Il peut donc être permis ou non.` : ' Ce loyer, charges comprises, peut donc être permis ou non.' : ''} Avant de signer, `], verifier(), '.')
+        : [h('strong', {}, 'Loyer plafonné par la loi : '), `pour ${logement}, ${dePlafond(r.bas, r.haut)} hors charges${selon}.${dehors ? ' Selon l’endroit exact, ce plafond peut ne pas s’appliquer.' : ''}${prix && sur && !dehors && x.m2 !== null ? connues ? ` ${demande}Il peut donc être permis ou non.` : ' Ce loyer, charges comprises, peut donc être permis ou non.' : ''} Avant de signer, `], verifier(), '.')
     ou.hidden = false; if (x === E.annonce) $('bati').hidden = false // l'époque ne sert qu'au plafond
   }).catch(e => { console.warn(e) })
   return ou
@@ -491,7 +492,7 @@ const MODES = ['tram', 'métro', 'TER', 'bus'], suite = L => L.length > 1 ? `${L
 /** La réserve sur les parties de trajet sans horaires observés ; `precis` : nomme chaque ligne. Vide si tout est observé. */
 function nonObserve(S, precis) {
   const horaire = [...new Set(S.flatMap(s => s.horaire).map(([ligne, type]) => MODES[type] + (precis && type !== 2 ? ` ${ligne}` : '')))], estime = [...new Set(S.flatMap(s => s.estime))].map(l => `du RER ${l}`)
-  const parties = [horaire.length && `${suite(horaire)}, ${horaire.length > 1 ? 'comptés' : 'compté'} à l’heure`, estime.length && `une partie ${suite(estime)}, aux retards estimés`].filter(Boolean)
+  const parties = [horaire.length && `${suite(horaire)}, ${horaire.length > 1 ? 'comptés' : 'compté'} à l’heure`, estime.length && `une partie ${suite(estime)}, où ils sont estimés`].filter(Boolean)
   return parties.length ? `Sans mesure des retards : ${parties.join(' ; ')}. ` : ''
 }
 /** Un trajet de la fiche ouverte face aux jours rejoués ; rien pour un trajet à pied. */
@@ -674,7 +675,7 @@ function verdict(r) {
       h('h3', {}, !demande ? `Loyer estimé : ${euros(estime)}` : Math.abs(ecart) < 10 ? `${euros(l)}, comme l’estimation` : `${euros(l)}, soit ${euros(Math.abs(ecart))} de ${ecart > 0 ? 'plus' : 'moins'} que l’estimation`),
       h('div', { class: 'echelle', 'aria-hidden': 'true' }, h('span', { style: `left:${cote(r.bas)}%;width:${cote(r.haut) - cote(r.bas)}%` }), h('i', { style: `left:${cote(estime)}%` }), demande && h('b', { style: `left:${cote(l)}%` })),
       h('p', {}, `${r.commune}, ${m2} m², ${loue} : environ ${euros(estime)}, 8 annonces sur 10 ${entre(r)}.`, demande && situerPrix(r.portee)),
-      plafondAnnonce(E.annonce, { code: r.code, sur: numerotee(adresse.nom) }, M => M.disque(adresse.la, adresse.lo, numerotee(adresse.nom) ? 30 : 300))),
+      plafondAnnonce(E.annonce, { code: r.code, sur: /\b\d{5}\b/.test(adresse.nom), rue: !numerotee(adresse.nom) }, M => M.disque(adresse.la, adresse.lo, numerotee(adresse.nom) ? 30 : 300))),
     itineraires(r),
     h('p', { class: 'note' }, 'Trajets calculés depuis cette adresse ; ceux des autres lieux, depuis le centre de leur carré de 200 m.' + (resultat.retour ? ' Chaque durée est la moyenne de l’aller et du retour.' : '') + ' Les autres loyers sont des estimations par commune, et par zone dans Paris, pour un appartement ' + loue + '.', reserves(r, m2)),
     h('ul', { class: 'prudence' }, prudence(r, null, false)),

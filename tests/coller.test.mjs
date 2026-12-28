@@ -85,3 +85,22 @@ test('annonce collée : ce qui n’est pas un logement entier loué au mois est 
   assert.equal(lille.hors, true); assert.match(lille.dit, /Hors d’Île-de-France/)
   assert.equal(lireAnnonce('T2 48 m², 12 rue de Lille 75007 Paris, 1850 € CC', noms).commune.hors, undefined)
 })
+
+test('annonce collée : total détaillé, eau en plus, station « proche », vide et époque en style télégraphique', () => {
+  const lire = t => lireAnnonce(t, noms), loyer = t => { const { valeur, charges, part } = lire(`T2 40 m² Montreuil. ${t}`).loyer; return [valeur, charges, part] }
+  assert.deepEqual(loyer('Loyer : 1 200 € (dont 1 080 € HC et 120 € de charges)'), [1200, 'cc', 120])
+  assert.equal(loyer('Loyer : 1 250 € (dont 1 080 € HC et 120 € de charges)')[0], null, 'un total qui ne tombe pas juste reste douteux')
+  assert.deepEqual(loyer('1 380 € HC + 110 € de charges + 25 € eau'), [1490, 'cc', 110])
+  assert.ok(lire('T2 40 m² Montreuil. 1 380 € HC + 110 € de charges + 25 € eau').ignores.includes('25 € (consommation)'))
+  assert.equal(loyer('900 € HC + 80 € eau et chauffage compris')[0], null, 'sans certitude, rien')
+  const gares = t => lire(t).gares.valeur
+  assert.deepEqual(gares('Montreuil (93100), proche Croix de Chavaux. F2 de 38 m², 985 € cc'), ['Croix de Chavaux'])
+  assert.deepEqual(gares('T2 38 m² proche Maisons-Alfort, 985 € cc'), [], 'une commune n’est pas une station')
+  assert.deepEqual(gares('T2 38 m² Puteaux, proche La Défense, 985 € cc'), [])
+  assert.deepEqual(gares('T2 38 m² Montreuil, proche Croix de Chavaux à 20 min à pied, 985 € cc'), [])
+  const loue = t => lire(t).location.valeur
+  for (const t of ['T2 à Montreuil. Vide. 900 € cc', 'Appartement 41 m² vide, Montreuil, 900 € cc', 'T2 41 m2 vide Montreuil 900 € cc']) assert.equal(loue(t), 'vide', t)
+  for (const t of ['T2 41 m² vide ou meublé Montreuil 900 € cc', 'T2 41 m², vide sanitaire, Montreuil 900 € cc']) assert.equal(loue(t), null, t)
+  assert.equal(lire('T2 40 m² Montreuil 900 € cc, immeuble 1930').epoque.valeur, 1)
+  for (const t of ['immeuble rénové 2015', 'immeuble 1 900 €', 'Appartement 1900 cc']) assert.equal(lire(`T2 40 m² Montreuil, ${t}`).epoque.valeur, null, t)
+})

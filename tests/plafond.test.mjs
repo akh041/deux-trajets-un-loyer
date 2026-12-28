@@ -56,3 +56,10 @@ test('époque et appartement connus : une seule case de l’arrêté reste', () 
     assert.deepEqual(bornes(P, S, { pieces: [n], location, epoque }), { min: Math.min(v, T[1][k][n - 1][epoque - 1]), max: Math.max(v, T[1][k][n - 1][epoque - 1]) })
   }
 })
+test('la fourchette affichée contient toujours le plafond de l’alerte', () => {
+  // Saint-Denis, 27 m² : la fourchette s'arrêtait à 750 € quand l'alerte acceptait 759 €
+  for (const s of new Set(P.secteurs)) for (const m2 of [12, 27, 45]) {
+    const b = bornes(P, [s], { pieces: [1], location: 'vide' }), sans = juger(b, null, m2), avec = juger(b, 5000, m2)
+    assert.ok(avec.cas === 'dessus' && avec.haut >= sans.haut && avec.haut < sans.haut + 1.01 && sans.bas <= b.min * m2)
+  }
+})
