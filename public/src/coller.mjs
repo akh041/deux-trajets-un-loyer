@@ -19,7 +19,7 @@ const pasUneOffre = T => /^\s*(?:loue |location |a louer )?(?:un |une )?(?:parki
 const uneChambre = T => /\bchambre\b[^.\n]{0,40} dans un|\bcolocation ?:|\bchambre\b[^.,\n]{0,40} (?:dans|en|pour)(?: (?:une|la|notre|belle|grande|petite))* coloc|\bchez l'habitant|\bchambre\b[^.\n]{0,60} dans (?:notre|mon) |^[^a-z\d]*(?:(?:a louer|loue|location|belle|grande|jolie|petite|dispo(?:nible)?)[ :,-]*)*chambre\b(?! (?:de (?:bonne|service)|parentale))[^]*\bcoloc/.test(T)
 
 // --- Loyer
-const MONTANT = /(?<![\w,.])(\d{1,3}(?:[ .]\d{3})+|\d+)(?:,(\d{1,2}))? ?(?:€|euros?\b|eur\b|(?<=\d{3} ?)e(?= *(?:cc|tcc|hc|c\.c|h\.c|ttc|charges|par mois|\/ ?mois))|(?<=\d{3} ?)(?=(?:t?cc|hc)\b|\+ ?\d{2,3} ?(?:€|eur|(?:de )?ch))|(?<=\+ ?\d{2,3} ?)(?=(?:de )?ch(?:arges?)?\b))(?! ?(?:\/|par|le|du) ?(?:m2|m²|metre))/g
+const MONTANT = /(?<![\w,.])(\d{1,3}(?:[ .]\d{3})+|\d+)(?:,(\d{1,2}))? ?(?:€|euros?\b|eur\b|(?<=\d{3} ?)e(?= *(?:cc|tcc|hc|c\.c|h\.c|ttc|charges|par mois|\/ ?mois|\+ ?\d))|(?<=\d{3} ?)(?=(?:t?cc|hc)\b|\+ ?\d{2,3} ?(?:€|eur|(?:de )?ch))|(?<=\+ ?\d{2,3} ?)(?=(?:de )?ch(?:arges?)?\b))(?! ?(?:\/|par|le|du) ?(?:m2|m²|metre))/g
 const INCLUS = /\bt?c\.? ?c\b|loyer \+ (?:les )?charges|charges? comp\b|charges? (?:locatives )?(?:et \w+ )?(?:sont )?(?:comprises?|incluses?|inclus)|(?:tout|toutes charges) (?:compris|comprises|inclus)|charges[^.;\n]{0,45}\b(?:inclus|incluses|comprises|compris)\b(?! :? ?non)|\bch\.? (?:comprises?|incluses?)|(?<!not )\b(?:charges|bills|utilities|everything|all) (?:are )?(?:all )?included|\bincl(?:uding|usive|udes|\.)? (?:of )?(?:all )?(?:charges|bills|utilities|service charges)|\ball[ -]in(?:clusive|cluded)?\b/
 const EXCLUS = /\bh\.? ?c\b|hors[ -]charges?|charges? (?:non comprises|non incluses|en sus|en plus)|sans (?:les )?charges|loyer (?:nu|de base)|\b(?:excluding|excl\.?|plus|not including|without) (?:charges|bills|utilities)|(?:charges|bills|utilities) (?:are )?(?:not included|excluded|extra)/
 const AUTRE = [
@@ -70,6 +70,8 @@ function lireLoyer(T, ignores, ou) {
   if (ch.length === 1 && Math.max(...hc, ...seul, ...cc) <= ch[0] * 2) return douteux(`Loyer et charges mal distingués : ${distincts([...cc, ...hc, ...seul, ...ch]).map(euros).join(', ')}.`)
   const borner = r => r.valeur < 200 || r.valeur > 12000 ? douteux(`${euros(r.valeur)} : montant inhabituel pour un loyer mensuel.`) : annuel ? { ...r, dit: 'Loyer annuel divisé par 12.' } : r
   if (cc.length > 1 || hc.length > 1 || ch.length > 1) return plusieurs()
+  // « Loyer de base 1 180 €, complément 150 €, charges 95 €. Total 1 425 € » : le total est la somme exacte de tout le reste
+  if (cc.length && hc.length && ch.length && seul.length && cc[0] === hc[0] + ch[0] + seul.reduce((s, v) => s + v, 0)) return borner({ valeur: cc[0], charges: 'cc', part: ch[0] })
   if (cc.length) {
     const connus = [cc[0], hc[0], ch.length ? cc[0] - ch[0] : null]
     if (somme && Math.abs(somme - cc[0]) > 2 || seul.some(v => !connus.includes(v)) || hc[0] > cc[0]) return plusieurs()

@@ -104,3 +104,10 @@ test('annonce collée : total détaillé, eau en plus, station « proche », vid
   assert.equal(lire('T2 40 m² Montreuil 900 € cc, immeuble 1930').epoque.valeur, 1)
   for (const t of ['immeuble rénové 2015', 'immeuble 1 900 €', 'Appartement 1900 cc']) assert.equal(lire(`T2 40 m² Montreuil, ${t}`).epoque.valeur, null, t)
 })
+
+test('annonce collée : « 850e + 60 de charge », et un total égal à la somme de tout le reste', () => {
+  const loyer = t => { const { valeur, charges, part } = lireAnnonce(t, noms).loyer; return [valeur, charges, part] }
+  assert.deepEqual(loyer('F2 Chelles 41m2 850e + 60 de charge'), [910, 'cc', 60])
+  assert.deepEqual(loyer('T2 40 m² Paris 11. Loyer de base 1 180 €, complément 150 €, charges 95 €. Total 1 425 € par mois'), [1425, 'cc', 95])
+  assert.equal(loyer('T2 40 m² Paris 11. Loyer de base 1 180 €, complément 150 €, charges 95 €. Total 1 500 € par mois')[0], null, 'une somme fausse reste douteuse')
+})

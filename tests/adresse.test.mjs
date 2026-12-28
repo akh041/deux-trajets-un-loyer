@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { complet, chercherGares, developper, evident, numeroPerdu, premierSur, proche, reconnaitre, trier } from '../public/src/adresse.mjs'
+import { autreVoie, complet, chercherGares, desservie, developper, evident, numeroPerdu, premierSur, proche, reconnaitre, trier } from '../public/src/adresse.mjs'
 
 test('résultats d’adresse : ni lieu sans rapport avec le texte, ni doublon d’une gare', () => {
   const lieu = (nom, la, lo) => ({ nom, la, lo, genre: 'lieu' }), rue = { nom: 'Rue de la Gare, 77167 Bagneaux-sur-Loing', la: 48.23, lo: 2.7, genre: 'adresse' }
@@ -86,4 +86,19 @@ test('l’adresse d’une annonce : dans sa commune ou près de sa gare, sans ch
   assert.equal(reconnaitre(L, 'rue de Paris', null, [{ nom: 'Mairie des Lilas', la: 48.8795, lo: 2.4165 }]).lieu, L[2])
   assert.deepEqual(reconnaitre(L, 'rue Victor Hugo', montreuil, []), { lieu: null, plusieurs: false })
   assert.equal(reconnaitre([x('12 Rue de Montreuil, 75011 Paris'), x('12 Rue de Montreuil, 75012 Paris')], '12 rue de Montreuil', { code: '75111', nom: 'Paris 11e' }, []).lieu.nom, '12 Rue de Montreuil, 75011 Paris')
+})
+
+test('une voie d’un autre type n’est jamais prise à la place de celle demandée', () => {
+  const x = nom => ({ nom, la: 48.85, lo: 2.6, genre: 'adresse' }), champs = { code: '77083', nom: 'Champs-sur-Marne' }, bd = x('8 Boulevard de la Republique, 77420 Champs-sur-Marne')
+  assert.deepEqual(reconnaitre([bd], '8 rue de la République', champs, []), { lieu: null, plusieurs: false, voisine: bd.nom })
+  assert.equal(reconnaitre([bd], '8 bd de la République', champs, []).lieu, bd)
+  assert.equal(reconnaitre([bd], '8 bis boulevard de la République', champs, []).lieu, bd)
+  assert.equal(evident([bd], '8 rue de la République Champs-sur-Marne'), undefined); assert.equal(premierSur([bd], '8 rue de la République Champs-sur-Marne'), undefined)
+  assert.equal(evident([bd], '8 bd de la République Champs-sur-Marne'), bd); assert.equal(evident([bd], '8 République Champs-sur-Marne'), bd)
+  for (const [nom, t] of [['Avenue Gabriel Péri', 'av. Gabriel Péri'], ['Place d’Italie', 'pl d’Italie'], ['République', 'place de la République']]) assert.equal(autreVoie(nom, t), false, t)
+})
+
+test('lignes d’une gare : chaque mode, sans les bus s’il y a mieux', () => {
+  assert.equal(desservie([['A', 2], ['D', 2], ['R', 2], ['TER', 2], ['1', 1], ['14', 1], ['24', 3]]), 'train A, D, R, TER · métro 1, 14')
+  assert.equal(desservie([['24', 3]]), 'bus 24')
 })

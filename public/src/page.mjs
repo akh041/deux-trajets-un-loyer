@@ -779,13 +779,17 @@ async function lireColle(malgre = false) {
   try {
     const { lireAnnonce, noms } = await nomsLus(); if (jeton !== lecture) return
     const r = lireAnnonce(texte, noms), { adresse, gares, commune } = r, G = donnees.gares.filter(g => gares.valeur.includes(g.nom)); let point = null, dit = null
-    if (r.loyer.refus && malgre !== true) return remplir(ou, h('p', { class: 'alerte' }, `${r.loyer.dit} Annonce non ajoutée : ce site compare des logements entiers, loués au mois.`), h('div', { class: 'pistes' }, h('button', { type: 'button', onclick: () => lireColle(true) }, 'Lire quand même')))
+    if (r.loyer.refus && malgre !== true) {
+      // l'annonce d'avant rejoint le tableau : ses valeurs, laissées dans le formulaire, passeraient pour celles du texte refusé
+      if (nouvelle) { E.autres = annonces(); E.annonce = vierge(); collee = derniere = null; frappes.forEach(f => f.annuler()); frappes.clear(); afficherAnnonce(true); annoncee() }
+      return remplir(ou, h('p', { class: 'alerte' }, `${r.loyer.dit} Annonce non ajoutée : ce site compare des logements entiers, loués au mois.`), h('div', { class: 'pistes' }, h('button', { type: 'button', onclick: () => lireColle(true) }, 'Lire quand même')))
+    }
     const pied = piedDe(gares.valeur, gares.deduite, r.marches)
     const cle = JSON.stringify([adresse.valeur, gares.valeur, commune.valeur?.code, pied]), deja = !autre && collee === E.annonce && derniere?.cle === cle
     if (adresse.valeur && !commune.hors && !deja) try {
       const t = await localiser(adresse.valeur, commune.valeur, G.map(g => ({ ...g, commune: noms.listeGares.find(x => x.nom === g.nom)?.commune })))
       if (t.lieu) { point = { nom: t.lieu.nom, la: +t.lieu.la.toFixed(5), lo: +t.lieu.lo.toFixed(5) }; dit = t.numero ? `Le n° ${t.numero} est inconnu de l’IGN : le calcul part d’un point de la rue.` : adresse.numero ? null : 'Sans numéro : le calcul part d’un point de la rue.' }
-      else dit = t.plusieurs ? 'Plusieurs rues portent ce nom : précisez dans le champ Adresse.' : 'Introuvable à cet endroit : vérifiez dans le champ Adresse.'
+      else dit = t.voisine ? `L’IGN n’a trouvé ici que « ${t.voisine.split(',')[0]} », une autre voie : si c’est la bonne, tapez-la dans le champ Adresse.` : t.plusieurs ? 'Plusieurs rues portent ce nom : précisez dans le champ Adresse.' : 'Introuvable à cet endroit : vérifiez dans le champ Adresse.'
     } catch (e) { console.warn(e); dit = 'Le service d’adresses ne répond pas : adresse non située.' }
     if (jeton !== lecture) return
     // un point donné par l'IGN loin des gares citées : l'une des deux lectures est fausse
@@ -802,7 +806,7 @@ async function lireColle(malgre = false) {
     if (!avant || avant.location !== r.location.valeur) E.annonce.location = r.location.valeur
     if (!deja) E.annonce.ici = ici
     derniere = { texte, cle, prix, m2, pieces: r.pieces.valeur, epoque: r.epoque.valeur, location: r.location.valeur, marches: r.marches, dit: deja ? derniere.dit : dit }; collee = E.annonce
-    frappes.forEach(f => f.annuler()); frappes.clear(); afficherAnnonce(true); remplir(ou, nouvelle && h('p', { class: 'note' }, 'Annonce ajoutée au tableau, sans toucher aux précédentes.'), compris(r, derniere.dit)); amener = !!E.annonce.ici
+    frappes.forEach(f => f.annuler()); frappes.clear(); afficherAnnonce(true); remplir(ou, nouvelle && h('p', { class: E.annonce.ici ? 'note' : 'alerte' }, E.annonce.ici ? 'Annonce ajoutée au tableau, sans toucher aux précédentes.' : 'Pas encore au tableau : cette annonce y entrera quand son lieu sera connu. Les précédentes sont gardées.'), compris(r, derniere.dit)); amener = !!E.annonce.ici
     if (E.annonce.ici || nouvelle) annoncee(); else { aides(); $('compris').scrollIntoView({ block: 'nearest' }) }
     if (matchMedia('(pointer: coarse)').matches) $('coller').blur() // le clavier du téléphone cacherait le verdict
   } catch (e) { console.warn(e); if (jeton === lecture) remplir(ou, h('p', { class: 'alerte' }, 'La lecture n’a pas pu être chargée. Vérifiez votre connexion, ou remplissez les champs.'), h('div', { class: 'pistes' }, h('button', { type: 'button', onclick: () => lireColle(malgre) }, 'Réessayer'))) }
