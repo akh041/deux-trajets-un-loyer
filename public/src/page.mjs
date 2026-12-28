@@ -136,6 +136,7 @@ const eurosFins = v => `${nombre.format(v)}\u00a0€`
 
 // --- Dialogue avec le calcul : pendant un calcul, seule la dernière demande attend
 const ouvrier = new Worker(new URL('./ouvrier.mjs', import.meta.url), { type: 'module' }), attentes = new Map()
+let tri = 'loyer' // ordre de la liste : du moins cher, ou du plus de logements par mois
 let numero = 0, donnees = null, enPanne = false, relu = true, carte = null, resultat = null, detail = null, mode = 'total', occupe = false, encore = false
 const demander = (type, d) => new Promise((ok, non) => { attentes.set(++numero, { ok, non }); ouvrier.postMessage({ type, id: numero, ...d }) })
 ouvrier.onerror = () => panne('Ce navigateur ne sait pas lancer le calcul. Mettez-le à jour, ou essayez Firefox, Chrome, Edge ou Safari récents.')
@@ -222,7 +223,15 @@ function direCalage({ L, r }) {
 
 // --- Propositions
 const lettre = q => h('span', { class: 'lettre ' + q }, q.toUpperCase())
+const ordre = () => tri === 'loyer' ? 'du moins cher au plus cher' : 'de celui où il se loue le plus à celui où il se loue le moins'
+const choixTri = () => h('div', { class: 'tri', role: 'group', 'aria-label': 'Ordre de la liste' }, [['loyer', 'Moins cher d’abord'], ['chances', 'Plus de logements d’abord']].map(([cle, dit]) => h('button', { type: 'button', 'aria-pressed': String(tri === cle), onclick: () => trier(cle) }, dit)))
+/** Range la liste autrement : les numéros suivent, sur la carte aussi ; la fiche ouverte le reste. */
+async function trier(cle) {
+  tri = cle; montrer(); dessiner(false); $('etat').querySelector('.tri [aria-pressed=true]').focus({ preventScroll: true })
+  if (E.i != null) await ouvrir(E.i, false)
+}
 function montrer() {
+  resultat.propositions.sort((p, q) => tri === 'chances' && q.reloues.budget - p.reloues.budget || p.loyer - q.loyer || p.a - q.a || p.b - q.b)
   const { propositions: P, possibles, nonBattus, aussi, etiquettes, couverts, joignables, debloquer: D, retour, critere } = resultat, etat = $('etat')
   if (!possibles) {
     const loin = joignables.findIndex(x => !x)
@@ -239,12 +248,12 @@ function montrer() {
     vider(); versLieux('Aucun lieu : voir quoi changer'); return
   }
   remplir(etat, h('h2', {}, P.length > 1 ? `${P.length} lieux à comparer` : possibles > 1 ? 'Un lieu se détache' : 'Un seul lieu possible'),
-    h('p', {}, nonBattus > P.length ? `Choisis parmi ${nombre.format(possibles)} dans vos limites, du moins cher au plus cher.` : possibles === 1 ? 'Aucun autre ne tient dans vos limites.' : `${nombre.format(possibles)} lieux tiennent dans vos limites`, possibles > 1 && nonBattus <= P.length && (nonBattus === 1 ? '. Aucun ne fait mieux que celui-ci, ni sur le loyer ni sur les trajets.'
-      : nonBattus === possibles && nonBattus === P.length ? '. Les voici, du moins cher au plus cher.'
-        : `, ${P.length} méritent d’être comparés. Les voici, du moins cher au plus cher.`), ` Loyers estimés, ${ANNONCE.date}, logement ${LOUE[E.location]}. ${retour ? 'Durées : moyenne de l’aller et du retour, attente et avance comprises.' : `Durées jusqu’à ${heure(E.heure)}, avance comprise.`}`),
+    h('p', {}, nonBattus > P.length ? `Choisis parmi ${nombre.format(possibles)} dans vos limites, ${ordre()}.` : possibles === 1 ? 'Aucun autre ne tient dans vos limites.' : `${nombre.format(possibles)} lieux tiennent dans vos limites`, possibles > 1 && nonBattus <= P.length && (nonBattus === 1 ? '. Aucun ne fait mieux que celui-ci, ni sur le loyer ni sur les trajets.'
+      : nonBattus === possibles && nonBattus === P.length ? `. Les voici, ${ordre()}.`
+        : `, ${P.length} méritent d’être comparés. Les voici, ${ordre()}.`), ` Loyers estimés, ${ANNONCE.date}, logement ${LOUE[E.location]}. ${retour ? 'Durées : moyenne de l’aller et du retour, attente et avance comprises.' : `Durées jusqu’à ${heure(E.heure)}, avance comprise.`}`),
     P[0].offres.rare && h('p', { class: 'exemple' }, `Dans vos limites, il n’y a que des communes où presque rien ne se loue à cette taille : moins d’une annonce par mois. Élargissez-les pour en voir d’autres.`),
     P[0].extrapole && h('p', { class: 'exemple' }, `Loyers moins sûrs à ${E.surface}\u00a0m² : l’ANIL n’étudie que 37 et 72\u00a0m².`),
-    E.exemple && h('p', { class: 'exemple' }, 'Adresses d’exemple : remplacez-les par les vôtres.'), bandeau())
+    E.exemple && h('p', { class: 'exemple' }, 'Adresses d’exemple : remplacez-les par les vôtres.'), bandeau(), P.length > 2 && choixTri())
   const partage = P.find(p => p.i === etiquettes.long), titres = new Map() // extrêmes cherchés parmi tous les lieux possibles
   if (P.length > 2) for (const [i, t] of [[etiquettes.cher, 'Le moins cher'], [etiquettes.total, 'Le moins de trajet'], [etiquettes.long, `${Math.max(partage.a, partage.b)}\u00a0min au plus chacun`]].slice(0, ensemble() ? 2 : 3)) titres.set(i, [...(titres.get(i) ?? []), t])
   const max = Math.max(...P.map(p => Math.max(p.a, p.b)))
@@ -260,8 +269,9 @@ function expliquer({ propositions: P, nonBattus, ecartes, retour, critere }) {
     nonBattus > 1 && ['Lieux écartés', `un autre fait au moins aussi bien sur le loyer et les deux trajets, et mieux sur l’un des trois.${nonBattus > P.length ? ` Parmi les ${nombre.format(nonBattus)} restants, nous en montrons ${P.length} pour des priorités différentes ; les autres sont en bas de la liste.` : ''}`],
     ['Durée', `de porte à porte, du départ de chez soi jusqu’à ${heure(E.heure)} : si le train arrive en avance, l’attente compte.${retour ? ` Le soir, de ${heure(retour)} à l’arrivée chez soi. Vos durées maximales valent pour l’aller et pour le retour.` : ''}`],
     critere && [`Durée ${DITE[critere]}`, `${critere === 'souvent' ? 'une fois sur deux au moins, selon l’heure, le trajet ne dure pas plus' : 'neuf fois sur dix au moins, selon l’heure, le trajet ne dure pas plus'}. Vos durées maximales, la carte et le prix des minutes portent sur elle.`],
-    ['Fourchette', `8 annonces sur 10 devraient s’y trouver.${limite('budget') < Infinity ? ' « 6 sur 10 dans votre budget » : la part estimée des annonces de cet endroit à votre loyer maximum ou moins. Nous gardons les lieux où il couvre le loyer estimé, soit environ une annonce sur deux.' : ''} Une part, pas un nombre de logements libres.`],
-    ['Peu d’offres', `moins de ${PEU} annonces par mois dans toute la commune, d’après les annonces de logements vides comptées par l’ANIL de 2019 à septembre 2025. À moins d’une par mois, presque rien ne se loue : ${ecartes ? `${ecartes > 1 ? `${nombre.format(ecartes)} lieux de vos limites sont` : 'un lieu de vos limites est'} dans ce cas, à part en bas de la liste et sans couleur sur la carte` : 'ces lieux passent à part, en bas de la liste'}.`],
+    ['Fourchette', `8 annonces sur 10 devraient s’y trouver.${limite('budget') < Infinity ? ' Nous gardons les lieux où votre loyer maximum couvre le loyer estimé, soit environ une annonce sur deux.' : ''}`],
+    ['Par mois, pour vous', `les appartements d’au moins ${E.surface}\u00a0m²${E.location === 'tous' ? '' : ` ${LOUE[E.location]}s`}${limite('budget') < Infinity ? `, à ${euros(limite('budget'))} ou moins,` : ''} qui se relouent chaque mois dans toute la commune (à Paris, l’arrondissement). Estimé d’après le recensement (Insee) et nos loyers : un ordre de grandeur, pas les annonces du jour. D’autres que vous les cherchent.`],
+    ['Presque rien à louer', `moins d’une annonce par mois dans toute la commune, d’après les annonces de logements vides comptées par l’ANIL de 2019 à septembre 2025 : ${ecartes ? `${ecartes > 1 ? `${nombre.format(ecartes)} lieux de vos limites sont` : 'un lieu de vos limites est'} dans ce cas, à part en bas de la liste et sans couleur sur la carte` : 'ces lieux passent à part, en bas de la liste'}.`],
     ['Mauvais jour', `neuf jours sur dix, le trajet ne dure pas plus, retards compris. D’après 60 vrais jours de 2025 rejoués ; seuls les retards des RER et des Transilien sont connus. Rien n’est écrit sur la fiche fermée jusqu’à ${TOLERANCE}\u00a0min de retard.`],
     ['À d’autres heures', `la durée change avec l’heure, même sans retard : la fiche fermée le dit quand elle dépasse souvent vos limites ou s’allonge d’au moins 10\u00a0min. Nous la calculons toutes les 5 minutes, ${plages(retour)} ; le détail est dans la fiche ouverte.`],
     ['Marge', 'partir d’autant plus tôt évite tout retard, sauf un mauvais jour.'],
@@ -389,14 +399,13 @@ function vraiesOffres(p) {
 /** De bas en haut de la fourchette, à 10 € près. */
 const dizaine = v => nombre.format(Math.round(v / 10) * 10), deBasEnHaut = ({ bas, haut }) => `${dizaine(bas)} à ${dizaine(haut)}\u00a0€`, entre = ({ bas, haut }) => `entre ${dizaine(bas)} et ${dizaine(haut)}\u00a0€`
 /** Une part estimée des annonces, au dixième près : elle n'est pas connue plus finement. */
-const surDix = v => v < .05 ? 'presque aucune' : v >= .95 ? 'presque toutes' : `${Math.round(10 * v)} sur 10`
 const annoncesSurDix = (v, nom = 'annonce') => v < .05 ? `presque aucune ${nom}` : v >= .95 ? `presque toutes les ${nom.replace(/(?= |$)/g, 's')}` : `environ ${pluriel(Math.round(10 * v), nom)} sur 10`
-/** Sur une fiche fermée : la fourchette, et la part des annonces dans le budget s'il y en a un. */
-const aPortee = p => p.portee === null ? [`8 annonces sur 10 ${entre(p)}`] : [`Annonces : ${deBasEnHaut(p)}, `, ...p.portee >= .95 ? [h('strong', {}, 'dans votre budget')] : [h('strong', {}, surDix(p.portee)), ' dans votre budget']]
-const PEU = 3 // annonces par mois dans la commune : en dessous, la fiche fermée le dit
-const parMois = ({ parMois: v }) => v < 1 ? 'moins d’une annonce par mois' : v < PEU ? `moins de ${Math.floor(v) + 1} annonces par mois` : `environ ${pluriel(Math.round(v), 'annonce')} par mois`
-/** Ce que l'ANIL a compté dans la commune : une fréquence passée, et seulement des logements vides. */
-const observees = ({ offres: o, commune }) => [h('strong', {}, `${parMois(o)[0].toUpperCase()}${parMois(o).slice(1)} ${a_(commune)}`), `, tous loyers et quartiers confondus : appartements vides ${petite(E.surface) ? 'd’une ou deux pièces' : 'de trois pièces ou plus'} comptés par l’ANIL de 2019 à septembre 2025. Les meublés s’y ajoutent.`]
+/** Un nombre de logements par mois, arrondi à sa précision : le recensement ne le connaît qu'à moitié près dans une ville moyenne. */
+const combien = v => { const pas = v < 10 ? 1 : v < 30 ? 5 : v < 100 ? 10 : 50; return v < 1 ? 'moins d’un' : `environ ${nombre.format(Math.round(v / pas) * pas)}` }
+/** Sur une fiche fermée : la fourchette, et le nombre de logements à portée qui se libèrent. */
+const aPortee = p => [`De ${deBasEnHaut(p)}, `, h('strong', {}, `${combien(p.reloues.budget)} par mois`), ' pour vous']
+/** Ce qui se reloue dans la commune, d'après le recensement ; la concurrence n'est pas connue. */
+const chances = ({ reloues: r, commune }) => { const b = limite('budget'), v = combien(r.budget); return [h('strong', {}, `${v[0].toUpperCase()}${v.slice(1)} ${v === 'moins d’un' || v.endsWith(' 1') ? 'appartement' : 'appartements'} par mois ${a_(commune)}`), ` pour vous : ${LOUE[E.location]}, ${E.surface}\u00a0m² ou plus${b < Infinity ? `, ${euros(b)} ou moins (${combien(r.tous)} à tous les prix)` : ''}. C’est ce qui se reloue dans ${commune.startsWith('Paris ') ? 'tout l’arrondissement' : 'toute la commune'}, d’après les emménagements du recensement de 2023. Certains se louent sans annonce, et nous ne savons pas combien de personnes les cherchent.`] }
 /** Place d'un loyer demandé parmi les annonces comparables ; aux deux bouts, une mise en garde. `v` : part à ce prix ou moins. */
 const situerPrix = v => v > .975 ? ' Presque aucune annonce comparable n’est aussi chère : vérifiez la surface et les charges.' : v < .025 ? ' Presque aucune annonce comparable n’est aussi peu chère : vérifiez la surface, les charges et le sérieux de l’annonce.'
   : ` D’après nos estimations, ${annoncesSurDix(v, 'annonce comparable')} ${v >= .15 ? 'sont' : v < .05 ? 'n’est' : 'est'} à ce loyer ou moins.`
@@ -419,9 +428,9 @@ function echangeFerme(p) {
   return p.minuteA || p.minuteB || p.minuteTotal ? `Ailleurs, moins de ${PRES.minutes}\u00a0min à gagner.` : 'Aucun lieu n’a un total de trajets plus court.'
 }
 /** Tout ce qu'on sait du loyer d'un lieu, replié en bas de sa fiche : fourchette, volume d'annonces, mises en garde, source. */
-const loyerEnDetail = p => volet(['Le loyer en détail', h('small', {}, `fourchette, annonces par mois, ${encadree(p.code) ? 'plafond légal, ' : ''}source`)],
+const loyerEnDetail = p => volet(['Le loyer en détail', h('small', {}, `fourchette, logements par mois, ${encadree(p.code) ? 'plafond légal, ' : ''}source`)],
   h('p', { class: 'note' }, `Logement ${LOUE[E.location]} de ${E.surface}\u00a0m² : 8 annonces sur 10 devraient être ${entre(p)}${p.extrapole ? ', estimation prolongée au-delà des surfaces étudiées' : ''}.${p.portee === null ? '' : ` Avec ${euros(limite('budget'))} par mois, ${annoncesSurDix(p.portee)} ${p.portee >= .15 ? 'seraient' : p.portee < .05 ? 'ne serait' : 'serait'} à votre portée.`} Ces parts sont estimées.`),
-  h('p', { class: 'note' }, observees(p)), h('ul', { class: 'prudence' }, prudence(p)), h('p', { class: 'note' }, provenance(p), reserves(p)))
+  h('p', { class: 'note' }, chances(p)), h('ul', { class: 'prudence' }, prudence(p)), h('p', { class: 'note' }, provenance(p), reserves(p)))
 /** Une fiche : fermée, l'essentiel en cinq lignes ; ouverte, les trajets d'abord, puis ce qu'ajoute `ouvrir`. */
 function fiche(p, n, max, titres = []) {
   const lignes = ['a', 'b'].map(q => trajet(p, q, max)), heures = h('div', {}, autresHeures(p)), phrase = h('p', { class: 'conclusion' }), dire = () => { const [atout, reserve] = conclure(p, titres); remplir(phrase, h('strong', {}, atout), reserve) }
@@ -433,7 +442,6 @@ function fiche(p, n, max, titres = []) {
       h('span', { class: 'nom' }, h('strong', {}, p.commune), p.repere && h('small', {}, `à ${p.repere.minutes} min à pied ${de_(p.repere.nom)}`)),
       h('span', { class: 'loyer' }, h('strong', {}, euros(p.loyer)))),
     h('p', { class: 'portee' }, aPortee(p)),
-    p.offres.parMois < PEU && h('p', { class: 'offres' }, h('strong', {}, p.offres.rare ? 'Presque rien à louer' : 'Peu d’offres'), ` : ${parMois(p.offres)}`),
     p.commune.startsWith('Paris ') && !E.calage && h('p', { class: 'offres' }, h('strong', {}, 'Loyer incertain'), ' : peut-être 12 à 16\u00a0% de plus'),
     h('div', { class: 'duo' }, (ensemble() ? ['a'] : ['a', 'b']).map(q => h('span', {}, h('span', {}, qui(q)), barre(p, q, max), h('b', {}, duree(p[q]))))),
     phrase,

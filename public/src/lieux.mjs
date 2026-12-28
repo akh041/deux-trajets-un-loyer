@@ -27,7 +27,7 @@ export function lireLieux(ab) {
     [la[i], lo[i]] = versDegres(est[i], nord[i])
   }
   const loyer = ([m2, bas, haut, voisines, annonces], f) => ({ m2: m2 * f, bas: bas * f, haut: haut * f, voisines: !!voisines, annonces })
-  const communes = meta.communes.map(([code, nom, petit, grand, postal, facteur = 1]) => ({ code, nom, postal, facteur, petit: loyer(petit, facteur), grand: loyer(grand, facteur) }))
+  const communes = meta.communes.map(([code, nom, petit, grand, postal, facteur, locations]) => ({ code, nom, postal, facteur, locations: { vide: locations.slice(0, 7), meuble: locations.slice(7) }, petit: loyer(petit, facteur), grand: loyer(grand, facteur) }))
   return { L, communes, est, nord, la, lo, commune: s.commune, locataires: s.locataires }
 }
 

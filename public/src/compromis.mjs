@@ -68,6 +68,21 @@ export const MOIS = 81
 export const petite = surface => surface < Math.sqrt(SURFACE.petit * SURFACE.grand)
 export function offres({ petit, grand }, surface) { const { annonces } = petite(surface) ? petit : grand; return { annonces, parMois: annonces / MOIS, rare: annonces < MOIS } }
 
+/** Classes de surface du recensement (m²) ; les deux bouts, ouverts, sont fermés à 10 et 160 m². */
+const CLASSES = [10, 30, 40, 60, 80, 100, 120, 160]
+/**
+ * Appartements d'au moins `surface` m² reloués par mois dans la commune `c` à `prix` €/mois charges comprises ou moins, d'après `c.locations` (Insee : par an et par classe de surface, voir outils/locations.py).
+ * Dans une classe, les surfaces sont supposées réparties également ; le prix de chaque morceau est celui de son milieu, tous les 5 m² au plus, avec la dispersion des annonces. `ajustement` : facteur de tous les loyers.
+ */
+export function locations(c, surface, location = 'tous', prix = Infinity, ajustement = 1) {
+  let n = 0
+  for (const etat of location === 'tous' ? ['vide', 'meuble'] : [location]) c.locations[etat].forEach((an, k) => {
+    const bas = Math.max(CLASSES[k], surface), haut = CLASSES[k + 1], pas = Math.ceil((haut - bas) / 5)
+    if (an) for (let j = 0; j < pas; j++) n += an / 12 * (haut - bas) / pas / (haut - CLASSES[k]) * (prix < Infinity ? portee(ajuster(loyer(c, bas + (j + .5) * (haut - bas) / pas, etat), ajustement).loi, prix) : 1)
+  })
+  return n
+}
+
 /** Finesse de la comparaison : une minute, dix euros par mois. En dessous, deux lieux se valent, vu la précision des données. */
 export const PAS_LOYER = 10
 

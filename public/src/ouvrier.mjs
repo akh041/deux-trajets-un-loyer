@@ -171,11 +171,11 @@ async function evaluerUne(R, { ici, prix, surface, location }) {
 let etat = null, surfaces, jugees, annonces = [] // dernière recherche ; la même à d'autres surfaces ou locations, et ses annonces déjà jugées ; les dernières demandées
 const domicile = (R, i) => [R.lieu(i), etat.retour && R.soir.lieu(i)]
 
-/** Nom d'une commune, fourchette de son loyer, `portee` (part des annonces à `prix` ou moins, le budget par défaut ; null sans limite) et provenance de l'estimation ; `offres` : annonces comptées par l'ANIL (voir compromis.mjs). */
+/** Nom d'une commune, fourchette de son loyer, `portee` (part des annonces à `prix` ou moins, le budget par défaut ; null sans limite) et provenance de l'estimation ; `offres` : annonces comptées par l'ANIL ; `reloues` : appartements reloués par mois, dans le budget et à tout prix (voir compromis.mjs). */
 function loyerDe(R, c, detail, prix = null) {
   prix ??= etat.limites.budget
-  const { loi, m2, extrapole, offres } = detail[c], { code, nom, postal, facteur, petit, grand } = R.lieux.communes[c]
-  return { code, commune: nomCommune(nom), postal, ...fourchette(loi), portee: prix < Infinity ? portee(loi, prix) : null, m2, extrapole, offres, facteur, voisines: [petit.voisines, grand.voisines] }
+  const { loi, m2, extrapole, offres, reloues } = detail[c], { code, nom, postal, facteur, petit, grand } = R.lieux.communes[c]
+  return { code, commune: nomCommune(nom), postal, ...fourchette(loi), portee: prix < Infinity ? portee(loi, prix) : null, m2, extrapole, offres, reloues: { budget: reloues(etat.limites.budget ?? Infinity), tous: reloues(Infinity) }, facteur, voisines: [petit.voisines, grand.voisines] }
 }
 function decrire(R, p, detail) {
   const vers = m => m && { minutes: m.minutes, euros: m.euros, i: m.vers.i, a: m.vers.a, b: m.vers.b, commune: nomCommune(R.lieux.communes[R.lieux.commune[m.vers.i]].nom), repere: R.repere(R.lieu(m.vers.i)) }

@@ -3,7 +3,7 @@ import { MARCHE_MAX, Trajets } from './trajets.mjs'
 import { tuilesDe } from './rues.mjs'
 import { plan } from './marche.mjs'
 import { simple } from './adresse.mjs'
-import { PAS_LOYER, ajuster, aubaine, battants, choisir, extremes, front, loyer, meilleurs, offres, moinsCher, prixMinute } from './compromis.mjs'
+import { PAS_LOYER, ajuster, aubaine, battants, choisir, extremes, front, locations, loyer, meilleurs, offres, moinsCher, prixMinute } from './compromis.mjs'
 
 export const LOCATAIRES_MIN = 10 // ménages locataires du privé dans un carreau pour qu'il soit proposé
 
@@ -18,9 +18,9 @@ export class Recherche extends Trajets {
   ajouterSoir({ reseau, acces, portes }) { this.soir = new Trajets({ reseau, lieux: this.lieux, acces, rues: { ...this.rues, portes }, soir: true }) }
   /** L'adresse a-t-elle des rues connues à portée de marche ? Sinon, elle est hors d'Île-de-France. */
   couvre({ la, lo }) { return tuilesDe(la, lo, MARCHE_MAX, this.rues.index).length > 0 }
-  /** Loyer mensuel d'une annonce par secteur (€, arrondi) : { detail, mois (par lieu), rares (par lieu : 1 si presque rien ne se loue dans la commune à cette taille, voir `offres`) }. `location` : 'vide', 'meuble' ou 'tous' (voir `loyer`) ; `ajustement` : facteur appliqué à tous les loyers. */
+  /** Loyer mensuel d'une annonce par secteur (€, arrondi) : { detail (`reloues(prix)` : voir `locations`), mois (par lieu), rares (par lieu : 1 si presque rien ne se loue dans la commune à cette taille, voir `offres`) }. `location` : 'vide', 'meuble' ou 'tous' (voir `loyer`) ; `ajustement` : facteur appliqué à tous les loyers. */
   loyers(surface, location = 'tous', ajustement = 1) {
-    const detail = this.lieux.communes.map(c => ({ ...ajuster(loyer(c, surface, location), ajustement), offres: offres(c, surface) })), arrondi = detail.map(d => Math.round(d.mois / PAS_LOYER) * PAS_LOYER)
+    const detail = this.lieux.communes.map(c => ({ ...ajuster(loyer(c, surface, location), ajustement), offres: offres(c, surface), reloues: prix => locations(c, surface, location, prix, ajustement) })), arrondi = detail.map(d => Math.round(d.mois / PAS_LOYER) * PAS_LOYER)
     return { detail, mois: Float64Array.from(this.lieux.commune, c => arrondi[c]), rares: Uint8Array.from(this.lieux.commune, c => detail[c].offres.rare) }
   }
   /**
