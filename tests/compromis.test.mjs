@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { lieux, recherche } from '../outils/publie.mjs'
-import { ANNONCE, GOUTS, PAS_LOYER, choisir, cout, front, loyer, prixMinute } from '../public/src/compromis.mjs'
+import { ANNONCE, GOUTS, PAS_LOYER, choisir, cout, fourchette, front, loyer, portee, prixMinute } from '../public/src/compromis.mjs'
 
 let graine = 20270112
 const hasard = n => { graine = Math.imul(graine ^ graine >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return (graine >>> 0) % n }
@@ -35,7 +35,7 @@ test('loyer : passe par les deux estimations de l’ANIL et croît avec la surfa
   const L = lieux()
   for (const c of L.communes) {
     assert.ok(Math.abs(loyer(c, 37).m2 - c.petit.m2) < 1e-9 && Math.abs(loyer(c, 72).m2 - c.grand.m2) < 1e-9)
-    for (let s = 20, avant = 0; s <= 100; s++) { const x = loyer(c, s); assert.ok(x.mois > avant && x.bas < x.mois && x.mois < x.haut, `${c.nom} ${s}`); avant = x.mois }
+    for (let s = 20, avant = 0; s <= 100; s++) { const x = loyer(c, s); const { bas, haut } = fourchette(x.loi); assert.ok(x.mois > avant && bas < x.mois && x.mois < haut, `${c.nom} ${s}`); avant = x.mois }
   }
 })
 
@@ -43,9 +43,31 @@ test('loyer d’une annonce : vide, meublé ou les deux, à partir de la même e
   const pres = (x, y) => assert.ok(Math.abs(x / y - 1) < 1e-9, `${x} ${y}`)
   for (const c of lieux().communes) for (const s of [20, 37, 52, 100]) {
     const anil = loyer(c, s), v = loyer(c, s, 'vide'), m = loyer(c, s, 'meuble'), t = loyer(c, s, 'tous')
-    for (const cle of ['m2', 'mois', 'bas', 'haut']) { pres(v[cle], anil[cle] * 109.8 / 108.5); pres(m[cle], v[cle] * 1.15) }
+    for (const cle of ['m2', 'mois']) { pres(v[cle], anil[cle] * 109.8 / 108.5); pres(m[cle], v[cle] * 1.15) }
     pres(t.mois, (1 - ANNONCE.part) * v.mois + ANNONCE.part * m.mois) // moyenne des deux, selon leur part dans les annonces
-    assert.ok(t.bas === v.bas && t.haut === m.haut && v.mois < t.mois && t.mois < m.mois)
+    assert.ok(v.mois < t.mois && t.mois < m.mois)
+  }
+})
+
+test('part des annonces à portée : suit l’intervalle de l’ANIL, égale à un tirage au hasard, cohérente avec le budget', () => {
+  const L = lieux(), pres = (x, y, e, dit) => assert.ok(Math.abs(x - y) < e, `${dit} : ${x} au lieu de ${y}`)
+  for (const c of L.communes) for (const [s, brut] of [[37, c.petit], [72, c.grand]]) {
+    // bornes de l'ANIL : 95 % des annonces de son échantillon, dont elle a retiré celles à plus de deux écarts-types ; sans ce retrait, 91,5 %
+    const { loi } = loyer(c, s), dedans = portee(loi, brut.haut * s) - portee(loi, brut.bas * s)
+    pres(dedans, .915, .001, c.nom); pres(portee(loi, brut.m2 * s), .5, .01, c.nom)
+    const e = loi.ecart, garde = p => p >= -2 * e && p <= 2 * e // l'échantillon tronqué a bien l'écart-type publié
+    if (c === L.communes[0]) { let n = 0, d = 0; for (let x = -6 * e; x < 6 * e; x += e / 500) if (garde(x)) { const w = Math.exp(-x * x / 2 / e / e); n += w * x * x; d += w }; pres(Math.sqrt(n / d) * 3.92, Math.log(brut.haut / brut.bas), .001, 'troncature') }
+  }
+  let graine = 7; const u = () => (graine = graine * 48271 % 2147483647) / 2147483647
+  for (const c of [L.communes[0], L.communes[400], L.communes.at(-1)]) for (const location of ['vide', 'meuble', 'tous']) {
+    const { loi, mois } = loyer(c, 45, location), { bas, haut } = fourchette(loi), N = 200000
+    let sous = 0, dans = 0
+    for (let k = 0; k < N; k++) { // une annonce : meublée ou non, puis son écart au loyer médian
+      const [, m] = loi.melange.length < 2 || u() < loi.melange[0][0] ? loi.melange[0] : loi.melange[1], l = m * Math.exp(loi.ecart * Math.sqrt(-2 * Math.log(u())) * Math.cos(2 * Math.PI * u()))
+      sous += l <= mois * 1.07; dans += l >= bas && l <= haut
+    }
+    pres(portee(loi, mois * 1.07), sous / N, .005, `${c.nom} ${location}`); pres(dans / N, .8, .005, `${c.nom} ${location}`)
+    pres(portee(loi, mois), .5, .02, 'au loyer affiché, une annonce sur deux'); assert.ok(portee(loi, 1) < 1e-6 && portee(loi, 1e5) > 1 - 1e-6)
   }
 })
 

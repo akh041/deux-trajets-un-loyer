@@ -12,16 +12,38 @@ const borner = (v, a, b) => Math.min(b, Math.max(a, v))
  */
 export const ANNONCE = { date: 'octobre 2026', hausse: 109.8 / 108.5, meuble: 1.15, part: .55 }
 const { hausse, meuble, part } = ANNONCE
-/** Facteurs du loyer central, du bas et du haut de la fourchette. `tous` : vides et meublés dans leurs proportions, du bas des vides au haut des meublés. */
+/** `m2` : facteur du loyer central. `melange` : [part des annonces, facteur], pour la dispersion ; `tous` réunit vides et meublés dans leurs proportions. */
 export const LOCATIONS = {
-  vide: { m2: hausse, bas: hausse, haut: hausse },
-  meuble: { m2: hausse * meuble, bas: hausse * meuble, haut: hausse * meuble },
-  tous: { m2: hausse * (1 + (meuble - 1) * part), bas: hausse, haut: hausse * meuble },
+  vide: { m2: hausse, melange: [[1, hausse]] },
+  meuble: { m2: hausse * meuble, melange: [[1, hausse * meuble]] },
+  tous: { m2: hausse * (1 + (meuble - 1) * part), melange: [[1 - part, hausse], [part, hausse * meuble]] },
 }
-const BRUT = { m2: 1, bas: 1, haut: 1 }
+const BRUT = { m2: 1, melange: [[1, 1]] }
 
 /**
- * Loyer mensuel charges comprises { m2, mois, bas, haut, extrapole } d'une commune de lieux.bin pour `surface` m².
+ * L'intervalle de l'ANIL doit contenir 95 % des annonces, autour d'un loyer de loi log-normale : il s'étend sur 2 x 1,96 écarts-types.
+ * Mais l'ANIL a retiré les annonces à plus de deux écarts-types de son modèle, ce qui réduit l'écart-type d'une loi normale à 0,88 fois sa valeur : on le rétablit.
+ */
+const INTERVALLE = 2 * 1.96 * .8796
+/** Fonction de répartition de la loi normale centrée réduite, à 1e-7 près (Numerical Recipes, erfc). */
+function normale(x) {
+  const z = Math.abs(x) / Math.SQRT2, t = 1 / (1 + z / 2)
+  const r = t / 2 * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (.37409196 + t * (.09678418 + t * (-.18628806 + t * (.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-.82215223 + t * .17087277)))))))))
+  return x < 0 ? r : 1 - r
+}
+/** Part des annonces à `prix` €/mois ou moins, de 0 à 1. `loi` : { ecart (écart-type du logarithme), melange: [[part, loyer médian]] }, rendue par `loyer`. */
+export const portee = ({ ecart, melange }, prix) => melange.reduce((s, [p, m]) => s + p * normale(Math.log(prix / m) / ecart), 0)
+/** Loyer sous lequel se trouve la part `q` des annonces. */
+export function quantile(loi, q) {
+  let a = loi.melange[0][1] * Math.exp(-6 * loi.ecart), b = loi.melange.at(-1)[1] * Math.exp(6 * loi.ecart)
+  for (let k = 0; k < 50; k++) { const m = (a + b) / 2; if (portee(loi, m) < q) a = m; else b = m }
+  return (a + b) / 2
+}
+/** Fourchette affichée : huit annonces sur dix. */
+export const fourchette = loi => ({ bas: quantile(loi, .1), haut: quantile(loi, .9) })
+
+/**
+ * Loyer mensuel charges comprises { m2, mois, loi (dispersion des annonces, voir `portee`), extrapole } d'une commune de lieux.bin pour `surface` m².
  * `location` : 'vide', 'meuble' ou 'tous' (LOCATIONS) ; sans elle, l'estimation de l'ANIL telle quelle.
  * Entre 37 et 72 m², le loyer au m² suit une puissance de la surface qui passe par les deux estimations de l'ANIL.
  * Au-delà, la pente est bornée ; sous 37 m² elle vaut au moins -0,25, comme à Paris entre une et deux pièces (OLAP 2025).
@@ -31,8 +53,8 @@ export function loyer({ petit, grand }, surface, location) {
   const pente = L(grand.m2 / petit.m2) / L(SURFACE.grand / SURFACE.petit)
   const hors = surface < SURFACE.petit ? (surface / SURFACE.petit) ** borner(pente, -.5, -.25)
     : surface > SURFACE.grand ? (surface / SURFACE.grand) ** borner(pente, -.5, 0) : 1
-  const f = location ? LOCATIONS[location] : BRUT, v = cle => Math.exp((1 - x) * L(petit[cle]) + x * L(grand[cle])) * hors * f[cle], m2 = v('m2')
-  return { m2, mois: m2 * surface, bas: v('bas') * surface, haut: v('haut') * surface, extrapole: hors !== 1 }
+  const f = location ? LOCATIONS[location] : BRUT, v = cle => Math.exp((1 - x) * L(petit[cle]) + x * L(grand[cle])), brut = v('m2') * hors, m2 = brut * f.m2
+  return { m2, mois: m2 * surface, loi: { ecart: L(v('haut') / v('bas')) / INTERVALLE, melange: f.melange.map(([p, k]) => [p, brut * k * surface]) }, extrapole: hors !== 1 }
 }
 
 /** Finesse de la comparaison : une minute, dix euros par mois. En dessous, deux lieux se valent, vu la précision des données. */

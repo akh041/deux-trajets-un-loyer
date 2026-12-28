@@ -4,7 +4,7 @@ import { lireAcces, lireLieux, versDegres } from './lieux.mjs'
 import { lirePortes, tuilesDe } from './rues.mjs'
 import { MARCHE_MAX } from './trajets.mjs'
 import { Recherche, chiffrer, journee } from './recherche.mjs'
-import { battants } from './compromis.mjs'
+import { battants, fourchette, portee } from './compromis.mjs'
 import { lireRetards } from './retards.mjs'
 import { Jours, rejouer } from './jours.mjs'
 
@@ -142,8 +142,8 @@ const reponses = {
 async function evaluerZone(R, { ici, prix, surface, location }) {
   const { quartier, jugerQuartier } = await import('./quartier.mjs'), { lieux, probleme } = await quartier(R, ici.zone)
   if (probleme) return { reponse: { zone: true, probleme } }
-  const cas = aSurface(R, surface, location), r = jugerQuartier(R, cas, lieux, prix), D = lieux.map(i => cas.detail[R.lieux.commune[i]])
-  return { reponse: { ...r, zone: true, probleme, lieux, bas: Math.min(...D.map(d => d.bas)), haut: Math.max(...D.map(d => d.haut)), possibles: cas.lieux.length, partout: r.partout.map(q => decrire(R, q, cas.detail)) } }
+  const cas = aSurface(R, surface, location), r = jugerQuartier(R, cas, lieux, prix), D = [...new Set(lieux.map(i => R.lieux.commune[i]))].map(c => loyerDe(R, c, cas.detail, prix)), P = D.map(d => d.portee)
+  return { reponse: { ...r, zone: true, probleme, lieux, bas: Math.min(...D.map(d => d.bas)), haut: Math.max(...D.map(d => d.haut)), portee: P[0] === null ? null : { min: Math.min(...P), max: Math.max(...P) }, possibles: cas.lieux.length, partout: r.partout.map(q => decrire(R, q, cas.detail)) } }
 }
 /** La dernière recherche, refaite au plus une fois pour chaque surface et chaque location. */
 function aSurface(R, surface, location) {
@@ -158,16 +158,17 @@ async function evaluerUne(R, { ici, prix, surface, location }) {
   const { p, jours, commune, estime, chez, chezSoir, trajets, retours, horaires, nombre, mieux } = r
   return {
     cas, domicile: { chez, chezSoir, l: p.l, trajets, retours },
-    reponse: { ...p, jours, estime, trajets, retours, horaires, nombre, possibles: cas.lieux.length, repere: R.repere(chez), ...loyerDe(R, commune, cas.detail), mieux: mieux.map(q => decrire(R, q, cas.detail)) }
+    reponse: { ...p, jours, estime, trajets, retours, horaires, nombre, possibles: cas.lieux.length, repere: R.repere(chez), ...loyerDe(R, commune, cas.detail, prix), mieux: mieux.map(q => decrire(R, q, cas.detail)) }
   }
 }
 let etat = null, surfaces, jugees, annonces = [] // dernière recherche ; la même à d'autres surfaces ou locations, et ses annonces déjà jugées ; les dernières demandées
 const domicile = (R, i) => [R.lieu(i), etat.retour && R.soir.lieu(i)]
 
-/** Nom d'une commune, fourchette de son loyer et provenance de l'estimation. */
-function loyerDe(R, c, detail) {
-  const { bas, haut, m2, extrapole } = detail[c], { nom, facteur, petit, grand } = R.lieux.communes[c]
-  return { commune: nomCommune(nom), bas, haut, m2, extrapole, facteur, voisines: [petit.voisines, grand.voisines] }
+/** Nom d'une commune, fourchette de son loyer, `portee` (part des annonces à `prix` ou moins, le budget par défaut ; null sans limite) et provenance de l'estimation. */
+function loyerDe(R, c, detail, prix = null) {
+  prix ??= etat.limites.budget
+  const { loi, m2, extrapole } = detail[c], { nom, facteur, petit, grand } = R.lieux.communes[c]
+  return { commune: nomCommune(nom), ...fourchette(loi), portee: prix < Infinity ? portee(loi, prix) : null, m2, extrapole, facteur, voisines: [petit.voisines, grand.voisines] }
 }
 function decrire(R, p, detail) {
   const vers = m => m && { minutes: m.minutes, euros: m.euros, i: m.vers.i, a: m.vers.a, b: m.vers.b, commune: nomCommune(R.lieux.communes[R.lieux.commune[m.vers.i]].nom), repere: R.repere(R.lieu(m.vers.i)) }
