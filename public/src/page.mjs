@@ -441,7 +441,7 @@ function tardifs(J) {
   const qs = ensemble() ? ['a'] : ['a', 'b'], nom = q => ensemble() ? 'A et B' : q.toUpperCase()
   // le pire des deux sens de chacun
   const [x, y] = qs.map(q => ({ q, ...J[q].map((s, k) => ({ n: s ? s.jours - s.aTemps : 0, mot: J[q].length > 1 ? k ? 'soir' : 'matin' : 'jour' })).reduce((x, y) => y.n > x.n ? y : x) })).filter(t => t.n >= SOUVENT_TARD).sort((x, y) => y.n - x.n)
-  return !x ? '' : y?.n === x.n && y.mot === x.mot ? `A et B en retard ${surTant(x)}` : `${nom(x.q)} en retard ${surTant(x)}${y ? `, ${nom(y.q)} moins` : ''}`
+  return !x ? '' : y?.n === x.n && y.mot === x.mot ? `A et B en retard ${surTant(x)}` : `${nom(x.q)} en retard ${surTant(x)}${y ? ` ; ${nom(y.q)} plus rarement` : ''}`
 }
 /** Le principal défaut des trajets, à la suite de l'atout : durée habituelle hors limite, sinon retards fréquents, sinon mauvaise durée. */
 function reserve(p) {
