@@ -19,6 +19,11 @@ export const LOCATIONS = {
   tous: { m2: hausse * (1 + (meuble - 1) * part), melange: [[1 - part, hausse], [part, hausse * meuble]] },
 }
 const BRUT = { m2: 1, melange: [[1, 1]] }
+/**
+ * À Paris, nos sources de contrôle se contredisent : LocService est proche de nos loyers, 123 Loger de 12 à 16 % au-dessus (écarts médians pour une ou deux pièces, voir la méthode).
+ * Les loyers ne sont pas corrigés pour autant, faute de savoir qui a raison ; mais un lieu dont le loyer augmenté de `a` dépasse le budget est signalé « peut-être hors budget ».
+ */
+export const PARIS = { de: 1.12, a: 1.16 }
 
 /**
  * L'intervalle de l'ANIL doit contenir 95 % des annonces, autour d'un loyer de loi log-normale : il s'étend sur 2 x 1,96 écarts-types.

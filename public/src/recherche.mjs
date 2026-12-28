@@ -3,7 +3,7 @@ import { MARCHE_MAX, Trajets } from './trajets.mjs'
 import { tuilesDe } from './rues.mjs'
 import { plan } from './marche.mjs'
 import { simple } from './adresse.mjs'
-import { MINUTE, PAS_LOYER, ajuster, aubaine, battants, choisir, extremes, front, locations, loyer, meilleurs, offres, moinsCher, prixMinute, visiter } from './compromis.mjs'
+import { MINUTE, PARIS, PAS_LOYER, ajuster, aubaine, battants, choisir, extremes, front, locations, loyer, meilleurs, offres, moinsCher, prixMinute, reunis, visiter } from './compromis.mjs'
 
 export const LOCATAIRES_MIN = 10 // ménages locataires du privé dans un carreau pour qu'il soit proposé
 
@@ -18,23 +18,29 @@ export class Recherche extends Trajets {
   ajouterSoir({ reseau, acces, portes }) { this.soir = new Trajets({ reseau, lieux: this.lieux, acces, rues: { ...this.rues, portes }, soir: true }) }
   /** L'adresse a-t-elle des rues connues à portée de marche ? Sinon, elle est hors d'Île-de-France. */
   couvre({ la, lo }) { return tuilesDe(la, lo, MARCHE_MAX, this.rues.index).length > 0 }
-  /** Loyer mensuel d'une annonce par secteur (€, arrondi) : { detail (`reloues(prix)` : voir `locations`), mois (par lieu), rares (par lieu : 1 si presque rien ne se loue dans la commune à cette taille, voir `offres`) }. `location` : 'vide', 'meuble' ou 'tous' (voir `loyer`) ; `ajustement` : facteur appliqué à tous les loyers. */
+  /** Loyer mensuel d'une annonce par secteur (€, arrondi) : { detail (`reloues(prix)` : voir `locations`), mois (par lieu), hauts (par lieu : le même, ou à Paris celui de la source la plus chère, voir `PARIS`), rares (par lieu : 1 si presque rien ne se loue dans la commune à cette taille, voir `offres`) }. Des loyers ajustés sur de vraies annonces n'ont plus cette marge. `location` : 'vide', 'meuble' ou 'tous' (voir `loyer`) ; `ajustement` : facteur appliqué à tous les loyers. */
   loyers(surface, location = 'tous', ajustement = 1) {
-    const detail = this.lieux.communes.map(c => ({ ...ajuster(loyer(c, surface, location), ajustement), offres: offres(c, surface), reloues: prix => locations(c, surface, location, prix, ajustement) })), arrondi = detail.map(d => Math.round(d.mois / PAS_LOYER) * PAS_LOYER)
-    return { detail, mois: Float64Array.from(this.lieux.commune, c => arrondi[c]), rares: Uint8Array.from(this.lieux.commune, c => detail[c].offres.rare) }
+    const detail = this.lieux.communes.map(c => ({ ...ajuster(loyer(c, surface, location), ajustement), offres: offres(c, surface), reloues: prix => locations(c, surface, location, prix, ajustement) })), arrondir = v => Math.round(v / PAS_LOYER) * PAS_LOYER, arrondi = detail.map(d => arrondir(d.mois))
+    if (ajustement === 1) this.lieux.communes.forEach((c, k) => { if (c.code.startsWith('75')) detail[k].cher = arrondir(detail[k].mois * PARIS.a) })
+    return { detail, mois: Float64Array.from(this.lieux.commune, c => arrondi[c]), hauts: Float64Array.from(this.lieux.commune, c => detail[c].cher ?? arrondi[c]), rares: Uint8Array.from(this.lieux.commune, c => detail[c].offres.rare) }
   }
   /**
    * Compromis entre deux tableaux de trajets et le loyer, sous des plafonds facultatifs (minutes, €/mois). `pire` : durées soumises aux plafonds, si ce ne sont pas celles que l'on compare (voir `journee`).
    * Les lieux `rares` ne sont comparés que s'il n'y en a pas d'autres : sinon, un lieu où presque rien ne se loue en battrait d'autres où l'on peut vraiment s'installer. `ecartes` : leur nombre ; `aussi` : ceux que rien ne bat, à montrer à part.
    * `minute` : ce que vaut une minute pour A et pour B, en €/mois. `visite` : le lieu à visiter d'abord et le suivant (voir `visiter`), lieux du front au lieu de rangs ; tous deux sont proposés, le suivant parfois dans les `jumeaux` d'une autre fiche.
+   * `hauts` : voir `loyers`. Si le premier dépasse ainsi le budget, `visite.risque` vaut { loyer, sur } : ce loyer plus haut, et le meilleur des lieux possibles qui resterait dans le budget (null s'il n'y en a pas). Il peut manquer au front, battu par un lieu qui n'est peut-être pas dans le budget.
    */
-  comparer(a, b, mois, { maxA = Infinity, maxB = Infinity, budget = Infinity } = {}, pire = { a, b }, rares = null, minute = { a: MINUTE, b: MINUTE }) {
+  comparer(a, b, mois, { maxA = Infinity, maxB = Infinity, budget = Infinity } = {}, pire = { a, b }, rares = null, minute = { a: MINUTE, b: MINUTE }, hauts = mois) {
     const tous = this.louables.filter(i => pire.a[i] <= maxA && pire.b[i] <= maxB && mois[i] <= budget && a[i] < Infinity && b[i] < Infinity), courants = rares ? tous.filter(i => !rares[i]) : tous, ok = courants.length ? courants : tous
     const F = front(a, b, mois, this.lieux.locataires, ok), aussi = ok.length < tous.length ? front(a, b, mois, this.lieux.locataires, tous.filter(i => rares[i])).filter(p => !battants(F, p).length) : [], code = p => this.lieux.communes[this.lieux.commune[p.i]].code, endroit = p => `${code(p)}|${this.repere(this.lieu(p.i))?.nom}`
     const V = visiter(F, minute, endroit), choisis = choisir(F, code, undefined, undefined, V ? [V.premier, V.second].filter(j => j !== null) : []), { regret } = choisis
     const etiquettes = F.length ? Object.fromEntries(Object.entries(extremes(F)).map(([nom, j]) => [nom, F[j].i])) : {}
     const choix = regrouper(choisis.choix, p => `${endroit(p)}|${p.l}`, V ? [...Object.values(etiquettes), F[V.premier].i] : [])
     const lieu = j => j === null ? null : F[j], visite = V && { ...V, premier: lieu(V.premier), second: lieu(V.second), seuils: Object.fromEntries(Object.entries(V.seuils).map(([q, s]) => [q, { ...s, avant: lieu(s.avant), apres: lieu(s.apres) }])) }
+    if (V && hauts[visite.premier.i] > budget) {
+      const S = front(a, b, mois, this.lieux.locataires, ok.filter(i => hauts[i] <= budget)), v = p => reunis(p, minute)
+      visite.risque = { loyer: hauts[visite.premier.i], sur: S.reduce((m, p) => m && v(m) <= v(p) ? m : p, null) }
+    }
     return { possibles: ok.length, lieux: ok, ecartes: tous.length - ok.length, aussi, front: F, regret, etiquettes, visite, propositions: choix.sort((p, q) => p.l - q.l || (q.i === etiquettes.cher) - (p.i === etiquettes.cher)).map(p => chiffrer(F, p)) } // à loyer égal, le lieu titré « le moins cher » d'abord
   }
   /** Le loyer qui s'écarte le plus de celui du lieu `i` à moins de 500 m, s'il s'en écarte d'au moins 15 % : { l, commune }, sinon null. Les loyers changent d'un coup à la limite d'une zone ; dans la rue, non. */

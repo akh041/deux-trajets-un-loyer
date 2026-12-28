@@ -62,3 +62,22 @@ test('lieu à visiter d’abord : au moins 200 recherches réelles, face à tous
   }
   assert.ok(n >= 200, `${n} recherches`); t.diagnostic(`${n} recherches, ${seuils} seuils, ${fiches} échanges affichés`)
 })
+
+test('Paris au budget : le premier lieu est signalé, avec le meilleur lieu plus sûr, face à un examen de tous les lieux possibles', async t => {
+  const R = recherche(), G = [[48.8919, 2.2385], [48.8411, 2.5878], [48.8606, 2.3470], [48.8443, 2.3743], [48.8986, 2.3322], [48.7252, 2.2586]], T = await Promise.all(G.map(([la, lo]) => R.trajets({ la, lo }, 32400)))
+  let n = 0, signales = 0, seuls = 0, battus = 0
+  for (const [surface, location] of [[25, 'meuble'], [45, 'tous'], [65, 'vide']]) {
+    const { mois, hauts, rares, detail } = R.loyers(surface, location), { commune, communes } = R.lieux
+    for (const i of R.louables) assert.equal(hauts[i], communes[commune[i]].code.startsWith('75') ? Math.round(detail[commune[i]].mois * 1.16 / 10) * 10 : mois[i])
+    assert.deepEqual(R.loyers(surface, location, 1.05).hauts, R.loyers(surface, location, 1.05).mois) // calé sur de vraies annonces : plus de marge
+    for (let x = 0; x < G.length; x++) for (let y = x; y < G.length; y++) for (const budget of [...[26, 29, 32, 35, 38].map(k => k * surface), Infinity]) for (const v of [{ a: 10, b: 10 }, { a: 25, b: 25 }, { a: 40, b: 15 }]) {
+      const max = [16, 25, 40][tirer(3)], limites = { maxA: max, maxB: max, budget }, c = R.comparer(T[x], T[y], mois, limites, undefined, rares, v, hauts); if (!c.possibles) continue
+      n++; const { premier: p, risque: r } = c.visite; assert.deepEqual({ ...R.comparer(T[x], T[y], mois, limites, undefined, rares, v).visite, risque: r }, { ...c.visite, risque: r }) // l'ordre ne change pas
+      if (hauts[p.i] <= budget) { assert.equal(r, undefined); continue }
+      signales++; assert.equal(r.loyer, hauts[p.i]); const cout = i => mois[i] + v.a * T[x][i] + v.b * T[y][i], surs = c.lieux.filter(i => hauts[i] <= budget)
+      if (!surs.length) { seuls++; assert.equal(r.sur, null); continue }
+      assert.ok(hauts[r.sur.i] <= budget && Math.abs(cout(r.sur.i) - Math.min(...surs.map(cout))) < 1e-6); if (!c.front.some(q => q.egaux.includes(r.sur.i))) battus++
+    }
+  }
+  t.diagnostic(`${n} recherches, ${signales} premiers lieux signalés, ${seuls} sans lieu plus sûr, ${battus} lieux plus sûrs hors du front`); assert.ok(n > 150 && signales > 20 && signales - seuls > 10)
+})

@@ -1,7 +1,7 @@
 // La page : lit les réglages, interroge le calcul (ouvrier.mjs) et montre les propositions.
 import { h, remplir } from './dom.mjs'
 import { brancher, complet, localiser, simple } from './adresse.mjs'
-import { ANNONCE, LOCATIONS, MINUTE, PRES, arbitrer, auNiveau, departager, petite, reunis } from './compromis.mjs'
+import { ANNONCE, LOCATIONS, MINUTE, PARIS, PRES, arbitrer, auNiveau, departager, petite, reunis } from './compromis.mjs'
 import { ANNONCES_MAX, LOCATION, EPOQUES, ETATS, AVIS, vierge, sansValeurs, lirePrix, lireM2, lireNom, lireUrl, lireValeur, lireAnnonces, ecrireAnnonces, lireValeurs, ecrireValeurs, nommer, doublon, lireZone, ecrireZone, nommerZone } from './annonces.mjs'
 import * as carnet from './carnet.mjs'
 import { ANNONCES_MIN, caler, lireAjustement } from './calage.mjs'
@@ -247,14 +247,16 @@ const ensembleCoute = ({ a, b, loyer: l }) => reunis({ a, b, l }, resultat.minut
 /** Le lieu à visiter d'abord, le suivant, et ce qui changerait ce choix ; les champs, eux, restent en place. */
 function direPremier() {
   const V = resultat.visite, montre = resultat.propositions.length > 1; $('premier').hidden = !montre; if (!montre) return
-  const { premier: p, second: s, ecart, seuils: { deux, a, b } } = V, lien = m => aller(m, situe(m))
+  const { premier: p, second: s, ecart, risque: r, seuils: { deux, a, b } } = V, lien = m => aller(m, situe(m))
   // au dixième d'euro si le seuil est tout près de la valeur : arrondi à l'euro, il se confondrait avec elle
   const prix = (v, x) => `${decimal.format(Math.abs(v - x) < 1 ? Math.round(10 * v) / 10 : Math.round(v))}\u00a0€`, nomme = m => m.commune === p.commune ? `un autre endroit ${de_(m.commune)}` : m.commune
   const { minute: m } = resultat, dessous = q => q.avant, dessus = q => q.a <= 200 && q.apres // 200 € : la plus grande valeur acceptée
   const bascule = (q, x) => [dessous(q) && `moins de ${prix(q.de, x)} (${nomme(q.avant)})`, dessus(q) && `plus de ${prix(q.a, x)} (${nomme(q.apres)})`].filter(Boolean).join(' ou ')
   const tournants = deux ? [] : [['A', bascule(a, m.a)], ['B', bascule(b, m.b)]].filter(([, t]) => t)
   remplir($('premier-choix'), h('h2', { id: 'premier-titre' }, 'À visiter d’abord : ', aller(p, tri === 'meilleur' ? p.commune : situe(p))),
-    h('p', {}, `${ensemble() ? `${duree(p.a)} chacun` : `${duree(p.a)} pour A, ${duree(p.b)} pour B`}, ${euros(p.loyer)} par mois.`, s && [' ', ecart < .5 ? h('strong', {}, 'À égalité avec ') : ecart < serre() && h('strong', {}, 'Choix serré : '), lien(s), ecart < .5 ? ' : visitez les deux.' : ` suit à ${euros(ecart)} par mois, ${ecart < serre() ? 'moins que la précision de nos estimations. Visitez les deux.' : 'loyer et trajets réunis.'}`]))
+    h('p', {}, `${ensemble() ? `${duree(p.a)} chacun` : `${duree(p.a)} pour A, ${duree(p.b)} pour B`}, ${euros(p.loyer)} par mois.`, s && [' ', ecart < .5 ? h('strong', {}, 'À égalité avec ') : ecart < serre() && h('strong', {}, 'Choix serré : '), lien(s), ecart < .5 ? ' : visitez les deux.' : ` suit à ${euros(ecart)} par mois, ${ecart < serre() ? 'moins que la précision de nos estimations. Visitez les deux.' : 'loyer et trajets réunis.'}`]),
+    r && h('p', { class: 'risque' }, h('strong', {}, 'Peut-être hors budget'), ` : à Paris, les loyers dépassent peut-être les nôtres de ${ECART_PARIS}, soit ici jusqu’à ${euros(r.loyer)}. `,
+      r.sur ? ['Plus sûr : ', lien(r.sur), `, ${euros(r.sur.loyer)}, ${ensemble() ? duree(r.sur.a) : `A ${duree(r.sur.a)}, B ${duree(r.sur.b)}`}.`] : 'Tous les lieux dans vos limites sont dans ce cas.'))
   remplir($('premier-seuils'), !s ? '' : tournants.length ? `Un autre lieu passerait devant si la minute de ${tournants.map(([q, t]) => `${q} valait ${t}`).join(', ou celle de ')}.`
     : !deux || !dessous(deux) && !dessus(deux) ? `Ce lieu reste en tête à tout prix de la minute${deux ? ', le même pour A et pour B' : ''}.`
       : `${[dessous(deux) && `sous ${prix(deux.de, m.a)}`, dessus(deux) && `au-dessus de ${prix(deux.a, m.a)}`].filter(Boolean).map((t, k) => `${k ? t : t[0].toUpperCase() + t.slice(1)}, ${k ? '' : 'ce serait '}${nomme(k || !dessous(deux) ? deux.apres : deux.avant)}`).join(' ; ')}.`)
@@ -313,6 +315,7 @@ function expliquer({ propositions: P, nonBattus, ecartes, retour, critere }) {
     ['Marge', 'partir d’autant plus tôt évite tout retard, sauf un mauvais jour.'],
     P.length > 1 && ['À visiter d’abord', `le plus petit total, loyer et trajets réunis, quand une minute vaut par mois ${euros(resultat.minute.a)} pour A et ${euros(resultat.minute.b)} pour B. C’est aussi l’ordre « Meilleur choix ». Une autre valeur peut donner un autre lieu.`],
     ['Gagner 1\u00a0min au total coûte', 'le loyer en plus, par mois, pour chaque minute gagnée ailleurs sur la somme des deux trajets. Ouvrez la fiche pour voir où, et ce que chacun y gagne. Un lieu est nommé à la place quand, à vos valeurs, il fait mieux : moins cher et plus court au total, ou beaucoup de minutes pour un loyer à peine plus élevé.'],
+    P.some(horsBudget) && ['Loyer peut-être hors budget', `à Paris, un site de location est proche de nos loyers, un autre ${ECART_PARIS} au-dessus. Ce lieu tient dans vos ${euros(limite('budget'))} d’après nous, mais plus avec ${enPcParis(PARIS.a)}\u00a0% de plus. L’ordre de la liste suit toujours le loyer affiché.`],
     ['Loyers', `estimés pour une annonce d’${ANNONCE.date}, charges comprises, ${E.location === 'tous' ? 'en moyenne entre appartements vides et meublés' : `pour un appartement ${LOUE[E.location]}`}, par commune, et par zone dans Paris. Quelques dizaines d’euros d’écart ne suffisent pas à départager deux lieux.${P[0].extrapole ? ` À ${E.surface}\u00a0m², nous prolongeons les chiffres de l’ANIL : le classement des communes peut en dépendre.` : ''}${E.calage ? ` Ils sont ${deplacer(E.calage)}és de ${enPc(E.calage)} d’après des annonces collées.` : ''}`]
   ].filter(Boolean)
   remplir($('lecture').querySelector('dl'), L.map(([t, d]) => h('div', {}, h('dt', {}, t), h('dd', {}, d)))); $('lecture').hidden = false
@@ -379,7 +382,8 @@ const encadree = code => !!code && (code.startsWith('75') || ENCADREES.has(code)
 /** Ce qui peut faire payer plus, ou moins, que l'estimation : à lire avant de s'y fier, donc en dehors des volets sous une annonce. */
 function prudence(p, aFiche = true) {
   const paris = p.commune.startsWith('Paris '), point = (titre, ...suite) => h('li', {}, h('strong', {}, titre), ...suite)
-  return [paris && !E.calage && point('Prévoyez de la marge : ', 'à Paris, un site de location est proche de nos loyers, un autre 12 à 16\u00a0% au-dessus pour une ou deux pièces (', h('a', { class: 'texte', href: 'methode.html#preuve-loyers' }, 'comparaison'), ').'),
+  return [paris && !E.calage && point('Prévoyez de la marge : ', 'à Paris, un site de location est proche de nos loyers, un autre ', ECART_PARIS, ' au-dessus pour une ou deux pièces (', h('a', { class: 'texte', href: 'methode.html#preuve-loyers' }, 'comparaison'), ').',
+      aFiche && p.cher && horsBudget(p) && ` S’il a raison, comptez jusqu’à ${euros(p.cher.loyer)} : avec votre budget, ${annoncesSurDix(p.cher.portee)} à votre portée, au lieu ${p.portee >= .95 ? 'de presque toutes' : `d’${annoncesSurDix(p.portee)}`}.`),
     aFiche && encadree(p.code) && plafondFiche(p, point('Loyer plafonné par la loi : ', 'notre estimation n’en tient pas compte, ', verifier(), '.'))].filter(Boolean)
 }
 
@@ -469,6 +473,9 @@ function echangeFerme(p) {
   if (t.euros) return ['Gagner 1\u00a0min au total coûte : ', h('span', {}, bref(t))]
   return dire(vers(t), `, même loyer, ${chacun(t)}.`)
 }
+/** À Paris, l'écart entre nos loyers et la source la plus chère ; un lieu qui ne tiendrait plus dans le budget à ce niveau (voir `PARIS`). */
+const enPcParis = v => Math.round(100 * (v - 1)), ECART_PARIS = `${enPcParis(PARIS.de)} à ${enPcParis(PARIS.a)}\u00a0%`
+const horsBudget = p => !!p.cher && p.cher.loyer > limite('budget')
 /** Tout ce qu'on sait du loyer d'un lieu, replié en bas de sa fiche : fourchette, volume d'annonces, mises en garde, source. */
 const loyerEnDetail = p => volet(['Le loyer en détail', h('small', {}, `fourchette, logements par mois, ${encadree(p.code) ? 'plafond légal, ' : ''}source`)],
   h('p', { class: 'note' }, `Logement ${LOUE[E.location]} de ${E.surface}\u00a0m² : 8 annonces sur 10 devraient être ${entre(p)}${p.extrapole ? ', estimation prolongée au-delà des surfaces étudiées' : ''}.${p.portee === null ? '' : ` Avec ${euros(limite('budget'))} par mois, ${annoncesSurDix(p.portee)} ${p.portee >= .15 ? 'seraient' : p.portee < .05 ? 'ne serait' : 'serait'} à votre portée.`} Ces parts sont estimées.`),
@@ -484,7 +491,7 @@ function fiche(p, n, max, titres = []) {
       h('span', { class: 'nom' }, h('strong', {}, p.commune), p.repere && h('small', {}, `à ${p.repere.minutes} min à pied ${de_(p.repere.nom)}`)),
       h('span', { class: 'loyer' }, h('strong', {}, euros(p.loyer)))),
     h('p', { class: 'portee' }, aPortee(p)),
-    p.commune.startsWith('Paris ') && !E.calage && h('p', { class: 'offres' }, h('strong', {}, 'Loyer incertain'), ' : peut-être 12 à 16\u00a0% de plus'),
+    p.cher && h('p', { class: 'offres' }, h('strong', {}, horsBudget(p) ? 'Loyer peut-être hors budget' : 'Loyer incertain'), horsBudget(p) ? ` : ${ECART_PARIS} de plus` : ` : peut-être ${ECART_PARIS} de plus`),
     h('div', { class: 'duo' }, (ensemble() ? ['a'] : ['a', 'b']).map(q => h('span', {}, h('span', {}, qui(q)), barre(p, q, max), h('b', {}, duree(p[q]))))),
     phrase,
     p.minuteA !== undefined && h('p', { class: 'minute' }, echangeFerme(p)),

@@ -4,7 +4,7 @@ import { lireAcces, lireLieux, versDegres } from './lieux.mjs'
 import { lirePortes, tuilesDe } from './rues.mjs'
 import { MARCHE_MAX } from './trajets.mjs'
 import { Recherche, chiffrer, journee } from './recherche.mjs'
-import { battants, fourchette, portee } from './compromis.mjs'
+import { PARIS, battants, fourchette, portee } from './compromis.mjs'
 import { residu } from './calage.mjs'
 import { lireRetards } from './retards.mjs'
 import { Jours, rejouer } from './jours.mjs'
@@ -109,15 +109,15 @@ async function trajets(T, adresse, heure, critere, choix) {
 /** Ce que la page montre d'une comparaison `r` (voir `comparer`). */
 const liste = (R, { etiquettes, visite: V, propositions }, detail) => ({
   etiquettes, propositions: propositions.map(p => decrire(R, p, detail)),
-  visite: V && { ...V, premier: nommer(R, V.premier), second: nommer(R, V.second), seuils: Object.fromEntries(Object.entries(V.seuils).map(([q, s]) => [q, { ...s, avant: nommer(R, s.avant), apres: nommer(R, s.apres) }])) }
+  visite: V && { ...V, premier: nommer(R, V.premier), second: nommer(R, V.second), risque: V.risque && { ...V.risque, sur: nommer(R, V.risque.sur) }, seuils: Object.fromEntries(Object.entries(V.seuils).map(([q, s]) => [q, { ...s, avant: nommer(R, s.avant), apres: nommer(R, s.apres) }])) }
 })
 
 const reponses = {
   /** `retour` : heure de départ du travail, ou null pour ne compter que l'aller. `critere` : voir `trajets`. `ajustement` : facteur de tous les loyers. `minute` : voir `comparer`. */
   async chercher(R, { a, b, heure, retour, critere, surface, location, ajustement, limites, minute }) {
-    const debut = performance.now(), vers = async q => journee(await trajets(R, q, heure, critere, R.louables), retour ? await trajets(R.soir, q, retour, critere, R.louables) : null), JA = await vers(a), JB = await vers(b), A = JA.moyenne, B = JB.moyenne, { detail, mois, rares } = R.loyers(surface, location, ajustement)
-    const r = R.comparer(A, B, mois, limites, { a: JA.pire, b: JB.pire }, rares, minute)
-    etat = { a, b, heure, retour, critere, surface, location, ajustement, limites, pire: { a: JA.pire, b: JB.pire }, A, B, JA, JB, detail, mois, rares, lieux: r.lieux, front: r.front, aussi: r.aussi, choix: new Set(r.propositions.map(p => p.i)) }; surfaces = new Map([[`${surface} ${location}`, etat]]); jugees = new Map()
+    const debut = performance.now(), vers = async q => journee(await trajets(R, q, heure, critere, R.louables), retour ? await trajets(R.soir, q, retour, critere, R.louables) : null), JA = await vers(a), JB = await vers(b), A = JA.moyenne, B = JB.moyenne, { detail, mois, hauts, rares } = R.loyers(surface, location, ajustement)
+    const r = R.comparer(A, B, mois, limites, { a: JA.pire, b: JB.pire }, rares, minute, hauts)
+    etat = { a, b, heure, retour, critere, surface, location, ajustement, limites, pire: { a: JA.pire, b: JB.pire }, A, B, JA, JB, detail, mois, hauts, rares, lieux: r.lieux, front: r.front, aussi: r.aussi, choix: new Set(r.propositions.map(p => p.i)) }; surfaces = new Map([[`${surface} ${location}`, etat]]); jugees = new Map()
     const minutes = T => Uint16Array.from(R.louables, i => Math.min(T[i], 65535))
     return {
       retour, critere, pire: retour ? { a: minutes(JA.pire), b: minutes(JB.pire) } : null, possibles: r.possibles, ecartes: r.ecartes, aussi: r.aussi.length, rares: r.ecartes ? Uint8Array.from(R.louables, i => rares[i]) : null, nonBattus: r.front.length, ...liste(R, r, detail), a: minutes(A), b: minutes(B), loyer: Uint16Array.from(R.louables, i => mois[i]),
@@ -126,7 +126,7 @@ const reponses = {
   },
   /** La dernière recherche, rangée avec d'autres valeurs de la minute : rien d'autre n'en dépend, les annonces déjà jugées restent valables. */
   async classer(R, { minute }) {
-    const { A, B, mois, limites, pire, rares, detail } = etat, r = R.comparer(A, B, mois, limites, pire, rares, minute)
+    const { A, B, mois, hauts, limites, pire, rares, detail } = etat, r = R.comparer(A, B, mois, limites, pire, rares, minute, hauts)
     etat.choix = new Set(r.propositions.map(p => p.i)); return liste(R, r, detail)
   },
   /** Les lieux non battus que la sélection ne montre pas. */
@@ -182,11 +182,12 @@ async function evaluerUne(R, { ici, prix, surface, location }) {
 let etat = null, surfaces, jugees, annonces = [] // dernière recherche ; la même à d'autres surfaces ou locations, et ses annonces déjà jugées ; les dernières demandées
 const domicile = (R, i) => [R.lieu(i), etat.retour && R.soir.lieu(i)]
 
-/** Nom d'une commune, fourchette de son loyer, `portee` (part des annonces à `prix` ou moins, le budget par défaut ; null sans limite) et provenance de l'estimation ; `offres` : annonces comptées par l'ANIL ; `reloues` : appartements reloués par mois, dans le budget et à tout prix (voir compromis.mjs). */
+/** Nom d'une commune, fourchette de son loyer, `portee` (part des annonces à `prix` ou moins, le budget par défaut ; null sans limite) et provenance de l'estimation ; `offres` : annonces comptées par l'ANIL ; `reloues` : appartements reloués par mois, dans le budget et à tout prix (voir compromis.mjs) ; `cher` : à Paris, le loyer de la source la plus chère (`loyer`), et la `portee` à ce niveau. */
 function loyerDe(R, c, detail, prix = null) {
   prix ??= etat.limites.budget
   const { loi, m2, extrapole, offres, reloues } = detail[c], { code, nom, postal, facteur, petit, grand } = R.lieux.communes[c]
-  return { code, commune: nomCommune(nom), postal, ...fourchette(loi), portee: prix < Infinity ? portee(loi, prix) : null, m2, extrapole, offres, reloues: { budget: reloues(etat.limites.budget ?? Infinity), tous: reloues(Infinity) }, facteur, voisines: [petit.voisines, grand.voisines] }
+  const cher = detail[c].cher ? { loyer: detail[c].cher, portee: prix < Infinity ? portee(loi, prix / PARIS.a) : null } : null
+  return { cher, code, commune: nomCommune(nom), postal, ...fourchette(loi), portee: prix < Infinity ? portee(loi, prix) : null, m2, extrapole, offres, reloues: { budget: reloues(etat.limites.budget ?? Infinity), tous: reloues(Infinity) }, facteur, voisines: [petit.voisines, grand.voisines] }
 }
 /** De quoi citer un lieu du front ailleurs que sur sa fiche ; null s'il n'y en a pas. */
 const nommer = (R, p) => p && { i: p.i, a: p.a, b: p.b, loyer: p.l, commune: nomCommune(R.lieux.communes[R.lieux.commune[p.i]].nom), repere: R.repere(R.lieu(p.i)) }
