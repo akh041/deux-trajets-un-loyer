@@ -207,16 +207,17 @@ const bandeau = () => E.calage !== 0 && h('div', { class: 'ajuste' }, h('p', {},
   bouton('Annuler', async () => { await ajusterLoyers(0); $('etat').tabIndex = -1; $('etat').focus({ preventScroll: true }) }))
 /** Sous le tableau : ce que les annonces `L`, jugées par `r`, disent de nos loyers, et l'ajustement qu'on peut en tirer. */
 function direCalage({ L, r }) {
-  const X = L.flatMap((x, k) => x.prix && x.m2 && r[k]?.residu && !r[k].probleme && !doublon(x, L.slice(0, k), surfaceDe) ? [r[k].residu] : []), c = caler(X), garde = calage.contains(document.activeElement)
+  const X = L.flatMap((x, k) => x.prix && x.m2 && r[k]?.residu && !r[k].probleme && !doublon(x, L.slice(0, k), surfaceDe) ? [r[k].residu] : []), c = caler(X), garde = corpsCalage.contains(document.activeElement)
   const v = c?.ajustement, n = c?.nombre, sens = c?.ecart > 0 ? 'au-dessus' : 'en dessous', faire = v => `${v > 0 ? 'Relever' : 'Baisser'} nos loyers de ${enPc(v)}`, annuler = () => E.calage !== 0 && bouton('Annuler l’ajustement', () => ajusterLoyers(0))
-  remplir(calage, h('h3', {}, 'Nos loyers face à vos annonces'), ...!c ? [h('p', {}, `Nos estimations sont-elles trop basses, ou trop hautes ? Pour le dire, il faut au moins ${ANNONCES_MIN} annonces différentes avec leur loyer et leur surface${X.length >= ANNONCES_MIN ? ', et pas trop loin de nos estimations' : ` : vous en avez ${X.length || 'zéro'}`}.`), E.calage !== 0 && h('div', { class: 'pistes' }, annuler())] : [
+  remplir(titreCalage, !c || Math.abs(c.ecart) < 1 ? 'Nos loyers face à vos annonces' : h('span', {}, `Vos annonces : ${enPc(c.ecart)} ${c.ecart > 0 ? 'au-dessus de' : 'sous'} nos loyers`, v !== 0 && !E.calage && [' ', h('i', {}, 'ajuster')]))
+  remplir(corpsCalage, ...!c ? [h('p', {}, `Nos estimations sont-elles trop basses, ou trop hautes ? Pour le dire, il faut au moins ${ANNONCES_MIN} annonces différentes avec leur loyer et leur surface${X.length >= ANNONCES_MIN ? ', et pas trop loin de nos estimations' : ` : vous en avez ${X.length || 'zéro'}`}.`), E.calage !== 0 && h('div', { class: 'pistes' }, annuler())] : [
     h('p', {}, h('strong', {}, Math.abs(c.ecart) < 1 ? `Vos ${n} annonces sont au niveau de nos estimations.` : `Vos ${n} annonces sont en moyenne ${enPc(c.ecart)} ${sens} de nos estimations${E.calage ? ' de départ' : ''}.`),
       E.calage && v === E.calage ? ` Tous nos loyers sont ${deplacer(v)}és de ${enPc(v)}.` : E.calage ? ` Tous nos loyers sont ${deplacer(E.calage)}és de ${enPc(E.calage)} ; avec les annonces actuelles, ${v ? `nous proposons ${v > 0 ? '+' : '−'}${enPc(v)}` : 'nous ne proposons plus d’ajustement'}.`
         : v ? ` Nous proposons de ${v > 0 ? 'relever' : 'baisser'} tous nos loyers de ${enPc(v)} seulement : ${n} annonces ne disent pas tout de la région, et l’on colle surtout celles qui plaisent.` : ' L’écart est trop faible ou trop incertain pour corriger nos estimations.'),
     c.exclues > 0 && h('p', { class: 'note' }, `${c.exclues > 1 ? `${c.exclues} annonces, très loin de nos estimations, ne comptent pas : vérifiez leur surface et leurs charges` : 'Une annonce, très loin de nos estimations, ne compte pas : vérifiez sa surface et ses charges'}.`),
     (v || E.calage) !== 0 && h('div', { class: 'pistes' }, v !== 0 && v !== E.calage && bouton(E.calage ? `Passer à ${v > 0 ? '+' : '−'}${enPc(v)}` : faire(v), () => ajusterLoyers(v)), annuler()),
     v !== 0 && !E.calage && h('p', { class: 'note' }, 'La liste, la carte et les verdicts suivront. Vous pourrez annuler. '), h('p', { class: 'note' }, h('a', { href: 'methode.html#calage' }, 'Comment c’est calculé'))])
-  if (garde) calage.querySelector('button')?.focus()
+  if (garde) (corpsCalage.querySelector('button') ?? titreCalage).focus()
 }
 
 // --- Propositions
@@ -880,7 +881,7 @@ const gestes = () => h('div', { class: 'gestes' }, !E.autres.length && suivi(E.a
   !E.annonce.ici && h('button', { type: 'button', onclick: () => ouvrirAnnonce(E.autres[0], E.autres.slice(1)) }, 'Ne pas en ajouter')),
   annonces().length >= ANNONCES_MAX && h('p', { class: 'note' }, `${ANNONCES_MAX} annonces au plus : retirez-en une pour en ajouter.`))
 /** Les valeurs de A et de B : ces champs restent en place quand le tableau est réécrit, pour ne pas perdre la frappe. */
-const haut = h('div'), corps = h('div'), calage = h('div', { class: 'calage' }), accord = h('div', { class: 'accord', role: 'status' }), saisies = {}
+const haut = h('div'), corps = h('div'), titreCalage = h('summary'), corpsCalage = h('div'), calage = h('details', { class: 'calage volet' }, titreCalage, corpsCalage), accord = h('div', { class: 'accord', role: 'status' }), saisies = {}
 const titreValeurs = h('summary'), valeurs = h('details', { class: 'valeurs volet' }, titreValeurs, h('div', { role: 'group', 'aria-label': 'Ce que valent une minute et un m² pour chacun' },
   h('p', {}, 'De votre poche, par mois, combien paieriez-vous pour…'),
   h('div', { class: 'grille' }, h('span'), h('span', {}, 'une minute de moins sur votre trajet'), h('span', {}, 'un m² de plus'),
