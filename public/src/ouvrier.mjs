@@ -74,13 +74,13 @@ const { port1, port2 } = new MessageChannel(), attente = []
 port1.onmessage = () => attente.shift()()
 /** Laisse passer les messages en attente. */
 const souffler = () => new Promise(r => { attente.push(r); port2.postMessage(null) })
-/** Bilan des jours rejoués de chacun des `lieux` face à la dernière recherche, ou des dernières annonces jugées si `lieux` manque : [{ jours, battus, a: [aller, retour], b }] (voir jours.mjs), null pour une annonce hors zone ; null tout court si une autre demande l'a remplacée entre-temps. */
+/** Bilan des jours rejoués de chacun des `lieux` face à la dernière recherche, ou des dernières annonces jugées si `lieux` manque : [{ jours, battus, rival, a: [aller, retour], b }] (voir jours.mjs), null pour une annonce hors zone ; null tout court si une autre demande l'a remplacée entre-temps. */
 async function rejouerJours(R, lieux) {
   const cas = etat, jugees = annonces, change = () => cas !== etat || !lieux && jugees !== annonces
   if (!cas) return null
   const J = await chargerJours(R, ''), JS = cas.retour ? await chargerJours(R.soir, 'soir/') : null
   if (change()) return null
-  const bilans = async (cas, domiciles) => (await rejouer(R, J, JS, cas, domiciles, async () => { await souffler(); if (change()) throw REMPLACEE })).map(({ battus, a, b }) => ({ jours: battus.length, battus: battus.reduce((s, v) => s + v, 0), a, b }))
+  const bilans = async (cas, domiciles) => (await rejouer(R, J, JS, cas, domiciles, async () => { await souffler(); if (change()) throw REMPLACEE })).map(({ battus, rival, a, b }) => ({ jours: battus.length, battus: battus.reduce((s, v) => s + v, 0), rival: rival && { ...nommer(R, rival), jours: rival.jours }, a, b }))
   try {
     if (lieux) {
       const domiciles = []

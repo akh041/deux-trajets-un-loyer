@@ -75,7 +75,7 @@ export async function verifier(t, { a, b, heure, retour, limites, jours }) {
   // les propositions, puis des lieux battus d'avance
   for (const i of [...propositions.map(p => p.i), ...lieux.filter((_, k) => k % 900 === 0)]) { const chez = R.lieu(i), chezSoir = retour && R.soir.lieu(i); domiciles.push({ i, chez, chezSoir, l: mois[i], ...await R.itineraires({ a, b, heure, retour }, chez, chezSoir) }) }
   const resultat = await rejouer(R, J, JS, { a, b, heure, retour, lieux, mois }, domiciles)
-  let paires = 0, suivis = 0, repris = 0, gagnes = 0, battus = 0, doubles = 0, depasses = 0; const connus = [0, 0], vus = new Map() // jours à l'heure et en retard, à 5 min près, parmi les jours suivis à la main
+  const fois = domiciles.map(() => new Map()); let paires = 0, suivis = 0, repris = 0, gagnes = 0, battus = 0, doubles = 0, depasses = 0; const connus = [0, 0], vus = new Map() // jours à l'heure et en retard, à 5 min près, parmi les jours suivis à la main
   for (const j of jours) {
     const durees = []
     for (const q of [a, b]) {
@@ -109,8 +109,17 @@ export async function verifier(t, { a, b, heure, retour, limites, jours }) {
     domiciles.forEach((d, x) => {
       const p = [durees[0](d.i), durees[1](d.i), d.l], bat = P.some(q => q.every((v, k) => v <= p[k]) && q.some((v, k) => v < p[k]))
       assert.equal(!!resultat[x].battus[j], bat, `jour ${j}, lieu ${d.i}`); battus += bat
+      P.forEach((q, y) => { if (q.every((v, k) => v <= p[k]) && q.some((v, k) => v < p[k])) fois[x].set(lieux[y], (fois[x].get(lieux[y]) ?? 0) + 1) })
     })
   }
+  // le rival nommé, sur ces seuls jours : celui qui bat le lieu le plus souvent, le moins cher à égalité
+  const partie = X => X && Object.create(X, { nombre: { value: jours.length }, poser: { value: k => X.poser(jours[k]) } }); let nommes = 0
+  ;(await rejouer(R, partie(J), partie(JS), { a, b, heure, retour, lieux, mois }, domiciles)).forEach(({ rival }, x) => {
+    const [i, n] = [...fois[x]].sort(([i, m], [k, n]) => n - m || mois[i] - mois[k])[0] ?? [null, 0]
+    if (i === null) return assert.equal(rival, null)
+    nommes++; assert.equal(rival.jours, n); assert.equal(fois[x].get(rival.i), n); assert.equal(mois[rival.i], mois[i])
+  })
+  assert.ok(nommes > 3); t.diagnostic(`${nommes} rivaux nommés`)
   // un trajet est « connu » s'il prend un train des lignes suivies ; sinon, rien ne peut le retarder
   resultat.forEach((r, x) => ['a', 'b'].forEach((q, k) => r[q].forEach((s, n) => {
     const { reseau: g } = n ? R.soir : R, suivies = new Set(Array.from(retards[n].evenement)), { etapes } = (n ? domiciles[x].retours : domiciles[x].trajets)[k]; let connu = false

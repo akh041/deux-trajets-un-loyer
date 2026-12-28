@@ -113,8 +113,8 @@ export class Jours {
 /**
  * Rejoue chaque jour pour des `domiciles` [{ chez, chezSoir, l, trajets, retours }] (voir `Recherche.itineraires`) face aux lieux possibles de `recherche`.
  * `J` : les `Jours` du matin ; `JS` : ceux du soir, si la recherche compte un retour. `pause` : attendue entre deux jours, pour laisser passer d'autres calculs.
- * Renvoie pour chacun { battus, a: [aller, retour], b } : `battus[j]` = 1 si, le jour j, un lieu possible faisait mieux (mêmes règles que le front, à l'heure choisie,
- * chacun prenant le meilleur trajet de ce jour-là) ; aller et retour : voir `bilan`, null sans trajet.
+ * Renvoie pour chacun { battus, rival, a: [aller, retour], b } : `battus[j]` = 1 si, le jour j, un lieu possible faisait mieux (mêmes règles que le front, à l'heure choisie,
+ * chacun prenant le meilleur trajet de ce jour-là) ; `rival` : { i, jours }, le lieu qui fait mieux le plus de jours (à égalité, le moins cher), null si aucun ; aller et retour : voir `bilan`, null sans trajet.
  */
 export async function rejouer(R, J, JS, recherche, domiciles, pause = () => {}) {
   const { a, b, heure, retour, lieux, mois } = recherche, sens = [[R, J, heure, 'chez'], ...retour ? [[R.soir, JS, retour, 'chezSoir']] : []]
@@ -124,7 +124,7 @@ export async function rejouer(R, J, JS, recherche, domiciles, pause = () => {}) 
     const { rues, sortie } = await T.but(q, h), pied = T.aPied(q, rues)
     c.push({ T, jours, h, cle, sortie, pied: Float64Array.from(lieux, pied), chez: domiciles.map(d => rues.vers(d[cle].la, d[cle].lo)) })
   } }
-  const n = lieux.length, D = domiciles.length, battus = domiciles.map(() => new Uint8Array(J.nombre)), suivis = domiciles.map(() => cas.map(c => c.map(() => [])))
+  const n = lieux.length, D = domiciles.length, battus = domiciles.map(() => new Uint8Array(J.nombre)), fois = domiciles.map(() => new Uint8Array(n)), suivis = domiciles.map(() => cas.map(c => c.map(() => [])))
   for (let j = 0; j < J.nombre; j++) {
     await pause()
     for (const [, jours] of sens) jours.poser(j)
@@ -143,10 +143,11 @@ export async function rejouer(R, J, JS, recherche, domiciles, pause = () => {}) 
     })
     domiciles.forEach(({ l }, x) => {
       const pa = A[n + x], pb = B[n + x]
-      for (let y = 0; y < n; y++) { const m = mois[lieux[y]]; if (A[y] <= pa && B[y] <= pb && m <= l && (A[y] < pa || B[y] < pb || m < l)) { battus[x][j] = 1; break } }
+      for (let y = 0; y < n; y++) { const m = mois[lieux[y]]; if (A[y] <= pa && B[y] <= pb && m <= l && (A[y] < pa || B[y] < pb || m < l)) { battus[x][j] = 1; fois[x][y]++ } }
     })
   }
-  return domiciles.map((_, x) => ({ battus: battus[x], ...Object.fromEntries(['a', 'b'].map((q, k) => [q, suivis[x][k].map((S, s) => S.length ? { ...bilan(S), ...sens[s][1].reserves((s ? domiciles[x].retours : domiciles[x].trajets)[k]) } : null)])) }))
+  const rival = f => { let r = -1; f.forEach((v, y) => { if (v && (r < 0 || v > f[r] || v === f[r] && mois[lieux[y]] < mois[lieux[r]])) r = y }); return r < 0 ? null : { i: lieux[r], jours: f[r] } }
+  return domiciles.map((_, x) => ({ battus: battus[x], rival: rival(fois[x]), ...Object.fromEntries(['a', 'b'].map((q, k) => [q, suivis[x][k].map((S, s) => S.length ? { ...bilan(S), ...sens[s][1].reserves((s ? domiciles[x].retours : domiciles[x].trajets)[k]) } : null)])) }))
 }
 
 /**

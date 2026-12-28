@@ -559,17 +559,22 @@ async function rejouer(I) {
 }
 /** Écrit dans une fiche ce qu'on sait de son lieu ; rien si le calcul n'est pas fini. */
 const completer = f => { const i = +f.dataset.i; if (resultat.rejoues.has(i)) { direJours(f, resultat.rejoues.get(i), f.p); f.dire() } }
-function direJours(racine, J, p) { for (const e of racine.querySelectorAll('[data-jours]')) { const [q, k, sens] = e.dataset.jours; remplir(e, q === 'm' ? J ? mauvaisJour(J[k][sens], (p.jours?.[k] ?? [p[k]])[+sens]) : 'retards non chargés' : q === 'n' ? J && souventBattu(J) && 'Avec les retards, un autre lieu fait mieux la plupart des jours.' : q === '*' ? J ? resumeJours(J) : 'Retards réels : chargement impossible.' : J && retards(J[q][k])) } }
+function direJours(racine, J, p) { for (const e of racine.querySelectorAll('[data-jours]')) { const [q, k, sens] = e.dataset.jours; remplir(e, q === 'm' ? J ? mauvaisJour(J[k][sens], (p.jours?.[k] ?? [p[k]])[+sens]) : 'retards non chargés' : q === 'n' ? J && souventBattu(J) && ['Avec les retards, ', ...faitMieux(J, 'la plupart des jours', p)] : q === '*' ? J ? resumeJours(J, p) : 'Retards réels : chargement impossible.' : J && retards(J[q][k])) } }
 const souventBattu = ({ jours, battus }) => !resultat.critere && battus > jours / 2 && battus < jours // tous les jours : il l'est déjà sans retard, et la page le dit
+/** « Noisiel (n° 3) fait mieux 43 jours sur 60. » si ce lieu suffit à le dire, sinon « un autre lieu fait mieux …, le plus souvent Noisiel (n° 3). » `p` : le lieu de la fiche, ou une annonce, dont les rivaux n'ont pas toujours les loyers de la recherche. */
+const faitMieux = ({ battus, rival }, quand, p) => {
+  const lieu = p.i !== undefined || memeBase() ? aller(rival, situe(rival)) : h('strong', {}, situe(rival, false))
+  return rival.jours === battus ? [lieu, ` fait mieux ${quand}.`] : [`un autre lieu fait mieux ${quand}, le plus souvent `, lieu, '.']
+}
 /** Pour chacun : les jours à l'heure, le retard médian des autres jours et la marge à prendre ; puis ce qui est supposé, et les jours où un autre lieu faisait mieux. */
-function resumeJours({ jours, battus, a, b }) {
+function resumeJours({ jours, battus, rival, a, b }, p) {
   const L = ensemble() ? [['A et B', a]] : [['A', a], ['B', b]], tous = L.flatMap(([, s]) => s).filter(Boolean)
   const dire = (s, soir) => !s ? 'aucun trajet' : !s.connu ? s.suppose.horaire.length ? 'retards inconnus' : 'tout à pied' : [h('strong', {}, `à l’heure ${enJours(s.aTemps)} sur ${s.jours}`),
     s.aTemps < s.jours && (s.enRetard === Infinity ? ', sinon plus de train connu' : `, sinon environ ${s.enRetard} min de retard`),
     !soir && s.parfois > TOLERANCE && (s.avance === Infinity ? ', marge de plus d’une heure' : `, marge ${s.avance} min`)]
   return [L.map(([nom, S]) => h('span', { class: 'rang' }, `${nom} : `, S.length > 1 ? ['matin ', dire(S[0]), ' ; soir ', dire(S[1], true)].flat() : dire(S[0]), '. ')),
     h('span', { class: 'suppose' }, nonObserve(tous.map(s => s.suppose))),
-    souventBattu({ jours, battus }) && h('span', { class: 'rang' }, `Avec ces retards, un autre lieu fait mieux ${enJours(battus)} sur ${jours}.`)].flat()
+    souventBattu({ jours, battus }) && h('span', { class: 'rang' }, 'Avec ces retards, ', ...faitMieux({ jours, battus, rival }, `${enJours(battus)} sur ${jours}`, p))].flat()
 }
 const MODES = ['tram', 'métro', 'TER', 'bus'], suite = L => L.length > 1 ? `${L.slice(0, -1).join(', ')} et ${L.at(-1)}` : L[0]
 /** La réserve sur les parties de trajet sans horaires observés ; `precis` : nomme chaque ligne. Vide si tout est observé. */
