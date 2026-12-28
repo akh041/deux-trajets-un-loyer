@@ -78,6 +78,12 @@ for a,b,v,deux in zip(W.from_stop_id,W.to_stop_id,W.t,W.is_bidirectional):
     if a in ix:L.append((ix[a],b,None,v));L+=[(ix[a],b,v,None)]*(deux=='1')
     if b in ix:L.append((ix[b],a,v,None));L+=[(ix[b],a,None,v)]*(deux=='1')
 E=pd.DataFrame(L,columns=['arret','rue','entrer','sortir']).groupby(['arret','rue'],as_index=False).min();E=E.assign(lat=E.rue.map(A.stop_lat),lon=E.rue.map(A.stop_lon))
+# arrêt posé par le GTFS à 80 m ou plus des quais de ses lignes (RER A et D de la gare de Lyon, sur les voies de surface) : la marche mesurée du quai à chaque accès remplace le temps officiel
+X=pd.read_csv(os.path.join(ICI,'..','public','mesures','sorties.csv')).assign(arret=lambda x:'IDFM:monomodalStopPlace:'+x.gare_id.astype(str))
+X=q.assign(arret=q.stop_id.map(lambda i:ORIGINE.get(i,i)),ligne=q.route.map(R.route_short_name))[['si','arret','ligne']].drop_duplicates().merge(X,on=['arret','ligne']).groupby(['si','acces_id'],as_index=False)[['marche_s','decalage_m']].mean()
+X=X[X.groupby('si').decalage_m.transform('mean')>=80];E=E.merge(X.rename(columns={'si':'arret','acces_id':'rue'}),'left',['arret','rue'])
+for c in('entrer','sortir'):E[c]=E.marche_s.round().where(E.marche_s.notna()&E[c].notna(),E[c])
+print('arrêts loin de leurs quais',X.si.nunique(),sorted(S.stop_name.iloc[i]+' '+S.index[i][-2:] for i in X.si.unique()),'accès corrigés',int(E.marche_s.notna().sum()),'laissés',int((E.arret.isin(X.si)&E.marche_s.isna()).sum()))
 D=os.path.join(ICI,'..','construit',os.environ.get('PERIODE',''));os.makedirs(D,exist_ok=True)
 E[['arret','lat','lon','entrer','sortir']].to_csv(os.path.join(D,'entrees.csv'),index=False);S.reset_index()[['stop_id']].to_csv(os.path.join(D,'arrets.csv'),index_label='arret');pd.DataFrame([(ix[a],ix[b],v) for a,b,v in MARCHES],columns=['de','vers','secondes']).to_csv(os.path.join(D,'quais.csv'),index=False);print('arrets avec entrees',E.arret.nunique(),'entrees',len(E))
 # correspondances officielles (paires au-dela du rayon conservees par le JS)

@@ -12,7 +12,7 @@
 <main>
 <p><a class="retour" href="./">Retour à la carte</a></p>
 <h1>Méthode et limites</h1>
-<p class="chapo">Sur 496 trajets tirés au hasard, la moitié de nos durées tombent à moins de 0,5 minute de celles d’un autre moteur d’itinéraires, et neuf sur dix à moins de 6,1 minutes. Quelques-unes s’en écartent de plus de 20 minutes.</p>
+<p class="chapo">Sur 496 trajets tirés au hasard, la moitié de nos durées tombent à moins de 0,5 minute de celles d’un autre moteur d’itinéraires, et neuf sur dix à moins de 5,5 minutes. Quelques-unes s’en écartent de plus de 20 minutes.</p>
 <p>Les résultats du contrôle et ce que le site ne fait pas sont ouverts. Touchez un autre titre pour lire sa partie.</p>
 
 <details>
@@ -22,6 +22,7 @@
 <li>Les horaires sont les horaires théoriques du <time data-horaire>mardi 19 janvier 2027</time>, publiés par Île-de-France Mobilités et téléchargés le <time data-telecharge>26 décembre 2026</time>. Les durées ne comptent ni les retards, traités <a href="#retards">à part</a>, ni les grèves. Ils sont repris à peu près tous les mois, par un programme qui refait les données, les compare aux précédentes et ne les publie que si tous les contrôles passent.</li>
 <li>Chaque changement garde 2 minutes de marge, en plus de la marche.</li>
 <li><strong>Dans une grande gare, la marche entre deux trains est mesurée sur une carte, pas chronométrée.</strong> Les horaires publiés y réunissent souvent plusieurs lignes en un seul arrêt, sans dire combien de temps sépare les quais. Nous l’avons calculé dans 72 gares, sur les couloirs et les escaliers d’OpenStreetMap : 1 min 40 du B au C à Saint-Michel, 3 minutes du A au E à La Défense, plus les 2 minutes de marge. Sur 127 changements possibles, 7 sont en partie estimés et 13 le sont entièrement, faute de plan : gare de Lyon vers un TER, par exemple. Quand les deux trains partagent un quai, nous ne comptons que ces 2 minutes, même s’il faut changer de sens. Seul contrôle possible : trois changements dont Île-de-France Mobilités a saisi le temps à la main. Nous y sommes entre 1 minute plus courts et 2 min 30 plus longs. Voir <a href="mesures/changements.csv">les 127 temps</a>.</li>
+<li><strong>Le temps pour sortir d’une gare est celui des horaires publiés, sauf dans dix gares.</strong> Ce temps officiel est calculé à vol d’oiseau, depuis un seul point par gare. À la gare de Lyon, ce point est sur les voies de surface, à 200 m des quais du RER A : la sortie du boulevard Diderot y était à 7 min 30, au lieu de 5 minutes. Quand le point est à 80 m ou plus des quais, nous prenons la marche mesurée sur les couloirs d’OpenStreetMap. C’est le cas à Conflans Fin d’Oise, Ermont - Eaubonne, La Défense, Massy - Palaiseau, Neuilly - Porte Maillot et Rambouillet, et à Paris dans les gares d’Austerlitz, de Lyon, Montparnasse et Saint-Michel, pour une partie de leurs lignes. Là où le point est bien placé, à moins de 25 m des quais, notre mesure et le temps officiel diffèrent de 23 secondes en médiane. Voir <a href="mesures/sorties.csv">les temps par ligne et par sortie</a>.</li>
 <li>Entre deux arrêts voisins, nous prenons le temps de marche d’Île-de-France Mobilités quand il existe. Il vaut souvent 4 minutes et contient sans doute déjà une marge : ces changements sont comptés larges.</li>
 <li>Souvent, plusieurs trajets partent à la même minute et arrivent à temps. La fiche montre le moins pénible : le moins de marche, en comptant un changement comme 5 minutes à pied. Cette valeur est un choix de notre part. Sur les 496 trajets ci-dessous, la marche baisse en moyenne de 32 à 28 minutes par rapport au premier trajet trouvé, avec 0,2 changement de plus et la même durée.</li>
 <li>La marche suit les rues d’OpenStreetMap, à 4,5 km/h. Les escaliers, les feux et les virages ralentissent.</li>
@@ -75,45 +76,44 @@
 <thead><tr><th scope="col">Hypothèse changée</th><th scope="col">À l’heure le matin, à 5 min près<br><small>jours sur 60, en moyenne</small></th><th scope="col">Marge changée de plus de 5 min<br><small>part des trajets</small></th><th scope="col">« Un autre lieu faisait mieux » changé de plus de 5 jours<br><small>part des lieux</small></th></tr></thead>
 <tbody>
 <tr><th scope="row">Aucune</th><td>57</td><td></td><td></td></tr>
-<tr><th scope="row">Trains supprimés au hasard, au taux de 2025</th><td>56</td><td>10 %</td><td>0 %</td></tr>
+<tr><th scope="row">Trains supprimés au hasard, au taux de 2025</th><td>57</td><td>10 %</td><td>0 %</td></tr>
 <tr><th scope="row">Métro, tram et bus parfois en retard</th><td>57</td><td>2 %</td><td>3 %</td></tr>
 <tr><th scope="row">Aucun retard dans les gares sans horaires observés</th><td>58</td><td>8 %</td><td>8 %</td></tr>
-<tr><th scope="row">Retards doublés dans ces gares</th><td>56</td><td>8 %</td><td>3 %</td></tr>
-<tr><th scope="row">Suppressions, métro et bus en retard, retards doublés dans ces gares</th><td>54</td><td>23 %</td><td>8 %</td></tr>
+<tr><th scope="row">Retards doublés dans ces gares</th><td>56</td><td>9 %</td><td>5 %</td></tr>
+<tr><th scope="row">Suppressions, métro et bus en retard, retards doublés dans ces gares</th><td>55</td><td>22 %</td><td>9 %</td></tr>
 </tbody>
 </table>
 </div>
-<p>Le compte des jours où un autre lieu faisait mieux résiste bien. La marge, moins : dans le cas le plus dur, plus d’un trajet sur cinq change de plus de 5 minutes, et la marge médiane passe de 0 à 5 minutes. Prenez-la comme un minimum.</p>
+<p>Le compte des jours où un autre lieu faisait mieux résiste bien. La marge, moins : dans le cas le plus dur, plus d’un trajet sur cinq change de plus de 5 minutes, et la marge médiane passe de 0 à 4 ou 5 minutes. Prenez-la comme un minimum.</p>
 <p>Le taux de suppression est celui que l’ART publie pour chaque ligne, de 1 à 9 % des trains. Pour le métro, le tram et le bus, nous avons inventé un ordre de grandeur, sans source : un métro sur dix a au moins 3 minutes de retard, un tram ou un bus sur dix au moins 5. Les résultats lieu par lieu : <a href="mesures/sensibilite.csv">sensibilité</a> (CSV).</p>
 </details>
 
 <h2>Nos durées face à OpenTripPlanner</h2>
-<p>OpenTripPlanner est un moteur d’itinéraires libre, écrit par d’autres. Il a lu lui-même les mêmes horaires et les mêmes rues, et nos temps de marche entre quais d’une même gare. Nous lui avons posé 500 questions « arriver avant 9 h », tirées au hasard, entre 2 et 40 km, puis les mêmes en sens inverse en partant à 18 h. Quatre allers et six retours n’ont pas de réponse d’un côté ou des deux. Cette comparaison et les autres mesures de cette page ont été faites une fois, sur les horaires du 12 janvier 2027. Elles ne sont pas refaites à chaque reprise des horaires : seuls le sont les tests automatiques et un contrôle de dérive sur 10 destinations.</p>
+<p>OpenTripPlanner est un moteur d’itinéraires libre, écrit par d’autres. Il a lu lui-même les mêmes horaires et les mêmes rues, et nos temps de marche entre quais d’une même gare, ainsi que vers la rue dans les dix gares corrigées. Nous lui avons posé 500 questions « arriver avant 9 h », tirées au hasard, entre 2 et 40 km, puis les mêmes en sens inverse en partant à 18 h. Quatre allers et six retours n’ont pas de réponse d’un côté ou des deux. Cette comparaison et les autres mesures de cette page ont été faites une fois, sur les horaires du 12 janvier 2027. Elles ne sont pas refaites à chaque reprise des horaires : seuls le sont les tests automatiques et un contrôle de dérive sur 10 destinations.</p>
 <div class="defile" tabindex="0" role="region" aria-label="Tableau des écarts">
 <table>
 <thead><tr><th scope="col" rowspan="2">Écart avec Open­Trip­Planner</th><th scope="colgroup" colspan="2">Aller</th><th scope="colgroup" colspan="2">Retour</th></tr>
 <tr><th scope="col">Porte à porte<br><small>496 trajets</small></th><th scope="col">Centre du carré<br><small>387 trajets</small></th><th scope="col">Porte à porte<br><small>494 trajets</small></th><th scope="col">Centre du carré<br><small>387 trajets</small></th></tr></thead>
 <tbody>
-<tr><th scope="row">1 min au plus</th><td>66 %</td><td>36 %</td><td>67 %</td><td>36 %</td></tr>
-<tr><th scope="row">2 min au plus</th><td>77 %</td><td>66 %</td><td>78 %</td><td>66 %</td></tr>
-<tr><th scope="row">5 min au plus</th><td>88 %</td><td>87 %</td><td>89 %</td><td>89 %</td></tr>
-<tr><th scope="row">10 min au plus</th><td>94 %</td><td>94 %</td><td>96 %</td><td>96 %</td></tr>
+<tr><th scope="row">1 min au plus</th><td>68 %</td><td>37 %</td><td>69 %</td><td>37 %</td></tr>
+<tr><th scope="row">2 min au plus</th><td>79 %</td><td>68 %</td><td>79 %</td><td>68 %</td></tr>
+<tr><th scope="row">5 min au plus</th><td>90 %</td><td>87 %</td><td>91 %</td><td>90 %</td></tr>
+<tr><th scope="row">10 min au plus</th><td>94 %</td><td>94 %</td><td>97 %</td><td>96 %</td></tr>
 <tr><th scope="row">Écart médian</th><td>0,5 min</td><td>1,4 min</td><td>0,5 min</td><td>1,4 min</td></tr>
-<tr><th scope="row">Pire écart</th><td>26,8 min</td><td>26,7 min</td><td>31,0 min</td><td>35,4 min</td></tr>
+<tr><th scope="row">Pire écart</th><td>26,8 min</td><td>25,0 min</td><td>31,0 min</td><td>35,4 min</td></tr>
 </tbody>
 </table>
 </div>
 <p>Le site mesure les trajets depuis le centre du carré, comme les colonnes « centre du carré ». Elles ne gardent que les logements situés à moins de 142 m du centre d’un carré habité.</p>
 <h3>D’où viennent les gros écarts</h3>
-<p>À l’aller, de porte à porte, 60 trajets s’écartent de plus de 5 minutes : 41 où nous sommes plus longs, 19 où nous sommes plus courts. Dans 25 cas, un train ou un bus est attrapé de justesse par l’un et raté par l’autre : il suffit de décaler l’arrivée de 2 minutes, ou la marge de changement d’une minute, pour que nos réponses encadrent la sienne. Le pire cas vient de notre limite de 5 minutes de marche entre deux arrêts pendant un changement : avec 15 minutes, l’écart tombe à 1,7 minute. Deux des vingt plus gros écarts restent inexpliqués, l’un en entier, l’autre en partie.</p>
-<p>Au retour, 53 trajets s’écartent de plus de 5 minutes : 30 où nous sommes plus longs, 23 où nous sommes plus courts. Les mêmes essais en encadrent 18, et la limite de 5 minutes de marche en explique 10 autres. Nous n’avons pas établi la cause des 25 restants, dont le pire, à 31 minutes.</p>
+<p>À l’aller, de porte à porte, 52 trajets s’écartent de plus de 5 minutes : 38 où nous sommes plus longs, 14 où nous sommes plus courts. Dans 21 cas, un train ou un bus est attrapé de justesse par l’un et raté par l’autre : il suffit de décaler l’arrivée de 2 minutes, ou la marge de changement d’une minute, pour que nos réponses encadrent la sienne. Le pire cas vient de notre limite de 5 minutes de marche entre deux arrêts pendant un changement : avec 15 minutes, l’écart tombe à 1,7 minute. Deux des vingt plus gros écarts restent inexpliqués, l’un en entier, l’autre en partie.</p>
+<p>Au retour, 44 trajets s’écartent de plus de 5 minutes : 31 où nous sommes plus longs, 13 où nous sommes plus courts. Les mêmes essais en encadrent 14, et la limite de 5 minutes de marche en explique 10 autres. Nous n’avons pas établi la cause des 20 restants, dont le pire, à 31 minutes.</p>
 <h3>Ce que cette comparaison ne prouve pas</h3>
 <ul>
 <li>Nous avons corrigé le moteur en regardant certains des trajets de l’aller. Ce n’est donc pas un test sur des cas jamais vus. Le retour n’a servi à aucune correction, mais il relie les mêmes adresses.</li>
 <li>Les ralentissements aux escaliers, feux et virages reprennent les réglages d’OpenTripPlanner. Un accord sur la marche ne dit pas qu’elle colle à votre allure.</li>
 <li>Les deux moteurs lisent les mêmes horaires : une erreur ou un oubli dans ces horaires peut se retrouver des deux côtés.</li>
-<li><strong>Elle ne juge pas nos temps de marche entre quais</strong>, puisqu’OpenTripPlanner les a reçus de nous. Avec les horaires publiés tels quels, il change de train dans ces gares sans marcher : neuf écarts sur dix restent alors sous 9,1 minutes à l’aller, au lieu de 6,1 (<a href="mesures/brut-aller.csv">aller</a>, <a href="mesures/brut-retour.csv">retour</a>).</li>
-<li>Dans quelques gares, dont La Défense, il passe d’un quai à l’autre par une entrée, jusqu’à 1 min 28 plus vite que notre table. Compter comme lui ne change presque rien : l’écart médian de l’aller passe de 0,50 à 0,49 minute.</li>
+<li><strong>Elle ne juge pas nos temps de marche dans les gares</strong>, puisqu’OpenTripPlanner les a reçus de nous. S’il garde les temps de sortie publiés, neuf écarts sur dix restent sous 6,1 minutes à l’aller, au lieu de 5,5. Avec les horaires publiés tels quels, il change aussi de train sans marcher dans ces gares, et la limite monte à 9,1 minutes (<a href="mesures/brut-aller.csv">aller</a>, <a href="mesures/brut-retour.csv">retour</a>).</li>
 </ul>
 <p>Les chiffres, trajet par trajet : <a href="mesures/paires.csv">les 500 paires</a>, les écarts de l’aller <a href="mesures/ecarts-porte-a-porte.csv">de porte à porte</a> et <a href="mesures/ecarts-depuis-le-carre.csv">depuis le carré</a>, ceux du retour <a href="mesures/soir-porte-a-porte.csv">de porte à porte</a> et <a href="mesures/soir-depuis-le-carre.csv">vers le carré</a> (CSV).</p>
 
