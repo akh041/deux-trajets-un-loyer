@@ -329,11 +329,10 @@ const reserves = (p, m2 = E.surface) => [p.commune.startsWith('Paris ') && ` ${q
 /** Communes où la loi plafonne les loyers, hors Paris : Plaine Commune et Est Ensemble (service-public.gouv.fr, F1314). Pierrefitte-sur-Seine fait partie de Saint-Denis depuis 2025. */
 const ENCADREES = new Set(['93001', '93031', '93039', '93027', '93066', '93070', '93072', '93079', '93059', '93006', '93008', '93010', '93061', '93045', '93048', '93053', '93055', '93063'])
 const encadree = code => !!code && (code.startsWith('75') || ENCADREES.has(code))
-/** Ce qui peut faire payer plus, ou moins, que l'estimation : à lire avant de s'y fier, donc en dehors des volets. `aCote` : un loyer très différent tout près. */
-function prudence(p, aCote, aFiche = true) {
+/** Ce qui peut faire payer plus, ou moins, que l'estimation : à lire avant de s'y fier, donc en dehors des volets sous une annonce. */
+function prudence(p, aFiche = true) {
   const paris = p.commune.startsWith('Paris '), point = (titre, ...suite) => h('li', {}, h('strong', {}, titre), ...suite)
-  return [aCote && point('Attention à l’adresse : ', `à moins de 500 m, ${aCote.commune === p.commune ? 'dans une autre zone' : 'côté ' + aCote.commune}, nous estimons le même logement à ${euros(aCote.l)}.`),
-    paris && !E.calage && point('Prévoyez de la marge : ', 'à Paris, un site de location est proche de nos loyers, un autre 12 à 16\u00a0% au-dessus pour une ou deux pièces (', h('a', { class: 'texte', href: 'methode.html#preuve-loyers' }, 'comparaison'), ').'),
+  return [paris && !E.calage && point('Prévoyez de la marge : ', 'à Paris, un site de location est proche de nos loyers, un autre 12 à 16\u00a0% au-dessus pour une ou deux pièces (', h('a', { class: 'texte', href: 'methode.html#preuve-loyers' }, 'comparaison'), ').'),
     aFiche && encadree(p.code) && plafondFiche(p, point('Loyer plafonné par la loi : ', 'notre estimation n’en tient pas compte, ', verifier(), '.'))].filter(Boolean)
 }
 
@@ -419,7 +418,11 @@ function echangeFerme(p) {
   if (gains.length) return ['Gagner 1\u00a0min coûte : ', ...gains.map(([q, m]) => h('span', {}, qui(q), ` ${bref(m)}`))]
   return p.minuteA || p.minuteB || p.minuteTotal ? `Ailleurs, moins de ${PRES.minutes}\u00a0min à gagner.` : 'Aucun lieu n’a un total de trajets plus court.'
 }
-/** Une fiche : fermée, l'essentiel en cinq lignes ; ouverte, les durées et les retards au complet, puis ce qu'ajoute `ouvrir`. */
+/** Tout ce qu'on sait du loyer d'un lieu, replié en bas de sa fiche : fourchette, volume d'annonces, mises en garde, source. */
+const loyerEnDetail = p => volet(['Le loyer en détail', h('small', {}, `fourchette, annonces par mois, ${encadree(p.code) ? 'plafond légal, ' : ''}source`)],
+  h('p', { class: 'note' }, `Logement ${LOUE[E.location]} de ${E.surface}\u00a0m² : 8 annonces sur 10 devraient être ${entre(p)}${p.extrapole ? ', estimation prolongée au-delà des surfaces étudiées' : ''}.${p.portee === null ? '' : ` Avec ${euros(limite('budget'))} par mois, ${annoncesSurDix(p.portee)} ${p.portee >= .15 ? 'seraient' : p.portee < .05 ? 'ne serait' : 'serait'} à votre portée.`} Ces parts sont estimées.`),
+  h('p', { class: 'note' }, observees(p)), h('ul', { class: 'prudence' }, prudence(p)), h('p', { class: 'note' }, provenance(p), reserves(p)))
+/** Une fiche : fermée, l'essentiel en cinq lignes ; ouverte, les trajets d'abord, puis ce qu'ajoute `ouvrir`. */
 function fiche(p, n, max, titres = []) {
   const lignes = ['a', 'b'].map(q => trajet(p, q, max)), heures = h('div', {}, autresHeures(p)), phrase = h('p', { class: 'conclusion' }), dire = () => { const [atout, reserve] = conclure(p, titres); remplir(phrase, h('strong', {}, atout), reserve) }
   if (!p.horaires) demander('selonHeure', { i: p.i }).catch(e => { console.warn(e); return null }).then(H => { p.horaires = H; dire(); remplir(heures, autresHeures(p)); if (resultat.rejoues.has(p.i)) lignes.forEach(l => direJours(l, resultat.rejoues.get(p.i), p)) })
@@ -434,15 +437,12 @@ function fiche(p, n, max, titres = []) {
     p.commune.startsWith('Paris ') && !E.calage && h('p', { class: 'offres' }, h('strong', {}, 'Loyer incertain'), ' : peut-être 12 à 16\u00a0% de plus'),
     h('div', { class: 'duo' }, (ensemble() ? ['a'] : ['a', 'b']).map(q => h('span', {}, h('span', {}, qui(q)), barre(p, q, max), h('b', {}, duree(p[q]))))),
     phrase,
-    p.minuteA !== undefined && h('p', { class: p.minuteA || p.minuteB || p.minuteTotal || p.moinsCher ? 'minute repris' : 'minute' }, echangeFerme(p)),
+    p.minuteA !== undefined && h('p', { class: 'minute' }, echangeFerme(p)),
     h('div', { class: 'detail', hidden: true },
-      h('div', { class: 'place' }),
-      h('p', { class: 'fourchette' }, `Logement ${LOUE[E.location]} de ${E.surface}\u00a0m² : 8 annonces sur 10 devraient être ${entre(p)}${p.extrapole ? ', estimation prolongée au-delà des surfaces étudiées' : ''}.${p.portee === null ? '' : ` Avec ${euros(limite('budget'))} par mois, ${annoncesSurDix(p.portee)} ${p.portee >= .15 ? 'seraient' : p.portee < .05 ? 'ne serait' : 'serait'} à votre portée.`} Ces parts sont estimées.`),
-      h('p', { class: 'fourchette' }, observees(p)),
-      h('p', { class: 'battu', 'data-jours': 'n' }),
-      h('ul', { class: 'prudence' }),
       lignes,
       selon(heures),
+      h('p', { class: 'battu', 'data-jours': 'n' }),
+      h('div', { class: 'place' }),
       h('div', { class: 'suite' }))), { dire, p })
 }
 const PHRASE = 50, DEBORDE = 62 // caractères sur un téléphone : une ligne avec le titre abrégé ; au-delà, deux lignes à coup sûr
@@ -581,7 +581,7 @@ function barres(q, { heures, valeurs }, retour) {
 }
 /** Ouvre la fiche du lieu `i`. `depuis` : 'liste' (la fiche est sous les yeux), 'carte', 'lien' (d'une autre fiche), ou false (rien ne doit bouger). */
 async function ouvrir(i, depuis = 'carte') {
-  const r = await demander('detailler', { i })
+  const r = await demander('detailler', { i }), hauteur = () => document.querySelector(`.fiche[data-i="${i}"]`)?.getBoundingClientRect().top ?? 0, avant = hauteur()
   E.i = i; E.touche = true; detail = r; ecrireLien()
   document.querySelectorAll('.fiche').forEach(f => { f.classList.remove('ouverte'); f.querySelector('.tete').setAttribute('aria-expanded', 'false'); f.querySelector('.detail').hidden = true })
   remplir($('ailleurs'))
@@ -598,6 +598,7 @@ async function ouvrir(i, depuis = 'carte') {
   const pourDeux = m => { const L = ['a', 'b'].filter(q => p[q] > m[q]); return [L.flatMap(q => [lettre(q), ' ']), ...echange({ ...m, minutes: p.a + p.b - m.a - m.b }, ensemble() ? `${p.a - m.a} min de moins` : L.map((q, k) => `${p[q] - m[q]}${k ? '' : ' min de moins'} pour ${q.toUpperCase()}`).join(' et '))].flat() }
   const depasse = depassements(p, p.loyer)
   remplir(d.querySelector('.place'), !r.propose && h('p', { class: 'verdict' }, depasse.length > 0 && `Hors de vos limites : ${enumerer(depasse)}. `, r.mieux ? ['Mieux ou aussi bien sur tout : ', aller(r.mieux, situe(r.mieux)), `, ${euros(r.mieux.loyer)}, ${r.mieux.a} min pour A et ${r.mieux.b} min pour B.`] : depasse.length ? '' : 'Aucun lieu dans vos limites ne fait mieux à la fois sur le loyer et sur les deux trajets' + (p.offres.rare ? ', mais presque rien ne s’y loue.' : ' : il mérite aussi d’être comparé.')),
+    r.aCote && h('p', { class: 'note' }, h('strong', {}, 'Attention à l’adresse : '), `à moins de 500 m, ${r.aCote.commune === p.commune ? 'dans une autre zone' : 'côté ' + r.aCote.commune}, nous estimons le même logement à ${euros(r.aCote.l)}.`),
     p.jumeaux?.length > 0 && h('p', { class: 'note' }, 'Même gare, même loyer, un autre endroit : ', p.jumeaux.flatMap((q, k) => [k ? ' ; ' : '', aller(q, `à ${q.minutes} min à pied`), `, ${q.a} min pour A et ${q.b} pour B`]), '.'))
   remplir(suite,
     h('ul', { class: 'gains' },
@@ -605,21 +606,23 @@ async function ouvrir(i, depuis = 'carte') {
         : commun(p) ? h('li', {}, ...pourDeux(p.minuteA))
           : p.minuteA || p.minuteB ? [gain('a', p.minuteA), !ensemble() && gain('b', p.minuteB)]
             : !p.moinsCher && p.minuteTotal && h('li', {}, 'Ici, raccourcir un trajet allonge l’autre. En additionnant les deux : ', echange(p.minuteTotal)),
+      p.minuteA !== undefined && !(p.aubaine || p.minuteA || p.minuteB || p.minuteTotal || p.moinsCher) && h('li', {}, echangeFerme(p)),
       p.moinsCher && h('li', {}, 'Moins cher : ', aller(p.moinsCher, a_(situe(p.moinsCher))), `, ${euros(p.moinsCher.euros)} et ${p.moinsCher.minutes} min de moins au total, mais ${plusLong(p).replace(' de plus', ' min de plus')}.`)),
     vraiesOffres(p),
     !sansCarte && h('p', { class: 'vers-carte' }, h('button', { type: 'button', class: 'texte', onclick: () => { annoncer(); $('carte').scrollIntoView({ behavior: 'smooth', block: 'center' }) } }, 'Voir sur la carte')),
     itineraires(r),
-    volet('D’où vient ce loyer', h('p', { class: 'note' }, provenance(p), reserves(p))))
-  remplir(d.querySelector('.prudence'), prudence(p, r.aCote))
+    loyerEnDetail(p))
   completer(f)
   d.hidden = false; f.classList.add('ouverte'); f.querySelector('.tete').setAttribute('aria-expanded', 'true')
   carte?.choisir(p)
   const annoncer = () => carte?.annoncer(p, h('div', {}, survol(donnees.rang.get(i)), h('button', { type: 'button', class: 'texte', onclick: () => f.scrollIntoView({ behavior: 'smooth' }) }, 'Voir le détail')))
   carte?.bulle.remove()
   if (!depuis) return
+  // la fiche du dessus vient de se refermer : celle qu'on touche reste sous le doigt
+  if (depuis === 'liste') scrollBy({ top: hauteur() - avant, behavior: 'instant' })
   if (matchMedia('(min-width: 900px)').matches) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   else if (depuis === 'carte') annoncer()
-  else if (depuis === 'lien') f.scrollIntoView({ behavior: 'smooth' })
+  else if (depuis === 'lien' || f.getBoundingClientRect().top < 0 || [...d.querySelectorAll(':scope > .trajet')].at(-1).getBoundingClientRect().bottom > innerHeight) f.scrollIntoView({ behavior: 'smooth' })
 }
 function fermer() {
   E.i = null; detail = null; ecrireLien(); remplir($('ailleurs')); carte?.choisir(null); carte?.bulle.remove()
@@ -642,7 +645,9 @@ let amener = false // le prochain verdict doit être sous les yeux : l'annonce v
 /** Fait défiler juste assez pour montrer le verdict et ses deux trajets, ou le message qui en tient lieu. */
 function montrerVerdict() {
   const e = $('jugement').querySelector('.essentiel') ?? $('jugement').firstElementChild
-  if (e) amener = false, e.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  if (!e) return
+  const defiler = () => e.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  amener = false; defiler(); plafonds.fait?.then(defiler, () => {}) // le plafond légal arrive après et pousse le verdict
 }
 let jugement = 0, juge = null // seule la dernière demande s'affiche ; `juge` : ce que montre le tableau, pour l'écrire à nouveau sans recalcul
 async function juger(montrerPoint = false) {
@@ -702,7 +707,7 @@ function verdict(r) {
       plafondAnnonce(E.annonce, { code: r.code, sur: /\b\d{5}\b/.test(adresse.nom), rue: !numerotee(adresse.nom) }, M => M.disque(adresse.la, adresse.lo, numerotee(adresse.nom) ? 30 : 300))),
     itineraires(r),
     h('p', { class: 'note' }, 'Trajets calculés depuis cette adresse ; ceux des autres lieux, depuis le centre de leur carré de 200 m.' + (resultat.retour ? ' Chaque durée est la moyenne de l’aller et du retour.' : '') + ' Les autres loyers sont des estimations par commune, et par zone dans Paris, pour un appartement ' + loue + '.', reserves(r, m2)),
-    h('ul', { class: 'prudence' }, prudence(r, null, false)),
+    h('ul', { class: 'prudence' }, prudence(r, false)),
     !E.autres.length && gestes())
 }
 

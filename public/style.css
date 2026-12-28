@@ -150,15 +150,16 @@ p.heures:empty { display: none; }
 .gains li { padding-left: 26px; text-indent: -26px; } .gains li > * { text-indent: 0; }
 .gains .lettre { margin-right: 4px; }
 .vraies { margin: 0 0 12px; } .vraies a { padding: 0; }
-.detail > .trajet, .detail .jours { margin-left: 0; } .selon p { margin: 0 0 4px; font-size: .8125rem; color: var(--doux); } .selon strong { color: var(--encre); font-weight: 600; } .selon .lettre { width: 18px; height: 18px; font-size: .6875rem; } .fourchette { margin: 0; color: var(--doux); font-size: .8125rem; }
+.detail > .trajet, .detail .jours { margin-left: 0; } .trajet + .volet { margin-top: 10px; } .selon p { margin: 0 0 4px; font-size: .8125rem; color: var(--doux); } .selon strong { color: var(--encre); font-weight: 600; } .selon .lettre { width: 18px; height: 18px; font-size: .6875rem; }
 .battu { margin: 6px 0 0; font-size: .8125rem; font-weight: 600; } .battu:empty { display: none; }
 .prudence { margin: 6px 0 12px; padding-left: 18px; font-size: .8125rem; list-style: disc; } .prudence:empty { margin: 0 0 8px; } .prudence li { margin: 2px 0; }
-.ouverte .minute.repris, .ouverte .duo { display: none; } /* la fiche ouverte dit la même chose en entier */
+.ouverte .minute, .ouverte .duo { display: none; } /* la fiche ouverte dit la même chose en entier */
 .itineraire small { display: block; font-size: .8125rem; color: var(--doux); }
 .verdict { margin: 0 0 16px; }
 .texte { border: 0; background: none; padding: 0; color: var(--prune); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .volet { border-top: 1px solid var(--trait); } .volet[open] { padding-bottom: 14px; }
 .volet > summary { display: grid; grid-template-columns: 1fr 10px; gap: 2px 8px; align-items: center; padding: 10px 3px 10px 0; font-size: .9375rem; list-style: none; } .volet > summary::-webkit-details-marker { display: none; }
+.volet > summary small { grid-column: 1; font-weight: 400; font-size: .8125rem; color: var(--doux); } .detail .volet .note { margin: 0 0 8px; }
 .volet > summary::after { content: ''; grid-area: 1 / 2; width: 7px; height: 7px; border: solid var(--prune); border-width: 0 2px 2px 0; transform: rotate(45deg); } .volet[open] > summary::after { transform: rotate(225deg); }
 .resume { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-weight: 400; } .resume i { font-style: normal; } .itineraire .resume { display: flex; }
 .volet .heures { margin: 14px 0 0 56px; } div.itineraire { border-top: 1px solid var(--trait); padding: 10px 0; } div.itineraire h3 { margin: 0; }
