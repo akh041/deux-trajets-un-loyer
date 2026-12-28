@@ -3,7 +3,7 @@ import { MARCHE_MAX, Trajets } from './trajets.mjs'
 import { tuilesDe } from './rues.mjs'
 import { plan } from './marche.mjs'
 import { simple } from './adresse.mjs'
-import { PAS_LOYER, ajuster, battants, choisir, extremes, front, loyer, meilleurs, offres, moinsCher, prixMinute } from './compromis.mjs'
+import { PAS_LOYER, ajuster, aubaine, battants, choisir, extremes, front, loyer, meilleurs, offres, moinsCher, prixMinute } from './compromis.mjs'
 
 export const LOCATAIRES_MIN = 10 // ménages locataires du privé dans un carreau pour qu'il soit proposé
 
@@ -153,8 +153,8 @@ export const moyenne = (aller, retour) => Math.ceil((aller + retour) / 2)
 /** Trajets vers une adresse, avec ou sans retour, par lieu : on compare la `moyenne` des deux (minute supérieure), et les plafonds portent sur le `pire` des deux. */
 export const journee = (aller, retour) => ({ aller, retour, moyenne: retour ? aller.map((v, i) => moyenne(v, retour[i])) : aller, pire: retour ? aller.map((v, i) => Math.max(v, retour[i])) : aller })
 
-/** Un lieu du front et le prix d'une minute de moins depuis ce lieu. */
-export const chiffrer = (F, p) => ({ ...p, minuteA: prixMinute(F, p, 'a'), minuteB: prixMinute(F, p, 'b'), minuteTotal: prixMinute(F, p, 'total'), moinsCher: moinsCher(F, p) })
+/** Un lieu du front, le prix d'une minute de moins depuis ce lieu et ce qui ferait mieux à peu de frais. */
+export const chiffrer = (F, p) => ({ ...p, minuteA: prixMinute(F, p, 'a'), minuteB: prixMinute(F, p, 'b'), minuteTotal: prixMinute(F, p, 'total'), aubaine: aubaine(F, p), moinsCher: moinsCher(F, p) })
 
 /** Arrêt -> numéros des lignes de tram, métro et train qui s'y arrêtent. */
 function rails({ P, n, arret, ps0, ligne, meta }) {

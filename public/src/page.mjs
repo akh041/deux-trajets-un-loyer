@@ -260,10 +260,11 @@ function expliquer({ propositions: P, nonBattus, ecartes, retour, critere }) {
     retour && ['Aller et retour', 'vos durées maximales valent pour l’un et pour l’autre.'],
     ['Fourchette', `8 annonces sur 10 devraient s’y trouver.${limite('budget') < Infinity ? ' « 6 sur 10 dans votre budget » : la part estimée des annonces de cet endroit à votre loyer maximum ou moins. Nous gardons les lieux où il couvre le loyer estimé, soit environ une annonce sur deux.' : ''} Une part, pas un nombre de logements libres.`],
     ['Peu d’offres', `moins de ${PEU} annonces par mois dans toute la commune, d’après les annonces de logements vides comptées par l’ANIL de 2019 à septembre 2025. À moins d’une par mois, presque rien ne se loue : ${ecartes ? `${ecartes > 1 ? `${nombre.format(ecartes)} lieux de vos limites sont` : 'un lieu de vos limites est'} dans ce cas, à part en bas de la liste et sans couleur sur la carte` : 'ces lieux passent à part, en bas de la liste'}.`],
+    ['Mauvais jour', `la durée, retards compris, que 9 jours sur 10 ne dépassent pas ; seuls les retards des RER et des Transilien sont connus.`],
     ['1 fois sur 2, 9 fois sur 10', `la durée change avec l’heure. Nous la calculons toutes les 5 minutes, ${plages(retour)} : « 52 min ou moins 9 fois sur 10 » compte ces heures-là, pas les jours ni les retards.`],
     ['En retard', `de plus de ${TOLERANCE}\u00a0min, sur 60 vrais jours de 2025 rejoués pour les RER et les Transilien. « 1 jour sur 7 » : un arrondi, le compte est dans la fiche ouverte. Rien n’est écrit sous ${SOUVENT_TARD} jours sur 60. « Sinon environ » : le retard médian des jours en retard.${critere ? '' : ' La fiche ouverte dit si un autre lieu aurait été un meilleur choix certains de ces jours.'}`],
     ['Marge', 'partir d’autant plus tôt évite tout retard neuf jours sur dix.'],
-    ['Gagner 1\u00a0min coûte', 'le loyer en plus, par mois, pour chaque minute de trajet gagnée en s’installant ailleurs, sans allonger l’autre trajet. « À deux » : sur la somme des deux trajets. Ouvrez la fiche pour voir où.'],
+    ['Gagner 1\u00a0min coûte', 'le loyer en plus, par mois, pour chaque minute de trajet gagnée en s’installant ailleurs, sans allonger l’autre trajet. « À deux » : sur la somme des deux trajets. Ouvrez la fiche pour voir où. Ce prix laisse la place à un lieu nommé quand un autre est moins cher et plus court au total, ou qu’un loyer à peine plus élevé ferait gagner beaucoup.'],
     ['Loyers', `estimés pour une annonce d’${ANNONCE.date}, charges comprises, ${E.location === 'tous' ? 'en moyenne entre appartements vides et meublés' : `pour un appartement ${LOUE[E.location]}`}, par commune, et par zone dans Paris. Quelques dizaines d’euros d’écart ne suffisent pas à départager deux lieux.${P[0].extrapole ? ` À ${E.surface}\u00a0m², nous prolongeons les chiffres de l’ANIL : le classement des communes peut en dépendre.` : ''}${E.calage ? ` Ils sont ${deplacer(E.calage)}és de ${enPc(E.calage)} d’après des annonces collées.` : ''}`]
   ].filter(Boolean)
   remplir($('lecture').querySelector('dl'), L.map(([t, d]) => h('div', {}, h('dt', {}, t), h('dd', {}, d)))); $('lecture').hidden = false
@@ -284,7 +285,15 @@ const qui = q => ensemble() ? [lettre('a'), ' ', lettre('b')] : lettre(q)
 const duree = v => v < 65535 ? `${v} min` : '—'
 const barre = (p, q, max) => h('span', { class: 'barre' }, h('span', { class: q, style: `width:${p[q] < 65535 ? Math.max(2, 100 * p[q] / max) : 0}%` }))
 const trajet = (p, q, max) => h('div', { class: 'trajet' }, lettre(q), barre(p, q, max), h('b', {}, duree(p[q])),
-  (p.jours?.[q] ?? [p[q]]).map((v, k) => h('small', {}, p.jours && `${k ? 'retour' : 'aller'} ${v < 65535 ? `${v} min` : 'impossible'}${resultat.critere ? ' ' : ', '}`, resultat.critere && `${tenue(resultat.critere, v)}, `, p.horaires ? (resultat.critere ? autresDurees : souvent)(p.horaires[q][k], v, limite('max' + q.toUpperCase()), k) : p.horaires === null ? 'autres heures non calculées' : '…')))
+  (p.jours?.[q] ?? [p[q]]).map((v, k) => h('small', {}, p.jours && `${k ? 'retour' : 'aller'} ${v < 65535 ? `${v} min` : 'impossible'}${resultat.critere ? ' ' : v < 65535 ? ', ' : ''}`, resultat.critere ? tenue(resultat.critere, v) + (v < 65535 ? ', ' : '') : !p.jours && !(v < 65535) && 'aucun trajet à cette heure', v < 65535 && h('span', { 'data-jours': 'm' + q + k }, 'retards : calcul en cours…'))))
+/** Une durée retards compris, que neuf jours sur dix ne dépassent pas : la durée à l'heure choisie plus le 9e décile du retard. `s` : bilan des jours rejoués pour ce trajet. */
+const mauvaisJour = (s, choisie) => !s ? '' : !s.connu ? s.suppose.horaire.length ? 'retards inconnus' : 'tout à pied' : s.parfois === Infinity ? 'mauvais jour : changement manqué, sans train suivant connu'
+  : s.parfois <= TOLERANCE ? `${resultat.critere ? 'trains ' : ''}à l’heure au moins 9 jours sur 10` : resultat.critere ? `jusqu’à ${s.parfois} min de retard 9 jours sur 10` : ['mauvais jour : ', h('strong', {}, `${choisie + s.parfois} min`)]
+/** Tout ce qui fait varier les durées, replié sous elles. */
+const selon = heures => volet('Selon l’heure et les retards', h('div', { class: 'selon' }, heures, h('p', { class: 'jours', 'data-jours': '*' }, 'Retards réels : calcul en cours…')))
+/** Ce que devient chaque trajet aux autres heures, une ligne par personne et par sens. */
+const autresHeures = p => (ensemble() ? ['a'] : ['a', 'b']).flatMap(q => (p.jours?.[q] ?? [p[q]]).map((v, k) => h('p', {}, qui(q), ' ', p.jours && (k ? 'retour : ' : 'aller : '),
+  p.horaires ? (resultat.critere ? autresDurees : souvent)(p.horaires[q][k], v, limite('max' + q.toUpperCase()), k) : p.horaires === null ? 'autres heures non calculées' : '…')))
 /** Les deux heures balayées, en toutes lettres. */
 const plages = retour => `avec une arrivée entre ${heure(E.heure - 3600)} et ${heure(E.heure)}${retour ? ` et un départ entre ${heure(retour)} et ${heure(retour + 3600)}` : ''}`
 const enMin = v => v < 65535 ? `${v} min` : 'aucun trajet'
@@ -391,20 +400,27 @@ const observees = ({ offres: o, commune }) => [h('strong', {}, `${parMois(o)[0].
 const situerPrix = v => v > .975 ? ' Presque aucune annonce comparable n’est aussi chère : vérifiez la surface et les charges.' : v < .025 ? ' Presque aucune annonce comparable n’est aussi peu chère : vérifiez la surface, les charges et le sérieux de l’annonce.'
   : ` D’après nos estimations, ${annoncesSurDix(v, 'annonce comparable')} ${v >= .15 ? 'sont' : v < .05 ? 'n’est' : 'est'} à ce loyer ou moins.`
 /** Prix d'un gain de temps ailleurs ; tiré d'une ou deux minutes, le prix à la minute est peu sûr : la fiche ouverte dit l'échange exact. */
+const net = m => m && m.minutes >= PRES.minutes
 const parMinute = m => m.euros / m.minutes < 1 ? 'moins d’1\u00a0€' : euros(m.euros / m.minutes)
 const bref = m => !m.euros ? 'rien (même loyer)' : `${parMinute(m).replace('moins d’', '<\u00a0')}/mois`
 /** Le même lieu est le meilleur échange pour A et pour B : un seul loyer en plus raccourcit les deux trajets, donc un seul prix, sur leur somme. */
 const commun = p => !ensemble() && p.minuteA && p.minuteB && p.minuteA.i === p.minuteB.i ? { ...p.minuteA, minutes: p.minuteA.minutes + p.minuteB.minutes } : null
 /** Qui paie le raccourci vers `p.moinsCher`, et de combien : un lieu moins cher qui raccourcirait les deux trajets aurait écarté `p`. */
 const plusLong = p => { const q = ['a', 'b'].reduce((x, y) => p.moinsCher[y] - p[y] > p.moinsCher[x] - p[x] ? y : x); return `${p.moinsCher[q] - p[q]} de plus pour ${q.toUpperCase()}` }
+/** Sur une fiche fermée, le plus utile à savoir d'un autre lieu : beaucoup de minutes pour presque rien, sinon moins cher et plus court au total, sinon le prix d'une minute. Un gain sous `PRES.minutes` ne donne pas de prix. */
+function echangeFerme(p) {
+  const vers = m => { const ou = a_(m.commune); return aller(m, m.commune === p.commune ? `Ailleurs ${ou}` : ou[0].toUpperCase() + ou.slice(1)) }, dire = (...x) => h('span', { class: 'phrase' }, ...x)
+  if (p.aubaine) return dire(vers(p.aubaine), ', ', h('strong', {}, `${p.aubaine.minutes}\u00a0min de moins`), ` au total${p.aubaine.euros ? ` pour ${euros(p.aubaine.euros)}` : ', même loyer'}.`)
+  if (p.moinsCher) return dire(vers(p.moinsCher), `, ${euros(p.moinsCher.euros)} et ${p.moinsCher.minutes}\u00a0min de moins au total.`)
+  const c = commun(p), gains = [['a', p.minuteA], ['b', p.minuteB]].filter(([q, m]) => net(m) && !(q === 'b' && ensemble())), deux = [c, p.minuteTotal].find(net)
+  if (net(c) || !gains.length && deux) return deux.euros ? ['Gagner 1\u00a0min à deux coûte : ', h('span', {}, bref(deux))] : dire(vers(deux), `, ${deux.minutes}\u00a0min de moins au total, même loyer.`)
+  if (gains.length) return ['Gagner 1\u00a0min coûte : ', ...gains.map(([q, m]) => h('span', {}, qui(q), ` ${bref(m)}`))]
+  return p.minuteA || p.minuteB || p.minuteTotal ? `Ailleurs, moins de ${PRES.minutes}\u00a0min à gagner.` : 'Aucun lieu n’a un total de trajets plus court.'
+}
 /** Une fiche : fermée, l'essentiel en cinq lignes ; ouverte, les durées et les retards au complet, puis ce qu'ajoute `ouvrir`. */
 function fiche(p, n, max, titres = []) {
-  const gains = [['a', p.minuteA], ['b', p.minuteB]].filter(([q, m]) => m && !(q === 'b' && ensemble()))
-  const minute = commun(p) ? commun(p).euros ? ['Gagner 1\u00a0min à deux coûte : ', h('span', {}, bref(commun(p)))] : `Ailleurs, au même loyer : ${commun(p).minutes}\u00a0min de moins au total.` : gains.length ? ['Gagner 1\u00a0min coûte : ', ...gains.map(([q, m]) => h('span', {}, qui(q), ` ${bref(m)}`))]
-    : p.moinsCher ? `Ailleurs, moins cher : ${p.moinsCher.minutes}\u00a0min de moins au total.`
-    : p.minuteTotal ? p.minuteTotal.euros ? ['Gagner 1\u00a0min à deux coûte : ', h('span', {}, bref(p.minuteTotal))] : `Ailleurs, au même loyer : ${p.minuteTotal.minutes}\u00a0min de moins au total.` : 'Aucun lieu n’a un total de trajets plus court.'
-  const lignes = ['a', 'b'].map(q => trajet(p, q, max)), phrase = h('p', { class: 'conclusion' }), dire = () => { const [atout, reserve] = conclure(p, titres); remplir(phrase, h('strong', {}, atout), reserve) }
-  if (!p.horaires) demander('selonHeure', { i: p.i }).catch(e => { console.warn(e); return null }).then(H => { p.horaires = H; dire(); lignes.forEach((l, k) => l.replaceWith(trajet(p, 'ab'[k], max))) })
+  const lignes = ['a', 'b'].map(q => trajet(p, q, max)), heures = h('div', {}, autresHeures(p)), phrase = h('p', { class: 'conclusion' }), dire = () => { const [atout, reserve] = conclure(p, titres); remplir(phrase, h('strong', {}, atout), reserve) }
+  if (!p.horaires) demander('selonHeure', { i: p.i }).catch(e => { console.warn(e); return null }).then(H => { p.horaires = H; dire(); remplir(heures, autresHeures(p)); if (resultat.rejoues.has(p.i)) lignes.forEach(l => direJours(l, resultat.rejoues.get(p.i), p)) })
   dire()
   return Object.assign(h('li', { class: 'fiche', 'data-i': p.i },
     h('button', { type: 'button', class: 'tete', 'aria-expanded': 'false', onclick: () => E.i === p.i ? fermer() : ouvrir(p.i, 'liste') },
@@ -413,17 +429,18 @@ function fiche(p, n, max, titres = []) {
       h('span', { class: 'loyer' }, h('strong', {}, euros(p.loyer)))),
     h('p', { class: 'portee' }, aPortee(p)),
     p.offres.parMois < PEU && h('p', { class: 'offres' }, h('strong', {}, p.offres.rare ? 'Presque rien à louer' : 'Peu d’offres'), ` : ${parMois(p.offres)}`),
+    p.commune.startsWith('Paris ') && !E.calage && h('p', { class: 'offres' }, h('strong', {}, 'Loyer incertain'), ' : peut-être 12 à 16\u00a0% de plus'),
     h('div', { class: 'duo' }, (ensemble() ? ['a'] : ['a', 'b']).map(q => h('span', {}, h('span', {}, qui(q)), barre(p, q, max), h('b', {}, duree(p[q]))))),
     phrase,
-    p.minuteA !== undefined && h('p', { class: gains.length || p.minuteTotal || p.moinsCher ? 'minute repris' : 'minute' }, minute),
+    p.minuteA !== undefined && h('p', { class: p.minuteA || p.minuteB || p.minuteTotal || p.moinsCher ? 'minute repris' : 'minute' }, echangeFerme(p)),
     h('div', { class: 'detail', hidden: true },
       h('div', { class: 'place' }),
       h('p', { class: 'fourchette' }, `Logement ${LOUE[E.location]} de ${E.surface}\u00a0m² : 8 annonces sur 10 devraient être ${entre(p)}${p.extrapole ? ', estimation prolongée au-delà des surfaces étudiées' : ''}.${p.portee === null ? '' : ` Avec ${euros(limite('budget'))} par mois, ${annoncesSurDix(p.portee)} ${p.portee >= .15 ? 'seraient' : p.portee < .05 ? 'ne serait' : 'serait'} à votre portée.`} Ces parts sont estimées.`),
       h('p', { class: 'fourchette' }, observees(p)),
       h('ul', { class: 'prudence' }),
       lignes,
-      h('p', { class: 'jours', 'data-jours': '*' }, 'Retards réels : calcul en cours…'),
-      h('div', { class: 'suite' }))), { dire })
+      selon(heures),
+      h('div', { class: 'suite' }))), { dire, p })
 }
 const PHRASE = 50 // caractères : une ligne sur un téléphone
 /** La phrase d'une fiche fermée, [atout, réserve] ; trop longue, elle ne garde que le premier titre, ou « Plus près de A » sans « que de B ». */
@@ -476,8 +493,8 @@ async function rejouer(I) {
   I.forEach((i, k) => pour.rejoues.set(i, r[k])); document.querySelectorAll('.fiche').forEach(completer)
 }
 /** Écrit dans une fiche ce qu'on sait de son lieu ; rien si le calcul n'est pas fini. */
-const completer = f => { const i = +f.dataset.i; if (resultat.rejoues.has(i)) { direJours(f, resultat.rejoues.get(i)); f.dire() } }
-function direJours(racine, J) { for (const e of racine.querySelectorAll('[data-jours]')) { const [q, k] = e.dataset.jours; remplir(e, q === '*' ? J ? resumeJours(J) : 'Retards réels : chargement impossible.' : J && retards(J[q][k], +k)) } }
+const completer = f => { const i = +f.dataset.i; if (resultat.rejoues.has(i)) { direJours(f, resultat.rejoues.get(i), f.p); f.dire() } }
+function direJours(racine, J, p) { for (const e of racine.querySelectorAll('[data-jours]')) { const [q, k, sens] = e.dataset.jours; remplir(e, q === 'm' ? J ? mauvaisJour(J[k][sens], (p.jours?.[k] ?? [p[k]])[+sens]) : 'retards non chargés' : q === '*' ? J ? resumeJours(J) : 'Retards réels : chargement impossible.' : J && retards(J[q][k], +k)) } }
 /** Pour chacun : les jours à l'heure, le retard médian des autres jours et la marge à prendre ; puis ce qui est supposé, et les jours où un autre lieu faisait mieux. */
 function resumeJours({ jours, battus, a, b }) {
   const L = ensemble() ? [['A et B', a]] : [['A', a], ['B', b]], tous = L.flatMap(([, s]) => s).filter(Boolean)
@@ -570,19 +587,24 @@ async function ouvrir(i, depuis = 'carte') {
   const p = resultat.propositions.find(q => q.i === i) ?? r.lieu
   if (!r.propose && !document.querySelector(`:is(#autres, #rares) .fiche[data-i="${i}"]`)) remplir($('ailleurs'), h('ul', {}, fiche(p, 0, Math.max(...[p.a, p.b].filter(v => v < 65535), ...resultat.propositions.map(q => Math.max(q.a, q.b)))))), resultat.rejoues.has(i) || rejouer([i])
   const f = document.querySelector(`.fiche[data-i="${i}"]`), d = f.querySelector('.detail'), suite = d.querySelector('.suite')
-  const echange = (m, aussi) => [aussi || `${m.minutes} min de moins`, ' ', aller(m, a_(situe(m))), `, ${m.euros ? `${euros(m.euros)} de plus par mois` : 'même loyer'}${m.euros && m.minutes > 2 ? ` (${m.euros / m.minutes < 1 ? '' : 'environ '}${parMinute(m)} la minute)` : ''}.`]
+  const echange = (m, aussi) => [aussi || `${m.minutes} min de moins`, ' ', aller(m, a_(situe(m))), `, ${m.euros ? `${euros(m.euros)} de plus par mois` : 'même loyer'}${m.euros && net(m) ? ` (${m.euros / m.minutes < 1 ? '' : 'environ '}${parMinute(m)} la minute)` : ''}.`]
   const gain = (q, m) => {
     const autre = q === 'a' ? 'b' : 'a', aussi = m && !ensemble() ? p[autre] - m[autre] : 0
     return h('li', {}, qui(q), m ? [' ', ...echange(m, aussi > 0 && `${m.minutes} min de moins pour ${q.toUpperCase()} et ${aussi} pour ${autre.toUpperCase()}`)]
       : ensemble() ? ' Aucun lieu plus proche dans vos limites.' : ` Impossible de raccourcir sans allonger le trajet de ${autre.toUpperCase()}, dans vos limites.`)
   }
+  /** Un échange qui raccourcit les deux trajets, ou l'un sans toucher à l'autre. */
+  const pourDeux = m => { const L = ['a', 'b'].filter(q => p[q] > m[q]); return [L.flatMap(q => [lettre(q), ' ']), ...echange({ ...m, minutes: p.a + p.b - m.a - m.b }, ensemble() ? `${p.a - m.a} min de moins` : L.map((q, k) => `${p[q] - m[q]}${k ? '' : ' min de moins'} pour ${q.toUpperCase()}`).join(' et '))].flat() }
   const depasse = depassements(p, p.loyer)
   remplir(d.querySelector('.place'), !r.propose && h('p', { class: 'verdict' }, depasse.length > 0 && `Hors de vos limites : ${enumerer(depasse)}. `, r.mieux ? ['Mieux ou aussi bien sur tout : ', aller(r.mieux, situe(r.mieux)), `, ${euros(r.mieux.loyer)}, ${r.mieux.a} min pour A et ${r.mieux.b} min pour B.`] : depasse.length ? '' : 'Aucun lieu dans vos limites ne fait mieux à la fois sur le loyer et sur les deux trajets' + (p.offres.rare ? ', mais presque rien ne s’y loue.' : ' : il mérite aussi d’être comparé.')),
     p.jumeaux?.length > 0 && h('p', { class: 'note' }, 'Même gare, même loyer, un autre endroit : ', p.jumeaux.flatMap((q, k) => [k ? ' ; ' : '', aller(q, `à ${q.minutes} min à pied`), `, ${q.a} min pour A et ${q.b} pour B`]), '.'))
   remplir(suite,
-    (p.minuteA || p.minuteB) ? h('ul', { class: 'gains' }, commun(p) ? h('li', {}, lettre('a'), ' ', lettre('b'), ' ', echange(commun(p), `${p.minuteA.minutes} min de moins pour A et ${p.minuteB.minutes} pour B`)) : [gain('a', p.minuteA), !ensemble() && gain('b', p.minuteB)])
-      : p.moinsCher ? h('p', { class: 'gains' }, 'Ici, raccourcir un trajet allonge l’autre. Mais ', aller(p.moinsCher, a_(situe(p.moinsCher))), `, le total des deux est plus court de ${p.moinsCher.minutes} min et le loyer plus bas de ${euros(p.moinsCher.euros)}. En échange, ${plusLong(p).replace(' de plus', ' min de plus')}.`)
-      : p.minuteTotal && h('p', { class: 'gains' }, 'Ici, raccourcir un trajet allonge l’autre. En additionnant les deux : ', echange(p.minuteTotal)),
+    h('ul', { class: 'gains' },
+      p.aubaine ? h('li', {}, ...pourDeux(p.aubaine))
+        : commun(p) ? h('li', {}, ...pourDeux(p.minuteA))
+          : p.minuteA || p.minuteB ? [gain('a', p.minuteA), !ensemble() && gain('b', p.minuteB)]
+            : !p.moinsCher && p.minuteTotal && h('li', {}, 'Ici, raccourcir un trajet allonge l’autre. En additionnant les deux : ', echange(p.minuteTotal)),
+      p.moinsCher && h('li', {}, 'Moins cher : ', aller(p.moinsCher, a_(situe(p.moinsCher))), `, ${euros(p.moinsCher.euros)} et ${p.moinsCher.minutes} min de moins au total, mais ${plusLong(p).replace(' de plus', ' min de plus')}.`)),
     vraiesOffres(p),
     !sansCarte && h('p', { class: 'vers-carte' }, h('button', { type: 'button', class: 'texte', onclick: () => { annoncer(); $('carte').scrollIntoView({ behavior: 'smooth', block: 'center' }) } }, 'Voir sur la carte')),
     itineraires(r),
@@ -642,7 +664,7 @@ async function juger(montrerPoint = false) {
     await attendre(); if (jeton !== jugement) return
     const J = await demander('rejouer', {}).catch(e => { console.warn(e); return null })
     if (jeton !== jugement) return
-    if (ouverte && r[0] && !r[0].zone) direJours(ou, J?.[0] ?? null)
+    if (ouverte && r[0] && !r[0].zone) direJours(ou, J?.[0] ?? null, r[0])
     releverJours(juge.J = J)
   } catch (e) { console.warn(e); if (jeton === jugement) remplir($('comparaison')), remplir(ou, h('p', { class: 'alerte' }, `Les rues autour de ${L.length > 1 ? 'ces adresses' : 'cette adresse'} n’ont pas pu être chargées. Vérifiez votre connexion.`), h('div', { class: 'pistes' }, h('button', { type: 'button', onclick: () => juger() }, 'Réessayer'))) }
 }
@@ -669,7 +691,7 @@ function verdict(r) {
     trajet(r, 'a', max), trajet(r, 'b', max)),
     h('div', { class: 'avelo' }), // rempli par direVelo
     h('p', { class: 'note' }, `${adresse.nom}, ${m2} m²${E.annonce.location ? `, ${loue}` : ''}`),
-    h('p', { class: 'jours', 'data-jours': '*' }, 'Retards réels : calcul en cours…'),
+    selon(autresHeures(r)),
     n > 0 && h('ul', { class: 'mieux' }, mieux.map(q => h('li', {}, lien(q), ` ${euros(q.loyer)}, A ${q.a} min, B ${q.b} min`, h('small', {}, versus(q))))),
     h('div', { class: 'suite' },
       h('h3', {}, !demande ? `Loyer estimé : ${euros(estime)}` : Math.abs(ecart) < 10 ? `${euros(l)}, comme l’estimation` : `${euros(l)}, soit ${euros(Math.abs(ecart))} de ${ecart > 0 ? 'plus' : 'moins'} que l’estimation`),

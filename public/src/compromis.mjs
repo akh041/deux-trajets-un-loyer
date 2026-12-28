@@ -153,18 +153,26 @@ export const auNiveau = (p, mieux) => mieux.length > 0 && mieux.every(q => Math.
 /**
  * Prix d'une minute de moins depuis `p` : { prix (€/mois par minute), minutes, euros, vers } ; null si aucun lieu du front ne le permet.
  * `qui` : 'a' ou 'b' (sans que l'autre y perde), ou 'total' (somme des deux trajets, l'un peut y perdre, et le loyer ne baisse pas).
- * Le lieu retenu est celui où la minute coûte le moins.
+ * Le lieu retenu est celui où la minute coûte le moins, parmi ceux qui font gagner au moins `PRES.minutes` s'il y en a : un gain plus petit est de l'ordre de l'erreur sur les durées.
  */
 export function prixMinute(F, p, qui) {
-  let r = null
+  let r = null; const net = m => m >= PRES.minutes
   for (const q of F) {
     if (qui === 'total' ? q.l < p.l : q[qui === 'a' ? 'b' : 'a'] > p[qui === 'a' ? 'b' : 'a']) continue
     const minutes = qui === 'total' ? p.a + p.b - q.a - q.b : p[qui] - q[qui]
     if (minutes <= 0) continue
     const euros = q.l - p.l, prix = euros / minutes
-    if (!r || prix < r.prix || prix === r.prix && minutes > r.minutes) r = { prix, minutes, euros, vers: q }
+    if (!r || net(minutes) > net(r.minutes) || net(minutes) === net(r.minutes) && (prix < r.prix || prix === r.prix && minutes > r.minutes)) r = { prix, minutes, euros, vers: q }
   }
   return r
+}
+/** Un échange qui saute aux yeux : au plus tant d'€/mois en plus (l'écart qui ne suffit pas à départager deux loyers estimés), au moins tant de minutes en moins sur la somme des deux trajets. Mesuré sur 55 recherches : une fiche sur dix, une liste sur deux. */
+export const AUBAINE = { euros: PRES.euros, minutes: 20 }
+/** Le meilleur de ces échanges depuis `p`, sans allonger aucun des deux trajets : { minutes, euros, vers }, ou null. Le meilleur : chaque minute comptée 10 €. */
+export function aubaine(F, p) {
+  const gain = q => 10 * (p.a + p.b - q.a - q.b) - q.l
+  const q = F.filter(q => q.l >= p.l && q.l - p.l <= AUBAINE.euros && q.a <= p.a && q.b <= p.b && p.a + p.b - q.a - q.b >= AUBAINE.minutes).sort((x, y) => gain(y) - gain(x))[0]
+  return q ? { minutes: p.a + p.b - q.a - q.b, euros: q.l - p.l, vers: q } : null
 }
 /** Le lieu moins cher que `p` dont le total des deux trajets est le plus court, s'il bat celui de `p` : { minutes, euros (économisés), vers } ; il allonge forcément l'un des deux trajets. */
 export function moinsCher(F, p) {

@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { lieux, recherche } from '../outils/publie.mjs'
-import { ANNONCE, GOUTS, PAS_LOYER, choisir, cout, fourchette, front, loyer, moinsCher, portee, prixMinute } from '../public/src/compromis.mjs'
+import { ANNONCE, AUBAINE, GOUTS, PAS_LOYER, PRES, aubaine, choisir, cout, fourchette, front, loyer, moinsCher, portee, prixMinute } from '../public/src/compromis.mjs'
 
 let graine = 20270112
 const hasard = n => { graine = Math.imul(graine ^ graine >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return (graine >>> 0) % n }
@@ -107,4 +107,20 @@ test('lieu moins cher au total plus court : égal à la force brute, et il allon
       assert.ok(m.euros > 0 && Math.max(m.vers.a - p.a, m.vers.b - p.b) > 0)
     }
   }
+})
+
+test('échange qui saute aux yeux : égal à la force brute, n’allonge aucun trajet ; prix de la minute tiré d’un gain net s’il y en a un', () => {
+  let vus = 0
+  for (let n = 0; n < 300; n++) {
+    const F = Array.from({ length: 30 }, () => ({ a: 10 + hasard(40), b: 10 + hasard(40), l: 700 + 10 * hasard(30) })), front = F.filter(p => !F.some(q => q.a <= p.a && q.b <= p.b && q.l <= p.l && (q.a < p.a || q.b < p.b || q.l < p.l)))
+    for (const p of front) {
+      const gain = q => p.a + p.b - q.a - q.b, L = front.filter(q => q.a <= p.a && q.b <= p.b && q.l >= p.l && q.l <= p.l + AUBAINE.euros && gain(q) >= AUBAINE.minutes), m = aubaine(front, p)
+      if (!L.length) assert.equal(m, null)
+      else { vus++; assert.ok(L.includes(m.vers)); assert.equal(10 * m.minutes - m.euros, Math.max(...L.map(q => 10 * gain(q) - q.l + p.l))) }
+      const A = front.filter(q => q.b <= p.b && q.a < p.a), nets = A.filter(q => p.a - q.a >= PRES.minutes), r = prixMinute(front, p, 'a')
+      if (!A.length) assert.equal(r, null)
+      else assert.equal(r.prix, Math.min(...(nets.length ? nets : A).map(q => (q.l - p.l) / (p.a - q.a))))
+    }
+  }
+  assert.ok(vus > 20)
 })
