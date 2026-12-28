@@ -5,16 +5,33 @@ export const SURFACE = { min: 20, max: 100, petit: 37, grand: 72 }
 const borner = (v, a, b) => Math.min(b, Math.max(a, v))
 
 /**
+ * De l'estimation de l'ANIL (logement vide, 3e trimestre 2025) au loyer d'une annonce d'aujourd'hui. Aucun de ces nombres n'est réglé sur des loyers de contrôle.
+ * `hausse` : indice des loyers de l'Insee, secteur libre, agglomération parisienne (série 010600352), 108,5 en juillet 2025 et 109,8 en octobre 2026.
+ * `meuble`, `part` : ANIL, « L'essor de la location meublée de longue durée », octobre 2026, agglomération de Paris. À logement comparable, un meublé
+ * « dépasse 15 % » de plus qu'un vide ; plus de 55 % des annonces de 2025 sont meublées. Les deux sont des planchers : l'ANIL ne publie pas la valeur exacte.
+ */
+export const ANNONCE = { hausse: 109.8 / 108.5, meuble: 1.15, part: .55 }
+const { hausse, meuble, part } = ANNONCE
+/** Facteurs du loyer central, du bas et du haut de la fourchette. `tous` : vides et meublés dans leurs proportions, du bas des vides au haut des meublés. */
+export const LOCATIONS = {
+  vide: { m2: hausse, bas: hausse, haut: hausse },
+  meuble: { m2: hausse * meuble, bas: hausse * meuble, haut: hausse * meuble },
+  tous: { m2: hausse * (1 + (meuble - 1) * part), bas: hausse, haut: hausse * meuble },
+}
+const BRUT = { m2: 1, bas: 1, haut: 1 }
+
+/**
  * Loyer mensuel charges comprises { m2, mois, bas, haut, extrapole } d'une commune de lieux.bin pour `surface` m².
+ * `location` : 'vide', 'meuble' ou 'tous' (LOCATIONS) ; sans elle, l'estimation de l'ANIL telle quelle.
  * Entre 37 et 72 m², le loyer au m² suit une puissance de la surface qui passe par les deux estimations de l'ANIL.
  * Au-delà, la pente est bornée ; sous 37 m² elle vaut au moins -0,25, comme à Paris entre une et deux pièces (OLAP 2025).
  */
-export function loyer({ petit, grand }, surface) {
+export function loyer({ petit, grand }, surface, location) {
   const L = Math.log, x = borner(L(surface / SURFACE.petit) / L(SURFACE.grand / SURFACE.petit), 0, 1)
   const pente = L(grand.m2 / petit.m2) / L(SURFACE.grand / SURFACE.petit)
   const hors = surface < SURFACE.petit ? (surface / SURFACE.petit) ** borner(pente, -.5, -.25)
     : surface > SURFACE.grand ? (surface / SURFACE.grand) ** borner(pente, -.5, 0) : 1
-  const v = cle => Math.exp((1 - x) * L(petit[cle]) + x * L(grand[cle])) * hors, m2 = v('m2')
+  const f = location ? LOCATIONS[location] : BRUT, v = cle => Math.exp((1 - x) * L(petit[cle]) + x * L(grand[cle])) * hors * f[cle], m2 = v('m2')
   return { m2, mois: m2 * surface, bas: v('bas') * surface, haut: v('haut') * surface, extrapole: hors !== 1 }
 }
 

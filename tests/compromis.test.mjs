@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { lieux, recherche } from '../outils/publie.mjs'
-import { GOUTS, PAS_LOYER, choisir, cout, front, loyer, prixMinute } from '../public/src/compromis.mjs'
+import { ANNONCE, GOUTS, PAS_LOYER, choisir, cout, front, loyer, prixMinute } from '../public/src/compromis.mjs'
 
 let graine = 20270112
 const hasard = n => { graine = Math.imul(graine ^ graine >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return (graine >>> 0) % n }
@@ -36,6 +36,16 @@ test('loyer : passe par les deux estimations de l’ANIL et croît avec la surfa
   for (const c of L.communes) {
     assert.ok(Math.abs(loyer(c, 37).m2 - c.petit.m2) < 1e-9 && Math.abs(loyer(c, 72).m2 - c.grand.m2) < 1e-9)
     for (let s = 20, avant = 0; s <= 100; s++) { const x = loyer(c, s); assert.ok(x.mois > avant && x.bas < x.mois && x.mois < x.haut, `${c.nom} ${s}`); avant = x.mois }
+  }
+})
+
+test('loyer d’une annonce : vide, meublé ou les deux, à partir de la même estimation', () => {
+  const pres = (x, y) => assert.ok(Math.abs(x / y - 1) < 1e-9, `${x} ${y}`)
+  for (const c of lieux().communes) for (const s of [20, 37, 52, 100]) {
+    const anil = loyer(c, s), v = loyer(c, s, 'vide'), m = loyer(c, s, 'meuble'), t = loyer(c, s, 'tous')
+    for (const cle of ['m2', 'mois', 'bas', 'haut']) { pres(v[cle], anil[cle] * 109.8 / 108.5); pres(m[cle], v[cle] * 1.15) }
+    pres(t.mois, (1 - ANNONCE.part) * v.mois + ANNONCE.part * m.mois) // moyenne des deux, selon leur part dans les annonces
+    assert.ok(t.bas === v.bas && t.haut === m.haut && v.mois < t.mois && t.mois < m.mois)
   }
 })
 
