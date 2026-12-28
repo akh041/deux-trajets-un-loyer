@@ -392,7 +392,7 @@ const bref = m => !m.euros ? 'rien (même loyer)' : `${parMinute(m).replace('moi
 function fiche(p, n, max, titres = []) {
   const gains = [['a', p.minuteA], ['b', p.minuteB]].filter(([q, m]) => m && !(q === 'b' && ensemble()))
   const minute = gains.length ? ['Gagner 1\u00a0min coûte : ', ...gains.map(([q, m]) => h('span', {}, qui(q), ` ${bref(m)}`))]
-    : p.minuteTotal ? p.minuteTotal.euros ? ['Gagner 1\u00a0min à deux coûte : ', h('span', {}, bref(p.minuteTotal))] : `Au même loyer, un autre lieu raccourcit de ${p.minuteTotal.minutes}\u00a0min le total des deux trajets.` : 'Aucun lieu n’a un total de trajets plus court, même plus cher.'
+    : p.minuteTotal ? p.minuteTotal.euros ? ['Gagner 1\u00a0min à deux coûte : ', h('span', {}, bref(p.minuteTotal))] : `Ailleurs, au même loyer : ${p.minuteTotal.minutes}\u00a0min de moins au total.` : 'Aucun lieu n’a un total de trajets plus court, même plus cher.'
   const lignes = ['a', 'b'].map(q => trajet(p, q, max)), phrase = h('p', { class: 'conclusion' }), dire = () => { const [atout, reserve] = conclure(p, titres); remplir(phrase, h('strong', {}, atout), reserve) }
   if (!p.horaires) demander('selonHeure', { i: p.i }).catch(e => { console.warn(e); return null }).then(H => { p.horaires = H; dire(); lignes.forEach((l, k) => l.replaceWith(trajet(p, 'ab'[k], max))) })
   dire()
