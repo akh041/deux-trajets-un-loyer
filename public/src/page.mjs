@@ -123,7 +123,7 @@ function ajouter(g, G) {
   const [annonce = vierge(), ...autres] = r.annonces, avant = E
   E = { ...G, annonce, autres, valeurs: r.valeurs }; const lien = signature(), N = noms()
   if (!carnet.ecrire(coffre, { lien, quand: Date.now() })) { E = avant; return refuse() }
-  const dire = { adresse: ['adresse'], m2: ['surface', v => `${v}\u00a0m²`], prix: ['loyer', euros], location: ['location', v => LOCATION[v]], nom: ['nom'], url: ['lien web', v => new URL(v).hostname], etat: ['état', v => ETATS[v]], avisA: ['avis de A', v => AVIS[v]], avisB: ['avis de B', v => AVIS[v]], minuteA: ['une minute pour A', eurosFins], minuteB: ['une minute pour B', eurosFins], m2A: ['un m² pour A', eurosFins], m2B: ['un m² pour B', eurosFins] }
+  const dire = { adresse: ['adresse'], m2: ['surface', v => `${v}\u00a0m²`], prix: ['loyer', euros], pieces: ['pièces'], location: ['location', v => LOCATION[v]], nom: ['nom'], url: ['lien web', v => new URL(v).hostname], etat: ['état', v => ETATS[v]], avisA: ['avis de A', v => AVIS[v]], avisB: ['avis de B', v => AVIS[v]], minuteA: ['une minute pour A', eurosFins], minuteB: ['une minute pour B', eurosFins], m2A: ['un m² pour A', eurosFins], m2B: ['un m² pour B', eurosFins] }
   const L = r.differences.map(({ x, champ, garde, recu }) => { const [mot, ecrire = v => v] = dire[champ], [u, v] = [ecrire(garde), ecrire(recu)]; return h('li', {}, `${x ? `«\u00a0${N.get(x)}\u00a0», ` : ''}${mot} : ${u === v ? 'deux adresses différentes, la vôtre reste' : `${u}, et non ${v}`}`) })
   naviguer(lien)
   const n = r.ajoutees.length, c = r.completees.length
@@ -315,12 +315,54 @@ const reserves = (p, m2 = E.surface) => [p.commune.startsWith('Paris ') && ` ${q
   ].flat()
 /** Communes où la loi plafonne les loyers, hors Paris : Plaine Commune et Est Ensemble (service-public.gouv.fr, F1314). Pierrefitte-sur-Seine fait partie de Saint-Denis depuis 2025. */
 const ENCADREES = new Set(['93001', '93031', '93039', '93027', '93066', '93070', '93072', '93079', '93059', '93006', '93008', '93010', '93061', '93045', '93048', '93053', '93055', '93063'])
+const encadree = code => !!code && (code.startsWith('75') || ENCADREES.has(code))
 /** Ce qui peut faire payer plus, ou moins, que l'estimation : à lire avant de s'y fier, donc en dehors des volets. `aCote` : un loyer très différent tout près. */
-function prudence(p, aCote) {
+function prudence(p, aCote, aFiche = true) {
   const paris = p.commune.startsWith('Paris '), point = (titre, ...suite) => h('li', {}, h('strong', {}, titre), ...suite)
   return [aCote && point('Attention à l’adresse : ', `à moins de 500 m, ${aCote.commune === p.commune ? 'dans une autre zone' : 'côté ' + aCote.commune}, nous estimons le même logement à ${euros(aCote.l)}.`),
     paris && !E.calage && point('Prévoyez de la marge : ', 'à Paris, un site de location est proche de nos loyers, un autre 12 à 16\u00a0% au-dessus pour une ou deux pièces (', h('a', { class: 'texte', href: 'methode.html#preuve-loyers' }, 'comparaison'), ').'),
-    (paris || ENCADREES.has(p.code)) && point('Loyer plafonné par la loi : ', 'notre estimation n’en tient pas compte, ', h('a', { class: 'texte', href: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F1314' }, 'vérifiez le plafond'), '.')].filter(Boolean)
+    aFiche && encadree(p.code) && plafondFiche(p, point('Loyer plafonné par la loi : ', 'notre estimation n’en tient pas compte, ', verifier(), '.'))].filter(Boolean)
+}
+
+// --- Plafond légal (plafond.mjs) : chargé à la première fiche ou annonce concernée
+const verifier = () => h('a', { class: 'texte', href: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F1314' }, 'vérifiez le plafond')
+const plafonds = () => plafonds.fait ??= Promise.all([import('./plafond.mjs'), fetch('donnees/plafonds.json').then(r => { if (!r.ok) throw new Error(`plafonds : ${r.status}`); return r.json() })]).catch(e => { plafonds.fait = null; throw e })
+const aujourdhui = () => new Date().toISOString().slice(0, 10)
+/** « 1 200 à 1 650 € » : le bas arrondi vers le bas, le haut vers le haut, à 10 € près. */
+const dePlafond = ({ min, max }, m2) => `${nombre.format(Math.floor(min * m2 / 10) * 10)} à ${euros(Math.ceil(max * m2 / 10) * 10)}`
+const coinsDe = i => donnees.coins.subarray(8 * donnees.rang.get(i), 8 * donnees.rang.get(i) + 8)
+/** Complète `li` avec les plafonds possibles dans le carré du lieu `p` ; en cas d'échec, le renvoi vers le simulateur reste. */
+function plafondFiche(p, li) {
+  const m2 = E.surface, location = E.location, pieces = petite(m2) ? [1, 2] : [3, 4]
+  plafonds().then(([M, P]) => {
+    const S = M.secteursDe(P, M.carre(coinsDe(p.i))).secteurs.filter(s => s.commune === p.code || p.code.startsWith('75') && s.commune.startsWith('75'))
+    if (!S.length || M.perime(P, S, aujourdhui())) return
+    const de = location => dePlafond(M.bornes(P, S, { pieces, location }), m2)
+    remplir(li, h('strong', {}, 'Loyer plafonné par la loi : '), `pour ${m2}\u00a0m² en ${pieces[0] === 1 ? 'une ou deux pièces' : 'trois pièces ou plus'}, `, location === 'tous' ? `${de('vide')} vide, ${de('meuble')} meublé` : `${de(location)} ${LOUE[location]}`, ', hors charges, selon l’époque de l’immeuble et le nombre de pièces. Notre estimation compte les charges et ignore ce plafond : ', verifier(), '.')
+  }).catch(e => console.warn(e))
+  return li
+}
+/** L'adresse d'une annonce porte un numéro : sinon le point est celui d'une rue, d'une gare ou d'une ville, et le secteur reste incertain. */
+const numerotee = nom => /^\d+ ?(?:bis|ter|quater|[a-z])? .*\b\d{5}\b/i.test(nom) && !/^\d+ (?:mai|novembre|septembre|juin|juillet|août)\b/i.test(nom)
+/**
+ * Le loyer demandé face au plafond ; `points(M)` : où le logement peut être. Rien hors des secteurs concernés.
+ * `code` : sa commune, si on la connaît ; un simple rappel reste si les plafonds manquent ou sont périmés. `zone` : sans adresse, tous les secteurs de sa commune comptent (de chaque commune touchée si on l'ignore), car le logement peut être un peu plus loin que nos carrés.
+ */
+function plafondAnnonce(x, { code, sur = true, zone = false }, points) {
+  const ou = h('p', { class: 'plafond', hidden: !encadree(code) }, h('strong', {}, 'Loyer plafonné par la loi : '), 'avant de signer, ', verifier(), '.'), m2 = surfaceDe(x), { prix, pieces, location } = x
+  plafonds().then(([M, P]) => {
+    const { secteurs, dehors: sorti } = M.secteursDe(P, points(M)), dehors = sorti && !(zone && code)
+    const S = !zone ? secteurs : P.secteurs.filter(s => code ? s.commune === code : secteurs.some(v => v.commune === s.commune))
+    if (!S.length || M.perime(P, S, aujourdhui())) return
+    const b = M.bornes(P, S, { pieces: pieces ? [pieces] : undefined, location }), r = M.juger(b, prix, m2, sur && !dehors && x.m2 !== null)
+    const inconnus = [!sur && 'l’adresse exacte', 'l’époque de l’immeuble', !pieces && 'le nombre de pièces', !location && 'vide ou meublé', S.some(s => P.tables[s.table].length > 1) && 'appartement ou maison'].filter(Boolean), selon = `selon ${enumerer(inconnus)}`
+    const logement = `${m2}\u00a0m²${pieces ? `, ${pieces === 4 ? 'quatre pièces ou plus' : pluriel(pieces, 'pièce')}` : ''}${location ? `, ${LOUE[location]}` : ''}`
+    remplir(ou, r.cas === 'dessus' ? [h('strong', {}, `Dépasse de ${euros(r.ecart)} le plafond légal, hors charges. `), `Pour ${logement}, la loi permet au plus ${euros(r.haut)} par mois hors charges, dans le cas le plus favorable au bailleur. Ce loyer compte les charges : elles, ou un complément de loyer justifié, doivent expliquer tout l’écart. Demandez le détail au bailleur et `]
+      : r.cas === 'dessous' ? [h('strong', {}, 'Sous le plafond légal. '), `Pour ${logement}, il est d’au moins ${euros(Math.floor(r.bas))} par mois hors charges, même dans le cas le plus strict. Pour le connaître exactement, `]
+        : [h('strong', {}, 'Loyer plafonné par la loi : '), `pour ${logement}, ${dePlafond(b, m2)} hors charges ${selon}.${dehors ? ' Une partie des endroits possibles n’est pas concernée.' : ''}${prix && sur && !dehors && x.m2 !== null ? ' Ce loyer, charges comprises, peut donc être permis ou non.' : ''} Avant de signer, `], verifier(), '.')
+    ou.hidden = false
+  }).catch(e => { console.warn(e) })
+  return ou
 }
 /** De vraies offres dans la commune : une recherche remplie chez Bien’ici, l'accueil des autres sites. */
 function vraiesOffres(p) {
@@ -619,10 +661,11 @@ function verdict(r) {
     h('div', { class: 'suite' },
       h('h3', {}, !demande ? `Loyer estimé : ${euros(estime)}` : Math.abs(ecart) < 10 ? `${euros(l)}, comme l’estimation` : `${euros(l)}, soit ${euros(Math.abs(ecart))} de ${ecart > 0 ? 'plus' : 'moins'} que l’estimation`),
       h('div', { class: 'echelle', 'aria-hidden': 'true' }, h('span', { style: `left:${cote(r.bas)}%;width:${cote(r.haut) - cote(r.bas)}%` }), h('i', { style: `left:${cote(estime)}%` }), demande && h('b', { style: `left:${cote(l)}%` })),
-      h('p', {}, `${r.commune}, ${m2} m², ${loue} : environ ${euros(estime)}, 8 annonces sur 10 ${entre(r)}.`, demande && situerPrix(r.portee))),
+      h('p', {}, `${r.commune}, ${m2} m², ${loue} : environ ${euros(estime)}, 8 annonces sur 10 ${entre(r)}.`, demande && situerPrix(r.portee)),
+      plafondAnnonce(E.annonce, { code: r.code, sur: numerotee(adresse.nom) }, M => M.disque(adresse.la, adresse.lo, numerotee(adresse.nom) ? 30 : 300))),
     itineraires(r),
     h('p', { class: 'note' }, 'Trajets calculés depuis cette adresse ; ceux des autres lieux, depuis le centre de leur carré de 200 m.' + (resultat.retour ? ' Chaque durée est la moyenne de l’aller et du retour.' : '') + ' Les autres loyers sont des estimations par commune, et par zone dans Paris, pour un appartement ' + loue + '.', reserves(r, m2)),
-    h('ul', { class: 'prudence' }, prudence(r)),
+    h('ul', { class: 'prudence' }, prudence(r, null, false)),
     !E.autres.length && gestes())
 }
 
@@ -660,6 +703,7 @@ function verdictZone(r) {
     h('div', { class: 'avelo' }),
     r.partout.length > 0 && [h('p', {}, 'Font mieux où que soit ce logement :'), h('ul', { class: 'mieux' }, r.partout.map(q => h('li', {}, memeBase() ? aller(q, situe(q)) : h('strong', {}, situe(q, false)), ` ${euros(q.loyer)}, A ${q.a} min, B ${q.b} min`)))],
     h('p', {}, `Loyer estimé ici pour ${m2} m², ${LOUE[locationDe(E.annonce)]} : ${deA(estime.min, estime.max, euros)} par mois, et 8 annonces sur 10 ${entre(r)}.`, prix && situerZone(r.portee)),
+    plafondAnnonce(E.annonce, { code: ici.zone.commune, zone: true }, M => r.lieux.flatMap(i => M.carre(coinsDe(i)))),
     h('p', { class: 'note' }, 'Durées depuis le centre de chaque carré de 200 m. Sur 3\u00a0341 adresses tirées au hasard, 95 % donnaient des trajets dans la fourchette, 98 % à une minute près. Demandez l’adresse, ou la rue : tapée ci-dessus, elle donne les trajets exacts et les retards.'),
     !E.autres.length && gestes())
 }
@@ -702,16 +746,17 @@ async function lireColle() {
     // une correction faite à la main reste, tant que le texte dit la même chose
     if (!avant || avant.prix !== prix) E.annonce.prix = prix
     if (!avant || avant.m2 !== m2) E.annonce.m2 = m2
+    if (!avant || avant.pieces !== r.pieces.valeur) E.annonce.pieces = r.pieces.valeur
     if (!avant || avant.location !== r.location.valeur) E.annonce.location = r.location.valeur
     if (!deja) E.annonce.ici = ici
-    derniere = { texte, cle, prix, m2, location: r.location.valeur, dit: deja ? derniere.dit : dit }; collee = E.annonce
+    derniere = { texte, cle, prix, m2, pieces: r.pieces.valeur, location: r.location.valeur, dit: deja ? derniere.dit : dit }; collee = E.annonce
     frappes.forEach(f => f.annuler()); frappes.clear(); afficherAnnonce(true); remplir(ou, nouvelle && h('p', { class: 'note' }, 'Annonce ajoutée au tableau, sans toucher aux précédentes.'), compris(r, derniere.dit)); amener = !!E.annonce.ici
     if (E.annonce.ici || nouvelle) annoncee(); else { aides(); $('compris').scrollIntoView({ block: 'nearest' }) }
     if (matchMedia('(pointer: coarse)').matches) $('coller').blur() // le clavier du téléphone cacherait le verdict
   } catch (e) { console.warn(e); if (jeton === lecture) remplir(ou, h('p', { class: 'alerte' }, 'La lecture n’a pas pu être chargée. Vérifiez votre connexion, ou remplissez les champs.'), h('div', { class: 'pistes' }, h('button', { type: 'button', onclick: lireColle }, 'Réessayer'))) }
 }
 /** Ce qui a été lu, chaque valeur avec le passage d'où elle vient, puis ce qui a été laissé de côté. */
-function compris({ loyer, m2, location, adresse, gares, commune, ignores }, ditAdresse) {
+function compris({ loyer, m2, pieces, location, adresse, gares, commune, ignores }, ditAdresse) {
   const cite = X => X.map(([avant, vu, apres]) => h('q', {}, avant, h('mark', {}, vu), apres))
   const ligne = (terme, valeur, extraits, dit, manque) => (valeur || dit || manque) && [h('dt', {}, terme), h('dd', {}, valeur ? h('b', {}, valeur) : h('b', { class: 'absent' }, 'à remplir'), cite(extraits ?? []), dit && h('span', { class: 'doute' }, dit))]
   const hors = loyer.charges === 'hc' ? 'Hors charges : ajoutez-les au loyer, sinon le verdict est trop favorable.' : loyer.dit, borne = (v, lue, texte) => v !== null && lue === null ? texte : null
@@ -719,6 +764,7 @@ function compris({ loyer, m2, location, adresse, gares, commune, ignores }, ditA
   return [h('h3', {}, 'Lu dans l’annonce, à vérifier'), h('dl', {},
     ligne('Loyer', loyer.valeur !== null && eurosFins(loyer.valeur), loyer.extraits, hors, true),
     ligne('Surface', m2.valeur !== null && `${nombre.format(m2.valeur)}\u00a0m²`, m2.extraits, borne(m2.valeur, derniere.m2, 'Nos estimations vont de 10 à 200 m² : surface non reprise.') ?? (m2.dit && `${m2.dit} En attendant : ${E.surface} m².`) ?? (m2.valeur !== null && m2.valeur !== derniere.m2 ? `Comptée pour ${derniere.m2} m².` : null), true),
+    pieces.valeur && ligne('Pièces', pieces.valeur === 4 ? '4 ou plus' : `${pieces.valeur}`, pieces.extraits),
     (location.valeur || location.dit) && ligne('Loué', location.valeur && LOCATION[location.valeur], location.extraits, location.dit),
     ligne('Adresse', adresse.valeur, adresse.extraits, ditAdresse ?? adresse.dit),
     ...gares.valeur.map((g, k) => ligne(k ? 'et' : 'À pied de', g, gares.extraits.slice(k, k + 1), gares.deduite && 'Le texte dit « la gare » sans la nommer : déduite de la commune.')),
@@ -933,6 +979,7 @@ for (const [c, { q, quoi, champ }] of Object.entries(saisies)) ecouter(c, champ,
   const v = lireValeur(champ.value), change = v !== E.valeurs[q][quoi]
   E.valeurs[q][quoi] = v; aidesValeurs(); if (change) suivre()
 })
+$('pieces').addEventListener('change', () => { E.annonce.pieces = +$('pieces').value || null; if (E.annonce.ici) annoncee(); else aides() })
 $('location-ici').addEventListener('change', () => { E.annonce.location = $('location-ici').value || null; if (E.annonce.ici) annoncee(); else aides() })
 for (const q of ['a', 'b']) $('velo-' + q).addEventListener('change', () => { E.velo = ['a', 'b'].filter(c => $('velo-' + c).checked).join(''); E.touche = true; ecrireLien(); direVelo() })
 $('vers-lieux').addEventListener('click', () => $('etat').scrollIntoView({ behavior: 'smooth' }))
@@ -957,7 +1004,7 @@ function communesDesGares() {
 function afficherAnnonce(lue = false) {
   if (!lue && E.annonce !== collee) { lecture++; collee = derniere = null; $('coller').value = ''; remplir($('compris')) }
   const zone = E.annonce.ici?.zone; ecrireIci(zone ? '' : E.annonce.ici?.nom ?? ''); $('ici').placeholder = zone ? 'Inconnue : tapez-la si vous l’obtenez' : 'Adresse du logement, ou gare'
-  for (const c in { ...CHAMPS, ...SUIVI }) $(c).value = E.annonce[c] ?? ''; $('location-ici').value = E.annonce.location ?? ''; for (const q of ['a', 'b']) $('velo-' + q).checked = E.velo.includes(q); aides()
+  for (const c in { ...CHAMPS, ...SUIVI }) $(c).value = E.annonce[c] ?? ''; $('location-ici').value = E.annonce.location ?? ''; $('pieces').value = E.annonce.pieces ?? ''; for (const q of ['a', 'b']) $('velo-' + q).checked = E.velo.includes(q); aides()
 }
 
 // --- Carte : lourde, elle attend que les données des propositions soient arrivées
