@@ -26,9 +26,11 @@ const AUTRE = [
   [/en option|optionnel|\bpossible en\b/, 'option'],
   [/depot|garantie|caution|\bdg\b|\bdeposit/, 'dépôt de garantie'], [/\bhono|frais|\bfees?\b|etat des lieux|\bttc\b/, 'honoraires'], [/reference|majore|complement de loyer|encadrement|\bplafond\b/, 'encadrement des loyers'],
   [/taxe|ordures|fonciere/, 'taxe'], [/energie|depenses|\bdpe\b/, 'énergie'], [/\bapl\b|\baides?\b/, 'aide au logement'], [/parking|box|garage|\bcave\b|stationnement/, 'stationnement'],
-  [/menage\b/, 'ménage'], [/(?:electricite|\beau|\bgaz|internet|chauffage)(?! (?:\w+ )?(?:compris|inclus))[^,:]*$/, 'consommation'], [/ancien loyer|au lieu de/, 'ancien loyer'], [/revenus?|ressources|\bincome\b|salaires?|\bgagner/, 'revenus demandés'], [/copropriete/, 'copropriété'], [/reste a charge/, 'reste à charge']]
+  [/menage\b/, 'ménage'], [/(?:electricite|\beau|\bgaz|internet|chauffage)(?! (?:\w+ )?(?:compris|inclus))[^,:]*$/, 'consommation'], [/ancien loyer|au lieu de|loyer precedent|(?:precedent|dernier) loyer|(?:precedent|ancien) locataire/, 'ancien loyer'], [/revenus?|ressources|\bincome\b|salaires?|\bgagner/, 'revenus demandés'], [/copropriete/, 'copropriété'], [/reste a charge/, 'reste à charge']]
 const APRES_AUTRE = [[/^ ?(?:par|\/) ?(?:personne|pers\b|colocataire|chambre)/, 'part de chacun'], [/^ ?(?:de |d'|pour (?:le |la |un )?|of )?(?:depot|garantie|caution|honoraires|frais|taxe|parking|box|garage|cave|menage|deposit|(?:agency )?fees?)\b(?! ?:)/, 'autre somme'], [/^ ?(?:\/|par|l') ?an\b/, 'somme annuelle'], [/^ ?(?:de )?revenus/, 'revenus demandés']]
 
+/** « T2 41 m² avec cave, 900 € » : aucune place de stationnement ne se loue à ce prix, c'est le loyer du logement. */
+const PARKING_MAX = 350
 const AJOUT = 'Une somme est ajoutée au loyer sans être nommée : lue comme des charges.'
 /** `ou` reçoit la place de chaque montant retenu : { v, d, f }. De même pour les autres lectures. */
 function lireLoyer(T, ignores, ou) {
@@ -47,13 +49,15 @@ function lireLoyer(T, ignores, ou) {
     const suite = entier.match(/^[^\n]*\n(?:charges? (?:comprises|incluses)|cc\b)[^\n]*/)?.[0].replace('\n', ' ') ?? entier.split('\n')[0], apres = suite.split(/;|\. |\+/)[0]
     // une somme annexe se nomme juste avant, ou juste après (« 60 € de ménage »)
     if (/loyer annuel[^,;\d]*$/.test(avantT)) { m.v = Math.round(m.v / 12); annuel = true }
-    const pres = /\([^()]*$/.test(avantT) || /:/.test(avant) ? avant : avant.split(/, (?!dont)/).at(-1), ouverte = avantT.replace(/\d[.,]\d/g, '000').match(/([^,;.\n()]*)\((?:compter |soit |environ |env |\+ ?)*$/)?.[1], annexe = precedente && /^ ?(?:ttc )?,? ?(?:et|a|dont|ou|-) ?$/.test(avantT) ? precedente : precedente?.[1] === 'option' && !/\n|\. /.test(avantT) ? precedente : AUTRE.find(a => ouverte && a[0].test(ouverte)) || (/\bapl\b[^+;]*$/.test(avant) && AUTRE.find(a => a[1] === 'aide au logement')) || AUTRE.find(a => a[0].test(pres) && !/loyer (?:cc|hc|charges|hors|mensuel|:)|^ ?soit/.test(pres)) || APRES_AUTRE.find(a => a[0].test(apres) && !(a[1] === 'somme annuelle' && /charges? ?(?:locatives )?:? ?$/.test(pres)))
+    const pres = /\([^()]*$/.test(avantT) || /:/.test(avant) ? avant : avant.split(/, (?!dont)/).at(-1), ouverte = avantT.replace(/\d[.,]\d/g, '000').match(/([^,;.\n()]*)\((?:compter |soit |environ |env |\+ ?)*$/)?.[1], annexe = precedente && /^ ?(?:ttc )?,? ?(?:et|a|dont|ou|-) ?$/.test(avantT) ? precedente : precedente?.[1] === 'option' && !/\n|\. /.test(avantT) ? precedente : AUTRE.find(a => ouverte && a[0].test(ouverte)) || (/\bapl\b[^+;]*$/.test(avant) && AUTRE.find(a => a[1] === 'aide au logement')) || AUTRE.find(a => a[0].test(pres) && !(a[1] === 'stationnement' && m.v >= PARKING_MAX) && !/loyer (?:cc|hc|charges|hors|mensuel|:)(?!.*(?:precedent|ancien) locataire)|^ ?soit/.test(pres)) || APRES_AUTRE.find(a => a[0].test(apres) && !(a[1] === 'somme annuelle' && /charges? ?(?:locatives )?:? ?$/.test(pres)))
     precedente = annexe
     // « + 25 € d'eau » : une consommation ajoutée, pas des charges
     if (k && /\+ ?$/.test(avantT) && /^ ?(?:\/ ?mois |par mois )?(?:de |d'|pour (?:l'|le |la )?)?(?:eau|gaz|electricite|chauffage|internet)\b(?![^.;\n]*\b(?:compris|inclus))/.test(apres)) { ignores.push(`${euros(m.v)} (consommation)`); continue }
     if (annexe) { ignores.push(`${euros(m.v)} (${annexe[1]})`); continue }
     ou.push(m)
     const somme = /=\s*$/.test(avantT)
+    // « 1 000 € charges incluses (50 €) » : la part des charges, déjà comptée
+    if (k && m.v < M[k - 1].v * .4 && /\bcharges? (?:comprises?|incluses?) ?\((?:dont )?$/.test(T.slice(M[k - 1].f, m.d))) { vus.ch.push(m.v); dont = true; continue }
     // « 890 € + 60 € » : une petite somme ajoutée sans être nommée
     if (/^ *\+ ?$/.test(avantT) && k && m.v < M[k - 1].v * .4 && !/^ ?(?:de |d'|pour )?[a-z]/.test(apres.replace(/^ ?(?:\/ ?mois|par mois|(?:de )?ch(?:arges?)?\b|cc\b)/, ''))) { vus.ch.push(m.v); plus = true; muette = !/^ ?(?:de )?ch/.test(apres); continue }
     if (!somme && (/^ ?de (?:provisions?|charges?) ?:/.test(apres) || /^ ?(?:\/ ?mois |par mois |mensuels? )?(?:de |d'|for )?(?:provisions?|charges?|ch|bills|utilities)\b(?!\.? ?(?:are )?(?:locatives )?(?:comp\b|comprises?|incluses?|inclus|included|excluded|extra|not|non|en sus|:))/.test(apres) || /(?:charges?|provisions?)[^,]{0,50}$/.test(pres) && !/loyer[^;\d]*charges?|total|soit/.test(pres))) {
@@ -93,13 +97,22 @@ const PIECES = 'terrasses?|balcons?|loggia|jardins?|jardinet|cour|caves?|parking
 const SURFACE = /(?<![\w,.])(\d{1,4}(?:[.,]\d{1,2})?) ?(?:m2\b|m²|m\. ?carres?|m carres?|metres? carres?|sq\.? ?m(?:eters?|etres?)?\b|sqm\b|square met(?:er|re)s?)/g
 function lireSurface(T, ignores, ou) {
   const vus = [], annexes = [], avantRe = new RegExp(`(?:${PIECES})\\b(?: ?\\d)?(?: ?:)?[^,.;:\\n\\d\u2022\u00b7|]{0,18}(?:\\d+(?:,\\d+)?(?:,| et| ou| \/) )*$`), apresRe = new RegExp(`^ (?:de |d'|en |pour (?:le |la |les )?)?(?:${PIECES})\\b`), parRe = new RegExp(`(?:${PIECES})\\b[^,.;\\n()]{0,20}\\([^()]*$`)
+  // « T3 65 m² terrasse 10 m² », « T2 41 m² balcon » : la surface suit le type du logement, ou la pièce nommée ensuite a déjà la sienne
+  const typeRe = /(?:\b[tf] ?[1-7](?: ?bis)?|\b(?:\d|une|deux|trois|quatre|cinq|six)[ -]?(?:pieces?|p)|\b(?:studio|studette|appartement|appart|apparts?|logement|duplex|maison(?: de ville)?|surface(?: habitable)?|habitables?))(?: de| :|,)? ?$/
+  const chaineRe = new RegExp(`^(?: (?:et |\\+ |avec )?(?:${PIECES})\\b[^,.;:\\n\\d]{0,20}\\d+(?:[.,]\\d+)? ?(?:m2\\b|m²))+(?! (?:de |d')?(?:${PIECES})\\b)`), nueRe = new RegExp(`^ (?:${PIECES})\\b`)
+  let auSol = null
   let piece = -1 // la fin de la dernière surface d'une pièce : « deux chambres de 11 m² et 12 m² »
   for (const m of cherche(T, SURFACE)) {
     const avant = T.slice(0, m.index), apres = T.slice(m.index + m[0].length), v = nombre(m[1].replace('.', ',')), multiple = avant.match(/(?<![\w,])(\d+(?:,\d+)?)(?: (?:a|et|ou) |-)$/)
-    if (avantRe.test(avant) || apresRe.test(apres) || parRe.test(avant) || /^,? ?\(?au sol\b/.test(apres) || /\b(?:ponderee|au sol) ?:? ?(?:de )?$/.test(avant) || piece >= 0 && /^ ?(?:,|et|ou|puis|\/|\+|and|&) ?(?:de )?$/.test(T.slice(piece, m.index))) { annexes.push(v); piece = m.index + m[0].length; continue }
+    const logement = nueRe.test(apres) && (typeRe.test(avant) || chaineRe.test(apres))
+    if (/^,? ?\(?au sol\b/.test(apres)) auSol = { v, d: m.index, f: m.index + m[0].length }
+    if (avantRe.test(avant) || !logement && apresRe.test(apres) || parRe.test(avant) || /^,? ?\(?au sol\b/.test(apres) || /\b(?:ponderee|au sol) ?:? ?(?:de )?$/.test(avant) || piece >= 0 && /^ ?(?:,|et|ou|puis|\/|\+|and|&) ?(?:de )?$/.test(T.slice(piece, m.index))) { annexes.push(v); piece = m.index + m[0].length; continue }
     if (multiple) vus.push(nombre(multiple[1]))
     vus.push(v); ou.push({ v, d: m.index, f: m.index + m[0].length })
   }
+  // « Studio 28 m² au sol », sans autre surface : la seule connue, avec une alerte
+  if (vus.length || annexes.includes(auSol?.v) && avantRe.test(T.slice(0, auSol.d))) auSol = null
+  if (auSol) { vus.push(auSol.v); ou.push(auSol); annexes.splice(annexes.indexOf(auSol.v), 1) }
   if (annexes.length) ignores.push(`${distincts(annexes).map(v => `${v.toLocaleString('fr-FR')} m²`).join(', ')} (une partie du logement ou une annexe)`)
   // 38 m² et 38,45 m² : la même surface, une fois arrondie
   const L = distincts(vus).filter((v, _, D) => !D.some(w => w !== v && Math.abs(w - v) < 1 && Number.isInteger(v))), rien = dit => ({ valeur: null, dit })
@@ -109,7 +122,7 @@ function lireSurface(T, ignores, ou) {
   if (L.length > 1) return rien(`Plusieurs surfaces possibles : ${L.map(v => `${v.toLocaleString('fr-FR')} m²`).join(', ')}.`)
   const P = Math.min(...cherche(T, /(?<!tram |tramway |ligne )\b(?:[tf] ?([1-7])(?:bis)?\b|([2-7]) ?(?:pieces?\b|p\b))/g).map(m => +(m[1] ?? m[2])))
   if (P > 1 && P < 8 && L[0] < 9 * P) return rien(`${L[0].toLocaleString('fr-FR')} m² : trop petit pour ${P} pièces.`)
-  return L[0] < 8 || L[0] > 400 ? rien(`${L[0]} m² : surface inhabituelle.`) : { valeur: L[0] }
+  return L[0] < 8 || L[0] > 400 ? rien(`${L[0]} m² : surface inhabituelle.`) : auSol ? { valeur: L[0], dit: 'Surface au sol : la surface habitable, qui fixe le loyer, peut être plus petite.' } : { valeur: L[0] }
 }
 
 // --- Nombre de pièces, pour le plafond légal : une seule valeur dite, sinon rien
@@ -209,6 +222,7 @@ export function preparerNoms(communes, gares) {
 
 // --- Adresse
 const VOIE = /(?<![\w'])(?:(\d{1,4}) ?(bis|ter|quater)?,? (?:et \d+,? )?)?(rue|avenue|av\b\.?|ave\b\.?|boulevard|bd\b\.?|bld\b\.?|blvd\b\.?|quai|allees?|all\b\.?|impasse|chemin|faubourg|place|pl\b\.?|cours|passage|square|villa|route|sentier|sente|esplanade|cite|promenade|mail|voie|hameau|clos) (?=\S)/g
+const QUALITE = /^(?:calme|pietonne|commercante|tranquille|principale|passante|animee|sympa|tres)$/
 const FAIBLE = /^(?:place|pl\.?|cours|passage|square|villa|route|cite|promenade|mail|voie|hameau|clos|chemin|esplanade)$/, ENTIER = { av: 'avenue', ave: 'avenue', bd: 'boulevard', bld: 'boulevard', blvd: 'boulevard', all: 'allée', pl: 'place' }
 const ARTICLE = /^(?:de|du|des|la|le|les|l|d|au|aux|a|et|sur|en)$/, ARRET = /^(?:metro|rer|tram|gare|proche|pres|quartier|au|a|appartement|studio|loyer|libre|ref|etage|secteur|residence)$/, MOIS = /^(?:janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)$/
 // « L'agence X vous propose, 7 rue Dalayrac… » : après ce verbe, c'est du logement qu'on parle
@@ -230,7 +244,13 @@ function lireAdresses(texte, T, noms, ignores, vues) {
     // « rue charles frerot, » dans un texte sans majuscule : le nom va jusqu'à la virgule ou au chiffre
     if (!pris.length && !m[1] && !/[A-Z]/.test(texte.replace(/\b[A-Z\d]{1,3}\b/g, '')) && !/\b(?:une|la|cette|petite|grande|sur|dans) $/.test(T.slice(0, m.index)) || pris.length && pris.every(w => ARTICLE.test(w.m)) && !m[1] && !/[A-Z]/.test(texte.replace(/\b[A-Z\d]{1,3}\b/g, ''))) {
       const k = W.findIndex(w => /^\d/.test(w.m)), L = k < 0 ? W : W.slice(0, k)
-      if (L.length < 6 && !L.some(w => /^(?:calme|pietonne|commercante|tranquille|principale|passante|animee|sympa|tres)$/.test(w.m) || ARRET.test(w.m) && w.m !== 'a')) pris.splice(0, pris.length, ...L)
+      if (L.length < 6 && !L.some(w => QUALITE.test(w.m) || ARRET.test(w.m) && w.m !== 'a')) pris.splice(0, pris.length, ...L)
+    }
+    // « 12 rue de verdun Champigny sur marne » : un nom sans majuscule, s'il va jusqu'à la commune, au code postal ou à la virgule
+    const tete = W.findIndex(w => !ARTICLE.test(w.m)), petit = w => /^[a-z]/.test(w.m) && texte[debut + w.d] === texte[debut + w.d].toLowerCase()
+    if (m[1] && !capitales && tete >= 0 && petit(W[tete]) && !pris.some(w => !ARTICLE.test(w.m))) {
+      const fin = W.findIndex((w, k) => k > tete && (/^\d/.test(w.m) || w.m === 'paris' || !petit(w) && noms.communes.get(w.m)?.some(e => e.m.every((x, j) => W[k + j]?.m === x)))), L = fin < 0 ? W : W.slice(0, fin)
+      if (L.length < 6 && L.every(petit) && !L.some(w => QUALITE.test(w.m) || ARRET.test(w.m) && w.m !== 'a')) pris.splice(0, pris.length, ...L)
     }
     // « 41 bd Voltaire Paris » : la commune collée au nom n'en fait pas partie, sauf après un article (« avenue de Paris »)
     for (let k = 1; k < pris.length; k++) if (!ARTICLE.test(pris[k - 1].m) && (pris[k].m === 'paris' || noms.communes.get(pris[k].m)?.some(e => e.m.length === pris.length - k && e.m.every((x, j) => pris[k + j].m === x)))) { pris.length = k; break }

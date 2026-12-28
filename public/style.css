@@ -227,6 +227,9 @@ footer a { color: var(--prune); font-weight: 600; text-underline-offset: 3px; } 
 @media (min-width: 600px) and (max-width: 899px) { #formulaire { grid-template-columns: repeat(4, 1fr); gap: 10px 20px; } #formulaire .champ { grid-column: span 2; } }
 /* Le bouton collé en bas ne doit rien cacher : il reste à sa place sur un écran bas ou très agrandi. */
 @media (max-width: 899px) and (min-height: 540px) { html { scroll-padding-bottom: 72px; } #vers-lieux { position: sticky; bottom: 12px; z-index: 4; } }
+@media (max-width: 480px) { #comparaison .plage { white-space: normal; } }
+@media (min-width: 360px) { #comparaison tbody th { min-width: 116px; } }
+@media (max-width: 359px) { #comparaison table { font-size: .8125rem; } }
 @media (pointer: coarse) { .tri button { min-height: 44px; } .reglage input, .heure select, #lien, #retrait button, .ajuste button { height: 44px; } .maplibregl-ctrl-group button { width: 44px; height: 44px; } .tete { padding: 2px 0; } #lecture summary, .retour label, .velo label { padding: 11px 0; } .repere { width: 24px; height: 24px; font-size: .75rem; border-width: 1.5px; } .repere.choisi { width: 32px; height: 32px; } .repere.libre { width: 22px; height: 22px; } .adresse:not(.gardee) { width: 28px; height: 28px; font-size: .8125rem; } .pistes button { height: auto; min-height: 44px; } .suivi select, .grille input { height: 44px; } .grille .lettre { margin-top: 11px; } .precisions > summary { min-height: 44px; } .retour input { width: 24px; height: 24px; } .texte { padding: 10px 0; margin: -4px 0; } #comparaison th .texte { margin: -10px 0; } footer a { display: inline-block; padding: 12px 0; } .modes button { height: 44px; } }
 @media (max-width: 379px) { h1 { font-size: 1.3125rem; } #lien { padding: 0 9px; font-size: .8125rem; } #lecture summary { position: static; width: fit-content; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }

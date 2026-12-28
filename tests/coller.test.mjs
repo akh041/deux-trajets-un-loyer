@@ -111,3 +111,29 @@ test('annonce collée : « 850e + 60 de charge », et un total égal à la somme
   assert.deepEqual(loyer('T2 40 m² Paris 11. Loyer de base 1 180 €, complément 150 €, charges 95 €. Total 1 425 € par mois'), [1425, 'cc', 95])
   assert.equal(loyer('T2 40 m² Paris 11. Loyer de base 1 180 €, complément 150 €, charges 95 €. Total 1 500 € par mois')[0], null, 'une somme fausse reste douteuse')
 })
+
+test('annonce collée : annexes sans virgule, surface au sol, ancien loyer, rue sans majuscule', () => {
+  const lire = t => { const r = lireAnnonce(t, noms); return [r.m2.valeur, r.loyer.valeur, r.adresse.valeur, !!r.m2.dit] }
+  for (const [texte, voulu] of [
+    ['T3 65 m² terrasse 10 m², Montreuil, 1500 € cc', [65, 1500, null, false]],
+    ['Maison de ville 4p 82m² terrain 150m², Chelles 1450€ cc', [82, 1450, null, false]],
+    ['Studio 28 m2 au sol, Montreuil, 760€ cc', [28, 760, null, true]],
+    ['Studio 28 m² au sol, cave 6 m², Montreuil, 760€ cc', [28, 760, null, true]],
+    ['Studio 28 m2 au sol, 21 m2 carrez, Montreuil 760€ cc', [21, 760, null, false]],
+    ['T2 41m2 balcon 6m2 cave 4m2 Chelles 900€ cc', [41, 900, null, false]],
+    ['T2 45 m² balcon parking Massy 1100 € cc', [45, 1100, null, false]],
+    ['Appart 50 m² séjour 22 m² chambre 11 m² Créteil 1200 € cc', [50, 1200, null, false]],
+    // des pièces seules ne font pas un logement
+    ['T3 Créteil : 20 m² séjour 12 m² cuisine, 1200 € cc', [null, 1200, null, true]],
+    ['T3 Créteil avec 22 m² séjour, 12 m² chambre, 1200 € cc', [null, 1200, null, true]],
+    ['T2 avec 18 m² de séjour, Créteil, 1000 € cc', [null, 1000, null, true]],
+    ['T2 42 m² Créteil 1000 € cc, parking 80 €', [42, 1000, null, false]],
+    ['T2 42 m² Créteil. Loyer 1000 € cc. Loyer précédent 1050€', [42, 1000, null, false]],
+    ['T2 42 m² Créteil. Loyer 1000 € charges incluses (50€)', [42, 1000, null, false]],
+    ['T3 65 m² 12 rue de verdun Champigny sur marne, bus 208, 1280€ cc', [65, 1280, '12 rue de verdun', false]],
+    ['T3 65 m² au 12 rue de verdun, Champigny sur marne 1280€ cc', [65, 1280, '12 rue de verdun', false]],
+    ['T3 65 m² au 3 rue calme, Champigny sur marne 1280€ cc', [65, 1280, null, false]]
+  ]) assert.deepEqual(lire(texte), voulu, texte)
+  assert.equal(lireAnnonce('T2 42 m² Créteil. Loyer 1000 € charges incluses (50€)', noms).loyer.part, 50)
+  assert.deepEqual(lireAnnonce('Studio 28 m2 au sol, Montreuil, 760€ cc', noms).ignores, [])
+})

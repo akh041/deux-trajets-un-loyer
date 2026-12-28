@@ -403,10 +403,13 @@ const annoncesSurDix = (v, nom = 'annonce') => v < .05 ? `presque aucune ${nom}`
 /** Un nombre de logements par mois, arrondi à sa précision : le recensement ne le connaît qu'à moitié près dans une ville moyenne. */
 const combien = v => { const pas = v < 10 ? 1 : v < 30 ? 5 : v < 100 ? 10 : 50; return v < 1 ? 'moins d’un' : `environ ${nombre.format(Math.round(v / pas) * pas)}` }
 /** Sur une fiche fermée : la fourchette, et le nombre de logements à portée qui se libèrent. */
-const aPortee = p => [`De ${deBasEnHaut(p)}, `, h('strong', {}, `${combien(p.reloues.budget)} par mois`), ' pour vous']
+const logements = v => v === 'moins d’un' || v.endsWith(' 1') ? 'logement' : 'logements'
+const aPortee = p => { const v = combien(p.reloues.budget); return [`De ${deBasEnHaut(p)}, `, h('strong', {}, `${v} ${logements(v)} par mois`)] }
 /** Ce qui se reloue dans la commune, d'après le recensement ; la concurrence n'est pas connue. */
 const chances = ({ reloues: r, commune }) => { const b = limite('budget'), v = combien(r.budget); return [h('strong', {}, `${v[0].toUpperCase()}${v.slice(1)} ${v === 'moins d’un' || v.endsWith(' 1') ? 'appartement' : 'appartements'} par mois ${a_(commune)}`), ` pour vous : ${LOUE[E.location]}, ${E.surface}\u00a0m² ou plus${b < Infinity ? `, ${euros(b)} ou moins (${combien(r.tous)} à tous les prix)` : ''}. C’est ce qui se reloue dans ${commune.startsWith('Paris ') ? 'tout l’arrondissement' : 'toute la commune'}, d’après les emménagements du recensement de 2023. Certains se louent sans annonce, et nous ne savons pas combien de personnes les cherchent.`] }
 /** Place d'un loyer demandé parmi les annonces comparables ; aux deux bouts, une mise en garde. `v` : part à ce prix ou moins. */
+/** Sans surface, on ne dit pas d'un loyer qu'il est bas ou haut. */
+const SUPPOSEE = () => ` Surface de l’annonce non indiquée : nous prenons celle de votre recherche. Donnez la vraie pour savoir si ce loyer est haut ou bas.`
 const situerPrix = v => v > .975 ? ' Presque aucune annonce comparable n’est aussi chère : vérifiez la surface et les charges.' : v < .025 ? ' Presque aucune annonce comparable n’est aussi peu chère : vérifiez la surface, les charges et le sérieux de l’annonce.'
   : ` D’après nos estimations, ${annoncesSurDix(v, 'annonce comparable')} ${v >= .15 ? 'sont' : v < .05 ? 'n’est' : 'est'} à ce loyer ou moins.`
 /** Prix d'un gain de temps ailleurs ; tiré d'une ou deux minutes, le prix à la minute est peu sûr : la fiche ouverte dit l'échange exact. */
@@ -705,13 +708,13 @@ function verdict(r) {
     trajet(r, 'a', max), trajet(r, 'b', max)),
     h('div', { class: 'apied' }), // rempli par direPied
     h('div', { class: 'avelo' }), // rempli par direVelo
-    h('p', { class: 'note' }, `${adresse.nom}, ${m2} m²${E.annonce.location ? `, ${loue}` : ''}`),
+    h('p', { class: 'note' }, `${adresse.nom}, ${m2} m²${E.annonce.m2 === null ? ' supposés' : ''}${E.annonce.location ? `, ${loue}` : ''}`),
     selon(autresHeures(r)),
     n > 0 && h('ul', { class: 'mieux' }, mieux.map(q => h('li', {}, lien(q), ` ${euros(q.loyer)}, A ${q.a} min, B ${q.b} min`, h('small', {}, versus(q))))),
     h('div', { class: 'suite' },
       h('h3', {}, !demande ? `Loyer estimé : ${euros(estime)}` : Math.abs(ecart) < 10 ? `${euros(l)}, comme l’estimation` : `${euros(l)}, soit ${euros(Math.abs(ecart))} de ${ecart > 0 ? 'plus' : 'moins'} que l’estimation`),
       h('div', { class: 'echelle', 'aria-hidden': 'true' }, h('span', { style: `left:${cote(r.bas)}%;width:${cote(r.haut) - cote(r.bas)}%` }), h('i', { style: `left:${cote(estime)}%` }), demande && h('b', { style: `left:${cote(l)}%` })),
-      h('p', {}, `${r.commune}, ${m2} m², ${loue} : environ ${euros(estime)}, 8 annonces sur 10 ${entre(r)}.`, demande && situerPrix(r.portee)),
+      h('p', {}, `${r.commune}, ${m2} m², ${loue} : environ ${euros(estime)}, 8 annonces sur 10 ${entre(r)}.`, demande && (E.annonce.m2 === null ? SUPPOSEE() : situerPrix(r.portee))),
       plafondAnnonce(E.annonce, { code: r.code, sur: /\b\d{5}\b/.test(adresse.nom), rue: !numerotee(adresse.nom) }, M => M.disque(adresse.la, adresse.lo, numerotee(adresse.nom) ? 30 : 300))),
     itineraires(r),
     h('p', { class: 'note' }, 'Trajets calculés depuis cette adresse ; ceux des autres lieux, depuis le centre de leur carré de 200 m.' + (resultat.retour ? ' Chaque durée est la moyenne de l’aller et du retour.' : '') + ' Les autres loyers sont des estimations par commune, et par zone dans Paris, pour un appartement ' + loue + '.', reserves(r, m2)),
@@ -752,7 +755,7 @@ function verdictZone(r) {
     zoneModifiable(ici.zone, r.elargi),
     h('div', { class: 'avelo' }),
     r.partout.length > 0 && [h('p', {}, 'Font mieux où que soit ce logement :'), h('ul', { class: 'mieux' }, r.partout.map(q => h('li', {}, memeBase() ? aller(q, situe(q)) : h('strong', {}, situe(q, false)), ` ${euros(q.loyer)}, A ${q.a} min, B ${q.b} min`)))],
-    h('p', {}, `Loyer estimé ici pour ${m2} m², ${LOUE[locationDe(E.annonce)]} : ${deA(estime.min, estime.max, euros)} par mois, et 8 annonces sur 10 ${entre(r)}.`, prix && situerZone(r.portee)),
+    h('p', {}, `Loyer estimé ici pour ${m2} m², ${LOUE[locationDe(E.annonce)]} : ${deA(estime.min, estime.max, euros)} par mois, et 8 annonces sur 10 ${entre(r)}.`, prix && (E.annonce.m2 === null ? SUPPOSEE() : situerZone(r.portee))),
     plafondAnnonce(E.annonce, { code: ici.zone.commune, zone: true }, M => r.lieux.flatMap(i => M.carre(coinsDe(i)))),
     h('p', { class: 'note' }, `Durées depuis le centre de chaque carré de 200 m. ${ici.zone.pied && !r.elargi ? 'Zone resserrée au temps annoncé : sur des annonces simulées où ce temps était juste, 91 % des trajets restaient dans la fourchette, 98 % à une minute près.' : 'Sur 3\u00a0341 adresses tirées au hasard, 95 % donnaient des trajets dans la fourchette, 98 % à une minute près.'} Demandez l’adresse, ou la rue : tapée ci-dessus, elle donne les trajets exacts et les retards.`),
     !E.autres.length && gestes())
@@ -831,7 +834,7 @@ function compris({ loyer, m2, pieces, epoque, location, adresse, gares, commune,
   const lieux = adresse.valeur || gares.valeur.length || commune.valeur
   return [h('h3', {}, 'Lu dans l’annonce, à vérifier'), h('dl', {},
     ligne('Loyer', loyer.valeur !== null && eurosFins(loyer.valeur), loyer.extraits, hors, true),
-    ligne('Surface', m2.valeur !== null && `${nombre.format(m2.valeur)}\u00a0m²`, m2.extraits, borne(m2.valeur, derniere.m2, 'Nos estimations vont de 10 à 200 m² : surface non reprise.') ?? (m2.dit && `${m2.dit} En attendant : ${E.surface} m².`) ?? (m2.valeur !== null && m2.valeur !== derniere.m2 ? `Comptée pour ${derniere.m2} m².` : null), true),
+    ligne('Surface', m2.valeur !== null && `${nombre.format(m2.valeur)}\u00a0m²`, m2.extraits, borne(m2.valeur, derniere.m2, 'Nos estimations vont de 10 à 200 m² : surface non reprise.') ?? (m2.dit && (m2.valeur === null ? `${m2.dit} En attendant, le loyer est comparé pour ${E.surface}\u00a0m², la surface de votre recherche.` : m2.dit)) ?? (m2.valeur !== null && m2.valeur !== derniere.m2 ? `Comptée pour ${derniere.m2} m².` : null), true),
     pieces.valeur && ligne('Pièces', pieces.valeur === 4 ? '4 ou plus' : `${pieces.valeur}`, pieces.extraits),
     epoque.valeur && ligne('Immeuble', EPOQUES[epoque.valeur], epoque.extraits),
     (location.valeur || location.dit) && ligne('Loué', location.valeur && LOCATION[location.valeur], location.extraits, location.dit),
@@ -1003,8 +1006,8 @@ function comparer({ L, r, ouverte }) {
     direAvis(X.filter(x => x.etat !== 'ecartee')))
   remplir(corps, h('table', {}, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Annonce'), h('th', { scope: 'col' }, 'Loyer'), qs.map(q => h('th', { scope: 'col', 'aria-label': ensemble() ? 'Trajet' : `Trajet de ${q.toUpperCase()}` }, qui(q))))),
       ordre.map((x, i) => { const la = ouverte && x.k === 0, hors = x.etat === 'ecartee'; return h('tbody', { class: [la && 'ouverte', hors && 'ecartee'].filter(Boolean).join(' ') || null },
-        h('tr', {}, h('th', { scope: 'row' }, porte(x.x, 'nom', h('button', { type: 'button', class: 'texte', 'aria-current': la && 'true', onclick: () => la || !annonces().includes(x.x) || ouvrirAnnonce(x.x, annonces().filter(y => y !== x.x)) }, x.nom)), h('small', {}, `${x.x.nom ? `${court(x)}, ` : ''}${x.r && !x.r.zone && court(x) !== x.r.commune ? `${x.r.commune}, ` : ''}${x.m2}\u00a0m²${x.x.location ? `, ${LOCATION[x.x.location]}` : ''}`)),
-          h('td', {}, x.r && !x.r.probleme && (x.r.zone ? deA(x.r.l.min, x.r.l.max, euros) : euros(x.r.l)), x.r && !x.r.probleme && !x.prix && h('small', {}, 'estimé')), qs.map(q => h('td', {}, !x.r || x.r.probleme ? '—' : x.r.zone ? courte(x.r[q]) : duree(x.r[q])))),
+        h('tr', {}, h('th', { scope: 'row' }, porte(x.x, 'nom', h('button', { type: 'button', class: 'texte', 'aria-current': la && 'true', onclick: () => la || !annonces().includes(x.x) || ouvrirAnnonce(x.x, annonces().filter(y => y !== x.x)) }, x.nom)), h('small', {}, `${x.x.nom ? `${court(x)}, ` : ''}${x.r && !x.r.zone && court(x) !== x.r.commune ? `${x.r.commune}, ` : ''}${x.m2}\u00a0m²${x.x.m2 === null ? ' supposés' : ''}${x.x.location ? `, ${LOCATION[x.x.location]}` : ''}`)),
+          h('td', {}, x.r && !x.r.probleme && (x.r.zone ? deA(x.r.l.min, x.r.l.max, euros) : euros(x.r.l)), x.r && !x.r.probleme && !x.prix && h('small', {}, 'estimé')), qs.map(q => h('td', { class: x.r?.zone ? 'plage' : null }, !x.r || x.r.probleme ? '—' : x.r.zone ? courte(x.r[q]).replace('–', '\u2060–\u2060') : duree(x.r[q])))),
         h('tr', {}, h('td', { colspan: 2 + qs.length }, h('p', {}, conclure(x), h('span', { 'data-tard': x.k })), semblable(x, i), precisions(x)))) })),
     new Set(C.map(x => x.m2)).size > 1 && tetes.length > 0 && !vues.length && h('p', { class: 'note' }, 'Surfaces différentes : le prix de la minute ne tient compte que du loyer et des trajets.'),
     h('p', { class: 'note', id: 'reserve' }), gestes())
