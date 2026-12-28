@@ -5,6 +5,7 @@ import { lirePortes, tuilesDe } from './rues.mjs'
 import { MARCHE_MAX } from './trajets.mjs'
 import { Recherche, chiffrer, journee } from './recherche.mjs'
 import { battants, fourchette, portee } from './compromis.mjs'
+import { residu } from './calage.mjs'
 import { lireRetards } from './retards.mjs'
 import { Jours, rejouer } from './jours.mjs'
 
@@ -106,11 +107,11 @@ async function trajets(T, adresse, heure, critere, choix) {
 }
 
 const reponses = {
-  /** `retour` : heure de départ du travail, ou null pour ne compter que l'aller. `critere` : voir `trajets`. */
-  async chercher(R, { a, b, heure, retour, critere, surface, location, limites }) {
-    const debut = performance.now(), vers = async q => journee(await trajets(R, q, heure, critere, R.louables), retour ? await trajets(R.soir, q, retour, critere, R.louables) : null), JA = await vers(a), JB = await vers(b), A = JA.moyenne, B = JB.moyenne, { detail, mois, rares } = R.loyers(surface, location)
+  /** `retour` : heure de départ du travail, ou null pour ne compter que l'aller. `critere` : voir `trajets`. `ajustement` : facteur de tous les loyers. */
+  async chercher(R, { a, b, heure, retour, critere, surface, location, ajustement, limites }) {
+    const debut = performance.now(), vers = async q => journee(await trajets(R, q, heure, critere, R.louables), retour ? await trajets(R.soir, q, retour, critere, R.louables) : null), JA = await vers(a), JB = await vers(b), A = JA.moyenne, B = JB.moyenne, { detail, mois, rares } = R.loyers(surface, location, ajustement)
     const r = R.comparer(A, B, mois, limites, { a: JA.pire, b: JB.pire }, rares), voir = p => decrire(R, p, detail)
-    etat = { a, b, heure, retour, critere, surface, location, limites, pire: { a: JA.pire, b: JB.pire }, A, B, JA, JB, detail, mois, lieux: r.lieux, front: r.front, aussi: r.aussi, choix: new Set(r.propositions.map(p => p.i)) }; surfaces = new Map([[`${surface} ${location}`, etat]]); jugees = new Map()
+    etat = { a, b, heure, retour, critere, surface, location, ajustement, limites, pire: { a: JA.pire, b: JB.pire }, A, B, JA, JB, detail, mois, lieux: r.lieux, front: r.front, aussi: r.aussi, choix: new Set(r.propositions.map(p => p.i)) }; surfaces = new Map([[`${surface} ${location}`, etat]]); jugees = new Map()
     const minutes = T => Uint16Array.from(R.louables, i => Math.min(T[i], 65535))
     return {
       retour, critere, pire: retour ? { a: minutes(JA.pire), b: minutes(JB.pire) } : null, possibles: r.possibles, ecartes: r.ecartes, aussi: r.aussi.length, rares: r.ecartes ? Uint8Array.from(R.louables, i => rares[i]) : null, nonBattus: r.front.length, etiquettes: r.etiquettes, propositions: r.propositions.map(voir), a: minutes(A), b: minutes(B), loyer: Uint16Array.from(R.louables, i => mois[i]),
@@ -145,8 +146,10 @@ async function evaluerZone(R, { ici, prix, surface, location }) {
   const { quartier, jugerQuartier } = await import('./quartier.mjs'), { lieux, probleme } = await quartier(R, ici.zone)
   if (probleme) return { reponse: { zone: true, probleme } }
   const cas = aSurface(R, surface, location), r = jugerQuartier(R, cas, lieux, prix), D = [...new Set(lieux.map(i => R.lieux.commune[i]))].map(c => loyerDe(R, c, cas.detail, prix)), P = D.map(d => d.portee)
-  return { reponse: { ...r, zone: true, probleme, lieux, bas: Math.min(...D.map(d => d.bas)), haut: Math.max(...D.map(d => d.haut)), portee: P[0] === null ? null : { min: Math.min(...P), max: Math.max(...P) }, possibles: cas.lieux.length, partout: r.partout.map(q => decrire(R, q, cas.detail)) } }
+  return { reponse: { ...r, zone: true, probleme, lieux, residu: ecartDe(R, cas, prix, lieux.map(i => R.lieux.commune[i])), bas: Math.min(...D.map(d => d.bas)), haut: Math.max(...D.map(d => d.haut)), portee: P[0] === null ? null : { min: Math.min(...P), max: Math.max(...P) }, possibles: cas.lieux.length, partout: r.partout.map(q => decrire(R, q, cas.detail)) } }
 }
+/** Ce que le loyer demandé dit de nos estimations, ajustement retiré (voir calage.mjs) ; `C` : secteur de chaque endroit possible. */
+function ecartDe(R, { detail, ajustement }, prix, C) { return prix ? { ...residu(prix, C.map(c => detail[c]), ajustement), ville: [...new Set(C.map(c => R.lieux.communes[c].code))].sort().join() } : null }
 /** La dernière recherche, refaite au plus une fois pour chaque surface et chaque location. */
 function aSurface(R, surface, location) {
   const cle = `${surface} ${location}`
@@ -160,7 +163,7 @@ async function evaluerUne(R, { ici, prix, surface, location }) {
   const { p, jours, commune, estime, chez, chezSoir, trajets, retours, horaires, nombre, mieux } = r
   return {
     cas, domicile: { chez, chezSoir, l: p.l, trajets, retours },
-    reponse: { ...p, jours, estime, trajets, retours, horaires, nombre, possibles: cas.lieux.length, repere: R.repere(chez), ...loyerDe(R, commune, cas.detail, prix), mieux: mieux.map(q => decrire(R, q, cas.detail)) }
+    reponse: { ...p, jours, estime, trajets, retours, horaires, nombre, possibles: cas.lieux.length, residu: ecartDe(R, cas, prix, [commune]), repere: R.repere(chez), ...loyerDe(R, commune, cas.detail, prix), mieux: mieux.map(q => decrire(R, q, cas.detail)) }
   }
 }
 let etat = null, surfaces, jugees, annonces = [] // dernière recherche ; la même à d'autres surfaces ou locations, et ses annonces déjà jugées ; les dernières demandées

@@ -57,6 +57,9 @@ export function loyer({ petit, grand }, surface, location) {
   return { m2, mois: m2 * surface, loi: { ecart: L(v('haut') / v('bas')) / INTERVALLE, melange: f.melange.map(([p, k]) => [p, brut * k * surface]) }, extrapole: hors !== 1 }
 }
 
+/** Un loyer (voir `loyer`) multiplié par `k`, dispersion comprise : l'ajustement que l'utilisateur tire de ses annonces (voir calage.mjs). */
+export const ajuster = (d, k) => k === 1 ? d : { ...d, m2: d.m2 * k, mois: d.mois * k, loi: { ...d.loi, melange: d.loi.melange.map(([p, m]) => [p, m * k]) } }
+
 /**
  * Annonces d'appartements vides que l'ANIL a comptées dans la commune, sans les doublons, du 1er janvier 2019 au 30 septembre 2025, soit `MOIS` mois : { annonces, parMois, rare }.
  * Seule compte la taille la plus proche de `surface` : une ou deux pièces, ou trois et plus. `rare` : moins d'une annonce par mois, ce qui laisse peu de chances d'en voir une pendant une recherche.

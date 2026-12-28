@@ -182,6 +182,15 @@
 <li>Ajouter à votre recherche les annonces d’un lien reçu complète les champs que vous aviez laissés vides. Si les deux versions se contredisent, la vôtre reste et la différence est affichée.</li>
 </ul>
 <p>Ce choix a été comparé à un examen de toutes les valeurs de la minute : aucun écart sur 3 000 listes tirées au hasard.</p>
+<h3 id="calage">Nos loyers face à vos annonces</h3>
+<p>Dès trois annonces différentes, avec leur loyer et leur surface, le site montre leur écart moyen avec nos estimations. Il peut ensuite proposer de relever ou de baisser tous nos loyers d’un même pourcentage. Rien ne change sans votre accord, un bandeau rappelle l’ajustement au-dessus des lieux, et « Annuler » rend les loyers de départ.</p>
+<ul>
+<li><strong>Seule une part de l’écart est reprise</strong>, plus grande quand les annonces sont nombreuses et dans des communes différentes. Le calcul (une moyenne bayésienne) tient compte de quatre choses : à surface égale, les loyers d’une même commune varient d’environ 10 % ; nos estimations se trompent d’environ 8 % sur le niveau général et 6,5 % d’une ville à l’autre, d’après la comparaison avec deux sites de location ; enfin, on colle surtout les annonces qui plaisent ou qui tiennent dans le budget. Pour ce dernier point, nous supposons un biais de 6 % : c’est notre choix, pas une mesure.</li>
+<li><strong>Essai simulé.</strong> Avec des annonces tirées au hasard et des erreurs de cette taille, l’écart moyen au vrai niveau passe de 6,4 à 4,7 % avec trois annonces, et de 6,5 à 3,5 % avec douze. Si nos loyers étaient déjà justes, l’ajustement ajouterait 2 % d’erreur en moyenne avec trois annonces. Si vous ne collez que les moins chères, il n’aide presque plus.</li>
+<li><strong>Essai sur les loyers publiés par deux sites</strong>, ville par ville, avec trois annonces simulées autour de ces loyers : l’erreur moyenne sur les autres villes baisse là où nous étions loin (16 à 11 % pour les T2 de Paris chez 123 Loger) et monte un peu là où nous étions proches (3,8 à 4,5 % chez LocService). Aucune vraie annonce n’a servi à ces essais.</li>
+<li>Une annonce très loin de nos estimations ne compte pas, ni un doublon. Sous 2 %, nous ne proposons rien ; l’ajustement ne dépasse jamais 25 %.</li>
+<li>L’ajustement est le même partout et à toutes les surfaces. Il ne corrige pas une commune en particulier.</li>
+</ul>
 <h3 id="avis">Deux avis</h3>
 <p>Une minute ne vaut pas la même chose pour chacun. A et B peuvent dire ce qu’ils paieraient, de leur poche et par mois, pour une minute de moins sur leur propre trajet et pour un m² de plus. Le tableau donne alors trois choix.</p>
 <ul>
@@ -217,7 +226,7 @@
 
 <details>
 <summary><h2>Vos adresses</h2><p>Le calcul se fait dans votre navigateur. Les adresses que vous tapez partent chez l’IGN.</p></summary>
-<p>Le calcul se fait dans votre navigateur. Ce que vous tapez dans les champs d’adresse part chez l’IGN, qui trouve le lieu. Une annonce collée est lue sur votre appareil : seule l’adresse qui y est trouvée, avec sa commune, part aussi chez l’IGN. Le fond de carte vient aussi de l’IGN, et les rues autour de l’adresse sont chargées depuis ce site, par carrés de 1 km. Le lien partageable contient vos deux adresses de travail et les annonces jugées, s’il y en a, avec leur nom, leur lien web, leur état, vos avis et ce que valent pour vous une minute et un m² : la personne qui le reçoit les voit.</p>
+<p>Le calcul se fait dans votre navigateur. Ce que vous tapez dans les champs d’adresse part chez l’IGN, qui trouve le lieu. Une annonce collée est lue sur votre appareil : seule l’adresse qui y est trouvée, avec sa commune, part aussi chez l’IGN. Le fond de carte vient aussi de l’IGN, et les rues autour de l’adresse sont chargées depuis ce site, par carrés de 1 km. Le lien partageable contient vos deux adresses de travail et les annonces jugées, s’il y en a, avec leur nom, leur lien web, leur état, vos avis, ce que valent pour vous une minute et un m², et l’ajustement des loyers si vous l’avez accepté : la personne qui le reçoit les voit.</p>
 <p>Dès que vous modifiez une recherche, ces mêmes informations sont aussi gardées dans votre navigateur, sur cet appareil, pour la retrouver à la visite suivante. Elles ne sont envoyées nulle part. « Repartir de zéro » les efface. Un lien reçu ne remplace jamais votre recherche gardée sans que vous le demandiez.</p>
 </details>
 
