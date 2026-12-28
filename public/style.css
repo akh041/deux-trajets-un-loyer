@@ -148,6 +148,7 @@ p.heures:empty { display: none; }
 .gains { list-style: none; margin: 0 0 16px; padding: 0; } ul.gains { display: grid; gap: 6px; }
 .gains li { padding-left: 26px; text-indent: -26px; } .gains li > * { text-indent: 0; }
 .gains .lettre { margin-right: 4px; }
+.vraies { margin: 0 0 12px; } .vraies a { padding: 0; }
 .detail > .trajet, .detail > .jours { margin-left: 0; } .detail > .jours { margin-bottom: 14px; } .fourchette { margin: 0; color: var(--doux); font-size: .8125rem; }
 .ouverte .minute.repris, .ouverte .duo { display: none; } /* la fiche ouverte dit la même chose en entier */
 .itineraire small { display: block; font-size: .8125rem; color: var(--doux); }

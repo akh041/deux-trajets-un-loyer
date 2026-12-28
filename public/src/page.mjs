@@ -7,6 +7,7 @@ import * as carnet from './carnet.mjs'
 import { ANNONCES_MIN, caler, lireAjustement } from './calage.mjs'
 import { a_, de_, jours as enJours } from './mots.mjs'
 import { TOLERANCE } from './retards.mjs'
+import { ACCUEILS, bienici } from './offres.mjs'
 
 const $ = id => document.getElementById(id), SANS = { budget: 3000, maxA: 125, maxB: 125 } // cette valeur exacte, tout à droite, veut dire « sans limite » ; une limite plus haute reste une limite
 const exemple = () => ({ exemple: true, annonce: vierge(), a: { nom: 'La Défense', la: 48.8919, lo: 2.2385 }, b: { nom: 'Cité Descartes, Champs-sur-Marne', la: 48.8411, lo: 2.5878 }, surface: 45, location: 'tous', calage: 0, budget: 1700, maxA: 60, maxB: 60, heure: 32400, retour: false, soir: 64800, critere: null, velo: '', autres: [], valeurs: sansValeurs() })
@@ -312,6 +313,13 @@ function provenance(p) {
 }
 const reserves = (p, m2 = E.surface) => [p.commune.startsWith('Paris ') && ` ${quartier(p)}${VASTE}`, (m2 < 72 && p.voisines[0] || m2 > 37 && p.voisines[1]) && ' Peu d’annonces ici : estimation tirée des communes voisines.', p.extrapole && ' Surface hors des deux tailles étudiées par l’ANIL : estimation prolongée.',
   p.commune.startsWith('Paris ') && [' À Paris, les loyers sont encadrés : ', h('a', { href: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F1314' }, 'vérifiez le plafond légal'), '.']].flat()
+/** De vraies offres dans la commune : une recherche remplie chez Bien’ici, l'accueil des autres sites. */
+function vraiesOffres(p) {
+  const dehors = (texte, href) => h('a', { class: 'texte', href, target: '_blank', rel: 'noopener noreferrer' }, texte), budget = limite('budget')
+  return h('p', { class: 'vraies' }, h('strong', {}, 'Voir de vraies offres : '), dehors(`Bien’ici ${a_(p.commune)}`, bienici(p, { surface: E.surface, budget, location: E.location })),
+    ` (${E.surface}\u00a0m² ou plus${budget < Infinity ? `, ${euros(budget)} ou moins` : ''}${E.location === 'meuble' ? ', meublé' : E.location === 'vide' ? ', vides et meublés mêlés' : ''}). Recherche à remplir vous-même : `,
+    ACCUEILS.flatMap(([nom, url], k) => [k ? ', ' : '', dehors(nom, url)]), '.')
+}
 /** De bas en haut de la fourchette, à 10 € près. */
 const dizaine = v => nombre.format(Math.round(v / 10) * 10), deBasEnHaut = ({ bas, haut }) => `${dizaine(bas)} à ${dizaine(haut)}\u00a0€`, entre = ({ bas, haut }) => `entre ${dizaine(bas)} et ${dizaine(haut)}\u00a0€`
 /** Une part estimée des annonces, au dixième près : elle n'est pas connue plus finement. */
@@ -510,6 +518,7 @@ async function ouvrir(i, depuis = 'carte') {
   remplir(d.querySelector('.place'), !r.propose && h('p', { class: 'verdict' }, depasse.length > 0 && `Hors de vos limites : ${enumerer(depasse)}. `, r.mieux ? ['Mieux ou aussi bien sur tout : ', aller(r.mieux, situe(r.mieux)), `, ${euros(r.mieux.loyer)}, ${r.mieux.a} min pour A et ${r.mieux.b} min pour B.`] : depasse.length ? '' : 'Aucun lieu dans vos limites ne fait mieux à la fois sur le loyer et sur les deux trajets' + (p.offres.rare ? ', mais presque rien ne s’y loue.' : ' : il mérite aussi d’être comparé.')))
   remplir(suite,
     (p.minuteA || p.minuteB) ? h('ul', { class: 'gains' }, gain('a', p.minuteA), !ensemble() && gain('b', p.minuteB)) : p.minuteTotal && h('p', { class: 'gains' }, 'Raccourcir un trajet allonge l’autre. Au total, ', echange(p.minuteTotal)),
+    vraiesOffres(p),
     !sansCarte && h('p', { class: 'vers-carte' }, h('button', { type: 'button', class: 'texte', onclick: () => { annoncer(); $('carte').scrollIntoView({ behavior: 'smooth', block: 'center' }) } }, 'Voir sur la carte')),
     itineraires(r),
     volet('D’où vient ce loyer', h('p', { class: 'note' }, provenance(p),

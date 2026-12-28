@@ -21,7 +21,7 @@ Le code du site est sous licence MIT. Les données de ce dossier gardent les con
 - ANIL, [L'essor de la location meublée de longue durée](https://www.anil.org/fileadmin/ANIL/Etudes/2026/essor_location_meublee_longue_duree.pdf), octobre 2026 : écart de loyer et part des annonces meublées dans l'agglomération parisienne.
 - Observatoire des loyers de l'agglomération parisienne (OLAP), [résultats 2025 pour Paris](https://www.data.gouv.fr/datasets/56fd90e8c751df174ac485cb/), publiés par les observatoires locaux des loyers. Seul l'écart entre zones est repris.
 - Source : Autorité de régulation des transports (ART), [circulations ferroviaires 2025](https://www.autorite-transports.fr/observatoire-et-numerique/jeux-de-donnees-en-open-data/), dernière mise à jour en 2026.
-- Source : [API Découpage administratif](https://geo.api.gouv.fr/decoupage-administratif), contours des communes et des arrondissements, interrogée en décembre 2026.
+- Source : [API Découpage administratif](https://geo.api.gouv.fr/decoupage-administratif), contours des communes et des arrondissements, interrogée en décembre 2026. Les codes postaux en viennent aussi.
 - Source : Insee, Filosofi 2021, données carroyées à 200 m.
 
 Les transformations appliquées à chaque source sont dans `outils/`, dans le dépôt du projet.

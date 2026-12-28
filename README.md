@@ -59,7 +59,7 @@ npm test
 - `public/src/ouvrier.mjs` : le calcul, dans un Web Worker. `page.mjs` et `carte.mjs` : l'interface, avec MapLibre GL.
 - `outils/` : préparation des données. Chaque fichier commence par sa commande d'utilisation.
 
-Pour reconstruire les données, il faut le GTFS d'Île-de-France Mobilités, un extrait OpenStreetMap de la région, les carreaux Filosofi 2021 de l'Insee, les indicateurs de loyers de l'ANIL et les résultats de l'OLAP pour Paris (L7501). `reseau.py` lit aussi `public/mesures/changements.csv`, pour séparer les quais d'une même gare. Lancer ensuite, dans l'ordre, `reseau.py`, `serrer.mjs`, `marche.mjs`, `lieux.py`, `acces.mjs` et `rues.mjs`. `retards.py` reporte ensuite sur chaque train les retards de 60 jours de 2025 (ART).
+Pour reconstruire les données, il faut le GTFS d'Île-de-France Mobilités, un extrait OpenStreetMap de la région, les carreaux Filosofi 2021 de l'Insee, les indicateurs de loyers de l'ANIL et les résultats de l'OLAP pour Paris (L7501), et les codes postaux de geo.api.gouv.fr. `reseau.py` lit aussi `public/mesures/changements.csv`, pour séparer les quais d'une même gare. Lancer ensuite, dans l'ordre, `reseau.py`, `serrer.mjs`, `marche.mjs`, `lieux.py`, `acces.mjs` et `rues.mjs`. `retards.py` reporte ensuite sur chaque train les retards de 60 jours de 2025 (ART).
 
 ## Renouvellement des horaires
 

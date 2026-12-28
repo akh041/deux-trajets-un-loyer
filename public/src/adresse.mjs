@@ -2,7 +2,7 @@
 import { h } from './dom.mjs'
 
 const GEOCODEUR = 'https://data.geopf.fr/geocodage/completion/?type=StreetAddress,PositionOfInterest&maximumResponses=15&bbox=1.44,48.12,3.56,49.24&text='
-export const simple = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+export const simple = t => t.replace(/œ/gi, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 const MODES = ['tram', 'métro', 'train', 'bus']
 
 /** Adresses d'Île-de-France proposées par l'IGN : [{ nom, la, lo }]. */
