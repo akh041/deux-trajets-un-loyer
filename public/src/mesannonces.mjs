@@ -3,7 +3,7 @@ import { situer } from './moteur.mjs'
 import { apresBoite, h, ouvrirBoite, remplir } from './dom.mjs'
 import { ANNONCES_MAX, AVIS, ETATS, LOCATION, doublon, lireM2, lirePrix, lireUrl, nommerZone, vierge } from './annonces.mjs'
 import { brancher, localiser } from './adresse.mjs'
-import { auNiveau } from './compromis.mjs'
+import { SURFACE, avantage } from './compromis.mjs'
 import { encadree, trajet } from './lieu.mjs'
 import { limite } from './lien.mjs'
 import { a_ } from './mots.mjs'
@@ -44,7 +44,7 @@ async function comprendre(texte, malgre) {
     const t = await localiser(adresse.valeur, commune.valeur, G.map(g => ({ ...g, commune: noms.listeGares.find(x => x.nom === g.nom)?.commune })))
     if (t.lieu) ici = { nom: t.lieu.nom, la: +t.lieu.la.toFixed(5), lo: +t.lieu.lo.toFixed(5) }
     else doutes.push(t.voisine ? `${introuvable} est introuvable, il existe seulement « ${t.voisine.split(',')[0]} ».` : t.plusieurs ? `Plusieurs rues s’appellent ${introuvable}.` : `${introuvable} est introuvable.`)
-    if (t.numero) doutes.push(`Le numéro ${t.numero} est inconnu, les trajets partent d’un point de la rue.`)
+    if (t.numero) doutes.push(`Le numéro ${t.numero} est inconnu.`)
     if (ici && G.length && !G.some(g => Math.hypot(g.la - ici.la, (g.lo - ici.lo) * .66) < .018)) doutes.push(`Cette adresse est à plus de 2\u00a0km de ${ou(gares.valeur)}, vérifiez-la.`)
   } catch (e) { console.warn(e); doutes.push('Le service d’adresses ne répond pas, l’adresse n’a pas pu être située.') }
   if (ici && r.marches.length) marches.set(point(ici), r.marches)
@@ -120,13 +120,15 @@ function ouvrir(x) {
 
 // --- Ce qu'on dit d'une annonce
 /** Le loyer demandé face au loyer estimé, en une phrase ; `estime` et `portee` (part des annonces comparables à ce prix ou moins) : { min, max }, égaux quand l'adresse est connue. */
-function direLoyer(prix, estime, portee, sur = true) {
+function direLoyer(prix, estime, portee) {
   const [bas, haut] = [estime.min, estime.max].map(dizaine), seul = bas === haut, repere = seul ? `le loyer estimé ici, ${euros(bas)}` : `les loyers estimés ici, de ${euros(bas)} à ${euros(haut)}`
   const ecart = prix > haut ? prix - haut : prix < bas ? bas - prix : 0, au = seul ? '' : 'Au moins '
   if (ecart <= Math.max(20, .03 * haut)) return `Dans la norme : ${repere}.`
   const dit = `${au}${euros(dizaine(ecart))} de ${prix > haut ? 'plus' : 'moins'} que ${repere}.`
-  return sur && portee?.max < .025 ? `${dit} C’est trop bas pour ici, méfiez-vous.` : sur && portee?.min > .975 ? `${dit} C’est très cher pour ici.` : dit
+  return portee?.max < .025 ? `${dit} C’est trop bas pour ici, méfiez-vous.` : portee?.min > .975 ? `${dit} C’est très cher pour ici.` : dit
 }
+/** Sans la surface, aucun verdict : la taille de logement à laquelle ce loyer correspond ici ; `t` : voir `tailles` (ouvrier.mjs). */
+const direTaille = (prix, { min, max }) => `Sans la surface, on ne peut pas juger ce loyer. ${max === 0 ? `Ici, même un ${SURFACE.min}\u00a0m² est estimé plus cher.` : min === Infinity ? `Ici, même un ${SURFACE.max}\u00a0m² est estimé moins cher.` : `Ici, ${euros(prix)} est le loyer estimé ${min === max ? `d’un logement d’environ ${min}\u00a0m²` : max === Infinity ? `d’un logement de ${min}\u00a0m² ou plus` : `d’un logement de ${min || `moins de ${SURFACE.min}`} à ${max}\u00a0m²`}.`}`
 /** « 34 à 41 min » ; une borne sans trajet se dit. */
 const etendue = ({ min, max }) => min === max ? duree(min) : max === Infinity ? `${duree(min)} ou plus` : max < 60 ? `${min} à ${duree(max)}` : `${duree(min)} à ${duree(max)}`
 const PROBLEMES = { inconnue: 'La gare de cette annonce n’est pas sur notre réseau.', ambigue: 'Deux gares portent ce nom.', aucun: 'Aucun logement n’est à la fois près de cette gare et dans cette commune.' }
@@ -155,10 +157,12 @@ function marche(x) {
   }).catch(q => console.warn(q))
   return e
 }
-/** Deux communes au plus où loyer et trajets devraient être meilleurs ; leur page n'est liée que si elle montre les mêmes loyers. */
-function mieux(x, M, commune) {
-  const { E } = C, L = [...new Map(M.filter(q => q.commune !== commune).map(q => [q.commune, q])).values()].slice(0, 2), memes = (x.m2 ?? E.surface) === E.surface && (x.location ?? E.location) === E.location
-  return L.length > 0 && h('p', {}, `Loyer et ${E.seul ? 'trajet' : 'trajets'} devraient être meilleurs `, L.flatMap((q, k) => [k ? ' ou ' : '', memes ? h('a', { href: C.lien({ i: q.i }) }, a_(q.commune)) : a_(q.commune)]), '.')
+/** Deux communes au plus qui font nettement mieux que l'annonce `p` ({ a, b, l }), et en quoi ; leur page n'est liée que si elle montre les mêmes loyers. Rien sans surface : les loyers ne se comparent pas. */
+function mieux(x, p, M, commune) {
+  if (!x.m2) return null
+  const { E } = C, L = [...new Map(M.filter(q => q.commune !== commune && avantage(p, { ...q, l: q.loyer })).map(q => [q.commune, q])).values()].slice(0, 2), memes = (x.m2 ?? E.surface) === E.surface && (x.location ?? E.location) === E.location
+  const t = E.seul ? 'trajet' : 'trajets', GAINS = { tout: `Loyer et ${t} devraient être meilleurs `, loyer: `Loyer plus bas et ${t} comparable${E.seul ? '' : 's'}, d’après nos estimations, `, trajet: `${E.seul ? 'Trajet plus court' : 'Trajets plus courts'} et loyer comparable, d’après nos estimations, ` }
+  return Object.entries(GAINS).map(([gain, texte]) => { const G = L.filter(q => avantage(p, { ...q, l: q.loyer }) === gain); return G.length > 0 && h('p', {}, texte, G.flatMap((q, k) => [k ? ' ou ' : '', memes ? h('a', { href: C.lien({ i: q.i }) }, a_(q.commune)) : a_(q.commune)]), '.') })
 }
 /** Ce qu'un ancien lien disait de l'annonce : son nom, son état, les deux avis. */
 function note({ nom, etat, avisA, avisB }) {
@@ -170,7 +174,7 @@ function note({ nom, etat, avisA, avisB }) {
 function carte(x, r, max) {
   const { E, donnees, fiches } = C, zone = x.ici.zone, noms = [E.a, E.b].filter(Boolean).map(court), ensemble = E.b && E.a.la === E.b.la && E.a.lo === E.b.lo, bon = r && !r.probleme
   const codes = !bon ? [] : zone ? [...new Set(r.lieux.map(i => donnees.codes[donnees.commune[donnees.lieux.indexOf(i)]]))] : [r.code], code = codes.length === 1 ? codes[0] : null, commune = code && donnees.communes[donnees.codes.indexOf(code)]
-  const taille = x.m2 ? `${x.m2}\u00a0m²` : 'surface inconnue', loue = x.location ? ` ${LOCATION[x.location]}` : '', adresse = zone && !zone.gares.length ? 'Adresse exacte inconnue' : x.ici.nom
+  const taille = x.m2 ? `${x.m2}\u00a0m²` : 'surface inconnue', loue = x.location ? `${x.m2 ? '' : ','} ${LOCATION[x.location]}` : '', adresse = zone && !zone.gares.length ? 'Adresse exacte inconnue' : x.ici.nom
   const estime = bon && (zone ? r.estime : { min: r.estime, max: r.estime }), portee = bon && (zone || r.portee === null ? r.portee : { min: r.portee, max: r.portee })
   const budget = limite(E, 'budget'), trop = !bon ? [] : zone ? [r.hors.budget === r.carres && 'votre budget', (r.hors.a === r.carres || r.hors.b === r.carres) && 'votre temps de trajet'].filter(Boolean) : [x.prix > budget && 'votre budget', (r.a > limite(E, 'maxA') || r.b > limite(E, 'maxB')) && 'votre temps de trajet'].filter(Boolean)
   const trace = bon && !zone && tracer(r, noms); if (trace) trace.querySelectorAll('.bras').forEach((e, k) => dessiner(e, r.trajets[k], k ? r.b : r.a, max))
@@ -181,11 +185,11 @@ function carte(x, r, max) {
     h('div', { class: 'dits' },
       suspectes.has(cle(x)) && h('p', { class: 'alerte' }, h('b', {}, ARNAQUE)),
       !r ? phrase('Cette adresse est hors d’Île-de-France.') : r.probleme && phrase(`${PROBLEMES[r.probleme] ?? 'Le lieu est inconnu.'} Ajoutez l’adresse avec « Corriger ».`),
-      bon && phrase(h('b', {}, x.prix ? direLoyer(x.prix, estime, portee, x.m2 !== null) : `Loyer estimé ici${estime.min === estime.max ? ` : ${euros(dizaine(estime.min))}` : `, de ${euros(dizaine(estime.min))} à ${euros(dizaine(estime.max))}`}.`), !x.m2 && ` Pour ${E.surface}\u00a0m², car l’annonce ne donne pas la surface.`, x.charges === 0 && ' Nos loyers comptent les charges, ajoutez-les.'),
+      bon && phrase(h('b', {}, r.taille ? direTaille(x.prix, r.taille) : x.prix ? direLoyer(x.prix, estime, portee) : `Loyer estimé ici${estime.min === estime.max ? ` : ${euros(dizaine(estime.min))}` : `, de ${euros(dizaine(estime.min))} à ${euros(dizaine(estime.max))}`}.`), !x.m2 && !x.prix && ` Pour ${E.surface}\u00a0m², car l’annonce ne donne pas la surface.`, x.charges === 0 && ' Nos loyers comptent les charges, ajoutez-les.'),
       trop.length > 0 && phrase(`Au-dessus de ${trop.join(' et de ')}.`), bon && plafond(x, r), bon && marche(x), note(x)),
     trace, bon && zone && h('div', { class: E.seul ? 'trace seule' : 'trace' }, noms.map((nom, k) => h('p', {}, h('b', {}, etendue(k ? r.b : r.a)), ' ', nom))),
     h('div', { class: 'dits' }, bon && (zone ? phrase(`Demandez l’adresse pour avoir ${E.seul ? 'le trajet exact' : 'les trajets exacts'}.`) : !numerotee(x.ici.nom) && phrase(`Sans numéro de rue, ${E.seul ? 'le trajet est approché' : 'les trajets sont approchés'}.`)),
-      bon && (zone ? mieux(x, r.partout, commune) : !auNiveau(r, r.mieux.map(q => ({ ...q, l: q.loyer }))) && mieux(x, r.mieux, commune)),
+      bon && (zone ? mieux(x, { a: r.a.min, b: r.b.min, l: r.l.min }, r.partout, commune) : mieux(x, r, r.mieux, commune)),
       h('p', { class: 'gestes' }, x.url && h('a', { href: x.url, target: '_blank', rel: 'noopener noreferrer nofollow' }, 'Ouvrir l’annonce'), bouton('Corriger', () => ouvrir(x)), bouton('Retirer', () => retirer(x)))),
     bon && !zone && h('details', { class: 'plus' }, h('summary', {}, E.seul ? 'Le trajet en détail' : 'Les deux trajets'), h('div', {}, E.seul || ensemble ? trajet(E, ensemble && 'Vous deux', noms[0], r.trajets[0], r.a, r.jours?.a) : [trajet(E, 'Vous', noms[0], r.trajets[0], r.a, r.jours?.a), trajet(E, 'L’autre personne', noms[1], r.trajets[1], r.b, r.jours?.b)]))))
 }
@@ -201,7 +205,7 @@ export async function montrer(contexte) {
   if (!L.length) return remplir(place, h('li', { class: 'dits' }, phrase(`Vous saurez si le loyer est normal, et combien de temps ${E.seul ? 'vous mettriez' : 'mettrait chacun de vous'}.`)))
   if (!place.querySelector('article')) remplir(place, h('li', { class: 'dits', role: 'status' }, 'Calcul des trajets…'))
   try {
-    const r = await demander('evaluer', { annonces: L.map(x => ({ ici: x.ici, prix: x.prix ?? undefined, surface: x.m2 ?? E.surface, location: x.location ?? E.location })) }); if (!actuel()) return
+    const r = await demander('evaluer', { annonces: L.map(x => ({ ici: x.ici, prix: x.prix ?? undefined, surface: x.m2 ?? E.surface, sansSurface: !x.m2, location: x.location ?? E.location })) }); if (!actuel()) return
     const max = echelle(r.flatMap(q => q && !q.zone ? [q.a, q.b].filter(v => v < Infinity) : []))
     remplir(place, L.map((x, k) => carte(x, r[k], max)))
     if (viser) { viser = false; place.firstElementChild.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth' }) }

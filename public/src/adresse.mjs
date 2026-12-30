@@ -1,5 +1,6 @@
 // Saisie d'une adresse : gares du réseau (locales) et géocodeur de l'IGN, dans une liste accessible au clavier.
 import { h } from './dom.mjs'
+import { a_ } from './mots.mjs'
 
 const GEOCODEUR = 'https://data.geopf.fr/geocodage/completion/?type=StreetAddress,PositionOfInterest&maximumResponses=15&bbox=1.44,48.12,3.56,49.24&text='
 export const simple = t => t.replace(/œ/gi, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
@@ -10,13 +11,18 @@ async function geocoder(texte, signal) {
   const r = await fetch(GEOCODEUR + encodeURIComponent(texte.replace(/[<>"`={}]+/g, ' ')), { signal })
   if (r.status === 400) return [] // texte que l'IGN refuse : rien à trouver, le service marche
   if (!r.ok) throw new Error(r.status)
-  return (await r.json()).results.filter(x => /^(75|77|78|91|92|93|94|95)/.test(x.zipcode ?? '')).map(x => ({ nom: x.fulltext, la: x.y, lo: x.x, genre: x.country === 'PositionOfInterest' ? 'lieu' : x.kind === 'municipality' ? 'commune' : 'adresse' }))
+  return (await r.json()).results.filter(x => /^(75|77|78|91|92|93|94|95)/.test(x.zipcode ?? '')).map(x => ({ nom: x.fulltext.replace(/(, 75\d{3} Paris) \d+er?? Arrondissement$/, '$1'), la: x.y, lo: x.x, genre: x.country === 'PositionOfInterest' ? 'lieu' : x.kind === 'municipality' ? 'commune' : 'adresse' }))
 }
 /** « CHU Bicêtre » : l'IGN n'a que « Hôpital Bicêtre ». */
 export const developper = texte => texte.replace(/^\s*(chu|chru?)\b/i, 'Hôpital')
 const rang = x => { const d = x.nom.match(/\b(\d\d)\d{3}\b/)?.[1]; return d === '75' ? 0 : /^9[234]$/.test(d) ? 1 : 2 }
 /** Le nom à écrire : une gare porte sa commune, comme une adresse de l'IGN ; « République » seul ne dirait pas laquelle. */
 export const complet = c => c.commune && c.commune !== c.nom ? `${c.nom}, ${c.commune}` : c.nom
+/** Un lieu en peu de mots, sans doute possible : une rue porte sa commune, une gare aussi hors de Paris. « Rue de la Bastille à Athis-Mons ». */
+export function situe(nom) {
+  const [court, ...reste] = nom.split(', '), suite = reste.join(', '), rue = /^\d{5} /.test(suite), ville = suite.replace(/^\d{5} /, '').replace(/^(Paris) .*$/, '$1')
+  return ville && (rue || ville !== 'Paris') && !simple(court).includes(simple(ville)) ? `${court} ${a_(ville)}` : court
+}
 /** Le texte reprend-il le nom entier de la gare, puis tout ou partie de sa commune ? « Lyon Paris » ne suffit pas : ce peut être une rue. */
 const redit = (g, texte) => !!g.commune && simple(texte).startsWith(simple(g.nom)) && simple(complet(g)).startsWith(simple(texte))
 /** Le nom, avec ou sans sa commune, est exactement le texte. */

@@ -1,6 +1,6 @@
 // La page : six écrans, choisis par le lien. Tout changement passe par `location.hash`, donc le bouton Retour marche partout.
 import { h, remplir, remplirCurseur } from './dom.mjs'
-import { brancher } from './adresse.mjs'
+import { brancher, situe } from './adresse.mjs'
 import { garderSite, rafraichir } from './appareil.mjs'
 import { alentours, etiquette } from './alentours.mjs'
 import * as carnet from './carnet.mjs'
@@ -18,6 +18,8 @@ const court = l => l.nom.split(',')[0].replaceAll(' - ', '\u00a0- ') // « Massy
 const meme = ({ a, b }) => !b || a.la === b.la && a.lo === b.lo
 /** Le nom court de chaque lieu de travail. Le même pour les deux ne dirait plus rien ; deux homonymes gardent leur adresse entière. */
 const nomsDe = ({ a, b }) => !b ? [court(a)] : meme({ a, b }) ? ['pour l’un', 'pour l’autre'] : court(a) === court(b) ? [a.nom, b.nom] : [court(a), court(b)]
+/** Les adresses en tête de page, chaque rue avec sa commune. */
+const lieuxDe = E => [...new Set([E.a, E.b].filter(Boolean).map(l => situe(l.nom).replaceAll(' - ', '\u00a0- ')))].join(' et ')
 
 // --- État : ce que dit le lien ; à l'accueil, la dernière recherche faite sur cet appareil
 const coffre = () => localStorage // le nom seul de `localStorage` peut lever une erreur
@@ -94,7 +96,7 @@ let saisie = null, large = null, mur = [] // la recherche en cours de réglage, 
 const TOUT = ECHELLES.budget.sans
 async function budget() {
   ecran('budget'); saisie = { ...E, ecran: null }
-  remplir($('vers'), 'Près de ', lien({ ecran: 'ou' }, meme(E) ? court(E.a) : nomsDe(E).join(' et ')))
+  remplir($('vers'), 'Près de ', lien({ ecran: 'ou' }, lieuxDe(E)))
   $('curseur').value = E.budget; for (const r of $('pieces').querySelectorAll('input')) r.checked = +r.value === E.surface
   regler(); await ouvrirMur()
 }
@@ -180,7 +182,7 @@ async function liste() {
     return glisser(revient && enListe ? li : null, () => { ecran(ou); if (enListe) scrollTo(0, hauteur); if (revient) li?.querySelector('a').focus({ preventScroll: true }); montrerPlan() })
   }
   const change = !surListe(); montree = null; ecran(ou); if (change) scrollTo(0, 0)
-  remplir($('resume'), h('span', {}, lien({ ecran: 'ou' }, meme(E) ? court(E.a) : nomsDe(E).join(' et '))), h('span', {}, 'Loyers estimés pour ', lien({ ecran: 'budget' }, `${E.surface}\u00a0m²${E.budget === TOUT ? '' : `,\u00a0${euros(E.budget)}\u00a0au\u00a0plus`}`)))
+  remplir($('resume'), h('span', {}, lien({ ecran: 'ou' }, lieuxDe(E))), h('span', {}, 'Loyers estimés pour ', lien({ ecran: 'budget' }, `${E.surface}\u00a0m²${E.budget === TOUT ? '' : `,\u00a0${euros(E.budget)}\u00a0au\u00a0plus`}`)))
   for (const b of document.querySelectorAll('[data-tri]')) b.setAttribute('aria-pressed', b.dataset.tri === E.tri)
   $('sens').textContent = E.seul && SENS_SEUL[E.tri] || SENS[E.tri]
   $('liste').classList.add('vide'); const deja = resultat?.cle === cle(E) ? resultat : null
@@ -239,7 +241,7 @@ function rien(r) {
   const long = Math.min(...[d.maxA, d.maxB].filter(Boolean)), e = d.ensemble
   if (long < Infinity) { const c = d.maxA === long ? 'maxA' : 'maxB', v = monter(c, long); pistes.push([`Accepter ${duree(v)} de trajet${meme(E) ? '' : ` vers ${nomsDe(E)[c === 'maxA' ? 0 : 1]}`}`, { [c]: v }]) }
   if (!pistes.length && e) { const c = { budget: Math.max(E.budget, monter('budget', e.budget)), maxA: Math.max(E.maxA, monter('maxA', e.maxA)), maxB: Math.max(E.maxB, monter('maxB', e.maxB)) }; pistes.push([`Essayer ${c.budget > E.budget ? `${euros(c.budget)} et ` : ''}${duree(Math.max(c.maxA, c.maxB))} de trajet`, c]) }
-  remplir($('etat'), h('p', { class: 'grand' }, 'Rien ne tient dans ces limites.'), h('div', { class: 'pistes' }, pistes.map(([t, c]) => h('a', { class: 'bouton', href: '#' + ecrire({ ...E, i: null, ...c }) }, t))))
+  remplir($('etat'), h('p', { class: 'grand' }, 'Aucun endroit ne convient avec ces limites.'), h('div', { class: 'pistes' }, pistes.map(([t, c]) => h('a', { class: 'bouton', href: '#' + ecrire({ ...E, i: null, ...c }) }, t))))
 }
 
 let vue = null, posee = null, plan = null, suivie = null, verrou = 0 // ce que la carte doit montrer, ce qu'elle montre, la carte, le lieu suivi, et jusqu'à quand le défilement ne le change pas

@@ -4,7 +4,7 @@ import { lireAcces, lireLieux, versDegres } from './lieux.mjs'
 import { lirePortes, tuilesDe } from './rues.mjs'
 import { MARCHE_MAX } from './trajets.mjs'
 import { Recherche, chiffrer, journee } from './recherche.mjs'
-import { PARIS, battants, fourchette, portee } from './compromis.mjs'
+import { PARIS, battants, fourchette, portee, surfacePour } from './compromis.mjs'
 import { lireRetards } from './retards.mjs'
 import { Jours, rejouer } from './jours.mjs'
 
@@ -138,12 +138,14 @@ const reponses = {
   /** Les marches que dit une annonce, face aux nôtres depuis `ici` (voir pied.mjs). */
   async marches(R, { ici, dites }) { return (await import('./pied.mjs')).marches(R, ici, dites) }
 }
+/** { min, max } : les surfaces dont `prix` est le loyer estimé dans les `communes` (voir `surfacePour`) ; null sans prix. */
+const tailles = (R, communes, prix, location) => { if (!prix) return null; const T = communes.map(c => surfacePour(R.lieux.communes[c], prix, location, etat.ajustement)); return { min: Math.min(...T), max: Math.max(...T) } }
 /** Une annonce sans adresse, connue par les `gares` et la `commune` de `ici.zone` : { reponse: { zone: true, probleme } }, ou son jugement et ses `lieux` (voir quartier.mjs). */
-async function evaluerZone(R, { ici, prix, surface, location }) {
+async function evaluerZone(R, { ici, prix, surface, location, sansSurface }) {
   const { quartier, jugerQuartier } = await import('./quartier.mjs'), { lieux, probleme, elargi, pieds } = await quartier(R, ici.zone)
   if (probleme) return { reponse: { zone: true, probleme } }
-  const cas = aSurface(R, surface, location), r = jugerQuartier(R, cas, lieux, prix, pieds), D = [...new Set(lieux.map(i => R.lieux.commune[i]))].map(c => loyerDe(R, c, cas.detail, prix)), P = D.map(d => d.portee)
-  return { reponse: { ...r, zone: true, probleme, elargi, lieux, bas: Math.min(...D.map(d => d.bas)), haut: Math.max(...D.map(d => d.haut)), portee: P[0] === null ? null : { min: Math.min(...P), max: Math.max(...P) }, possibles: cas.lieux.length, partout: r.partout.map(q => decrire(R, q, cas.detail)) } }
+  const cas = aSurface(R, surface, location), C = [...new Set(lieux.map(i => R.lieux.commune[i]))], r = jugerQuartier(R, cas, lieux, prix, pieds), D = C.map(c => loyerDe(R, c, cas.detail, prix)), P = D.map(d => d.portee)
+  return { reponse: { ...r, taille: sansSurface && tailles(R, C, prix, location), zone: true, probleme, elargi, lieux, bas: Math.min(...D.map(d => d.bas)), haut: Math.max(...D.map(d => d.haut)), portee: P[0] === null ? null : { min: Math.min(...P), max: Math.max(...P) }, possibles: cas.lieux.length, partout: r.partout.map(q => decrire(R, q, cas.detail)) } }
 }
 /** La dernière recherche, refaite au plus une fois pour chaque surface et chaque location. */
 function aSurface(R, surface, location) {
@@ -152,12 +154,12 @@ function aSurface(R, surface, location) {
   return surfaces.get(cle)
 }
 /** Une annonce jugée : { reponse }. */
-async function evaluerUne(R, { ici, prix, surface, location }) {
+async function evaluerUne(R, { ici, prix, surface, location, sansSurface }) {
   const cas = aSurface(R, surface, location), r = await R.evaluer(cas, ici, prix)
   if (!r) return { reponse: null }
   const { p, jours, commune, estime, chez, trajets, retours, horaires, nombre, mieux } = r
   return {
-    reponse: { ...p, jours, estime, trajets, retours, horaires, nombre, possibles: cas.lieux.length, repere: R.repere(chez), ...loyerDe(R, commune, cas.detail, prix), mieux: mieux.map(q => decrire(R, q, cas.detail)) }
+    reponse: { ...p, taille: sansSurface && tailles(R, [commune], prix, location), jours, estime, trajets, retours, horaires, nombre, possibles: cas.lieux.length, repere: R.repere(chez), ...loyerDe(R, commune, cas.detail, prix), mieux: mieux.map(q => decrire(R, q, cas.detail)) }
   }
 }
 let etat = null, surfaces, jugees // dernière recherche ; la même à d'autres surfaces ou locations, et ses annonces déjà jugées

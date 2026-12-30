@@ -39,6 +39,8 @@ export function choix(v, { surface, location, budget, commune }) {
   return [v >= 25 ? 'Beaucoup de choix' : v >= 10 ? 'Du choix' : v >= 3 ? 'Peu de choix' : 'Très peu de choix', `${cadence ? `Environ ${milliers(n)}` : 'Moins d’un'} ${quoi} ${n > 1 ? 'se libèrent' : 'se libère'} chaque ${quand}${ou}.`]
 }
 
+/** Ce qu'une gare sans horaires observés oblige à dire ; `B` : bilans des trajets, qui nomment les lignes prises ou quittées là ; vide s'il n'y en a pas. */
+export const empruntes = B => { const L = [...new Set(B.flatMap(b => b?.suppose?.estime ?? []))]; return L.length ? ` Chiffre moins sûr\u00a0: une gare ${L.map(l => /^[A-E]$/.test(l) ? `du RER\u00a0${l}` : `de la ligne\u00a0${l}`).join(' et une ')} n’est pas suivie, nous avons repris le retard d’à côté.` : '' }
 /** Les retards des trajets, en une phrase par personne ; `b` : bilan d'un aller sur les jours rejoués (voir jours.mjs). */
 export function phraseRetards(b, t, vers) {
   if (!b || !t?.etapes.length) return null
@@ -104,7 +106,7 @@ export function page({ E, lieu: p, trajets: T, fiche, autour, donnees, retour, g
       h('div', { class: 'grande' }, fiche ? photo(p.code, '100vw', true) : dessin(p.code, donnees), retour, fiche ? credit(fiche) : legende()),
       article = h('article', { class: 'corps' }, h('h1', { class: 'nom', tabindex: -1 }, p.commune),
         h('div', { class: 'essentiel' }, h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ` par mois, estimé entre ${euros(dizaine(p.bas))} et ${euros(dizaine(p.haut))}`),
-          p.repere && h('p', { class: 'depart' }, `Trajets comptés depuis ${p.repere.lignes.length ? 'le quartier de la station' : 'le quartier de l’arrêt'} ${p.repere.nom}, à ${duree(Math.max(1, p.repere.minutes))} à pied.`),
+          p.repere && h('p', { class: 'depart' }, `Trajets comptés depuis un quartier à ${duree(Math.max(1, p.repere.minutes))} à pied de ${p.repere.lignes.length ? 'la station' : 'l’arrêt'} ${p.repere.nom}.`),
           trop.length > 0 && h('p', { class: 'hors' }, `Au-dessus de ${trop.join(' et de ')}.`), trace,
           dehors(bienici(p, { surface: E.surface, budget, location: E.location }), { class: 'bouton' }, 'Voir les offres'),
           h('div', { class: 'seconds' }, garder, h('button', { type: 'button', class: 'second', onclick: () => envoyer(dire) }, 'Envoyer')), dire,
@@ -117,7 +119,7 @@ export function page({ E, lieu: p, trajets: T, fiche, autour, donnees, retour, g
     ],
     retards(J) {
       const L = J && (ensemble || !E.b ? [0] : [0, 1]).map(k => phraseRetards(J[k ? 'b' : 'a'][0], T[k], `Vers ${noms[k]}`)).filter(Boolean)
-      remplir(retards, !L ? 'Les retards n’ont pas pu être chargés.' : !L.length ? 'Tout se fait à pied.' : !['a', 'b'].some(q => J[q][0]?.connu) ? 'Aucune mesure pour ces lignes. Seuls les retards des RER et des trains sont connus.' : [L.join(' '), J && ' D’après 60 vrais jours de 2025, à 5\u00a0min près. Seuls les retards des RER et des trains sont connus.'])
+      remplir(retards, !L ? 'Les retards n’ont pas pu être chargés.' : !L.length ? 'Tout se fait à pied.' : !['a', 'b'].some(q => J[q][0]?.connu) ? 'Aucune mesure pour ces lignes. Seuls les retards des RER et des trains sont connus.' : [L.join(' '), empruntes([J.a[0], J.b[0]]), ' D’après 60 vrais jours de 2025, à 5\u00a0min près. Seuls les retards des RER et des trains sont connus.'])
     }
   }
 }

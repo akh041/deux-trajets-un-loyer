@@ -62,6 +62,13 @@ export function loyer({ petit, grand }, surface, location) {
   return { m2, mois: m2 * surface, loi: { ecart: L(v('haut') / v('bas')) / INTERVALLE, melange: f.melange.map(([p, k]) => [p, brut * k * surface]) }, extrapole: hors !== 1 }
 }
 
+/** Surface (m²) dont le loyer estimé dans la commune `c` est `prix`, entre les bornes de `SURFACE` ; 0 : moins que la plus petite, Infinity : plus que la plus grande. */
+export function surfacePour(c, prix, location = 'tous', ajustement = 1) {
+  const mois = s => loyer(c, s, location).mois * ajustement
+  if (prix < mois(SURFACE.min)) return 0
+  let s = SURFACE.min; while (s <= SURFACE.max && mois(s) < prix) s++
+  return s > SURFACE.max ? Infinity : s > SURFACE.min && prix - mois(s - 1) < mois(s) - prix ? s - 1 : s
+}
 /** Un loyer (voir `loyer`) multiplié par `k`, dispersion comprise : un ajustement de tous les loyers. */
 export const ajuster = (d, k) => k === 1 ? d : { ...d, m2: d.m2 * k, mois: d.mois * k, loi: { ...d.loi, melange: d.loi.melange.map(([p, m]) => [p, m * k]) } }
 
@@ -181,6 +188,12 @@ export function meilleurs(M) {
 export const PRES = { minutes: 5, euros: 50 } // en dessous des deux, l'écart est plus petit que la précision des durées et des loyers
 /** Les `meilleurs` qui battent `p` le font-ils tous de trop peu pour que ce soit sûr ? */
 export const auNiveau = (p, mieux) => mieux.length > 0 && mieux.every(q => Math.min(p.a, 360) + Math.min(p.b, 360) - q.a - q.b < PRES.minutes && p.l - q.l < PRES.euros)
+
+/** Ce que `q`, qui bat `p`, fait nettement mieux : 'tout', 'loyer' ou 'trajet' ; null si les deux écarts sont plus petits que la précision. */
+export function avantage(p, q) {
+  const minutes = Math.min(p.a, 360) + Math.min(p.b, 360) - q.a - q.b >= PRES.minutes, euros = p.l - q.l >= PRES.euros
+  return minutes ? euros ? 'tout' : 'trajet' : euros ? 'loyer' : null
+}
 
 /**
  * Prix d'une minute de moins depuis `p` : { prix (€/mois par minute), minutes, euros, vers } ; null si aucun lieu du front ne le permet.
