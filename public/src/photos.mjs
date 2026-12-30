@@ -15,7 +15,7 @@ export function dessin(code, { codes, commune, coins }) {
   g.fillStyle = TERRE; g.fillRect(0, 0, 1200, 800); if (!K.length) return e
   const P = K.map(k => [0, 1, 2, 3].map(j => [coins[8 * k + 2 * j] * .658, -coins[8 * k + 2 * j + 1]])), plat = P.flat() // .658 : cosinus de la latitude de Paris
   const [x0, x1, y0, y1] = [0, 1].flatMap(d => [Math.min(...plat.map(p => p[d])), Math.max(...plat.map(p => p[d]))])
-  const z = Math.min(1000 / (x1 - x0), 520 / (y1 - y0), 60000), X = x => 600 + (x - (x0 + x1) / 2) * z, Y = y => 340 + (y - (y0 + y1) / 2) * z // un peu haut : le nom mord sur le bas
+  const z = Math.min(1000 / (x1 - x0), 520 / (y1 - y0), 22000), X = x => 600 + (x - (x0 + x1) / 2) * z, Y = y => 340 + (y - (y0 + y1) / 2) * z // un peu haut : le nom mord sur le bas
   g.fillStyle = FORET
   for (const Q of P) { g.beginPath(); Q.forEach(([x, y], j) => g[j ? 'lineTo' : 'moveTo'](X(x), Y(y))); g.fill() }
   return e

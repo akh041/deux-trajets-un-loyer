@@ -6,11 +6,11 @@ import { ECHELLES, cle, ecrire, limite, lire, neuve } from './lien.mjs'
 import { cartes } from './classement.mjs'
 import { credits, dessin, photo } from './photos.mjs'
 import { demander, preparerSoir, pret, prevenir, suivi } from './moteur.mjs'
-import { dessiner, echelle, tracer } from './trace.mjs'
+import { dessiner, duree, echelle, tracer } from './trace.mjs'
 
 const $ = id => document.getElementById(id), ecran = nom => { document.documentElement.dataset.ecran = nom }
-const nombre = new Intl.NumberFormat('fr-FR'), euros = v => `${nombre.format(v)}\u00a0€`
-const court = l => l.nom.split(',')[0], duree = m => m < 60 ? `${m}\u00a0min` : m % 60 ? `${Math.floor(m / 60)}\u00a0h\u00a0${String(m % 60).padStart(2, '0')}` : `${m / 60}\u00a0h`
+const nombre = new Intl.NumberFormat('fr-FR'), euros = v => `${nombre.format(v).replace(/\s/g, '\u00a0')}\u00a0€` // l'espace fine des milliers manque à la police
+const court = l => l.nom.split(',')[0]
 
 // --- État : ce que dit le lien ; à l'accueil, la dernière recherche faite sur cet appareil
 const coffre = () => localStorage // le nom seul de `localStorage` peut lever une erreur
@@ -95,7 +95,7 @@ $('combien').addEventListener('submit', e => {
 })
 
 // --- Liste
-const SENS = { moins: 'Du loyer le plus bas au plus haut.', equilibre: 'Le meilleur compromis entre loyer et trajets.', pres: 'Des trajets les plus courts aux plus longs.' }
+const SENS = { moins: 'Du loyer le plus bas au plus haut.', equilibre: 'Plus cher seulement si c’est bien plus près.', pres: 'Des trajets les plus courts aux plus longs.' }
 const PANNE = 'Les horaires et les loyers ne se chargent pas. Vérifiez votre connexion, puis rechargez la page.'
 for (const b of document.querySelectorAll('[data-tri]')) b.addEventListener('click', () => aller({ tri: b.dataset.tri }, true))
 const lien = (change, texte) => h('a', { href: '#' + ecrire({ ...E, i: null, ...change }) }, texte)
