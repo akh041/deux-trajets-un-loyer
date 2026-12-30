@@ -21,7 +21,7 @@ const coffre = () => localStorage // le nom seul de `localStorage` peut lever un
 const gardee = () => { const g = carnet.lire(coffre), E = g && lire(g.lien); return E?.a && E.b ? { ...E, i: null, ecran: null } : null }
 let E, resultat = null, donnees = null, tour = 0
 const aller = (change, remplacer = false) => { const t = '#' + ecrire({ ...E, ...change }); if (t === location.hash) return afficher(); remplacer ? location.replace(t) : location.hash = t }
-pret.then(d => { donnees = d; situer(d.gares).catch(() => {}) })
+pret.then(d => { donnees = d; for (const q of ['a', 'b']) poser[q].relancer(); situer(d.gares).catch(() => {}) })
 
 /** Le moteur ne connaît que la dernière recherche faite, de clé `connue`. */
 let connue = null
@@ -53,10 +53,22 @@ function calculer(E) {
 // --- Accueil : où travaillez-vous ?
 let attend = false // « Continuer » a été pressé pendant qu'une adresse se cherchait encore
 const choisis = { a: null, b: null }
-const poser = Object.fromEntries(['a', 'b'].map(q => [q, brancher($(q), $('liste-' + q), () => donnees?.gares ?? [], l => { choisis[q] = l; if (attend) continuer() })]))
+let arrivee = -1e4 // passage automatique au loyer : le toucher destiné à « Continuer » ne doit pas le valider
+const poser = Object.fromEntries(['a', 'b'].map(q => [q, brancher($(q), $('liste-' + q), () => donnees?.gares ?? [], (l, geste) => {
+  const premier = !choisis[q], autre = q === 'a' ? 'b' : 'a'; choisis[q] = l
+  if (attend) return continuer()
+  // Première saisie : le choix d'une adresse mène à la suite. En corrigeant, rien ne bouge ; une précision sur l'adresse se lit avant de partir.
+  if (premier && geste) {
+    if (!choisis[autre]) $(autre).value || $(autre).focus()
+    else if (!$(q + '-note').textContent) { arrivee = performance.now(); continuer() }
+  }
+})]))
 function continuer() {
   const q = ['a', 'b'].find(c => !choisis[c])
-  if (!q) { attend = false; return aller({ ...choisis, ecran: 'budget', i: null }) }
+  if (!q) {
+    attend = false; history.replaceState(null, '', '#' + ecrire({ ...E, ...choisis, i: null, ecran: 'ou' })) // le retour rend les adresses
+    return aller({ ...choisis, ecran: 'budget', i: null })
+  }
   if (!$(q).value.trim()) { attend = false; $(q).focus(); $(q + '-note').textContent = 'Il manque cette adresse.' }
 }
 $('ou').addEventListener('submit', e => { e.preventDefault(); attend = true; continuer() })
@@ -71,6 +83,7 @@ let saisie = null, large = null, mur = [] // la recherche en cours de réglage, 
 const TOUT = ECHELLES.budget.sans
 async function budget() {
   ecran('budget'); saisie = { ...E, ecran: null }
+  remplir($('vers'), 'Près de ', lien({ ecran: 'ou' }, meme(E) ? court(E.a) : nomsDe(E).join(' et ')))
   $('curseur').value = E.budget; for (const r of $('pieces').querySelectorAll('input')) r.checked = +r.value === E.surface
   regler(); await ouvrirMur()
 }
@@ -103,14 +116,15 @@ function compter() {
 $('curseur').addEventListener('input', () => { saisie.budget = +$('curseur').value; regler() })
 $('pieces').addEventListener('change', e => { saisie.surface = +e.target.value; ouvrirMur() })
 $('combien').addEventListener('submit', e => {
-  e.preventDefault(); const F = { ...saisie, ecran: null, i: null }; garder(F); location.hash = ecrire(F)
+  e.preventDefault(); if (performance.now() - arrivee < 700) return
+  const F = { ...saisie, ecran: null, i: null }; garder(F); location.hash = ecrire(F)
 })
 /** Retient la recherche sur cet appareil, avec toutes les annonces déjà gardées sauf les `retirees` ; si elles n'y tiennent pas toutes, rien ne change. */
 function garder(F, retirees) { const annonces = carnet.joindre(F, gardee(), retirees); if (annonces) carnet.ecrire(coffre, { lien: ecrire({ ...F, annonces, i: null, ecran: null }), quand: Date.now() }) }
 
 // --- Liste, et sa carte : à côté sur ordinateur, à sa place sur téléphone
 const ordi = matchMedia('(min-width:900px)'), calme = matchMedia('(prefers-reduced-motion:reduce)'), surListe = () => ['liste', 'carte'].includes(document.documentElement.dataset.ecran)
-const SENS = { moins: 'Du loyer le plus bas au plus haut.', equilibre: 'Le loyer et les deux trajets, sans trop d’écart entre vous.', pres: 'Des trajets les plus courts aux plus longs.' }
+const SENS = { moins: 'Du loyer le plus bas au plus haut.', equilibre: 'Le meilleur compromis entre le loyer et vos deux trajets.', pres: 'Des trajets les plus courts aux plus longs.' }
 const PANNE = 'Les horaires et les loyers ne se chargent pas. Vérifiez votre connexion, puis rechargez la page.'
 for (const b of document.querySelectorAll('[data-tri]')) b.addEventListener('click', () => aller({ tri: b.dataset.tri }, true))
 const lien = (change, texte) => h('a', { href: '#' + ecrire({ ...E, i: null, ecran: null, ...change }) }, texte)

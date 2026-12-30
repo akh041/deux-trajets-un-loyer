@@ -48,7 +48,7 @@ main{display:none}[data-ecran=accueil] #accueil,[data-ecran=budget] #budget{disp
 .mur p .nom{display:block;font-size:20px;text-wrap:balance}.mur p b{font-size:15px}
 .mur .loin img{opacity:.28;filter:grayscale(1)}.mur .loin p{color:var(--gris)}.mur .loin b{font-weight:400}
 #combien{padding:16px var(--marge) 22px}
-#combien h1{font-size:17px;font-weight:600;margin-top:12px}
+#vers{margin-top:8px}#combien h1{font-size:17px;font-weight:600;margin-top:12px}
 .somme{color:var(--gris);display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;min-height:62px}.somme output{font-size:62px;line-height:1;color:var(--encre);white-space:nowrap}
 .curseur{-webkit-appearance:none;appearance:none;display:block;width:100%;height:48px;cursor:pointer;--trait:linear-gradient(90deg,var(--vert) var(--part,50%),var(--zinc) 0)}
 .curseur::-webkit-slider-runnable-track{height:6px;background:var(--trait)}

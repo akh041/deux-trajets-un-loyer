@@ -126,3 +126,9 @@ test('la ville nommée passe avant l’arrêt d’une autre ville qui porte son 
   const mennecy = x('12 Rue de la Boétie, 91540 Mennecy', 48.5), paris = x('12 Rue La Boëtie, 75008 Paris', 48.87), R = reunir([], [mennecy, paris], '12 rue de la Boétie')
   assert.deepEqual(R, [paris, mennecy]); assert.equal(premierSur(R, '12 rue de la Boétie'), paris); assert.equal(evident(R, '12 rue de la Boétie'), undefined)
 })
+
+test('une faute d’une lettre propose la station, sans la choisir d’office', () => {
+  const L = ['Châtelet', 'Gare Montparnasse', 'Saint-Lazare', 'La Défense', 'Nation', 'Marcadet - Poissonniers'].map(nom => ({ nom, commune: 'Paris', lignes: [['1', 1]], la: 48.85, lo: 2.35 }))
+  for (const [t, nom] of [['chatlet', 'Châtelet'], ['montparnase', 'Gare Montparnasse'], ['saint lazarre', 'Saint-Lazare'], ['la defence', 'La Défense']]) { const R = chercherGares(L, t); assert.deepEqual(R.map(g => g.nom), [nom]); assert.equal(evident(R, t) ?? null, null); assert.equal(premierSur(R, t) ?? null, null) }
+  assert.deepEqual(chercherGares(L, 'rue de chatlet'), []); assert.deepEqual(chercherGares(L, 'marseille'), []); assert.deepEqual(chercherGares(L, 'hatelet'), [])
+})
