@@ -1,6 +1,6 @@
 // Trajets entre les lieux habités et une adresse : le matin pour y être à une heure donnée, le soir en la quittant à une heure donnée.
 import { retourner } from './reseau.mjs'
-import { Raptor, departAuPlusTard, moinsPenible } from './raptor.mjs'
+import { CHANGEMENT, Raptor, departAuPlusTard, moinsPenible } from './raptor.mjs'
 import { departs } from './lieux.mjs'
 import { ruesAutour } from './rues.mjs'
 import { plan } from './marche.mjs'
@@ -112,6 +112,16 @@ export class Trajets {
       .map(e => ({ ligne: routes[reseau.ligne[e.motif]][0], type: routes[reseau.ligne[e.motif]][1], vers: noms[bout(e.motif)], de: noms[e.de], a: noms[e.a], arrets: [e.de, e.a], points: e.points, dep: e.dep, arr: e.arr }))
     const marches = signe > 0 ? t.marches : t.marches.toReversed()
     return { depart: etapes[0].dep - marches[0], arrivee: etapes.at(-1).arr + marches[1], minutes, etapes, marches }
+  }
+  /** Le matin, le premier trajet à peine plus long que `t` (voir `itineraire`) où l'on change moins, à 5 min de plus au plus par changement évité : { minutes, lignes: [{ ligne, type }] }, sinon null. */
+  async plusSimple({ la, lo }, heure, chez, t) {
+    const n = t?.etapes.length ?? 0; if (n < 2) return null
+    const { sortie, montee } = await this.but({ la, lo }, heure), { reseau } = this
+    for (let d = 1; 60 * d <= CHANGEMENT * (n - 1); d++) {
+      const { etapes } = moinsPenible(this.calcul, montee, chez.arrets, sortie, heure - (t.minutes + d) * 60, heure)
+      if (60 * d <= CHANGEMENT * (n - etapes.length)) return { minutes: t.minutes + d, lignes: etapes.map(e => { const [ligne, type] = reseau.meta.routes[reseau.ligne[e.motif]]; return { ligne, type } }) }
+    }
+    return null
   }
 }
 /** [longitude, latitude] de chaque arrêt où passe l'étape `e`, de la montée à la descente. */

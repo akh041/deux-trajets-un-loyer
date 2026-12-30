@@ -9,8 +9,8 @@ test('fichiers gardés : la page, ses modules et les données de l’ouvrier', a
   const { noyau, besoin } = await version(undefined, G)
   for (const [, f] of lire('index.html').matchAll(/<link rel="(?:modulepreload|stylesheet|icon|preload)" href="([^"]+)"/g)) assert.ok(noyau[f], f)
   for (const f of readdirSync(PUBLIC + 'src')) assert.ok(noyau['src/' + f], f)
-  for (const f of ['', 'donnees/reseau.serre', 'donnees/lieux.bin.gz', 'donnees/acces.serre', 'donnees/horaire.json', 'donnees/rues/index.json', 'photos/credits.json']) assert.match(noyau[f], /^[0-9a-f]{16}$/, f)
-  for (const f of ['donnees/soir/reseau.serre', 'externe/maplibre-gl/maplibre-gl.mjs', 'methode.html']) assert.ok(besoin[f], f)
+  for (const f of ['', 'donnees/reseau.serre', 'donnees/lieux.bin.gz', 'donnees/acces.serre', 'donnees/horaire.json', 'donnees/rues/index.json', 'photos/credits.json', 'methode.html', 'methode.css', 'credits.html']) assert.match(noyau[f], /^[0-9a-f]{16}$/, f)
+  for (const f of ['donnees/soir/reseau.serre', 'externe/maplibre-gl/maplibre-gl.mjs']) assert.ok(besoin[f], f)
   assert.ok(!Object.keys({ ...noyau, ...besoin }).some(f => f.startsWith('donnees/rues/-') || f === 'service.js'))
 })
 test('un fichier changé change son empreinte, et elle seule', async () => {

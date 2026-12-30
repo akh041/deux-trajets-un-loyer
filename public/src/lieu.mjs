@@ -16,10 +16,9 @@ const court = l => l.nom.split(',')[0].replaceAll(' - ', '\u00a0- '), dehors = (
 const MODES = ['Tram', 'Métro', 'Train', 'Bus']
 /** Encre noire ou blanche, la plus lisible des deux sur la couleur `c`. */
 function encre(c) { const [r, g, b] = [1, 3, 5].map(k => (parseInt(c.slice(k, k + 2), 16) / 255) ** 2.2); return .2126 * r + .7152 * g + .0722 * b > .18 ? '#000' : '#fff' }
-function prend({ ligne, type, minutes }) {
-  const c = couleur({ ligne, type }), rer = type === 2 && /^[A-E]$/.test(ligne)
-  return h('p', { class: 'prend' }, `${rer ? 'RER' : MODES[type] ?? 'Ligne'} `, h('span', { class: `ligne${type === 1 ? ' rond' : ''}`, style: `background:${c};color:${encre(c)}` }, ligne), ` ${duree(minutes)}`)
-}
+const mode = ({ ligne, type }) => type === 2 && /^[A-E]$/.test(ligne) ? 'RER' : MODES[type] ?? 'Ligne'
+function pastille({ ligne, type }) { const c = couleur({ ligne, type }); return h('span', { class: `ligne${type === 1 ? ' rond' : ''}`, style: `background:${c};color:${encre(c)}` }, ligne) }
+const prend = x => h('p', { class: 'prend' }, `${mode(x)} `, pastille(x), ` ${duree(x.minutes)}`)
 /** « À pied, 5 min, arrivée 3 min avant l’heure » ; entre deux gares, la marche compte aussi l'attente. */
 const marche = (x, k, n) => h('p', {}, [x.pied > 0 && `${k && k < n - 2 ? 'À pied et attente' : 'À pied'}, ${duree(x.pied)}`, x.avance > 0 && `arrivée ${duree(x.avance)} avant l’heure`].filter(Boolean).join(', ') || 'Juste à côté')
 const etape = (x, k, L) => h('li', { class: !x.ligne && 'w', style: x.ligne && `--c:${couleur(x)}` }, x.nom, x.change > 0 && h('p', {}, `${k ? 'Changement' : 'À pied'}, ${duree(x.change)}`), x.ligne ? prend(x) : k < L.length - 1 && marche(x, k, L.length))
@@ -29,7 +28,7 @@ export function trajet(E, qui, ou, t, v, jours) {
   if (!t) return h('section', { class: 'trajet' }, h('h2', {}, qui && h('small', {}, qui), `Aucun trajet vers ${ou}`))
   const autre = v === Infinity ? `Aucun trajet ${jours ? 'au retour' : 'à d’autres heures'}.` : jours ? `${duree(jours[1])} au retour, ${duree(v)} en moyenne.` : v === t.minutes ? null : `Plutôt ${duree(v)} à d’autres heures.`
   return h('section', { class: 'trajet' }, h('h2', {}, qui && h('small', {}, qui), `${duree(t.minutes)} vers ${ou}`),
-    h('p', { class: 'quand' }, `Partir à ${heure(E.heure - 60 * t.minutes)} pour être là à ${heure(E.heure)}.`, autre && ` ${autre}`), h('ol', {}, pas(t).map(etape)), h('p', { class: 'avelo', hidden: true }))
+    h('p', { class: 'quand' }, `Partir à ${heure(E.heure - 60 * t.minutes)} pour être là à ${heure(E.heure)}.`, autre && ` ${autre}`), h('ol', {}, pas(t).map(etape)), h('p', { class: 'avelo simple', hidden: true }), h('p', { class: 'avelo velo', hidden: true }))
 }
 
 /** Le choix de logements en mots de tous les jours : [titre, phrase]. `v` : appartements reloués par mois, assez grands et dans le budget. */
@@ -100,7 +99,15 @@ export function page({ E, lieu: p, trajets: T, fiche, autour, donnees, retour, g
     /** `V` : { a, b }, les trajets à vélo jusqu'à la gare (voir velo.mjs), dits seulement s'ils font gagner du temps. */
     velo(V) {
       const S = article.querySelectorAll('.trajet')
-      for (const [k, q] of (ensemble || !E.b ? ['a'] : ['a', 'b']).entries()) { const e = S[k].querySelector('.avelo'), v = V[q]; if (e && v?.gare && p[q] - v.duree >= 4) { e.hidden = false; remplir(e, h('b', {}, `${duree(v.duree)} avec un vélo`), `, laissé à ${v.gare}.`) } }
+      for (const [k, q] of (ensemble || !E.b ? ['a'] : ['a', 'b']).entries()) { const e = S[k].querySelector('.velo'), v = V[q]; if (e && v?.gare && p[q] - v.duree >= 4) { e.hidden = false; remplir(e, h('b', {}, `${duree(v.duree)} avec un vélo`), `, laissé à ${v.gare}.`) } }
+    },
+    /** `L` : pour chaque trajet, celui où l'on change moins pour quelques minutes de plus, ou null (voir `plusSimple`). */
+    simple(L) {
+      article.querySelectorAll('.trajet').forEach((s, k) => {
+        const e = s.querySelector('.simple'), x = L[k]; if (!e || !x) return
+        const n = x.lignes.length - 1, bas = t => t === 'RER' ? t : t.toLowerCase()
+        e.hidden = false; remplir(e, h('b', {}, `${duree(x.minutes)} ${n ? `avec ${n > 1 ? `${n} changements` : 'un seul changement'}` : 'sans changer'}`), '\u00a0: ', x.lignes.flatMap((l, j) => [j ? 'puis ' : '', h('span', { class: 'bloc' }, `${bas(mode(l))} `, pastille(l), j < n ? ' ' : '')]))
+      })
     },
     contenu: [
       h('div', { class: 'grande' }, fiche ? photo(p.code, '100vw', true) : dessin(p.code, donnees), retour, fiche ? credit(fiche) : legende()),

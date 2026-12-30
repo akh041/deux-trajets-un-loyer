@@ -11,8 +11,8 @@ const unique = async L => { const h = []; for (const f of L) h.push(f, hacher(aw
 
 /** `noyau` : gardé dès la première visite ; `besoin` : gardé une fois demandé ; `groupes` : rues et photos, une empreinte pour toutes. */
 export async function version(lire = f => readFile(PUBLIC + f), groupes = null) {
-  const noyau = ['index.html', 'style.css', 'icone.svg', 'photos/credits.json', 'donnees/rues/index.json', ...await fichiers('polices', f => f.endsWith('.woff2')), ...await fichiers('src'), ...await fichiers('donnees', f => /^donnees\/[^/]+\.(gz|serre|json)$/.test(f))]
-  const besoin = ['methode.html', 'methode.css', 'credits.html', ...await fichiers('donnees/soir'), ...await fichiers('externe', f => !f.endsWith('.txt'))]
+  const noyau = ['index.html', 'style.css', 'icone.svg', 'photos/credits.json', 'donnees/rues/index.json', 'methode.html', 'methode.css', 'credits.html', ...await fichiers('polices', f => f.endsWith('.woff2')), ...await fichiers('src'), ...await fichiers('donnees', f => /^donnees\/[^/]+\.(gz|serre|json)$/.test(f))]
+  const besoin = [...await fichiers('donnees/soir'), ...await fichiers('externe', f => !f.endsWith('.txt'))]
   const empreintes = async L => Object.fromEntries(await Promise.all(L.map(async f => [f === 'index.html' ? '' : f, hacher(await lire(f))])))
   return { noyau: await empreintes(noyau), besoin: await empreintes(besoin), groupes: groupes ?? { rues: await unique(await fichiers('donnees/rues', f => f.endsWith('.gz'))), photos: await unique(await fichiers('photos', f => f.endsWith('.webp'))) } }
 }

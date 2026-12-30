@@ -107,3 +107,20 @@ test('à côté : le loyer le plus éloigné à moins de 500 m, et rien sous 15 
   }
   assert.ok(vus > 0 && vus < R.louables.length / 97 / 2, `${vus} lieux signalés`)
 })
+
+test('le trajet plus simple : moins de véhicules, 5 min de plus au plus par changement évité, et aucun plus court ne ferait aussi bien', async () => {
+  const opera = { la: 48.8706, lo: 2.332 }, court = { la: 48.8443, lo: 2.3743 }
+  const savigny = R.lieu(14694), t = await R.itineraire(opera, 32400, savigny), s = await R.plusSimple(opera, 32400, savigny, t)
+  assert.deepEqual([t.minutes, t.etapes.length, s.minutes, s.lignes.map(l => l.ligne)], [46, 4, 52, ['C', '8']])
+  let vus = 0, sans = 0
+  for (const but of [opera, court]) for (let k = 0; k < R.louables.length; k += 379) {
+    const chez = R.lieu(R.louables[k]), t = await R.itineraire(but, 32400, chez), s = await R.plusSimple(but, 32400, chez, t)
+    if ((t?.etapes.length ?? 0) < 2) { assert.equal(s, null); continue }
+    if (!s) { sans++; continue }
+    vus++
+    const n = t.etapes.length - s.lignes.length, plus = s.minutes - t.minutes
+    assert.ok(n >= 1 && plus >= 1 && plus <= 5 * n, JSON.stringify([t.minutes, t.etapes.length, s]))
+    assert.ok(s.lignes.every(l => l.ligne && l.type !== undefined))
+  }
+  assert.ok(vus > 5 && sans > 5, `${vus} et ${sans}`)
+})
