@@ -12,15 +12,10 @@ export const ETATS = { vue: 'Vue', ecartee: 'Écartée' }
 /** Avis de A ou de B sur une annonce ; null : pas encore donné. */
 export const AVIS = { oui: 'Oui', bof: 'Peut-être', non: 'Non' }
 export const vierge = () => ({ ici: null, prix: null, charges: null, m2: null, pieces: null, epoque: null, type: null, location: null, nom: null, url: null, etat: null, avisA: null, avisB: null })
-/** Ce que valent une minute et un m² pour chacun, en € par mois ; null : pas encore dit. */
-export const sansValeurs = () => ({ a: { minute: null, m2: null }, b: { minute: null, m2: null } })
-
 /** Loyer tapé à la main (« 1 050 », « 1050,50 € ») en euros par mois ; null si vide ou invraisemblable. */
 export function lirePrix(t) { const v = /^[\d\s.,€]+$/.test(t) ? Math.round(parseFloat(t.replace(/[\s€]/g, '').replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.'))) : NaN; return v >= 100 && v <= 20000 ? v : null }
 /** Surface tapée à la main (« 38 », « 38,5 m² ») en m² ; null si vide ou hors de 10 à 200. */
 export function lireM2(t) { const v = /^\s*\d+([.,]\d+)?\s*(m²|m2)?\s*$/i.test(t) ? Math.round(parseFloat(t.replace(',', '.'))) : NaN; return v >= 10 && v <= 200 ? v : null }
-/** Valeur tapée à la main (« 12 », « 2,50 € ») en € par mois, au dixième ; null si vide ou hors de 0 à 200. */
-export function lireValeur(t) { const v = /^\s*\d+([.,]\d+)?\s*€?\s*$/.test(t) ? Math.round(10 * parseFloat(t.replace(',', '.'))) / 10 : NaN; return v <= 200 ? v : null }
 export const lireNom = t => t.replace(/\s+/g, ' ').trim().slice(0, NOM_MAX).trim() || null
 /** Adresse web de l'annonce, même entourée du texte qu'ajoute le partage d'une application ; null si ce n'en est pas une. Le lien vient parfois d'un inconnu : http et https seulement. */
 export function lireUrl(t) {
@@ -60,23 +55,6 @@ export function lireZone(t) {
 }
 export const nommerZone = (gares, commune) => gares.length ? `Près de ${gares.join(' et ')}${commune ? `, ${commune}` : ''}` : commune ?? 'Adresse inconnue'
 
-const PARAMETRES = [['va', 'a', 'minute'], ['sa', 'a', 'm2'], ['vb', 'b', 'minute'], ['sb', 'b', 'm2']]
-/** Valeurs d'un lien : { valeurs, perdues }, `perdues` comptant les illisibles. */
-export function lireValeurs(p) {
-  const valeurs = sansValeurs(); let perdues = 0
-  for (const [c, q, quoi] of PARAMETRES) if (p.get(c)) { valeurs[q][quoi] = lireValeur(p.get(c)); if (valeurs[q][quoi] === null) perdues++ }
-  return { valeurs, perdues }
-}
-export function ecrireValeurs(p, V) { for (const [c, q, quoi] of PARAMETRES) if (V[q][quoi] !== null) p.set(c, V[q][quoi]) }
-
-/** Nom affiché de chaque annonce (Map) : le sien, sinon le début de son adresse ; `detail(x)` puis un numéro séparent les homonymes. */
-export function nommer(L, detail) {
-  let noms = L.map(x => x.nom ?? x.ici.nom.split(',')[0])
-  const double = (n, i) => noms.some((m, j) => j !== i && m === n)
-  noms = noms.map((n, i) => double(n, i) ? `${n}, ${detail(L[i])}` : n)
-  noms = noms.map((n, i) => double(n, i) ? `${n} (${noms.slice(0, i + 1).filter(m => m === n).length})` : n)
-  return new Map(L.map((x, i) => [x, noms[i]]))
-}
 /** Première annonce de `avant` qui est peut-être la même que `x` : { de, par: 'lien' | 'adresse' | 'zone' } ; sans adresse, il faut aussi le même loyer ; `m2(x)` : surface retenue. */
 export function doublon(x, avant, m2) {
   const lien = x.url && avant.find(y => y.url === x.url)

@@ -1,11 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { lire, ecrire, memeRecherche, reunir } from '../public/src/carnet.mjs'
-import { vierge, sansValeurs, ANNONCES_MAX } from '../public/src/annonces.mjs'
+import { lire, ecrire, joindre, reunir } from '../public/src/carnet.mjs'
+import { vierge, ANNONCES_MAX } from '../public/src/annonces.mjs'
 
 const A = { la: 48.89, lo: 2.23, nom: 'La Défense' }, B = { la: 48.84, lo: 2.58, nom: 'Champs' }
 const annonce = (k, plus) => ({ ...vierge(), ici: { la: 48.8 + k / 100, lo: 2.35, nom: `Lieu ${k}` }, ...plus })
-const recherche = (annonces, plus) => ({ a: A, b: B, surface: 45, annonces, valeurs: sansValeurs(), ...plus })
+const recherche = (annonces, plus) => ({ a: A, b: B, surface: 45, annonces, ...plus })
 
 test('carnet : relu tel qu’écrit, effacé, illisible ou refusé', () => {
   const m = new Map(), coffre = () => ({ getItem: c => m.get(c) ?? null, setItem: (c, v) => m.set(c, v), removeItem: c => m.delete(c) }), interdit = () => { throw new Error('SecurityError') }
@@ -16,18 +16,13 @@ test('carnet : relu tel qu’écrit, effacé, illisible ou refusé', () => {
   assert.equal(lire(interdit), null); assert.equal(ecrire(interdit, { lien: 's=45' }), false)
 })
 
-test('même recherche : seul l’ordre des annonces est indifférent', () => {
-  assert.ok(memeRecherche('a=1&s=45&ici=x&prix=900&ici=y', 'a=1&s=45&ici=y&ici=x&prix=900'))
-  for (const t of ['a=1&s=50&ici=x&prix=900&ici=y', 'a=1&s=45&ici=x&ici=y&prix=900', 'a=1&s=45&ici=x&prix=900', 'a=1&s=45&ici=x&prix=900&ici=y&ici=y']) assert.ok(!memeRecherche('a=1&s=45&ici=x&prix=900&ici=y', t), t)
-})
-
 test('réunir : une case vide se remplit, une case qui diffère garde la mienne et le dit', () => {
   const m = recherche([annonce(1, { prix: 900, avisA: 'oui' }), annonce(2, { url: 'https://e.fr/2', prix: 1000 })]), copie = structuredClone(m)
-  const r = reunir(m, recherche([annonce(1, { prix: 900, avisA: 'non', avisB: 'bof' }), annonce(3, { url: 'https://e.fr/2', prix: 1100 }), annonce(4)], { valeurs: { a: { minute: 8, m2: null }, b: { minute: null, m2: 3 } } }))
+  const r = reunir(m, recherche([annonce(1, { prix: 900, avisA: 'non', avisB: 'bof' }), annonce(3, { url: 'https://e.fr/2', prix: 1100 }), annonce(4)]))
   assert.deepEqual(m, copie, 'la recherche d’origine ne change pas')
   assert.deepEqual(r.annonces, [annonce(1, { prix: 900, avisA: 'oui', avisB: 'bof' }), annonce(2, { url: 'https://e.fr/2', prix: 1000 }), annonce(4)])
   assert.deepEqual(r.differences.map(({ x, champ, garde, recu }) => [x.ici.nom, champ, garde, recu]), [['Lieu 1', 'avisA', 'oui', 'non'], ['Lieu 2', 'adresse', 'Lieu 2', 'Lieu 3'], ['Lieu 2', 'prix', 1000, 1100]])
-  assert.deepEqual([r.ajoutees.length, r.completees.length, r.valeurs], [1, 1, { a: { minute: 8, m2: null }, b: { minute: null, m2: 3 } }])
+  assert.deepEqual([r.ajoutees.length, r.completees.length], [1, 1])
 })
 
 test('réunir : loyer, lien web ou surface qui diffère, deux annonces ; surface de la recherche reportée', () => {
@@ -44,9 +39,9 @@ test('réunir : vide ou meublé suit l’annonce, et la recherche reçue quand l
   assert.equal(reunir(m, recherche([annonce(5)], { location: 'tous' })).annonces.at(-1).location, null, '« peu importe » n’est pas dit de l’annonce')
 })
 
-test('réunir : A et B échangés, avis et valeurs suivent la personne', () => {
-  const r = reunir(recherche([annonce(1)]), { a: B, b: A, surface: 45, annonces: [annonce(1, { avisA: 'oui', avisB: 'non' }), annonce(2, { avisA: 'bof' })], valeurs: { a: { minute: 5, m2: 1 }, b: { minute: 9, m2: 2 } } })
-  assert.deepEqual(r.annonces.map(x => [x.avisA, x.avisB]), [['non', 'oui'], [null, 'bof']]); assert.deepEqual(r.valeurs, { a: { minute: 9, m2: 2 }, b: { minute: 5, m2: 1 } })
+test('réunir : A et B échangés, les avis suivent la personne', () => {
+  const r = reunir(recherche([annonce(1)]), { a: B, b: A, surface: 45, annonces: [annonce(1, { avisA: 'oui', avisB: 'non' }), annonce(2, { avisA: 'bof' })] })
+  assert.deepEqual(r.annonces.map(x => [x.avisA, x.avisB]), [['non', 'oui'], [null, 'bof']])
 })
 
 test('réunir : rien ne se perd sans être compté (2 000 tirages)', () => {
@@ -60,4 +55,20 @@ test('réunir : rien ne se perd sans être compté (2 000 tirages)', () => {
     m.annonces.forEach((x, i) => { for (const c in x) if (x[c] !== null) assert.deepEqual(r.annonces[i][c], x[c]) }) // rien de la mienne ne change
     const encore = reunir({ ...m, annonces: r.annonces }, { ...t, annonces: t.annonces.slice(0, 1) }); if (t.annonces.length && r.annonces.length < ANNONCES_MAX) assert.equal(encore.ajoutees.length, 0, 'réunir deux fois n’ajoute rien')
   }
+})
+
+test('réunir : deux annonces sans adresse ne sont la même que près des mêmes gares', () => {
+  const zone = nom => ({ ...vierge(), ici: { zone: { gares: [nom], commune: null }, nom: `Près de ${nom}` } })
+  assert.equal(reunir(recherche([zone('Nation')]), recherche([zone('Picpus'), zone('Nation')])).ajoutees.length, 1)
+})
+test('joindre : ouvrir un lien reçu ne perd pas mes annonces, et une annonce retirée ne revient pas', () => {
+  const x = annonce(1, { prix: 900 }), y = annonce(2), z = annonce(3, { url: 'https://e.fr/3' }), noms = L => L.map(a => a.ici.nom)
+  assert.deepEqual(noms(joindre(recherche([]), recherche([x, y]))), ['Lieu 1', 'Lieu 2'])
+  assert.deepEqual(noms(joindre(recherche([y]), recherche([x, y, z]), [x])), ['Lieu 2', 'Lieu 3'])
+  assert.deepEqual(noms(joindre(recherche([]), recherche([z]), [z])), []); assert.deepEqual(joindre(recherche([x]), null), [x])
+  const L = Array.from({ length: ANNONCES_MAX }, (_, k) => annonce(k + 10)); assert.equal(joindre(recherche([x]), recherche(L)), null)
+})
+test('joindre : changer la surface cherchée ne dédouble pas une annonce sans surface', () => {
+  const x = annonce(1, { m2: null }), F = { ...recherche([x]), surface: 65 }
+  assert.deepEqual(joindre(F, { ...recherche([x]), surface: 45 }), [x])
 })

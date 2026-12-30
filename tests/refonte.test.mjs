@@ -5,12 +5,13 @@ import { cartes } from '../public/src/classement.mjs'
 import { choix } from '../public/src/lieu.mjs'
 import { echelle, entiers, morceaux, pas } from '../public/src/trace.mjs'
 
-test('un ancien lien complet se relit et se réécrit à l’identique', () => {
+test('un ancien lien complet s’ouvre ; seuls les réglages abandonnés en sortent', () => {
   const ancien = 'a=48.8919%2C2.2385%2CLa+D%C3%A9fense&b=48.8443%2C2.3743%2CGare+de+Lyon%2C+Paris&s=60&loc=meuble&aj=-4&l=3600&ta=60&tb=125&h=30600&r=66600&d=souvent&velo=a&v=1234&va=12&sb=3.5&n=45&ici=48.85%2C2.35%2C12+Rue+du+Midi&prix=1300&m2=45&etat=vue'
   const E = lire(ancien)
-  assert.deepEqual([E.a.nom, E.b.nom, E.surface, E.budget, E.maxB, E.heure, E.soir, E.i, E.annonces.length, E.valeurs.a.minute], ['La Défense', 'Gare de Lyon, Paris', 60, 3600, 125, 30600, 66600, 1234, 1, 12])
+  assert.deepEqual([E.a.nom, E.b.nom, E.surface, E.budget, E.maxB, E.heure, E.soir, E.i, E.annonces.length], ['La Défense', 'Gare de Lyon, Paris', 60, 3600, 125, 30600, 66600, 1234, 1])
   assert.deepEqual(lire(ecrire(E)), E)
-  assert.deepEqual(Object.fromEntries([...new URLSearchParams(ecrire(E))].filter(([c]) => c !== 'n')), Object.fromEntries([...new URLSearchParams(ancien)].filter(([c]) => c !== 'n')))
+  const sans = (t, L) => Object.fromEntries([...new URLSearchParams(t)].filter(([c]) => !L.includes(c)))
+  assert.deepEqual(sans(ecrire(E), ['n']), sans(ancien, ['n', 'aj', 'd', 'velo', 'va', 'sb']))
 })
 test('un lien abîmé garde ce qui se lit', () => {
   const E = lire('a=52.5,13.4,Berlin&b=48.8,2.3&s=47&l=abc&h=33000&v=x&tri=zzz&e=zzz')

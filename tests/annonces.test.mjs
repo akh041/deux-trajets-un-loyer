@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { lireUrl, lireNom, lireAnnonces, ecrireAnnonces, nommer, doublon, vierge, lireValeur, lireValeurs, ecrireValeurs, lireZone, ecrireZone, nommerZone, ANNONCES_MAX } from '../public/src/annonces.mjs'
+import { lireUrl, lireNom, lireAnnonces, ecrireAnnonces, doublon, vierge, lireZone, ecrireZone, nommerZone, ANNONCES_MAX } from '../public/src/annonces.mjs'
 
 const lieu = t => { const [la, lo, ...n] = t.split(','); return +la > 47 && +la < 50 ? { la: +la, lo: +lo, nom: n.join(',') } : null }
 const ecrireLieu = l => `${l.la},${l.lo},${l.nom}`
@@ -31,20 +31,12 @@ test('rien n’est perdu en silence : hors zone, en trop, illisible', () => {
   assert.equal(lireAnnonces(new URLSearchParams([['ici', '48.8,2.3,a'], ['url', 'javascript:alert(1)'], ['etat', 'toString'], ['avisA', 'constructor']]), lieu).perdus, 3)
 })
 
-test('noms distincts et doublons', () => {
+test('doublons', () => {
   const L = [annonce('Rue A, Paris', { prix: 900 }), annonce('Rue A, Paris', { prix: 950 }), annonce('Rue A, Paris', { prix: 950 }), annonce('Rue B', { nom: 'Le grand', url: 'https://a.fr/1' }), annonce('Rue C', { url: 'https://a.fr/1' })]
   L[4].ici.la = 48.9
-  assert.deepEqual([...nommer(L, x => `${x.prix} €`).values()], ['Rue A, 900 €', 'Rue A, 950 € (1)', 'Rue A, 950 € (2)', 'Le grand', 'Rue C'])
   assert.deepEqual(doublon(L[1], L.slice(0, 1), x => x.m2 ?? 45), { de: L[0], par: 'adresse' })
   assert.equal(doublon({ ...L[1], m2: 60 }, L.slice(0, 1), x => x.m2 ?? 45), null)
   assert.deepEqual(doublon(L[4], L.slice(0, 4), x => x.m2 ?? 45), { de: L[3], par: 'lien' })
-})
-
-test('valeurs d’une minute et d’un m² : lues, écrites, relues à l’identique, zéro compris', () => {
-  assert.deepEqual(['12', '2,50 €', '0', '200', '201', '-3', 'abc', '', '1e3', '12.34'].map(lireValeur), [12, 2.5, 0, 200, null, null, null, null, null, 12.3])
-  const V = { a: { minute: 12.5, m2: 0 }, b: { minute: 0, m2: null } }, p = new URLSearchParams(); ecrireValeurs(p, V)
-  assert.deepEqual(lireValeurs(new URLSearchParams(p.toString())), { valeurs: V, perdues: 0 })
-  assert.deepEqual(lireValeurs(new URLSearchParams('va=abc&sb=900&vb=3')), { valeurs: { a: { minute: null, m2: null }, b: { minute: 3, m2: null } }, perdues: 2 })
 })
 
 test('une annonce sans adresse revient intacte d’un lien ; un texte abîmé n’en est pas une', () => {

@@ -10,19 +10,13 @@ export function lire(coffre) {
 export function ecrire(coffre, carnet) {
   try { carnet ? coffre().setItem(CLE, JSON.stringify(carnet)) : coffre().removeItem(CLE); return true } catch { return false }
 }
-/** Deux liens disent-ils la même recherche ? L'ordre des annonces ne compte pas : en ouvrir une la met en tête. */
-export function memeRecherche(x, y) {
-  const forme = t => { const [reglages, ...L] = t.replace(/&n=\d+/, '').split(/(?:^|&)ici=/); return JSON.stringify([reglages, L.sort()]) } // un « & » écrit dans un nom est codé
-  return forme(x) === forme(y)
-}
-
-const memeLieu = (x, y) => x.la === y.la && x.lo === y.lo
+const memeLieu = (x, y) => x.zone || y.zone ? !!x.zone && !!y.zone && x.nom === y.nom : x.la === y.la && x.lo === y.lo // sans adresse, les coordonnées manquent
 const COMPARES = ['prix', 'pieces', 'epoque', 'location', 'nom', 'url', 'etat', 'avisA', 'avisB']
 /**
- * Ajoute à une recherche les annonces et les valeurs d'une autre ; chacune est { a, b, surface, location, annonces, valeurs }.
+ * Ajoute à une recherche les annonces d'une autre ; chacune est { a, b, surface, location, annonces }.
  * La même annonce : même lien web ; ou même adresse, même surface, sans lien web ni loyer qui diffère.
- * Une case vide se remplit ; une case qui diffère garde ce que dit `mienne`, et c'est dit. Si A et B sont échangés, leurs avis et leurs valeurs le sont aussi.
- * { annonces, valeurs, ajoutees, completees, enTrop, differences: [{ x, champ, garde, recu }] }, `x` null pour une valeur.
+ * Une case vide se remplit ; une case qui diffère garde ce que dit `mienne`, et c'est dit. Si A et B sont échangés, leurs avis le sont aussi.
+ * { annonces, ajoutees, completees, enTrop, differences: [{ x, champ, garde, recu }] }
  */
 export function reunir(mienne, recue) {
   const croise = memeLieu(mienne.a, recue.b) && memeLieu(mienne.b, recue.a) && !memeLieu(mienne.a, mienne.b)
@@ -40,10 +34,14 @@ export function reunir(mienne, recue) {
     for (const c of COMPARES) if (x[c] === null && y[c] !== null) { x[c] = y[c]; complete = true } else if (distinct(x[c], y[c])) differences.push({ x, champ: c, garde: x[c], recu: y[c] })
     if (complete) completees.push(x)
   }
-  const valeurs = { a: { ...mienne.valeurs.a }, b: { ...mienne.valeurs.b } }
-  for (const q of ['a', 'b']) for (const quoi of ['minute', 'm2']) {
-    const v = recue.valeurs[croise ? { a: 'b', b: 'a' }[q] : q][quoi]
-    if (valeurs[q][quoi] === null) valeurs[q][quoi] = v; else if (distinct(valeurs[q][quoi], v)) differences.push({ x: null, champ: quoi + q.toUpperCase(), garde: valeurs[q][quoi], recu: v })
-  }
-  return { annonces, valeurs, ajoutees, completees, enTrop, differences }
+  return { annonces, ajoutees, completees, enTrop, differences }
 }
+const memeAnnonce = (x, y) => x.url || y.url ? x.url === y.url : memeLieu(x.ici, y.ici) && x.m2 === y.m2 && x.prix === y.prix
+/** Les annonces à garder sur l'appareil avec la recherche `F` : les siennes, puis celles de la recherche `gardee` qu'elle n'a pas, sauf les `retirees` ; null si elles ne tiennent pas toutes. */
+export function joindre(F, gardee, retirees = []) {
+  if (!gardee) return F.annonces
+  const { annonces, enTrop } = manquantes(F, { ...gardee, annonces: gardee.annonces.filter(x => !retirees.some(y => memeAnnonce(x, y))) })
+  return enTrop.length ? null : annonces
+}
+/** La réunion (voir `reunir`) de la recherche `F` avec celle de l'appareil. Une annonce sans surface prend celle de sa recherche : changer ce réglage n'en fait pas une autre annonce. */
+export const manquantes = (F, gardee) => reunir(F, { ...gardee, annonces: gardee.annonces.filter(x => x.m2 !== null || !F.annonces.some(y => memeAnnonce(x, y))) })

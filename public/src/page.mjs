@@ -1,4 +1,4 @@
-// La page : quatre écrans, choisis par le lien. Tout changement passe par `location.hash`, donc le bouton Retour marche partout.
+// La page : cinq écrans, choisis par le lien. Tout changement passe par `location.hash`, donc le bouton Retour marche partout.
 import { h, remplir, remplirCurseur } from './dom.mjs'
 import { brancher } from './adresse.mjs'
 import * as carnet from './carnet.mjs'
@@ -24,7 +24,7 @@ let connue = null
 async function chercher(E) {
   await pret; if (E.retour) await preparerSoir()
   connue = cle(E)
-  return demander('chercher', { a: E.a, b: E.b, heure: E.heure, retour: E.retour ? E.soir : null, critere: E.critere, surface: E.surface, location: E.location, ajustement: 1 + E.calage / 100, limites: { budget: limite(E, 'budget'), maxA: limite(E, 'maxA'), maxB: limite(E, 'maxB') } }).catch(e => { connue = null; throw e })
+  return demander('chercher', { a: E.a, b: E.b, heure: E.heure, retour: E.retour ? E.soir : null, surface: E.surface, location: E.location, limites: { budget: limite(E, 'budget'), maxA: limite(E, 'maxA'), maxB: limite(E, 'maxB') } }).catch(e => { connue = null; throw e })
 }
 /** Une question sur un lieu de la recherche `E`, refaite d'abord si une autre l'a remplacée dans le moteur. La réponse est dans une boîte : l'attendre ne retient pas la file. */
 function demanderLieu(E, type, d) {
@@ -102,8 +102,8 @@ $('pieces').addEventListener('change', e => { saisie.surface = +e.target.value; 
 $('combien').addEventListener('submit', e => {
   e.preventDefault(); const F = { ...saisie, ecran: null, i: null }; garder(F); location.hash = ecrire(F)
 })
-/** Retient la recherche sur cet appareil, sauf si des annonces gardées ici se perdaient pour un lien reçu. */
-function garder(F) { const g = gardee(); if (!g?.annonces.length || F.annonces.length) carnet.ecrire(coffre, { lien: ecrire(F), quand: Date.now() }) }
+/** Retient la recherche sur cet appareil, avec toutes les annonces déjà gardées sauf les `retirees` ; si elles n'y tiennent pas toutes, rien ne change. */
+function garder(F, retirees) { const annonces = carnet.joindre(F, gardee(), retirees); if (annonces) carnet.ecrire(coffre, { lien: ecrire({ ...F, annonces, i: null, ecran: null }), quand: Date.now() }) }
 
 // --- Liste, et sa carte : à côté sur ordinateur, à sa place sur téléphone
 const ordi = matchMedia('(min-width:900px)'), calme = matchMedia('(prefers-reduced-motion:reduce)'), surListe = () => ['liste', 'carte'].includes(document.documentElement.dataset.ecran)
@@ -121,9 +121,14 @@ function glisser(li, change) {
   im.style.viewTransitionName = 'photo'
   document.startViewTransition(change).finished.finally(() => { im.style.viewTransitionName = '' })
 }
+/** Les liens d'un écran à l'autre, en bas sur téléphone et en haut sur ordinateur. */
+function onglets() {
+  for (const [id, e] of [['vers-liste', null], ['vers-carte', 'carte'], ['vers-annonces', 'annonces'], ['mes-annonces', 'annonces'], ['retour-liste', null]]) { $(id).href = '#' + ecrire({ ...E, i: null, ecran: e }); if (e !== null || id === 'vers-liste') $(id).setAttribute('aria-current', E.ecran === e) }
+  const n = E.annonces.length; $('vers-annonces').textContent = n ? `Annonces (${n})` : 'Annonces'; $('mes-annonces').textContent = n ? `Mes annonces (${n})` : 'Mes annonces'
+}
 async function liste() {
   const moi = ++tour, moment = E, moi_ = nue(E), ou = E.ecran ?? 'liste', enListe = ou === 'liste' || ordi.matches; document.title = TITRE
-  for (const [id, e] of [['vers-liste', null], ['vers-carte', 'carte']]) { $(id).href = '#' + ecrire({ ...E, i: null, ecran: e }); $(id).setAttribute('aria-current', E.ecran === e) }
+  onglets()
   if (montree === moi_) {
     const revient = document.documentElement.dataset.ecran === 'lieu', li = document.querySelector(`#${enListe ? 'cartes' : 'fil'} li[data-i="${choisie}"]`)
     return glisser(revient && enListe ? li : null, () => { ecran(ou); if (enListe) scrollTo(0, hauteur); if (revient) li?.querySelector('a').focus({ preventScroll: true }); montrerPlan() })
@@ -195,8 +200,22 @@ $('cartes').addEventListener('pointerover', e => { const li = e.target.closest('
 ordi.addEventListener('change', montrerPlan)
 for (const e of document.querySelectorAll('.ouvre-reglages')) e.addEventListener('click', async () => (await import('./reglages.mjs')).ouvrir(E, change => { garder({ ...E, ...change, i: null, ecran: null }); aller({ ...change, i: null }) }))
 
-// --- Un lieu
+// --- Mes annonces
 const TITRE = document.title
+let hautAnnonces = 0 // où l'on en était, quand on revient d'un lieu
+$('coller').addEventListener('submit', e => e.preventDefault()) // même avant que son module arrive
+async function annonces(avant) {
+  const moi = ++tour, moment = E, actuel = () => moi === tour, place = $('suivies'); ecran('annonces'); onglets(); document.title = `Mes annonces, ${TITRE}`
+  if (avant !== 'annonces') scrollTo(0, avant === 'lieu' ? hautAnnonces : 0)
+  if (E.annonces.length && !place.querySelector('article')) remplir(place, h('li', { class: 'dits', role: 'status' }, 'Chargement des horaires…'))
+  try {
+    const [M, fiches] = await Promise.all([import('./mesannonces.mjs'), credits, pret]); if (!actuel()) return
+    const g = gardee(), { ajoutees, annonces: tout, enTrop } = g ? carnet.manquantes(E, g) : { ajoutees: [], annonces: [], enTrop: [] }
+    await M.montrer({ E, donnees, fiches, actuel, ailleurs: { n: ajoutees.length, tout, trop: enTrop.length }, demander: (type, d) => demanderLieu(moment, type, d), lien: change => '#' + ecrire({ ...moment, ...change }), changer: (annonces, retirees) => { garder({ ...E, annonces }, retirees); aller({ annonces }, true) } })
+  } catch (e) { console.warn(e); if (actuel()) remplir(place, h('li', { class: 'dits' }, h('p', {}, PANNE))) }
+}
+
+// --- Un lieu
 let fermerLieu = null, parPhoto = false // ce que la page d'un lieu doit libérer, et si l'on y vient d'une grande photo
 async function lieu() {
   const moi = ++tour, moment = E, li = venu && parPhoto ? carteDe(E.i) : null, retour = h('a', { class: 'retour', href: '#' + ecrire({ ...E, i: null }) }, 'Retour')
@@ -218,10 +237,11 @@ history.scrollRestoration = 'manual' // la liste garde sa place elle-même, quan
 function afficher() {
   const vide = location.hash.length < 2, avant = document.documentElement.dataset.ecran, defaut = neuve()
   if (montree && (avant === 'liste' || avant === 'carte' && ordi.matches)) hauteur = scrollY
+  if (avant === 'annonces') hautAnnonces = scrollY
   fermerLieu?.(); fermerLieu = null
   E = vide ? gardee() ?? defaut : lire(location.hash.slice(1))
-  venu = ['liste', 'carte'].includes(avant) && montree === nue(E); if (E.i !== null) { choisie = E.i; parPhoto = avant === 'liste' || ordi.matches }
-  vide || E.ecran === 'ou' || !E.a || !E.b ? accueil() : E.ecran === 'budget' ? budget() : E.i !== null ? lieu() : liste()
+  venu = avant === 'annonces' && E.ecran === avant || ['liste', 'carte'].includes(avant) && montree === nue(E); if (E.i !== null) { choisie = E.i; parPhoto = avant !== 'annonces' && (avant === 'liste' || ordi.matches) }
+  vide || E.ecran === 'ou' || !E.a || !E.b ? accueil() : E.ecran === 'budget' ? budget() : E.i !== null ? lieu() : E.ecran === 'annonces' ? annonces(avant) : liste()
   if (['accueil', 'budget'].includes(document.documentElement.dataset.ecran) && avant !== document.documentElement.dataset.ecran) { scrollTo(0, 0); document.title = TITRE }
 }
 addEventListener('hashchange', afficher)

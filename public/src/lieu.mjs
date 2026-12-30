@@ -2,7 +2,7 @@
 import { h, remplir } from './dom.mjs'
 import { LOCATION } from './annonces.mjs'
 import { ANNONCE, PARIS, petite } from './compromis.mjs'
-import { limite } from './lien.mjs'
+import { ecrire, limite } from './lien.mjs'
 import { a_ } from './mots.mjs'
 import { ACCUEILS, bienici } from './offres.mjs'
 import { credit, dessin, photo } from './photos.mjs'
@@ -24,9 +24,9 @@ const marche = (x, k, n) => h('p', {}, [x.pied > 0 && `${k && k < n - 2 ? 'À pi
 const etape = (x, k, L) => h('li', { class: !x.ligne && 'w', style: x.ligne && `--c:${couleur(x)}` }, x.nom, x.change > 0 && h('p', {}, `${k ? 'Changement' : 'À pied'}, ${duree(x.change)}`), x.ligne ? prend(x) : k < L.length - 1 && marche(x, k, L.length))
 
 /** Un trajet : pour qui, en combien de temps, et par où. `v` : la durée comparée dans la liste, `jours` : [aller, retour] si le retour compte. */
-function trajet(E, qui, ou, t, v, jours) {
+export function trajet(E, qui, ou, t, v, jours) {
   if (!t) return h('section', { class: 'trajet' }, h('h2', {}, h('small', {}, qui), `Aucun trajet vers ${ou}`))
-  const autre = v === Infinity ? `Aucun trajet ${jours ? 'au retour' : 'à d’autres heures'}.` : jours ? `${duree(jours[1])} au retour, ${duree(v)} en moyenne.` : v === t.minutes ? null : E.critere === 'parfois' ? `Jusqu’à ${duree(v)} selon l’heure.` : `Plutôt ${duree(v)} à d’autres heures.`
+  const autre = v === Infinity ? `Aucun trajet ${jours ? 'au retour' : 'à d’autres heures'}.` : jours ? `${duree(jours[1])} au retour, ${duree(v)} en moyenne.` : v === t.minutes ? null : `Plutôt ${duree(v)} à d’autres heures.`
   return h('section', { class: 'trajet' }, h('h2', {}, h('small', {}, qui), `${duree(t.minutes)} vers ${ou}`),
     h('p', { class: 'quand' }, `Partir à ${heure(E.heure - 60 * t.minutes)} pour être là à ${heure(E.heure)}.`, autre && ` ${autre}`), h('ol', {}, pas(t).map(etape)), h('p', { class: 'avelo', hidden: true }))
 }
@@ -48,8 +48,10 @@ export function phraseRetards(b, t, vers) {
 
 // --- Plafond légal des loyers : Paris, Plaine Commune, Est Ensemble (service-public.gouv.fr, F1314)
 const ENCADREES = new Set(['93001', '93031', '93039', '93027', '93066', '93070', '93072', '93079', '93059', '93006', '93008', '93010', '93061', '93045', '93048', '93053', '93055', '93063'])
+/** La loi y limite-t-elle les loyers ? */
+export const encadree = code => code.startsWith('75') || ENCADREES.has(code)
 function plafond(p, E, donnees) {
-  if (!p.code.startsWith('75') && !ENCADREES.has(p.code)) return null
+  if (!encadree(p.code)) return null
   const verifier = () => dehors('https://www.service-public.gouv.fr/particuliers/vosdroits/F1314', {}, 'Vérifiez avant de signer'), e = h('p', {}, 'La loi limite le loyer ici. ', verifier(), '.')
   Promise.all([import('./plafond.mjs'), fetch('donnees/plafonds.json').then(r => r.json())]).then(([M, P]) => {
     const k = donnees.lieux.indexOf(p.i), S = M.secteursDe(P, M.carre(donnees.coins.subarray(8 * k, 8 * k + 8))).secteurs.filter(s => s.commune === p.code || p.code.startsWith('75') && s.commune.startsWith('75'))
@@ -93,7 +95,8 @@ export function page({ E, lieu: p, trajets: T, fiche, donnees, retour }) {
         h('div', { class: 'essentiel' }, h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ` par mois, estimé entre ${euros(dizaine(p.bas))} et ${euros(dizaine(p.haut))}`),
           trop.length > 0 && h('p', { class: 'hors' }, `Au-dessus de ${trop.join(' et de ')}.`), trace,
           dehors(bienici(p, { surface: E.surface, budget, location: E.location }), { class: 'bouton' }, 'Voir les offres'),
-          h('p', { class: 'ailleurs' }, `Sur Bien’ici, déjà filtrées ${a_(p.commune)}. Aussi\u00a0: `, ACCUEILS.flatMap(([nom, url], k) => [k ? ', ' : '', dehors(url, {}, nom)]))),
+          h('p', { class: 'ailleurs' }, `Sur Bien’ici, déjà filtrées ${a_(p.commune)}. Aussi\u00a0: `, ACCUEILS.flatMap(([nom, url], k) => [k ? ', ' : '', dehors(url, {}, nom)])),
+          h('p', { class: 'ailleurs' }, 'Une annonce vous plaît ? ', h('a', { href: '#' + ecrire({ ...E, i: null, ecran: 'annonces' }) }, 'Vérifiez son loyer et ses trajets'))),
         chemin, h('div', { class: 'trajets' }, ensemble ? trajet(E, 'Vous deux', noms[0], T[0], p.a, p.jours?.a) : [trajet(E, 'Vous', noms[0], T[0], p.a, p.jours?.a), trajet(E, 'L’autre personne', noms[1], T[1], p.b, p.jours?.b)]),
         h('section', { class: 'choix' }, h('h2', {}, titre), h('p', {}, phrase)),
         h('details', { class: 'plus' }, h('summary', {}, 'En savoir plus'), h('div', { class: 'details' }, bloc('Les retards', retards), bloc('Le loyer', loyerEnDetail(p, E)), regle && bloc('La limite légale', regle),
