@@ -1,6 +1,7 @@
 // La page : six écrans, choisis par le lien. Tout changement passe par `location.hash`, donc le bouton Retour marche partout.
 import { h, remplir, remplirCurseur } from './dom.mjs'
 import { brancher } from './adresse.mjs'
+import { garderSite, rafraichir } from './appareil.mjs'
 import { alentours, etiquette } from './alentours.mjs'
 import * as carnet from './carnet.mjs'
 import { ECHELLES, cle, ecrire, limite, lire, neuve, passer, retourner } from './lien.mjs'
@@ -44,7 +45,7 @@ let file = Promise.resolve() // une recherche à la fois, tracés compris : le m
 function calculer(E) {
   const c = cle(E); if (memoire.has(c)) return memoire.get(c)
   const p = file.then(async () => {
-    const r = await chercher(E)
+    await rafraichir(); const r = await chercher(E)
     const trajets = demander('tracer', { lieux: r.propositions.map(p => p.i) }).then(T => new Map(r.propositions.map((p, k) => [p.i, T[k]])))
     return { ...r, trajets }
   })
@@ -338,3 +339,4 @@ function afficher() {
 addEventListener('hashchange', afficher)
 afficher()
 prevenir([E.a, E.b].filter(Boolean))
+pret.then(() => setTimeout(() => garderSite(() => demander('chargees')).catch(e => console.warn(e)), 3000)) // après la première liste, qui passe d'abord

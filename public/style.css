@@ -95,7 +95,7 @@ a.carte:hover .nom{text-decoration:underline;text-decoration-thickness:4px;text-
 .bas>*{display:grid;place-items:center;height:54px;text-decoration:none;color:var(--gris)}.bas [aria-current=true]{color:var(--encre);font-weight:700;box-shadow:inset 0 4px var(--vert)}
 /* Carte */
 #plan{display:none;position:relative}#carte{position:absolute;inset:0;background:#eaf0e0}
-.panne #carte::after{content:"La carte ne s’affiche pas sur cet appareil.";position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center}
+.panne #carte::after{content:"La carte n’a pas pu se charger.";position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center}
 .pin{width:0;height:0;z-index:1}.pin>*{position:absolute;white-space:nowrap;font:600 16px/1 Schibsted,system-ui,sans-serif;padding:7px 8px;background:#fff}
 .pin[data-cote=haut]>*{transform:translate(calc(-50% + var(--glisse)),calc(-100% - 13px))}.pin[data-cote=bas]>*{transform:translate(calc(-50% + var(--glisse)),13px)}.pin[data-cote=droite]>*{transform:translate(15px,-50%)}.pin[data-cote=gauche]>*{transform:translate(calc(-100% - 15px),-50%)}
 .prix button{cursor:pointer}.prix button::after{content:"";position:absolute;inset:-7px}.prix:hover{z-index:4}.prix:hover button{background:var(--encre);color:#fff}
@@ -123,7 +123,7 @@ dialog .crans{margin-top:14px}dialog .crans:last-of-type{grid-template-columns:4
 
 /* Favoris et annonces */
 .onglets{display:flex;gap:22px;flex-basis:100%}.onglets a{padding:8px 0;text-decoration:none;color:var(--gris)}.onglets [aria-current=true]{color:var(--encre);font-weight:700;box-shadow:inset 0 -4px var(--vert)}
-#favoris-dit>*+*{margin-top:14px}#favoris-dit .ailleurs{padding-top:0}#gardes{padding:28px 0 40px}#gardes li{margin-bottom:46px}
+#favoris-dit>*+*{margin-top:14px}#favoris-dit .ailleurs{padding-top:0}#gardes{padding:28px 0 40px}#gardes li{margin-bottom:46px}#installer{padding:0 var(--marge) 32px}
 #annonces .haut,#favoris .haut{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}.retour-liste{display:none}
 .saisir{padding:18px var(--marge) 8px}.saisir h1{font-size:min(16vw,64px);margin-bottom:14px}
 .deux-gestes{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center;margin-top:12px}
@@ -177,7 +177,7 @@ footer{padding:28px var(--marge) 48px;font-size:15px;color:var(--gris)}footer p{
  .tri{padding:16px var(--droite) 0 var(--marge);font-size:19px;gap:32px}.tri .ouvre-reglages,.tri .compte-favoris{display:block;color:var(--encre);text-decoration:underline;text-underline-offset:4px}.tri .compte-favoris{margin-left:auto;padding:12px 0 9px}.sens{padding:14px var(--marge) 24px}
  dialog{width:520px;margin:auto}
  [data-ecran=annonces] #annonces,[data-ecran=favoris] #favoris{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 72px;padding:0 var(--marge)}#annonces .haut,#favoris .haut{grid-column:1/-1;padding:26px 0 0}.onglets{flex-basis:auto;gap:32px;font-size:19px;margin-right:auto;margin-left:40px}.retour-liste{display:block}
- #gardes{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:52px 28px;align-content:start;padding:36px 0 60px}#gardes li{margin:0;grid-column:auto}#gardes li:only-child{grid-column:1/-1}#gardes .im{height:250px}#gardes .carte .nom{font-size:58px}
+ #installer{padding:0}#gardes{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:52px 28px;align-content:start;padding:36px 0 60px}#gardes li{margin:0;grid-column:auto}#gardes li:only-child{grid-column:1/-1}#gardes .im{height:250px}#gardes .carte .nom{font-size:58px}
  .saisir{position:sticky;top:0;align-self:start;padding:28px 0 40px}.saisir h1{font-size:84px}#suivies{padding:36px 0 60px}#suivies .im{height:300px}#suivies .carte .nom{font-size:72px}.adresse,.dits{padding-left:0;padding-right:0}#suivies .plus{margin-left:0;margin-right:0}#suivies .plus div{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}#suivies .trajet+.trajet{margin-top:12px}
  .grille{display:grid;grid-template-columns:1fr 1fr;gap:56px 28px;padding:0 var(--droite) 80px var(--marge);align-content:start}
  #suite{padding:0 var(--droite) 72px var(--marge)}

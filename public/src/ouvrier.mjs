@@ -133,6 +133,8 @@ const reponses = {
     }
     return L.map(x => x.reponse)
   },
+  /** Les adresses des fichiers lus jusqu'ici. */
+  chargees: () => performance.getEntriesByType('resource').map(e => e.name),
   /** Les marches que dit une annonce, face aux nôtres depuis `ici` (voir pied.mjs). */
   async marches(R, { ici, dites }) { return (await import('./pied.mjs')).marches(R, ici, dites) }
 }

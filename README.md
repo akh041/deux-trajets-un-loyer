@@ -12,6 +12,8 @@ Un cœur garde un endroit sur l'appareil. « Envoyer » prépare un lien qui rou
 
 « Mes annonces » juge jusqu'à douze annonces : collez un texte, la page y lit le loyer, la surface et le lieu, puis dit si le loyer est dans la norme et donne les deux trajets depuis l'adresse. Sans adresse, elle calcule tous les endroits possibles autour des gares et dans la commune citées, et donne une fourchette. Le texte reste dans le navigateur, seule l'adresse trouvée part à l'IGN.
 
+Le site s'installe sur un téléphone ou un ordinateur, et se garde sur l'appareil après la première visite. Sur un téléphone simulé (9 Mbit/s, 150 ms), la première proposition arrive alors en 0,8 s, contre 3,8 s pour une seconde visite sans cela (médiane de 3). Une recherche déjà faite s'ouvre sans réseau, sauf le fond de carte et la recherche d'adresses.
+
 ## Ce qui est vérifié
 
 | Quoi | Comparé à | Résultat |
@@ -61,6 +63,7 @@ npm test
 - `public/src/jours.mjs`, `retards.mjs` : les 60 jours de 2025 rejoués.
 - `public/src/serre.mjs`, `codeur.mjs` : compression sans perte du réseau et des tables de marche, par un codeur arithmétique qui prédit chaque valeur (2,1 Mo en gzip, 1,0 Mo ainsi). Sur une ligne à 1,6 Mbit/s, la première proposition arrive en 11 s.
 - `public/src/ouvrier.mjs` : le calcul, dans un Web Worker. `page.mjs`, `lieu.mjs`, `mesannonces.mjs` et `carte.mjs` : l'interface, avec MapLibre GL pour la carte.
+- `public/service.js`, `src/appareil.mjs` : le site gardé sur l'appareil. Chaque fichier est rangé sous son empreinte, écrite à la publication par `outils/version.mjs`, et vérifié à l'arrivée : une page ne mélange jamais deux versions des horaires. Une version plus récente prend la place au calcul suivant, sur le même lien.
 - `outils/` : préparation des données. Chaque fichier commence par sa commande d'utilisation.
 
 Pour reconstruire les données, il faut le GTFS d'Île-de-France Mobilités, un extrait OpenStreetMap de la région, les carreaux Filosofi 2021 de l'Insee, les indicateurs de loyers de l'ANIL et les résultats de l'OLAP pour Paris (L7501), et les codes postaux de geo.api.gouv.fr. `reseau.py` lit aussi `public/mesures/changements.csv`, pour séparer les quais d'une même gare, et `public/mesures/sorties.csv`, pour les temps de sortie corrigés. Lancer ensuite, dans l'ordre, `reseau.py`, `serrer.mjs`, `marche.mjs`, `lieux.py`, `acces.mjs` et `rues.mjs`. `retards.py` reporte ensuite sur chaque train les retards de 60 jours de 2025 (ART). À part, une fois par an : `locations.py`, avant `lieux.py`, compte les locations par commune d'après le recensement de l'Insee ; `plafonds.py` écrit les plafonds de loyer, d'après Loyer Conforme. `alentours-osm.mjs` puis `alentours.mjs`, après `rues.mjs`, cherchent dans OpenStreetMap les rives, parcs, bois et marchés à pied de chaque quartier.

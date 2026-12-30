@@ -17,6 +17,8 @@
 <meta property="og:image:alt" content="Des maisons au bord de la Seine, à La Frette-sur-Seine">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icones/180.png">
+<link rel="manifest" href="application.webmanifest">
 <script>
 // L'écran demandé par le lien, avant le premier affichage : l'accueil n'apparaît pas en passant.
 { let t = location.hash.slice(1); const vide = !t; if (vide) try { t = JSON.parse(localStorage.getItem('deux-trajets-un-loyer:carnet')).lien } catch {}
@@ -31,6 +33,7 @@ if (document.documentElement.dataset.ecran === 'accueil') document.head.append(O
 <!-- Le calcul démarre sans attendre que chaque module réclame le suivant. -->
 <link rel="modulepreload" href="src/page.mjs">
 <link rel="modulepreload" href="src/dom.mjs">
+<link rel="modulepreload" href="src/appareil.mjs">
 <link rel="modulepreload" href="src/lien.mjs">
 <link rel="modulepreload" href="src/moteur.mjs">
 <link rel="modulepreload" href="src/classement.mjs">
@@ -123,6 +126,7 @@ if (document.documentElement.dataset.ecran === 'accueil') document.head.append(O
   <header class="haut"><p class="marque"><a href="#">Deux trajets, un loyer</a></p><nav class="onglets" aria-label="Favoris"><a class="compte-endroits" data-vers="favoris">Endroits</a><a class="compte-annonces" data-vers="annonces">Annonces</a></nav><p class="retour-liste"><a data-vers="">Retour à la liste</a></p></header>
   <div class="saisir"><h1 class="nom" id="favoris-titre">Mes favoris</h1><div id="favoris-dit"></div></div>
   <ol id="gardes"></ol>
+  <p id="installer" hidden><button type="button" class="lien"></button></p>
 </main>
 <main id="lieu"></main>
 <nav class="bas" aria-label="Affichage"><a data-vers="">Liste</a><a data-vers="carte">Carte</a><a class="compte-favoris" data-vers="favoris">Favoris</a><button type="button" class="ouvre-reglages">Réglages</button></nav>
