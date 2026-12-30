@@ -44,7 +44,7 @@ export function decouper(s, cote) {
         poser(a, 0)
         for (; i !== undefined; i = libre(a)) {
           pris.add(i); const b = E[i] === a ? E[i + 1] : E[i]
-          poser(b, OP.rue | (E[i + 2] & 1 ? OP.escalier : 0) | (E[i + 2] & 2 ? OP.prive : 0)); pile.push(a = b)
+          poser(b, OP.rue | (E[i + 2] & 1 ? OP.escalier : 0) | (E[i + 2] & 2 ? OP.prive : 0) | (E[i + 2] & 4 ? OP.sous : 0)); pile.push(a = b)
         }
       }
     }

@@ -39,12 +39,15 @@ const NON = new Set(['no', 'license'])
 const OUI = new Set(['yes', 'designated', 'permissive', 'official', 'unknown'])
 const RIVERAINS = new Set(['private', 'customers', 'delivery', 'destination', 'residents', 'permit', 'employees', 'agricultural', 'forestry'])
 
-/** Un piéton peut-il emprunter cette voie ? 0 non ; sinon 1, + 2 pour un escalier, + 4 si elle est réservée aux riverains. */
+/** Voie sous terre d'un bout à l'autre : tunnel, couche ou étage négatif. Un passage sous un immeuble n'en est pas une. */
+export const souterraine = t => t.location === 'underground' || +t.layer < 0 || !!t.tunnel && !['no', 'building_passage', 'covered'].includes(t.tunnel) || !!t.level && t.level.split(';').every(n => +n < 0)
+
+/** Un piéton peut-il emprunter cette voie ? 0 non ; sinon 1, + 2 pour un escalier, + 4 si elle est réservée aux riverains, + 8 si elle est sous terre. */
 export function praticable(t) {
   const h = t.highway, quai = t.railway === 'platform' || t.public_transport === 'platform', droit = t.foot ?? t.access
   if (h === 'construction' || h === 'proposed' || h === 'motorway' || h === 'motorway_link' || NON.has(droit)) return 0
   if (!VOIES.has(h) && !quai && !(h && OUI.has(t.foot))) return 0
-  return 1 + (h === 'steps' ? 2 : 0) + (RIVERAINS.has(droit) ? 4 : 0)
+  return 1 + (h === 'steps' ? 2 : 0) + (RIVERAINS.has(droit) ? 4 : 0) + (souterraine(t) ? 8 : 0)
 }
 
 /** Lit le fichier OSM et renvoie { x, y (m), feu, tete, vers, t (s), prive }. */
@@ -117,26 +120,26 @@ function ilots({ tete, vers, prive }) {
 
 /** Rues atteignables, sans les nœuds qui s'écartent de moins de `tol` m d'une ligne droite, coordonnées arrondies à `quantum`. */
 function simplifier(g, tol, quantum) {
-  const relie = ilots(g), { x, y, feu, tete, vers, t, prive } = g, N = x.length
-  // voisins distincts : numéro * 4 + escalier + 2 * riverains
+  const relie = ilots(g), { x, y, feu, tete, vers, t, prive, sous } = g, N = x.length
+  // voisins distincts : numéro * 8 + escalier + 2 * riverains + 4 * sous terre
   const n0 = new Int32Array(N + 1), vois = new Float64Array(vers.length); let k = 0
   for (let a = 0; a < N; a++) {
     n0[a] = k
     if (relie[a]) for (let j = tete[a]; j < tete[a + 1]; j++) {
-      const b = vers[j], d = Math.hypot(x[a] - x[b], y[a] - y[b]), v = b * 4 + (d > 0 && t[j] * PAS.vitesse > 2 * d ? 1 : 0) + 2 * prive[j]
+      const b = vers[j], d = Math.hypot(x[a] - x[b], y[a] - y[b]), v = b * 8 + (d > 0 && t[j] * PAS.vitesse > 2 * d ? 1 : 0) + 2 * prive[j] + 4 * sous[j]
       let i = n0[a]; while (i < k && vois[i] !== v) i++
       if (i === k) vois[k++] = v
     }
   }
   n0[N] = k
-  const voisin = i => Math.floor(vois[i] / 4), type = i => vois[i] % 4
+  const voisin = i => Math.floor(vois[i] / 8), type = i => vois[i] % 8
   const fixe = a => feu[a] || n0[a + 1] - n0[a] !== 2 || type(n0[a]) !== type(n0[a] + 1) || voisin(n0[a]) === voisin(n0[a] + 1)
   const fait = new Uint8Array(k), E = []
   for (let s = 0; s < N; s++) if (n0[s + 1] > n0[s] && fixe(s)) for (let i = n0[s]; i < n0[s + 1]; i++) if (!fait[i]) {
     const ch = [s], ty = type(i); let a = s, e = i
     for (;;) {
       const b = voisin(e); fait[e] = 1
-      let r = n0[b]; while (vois[r] !== a * 4 + ty) r++
+      let r = n0[b]; while (vois[r] !== a * 8 + ty) r++
       fait[r] = 1; ch.push(b)
       if (fixe(b)) break
       a = b; e = r === n0[b] ? r + 1 : n0[b]
@@ -175,7 +178,7 @@ export function enGraphe({ X, Y, feu, E, quantum }) {
   return { x, y, feu, ...relier(X.length, A) }
 }
 
-/** Les rues de la région { X, Y (en `quantum` m), feu, E : [a, b, 1 escalier + 2 riverains, …], quantum }, mises en cache dans construit/. */
+/** Les rues de la région { X, Y (en `quantum` m), feu, E : [a, b, 1 escalier + 2 riverains + 4 sous terre, …], quantum }, mises en cache dans construit/. */
 export function rues(pbf, { tol = .5, quantum = .2 } = {}) {
   const cache = fileURLToPath(new URL(`../construit/rues-${tol}-${quantum}.bin`, import.meta.url)), T = { X: Int32Array, Y: Int32Array, feu: Uint8Array, E: Int32Array }
   if (!existsSync(cache)) {

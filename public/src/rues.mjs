@@ -3,7 +3,7 @@ import { sections } from './reseau.mjs'
 import { Marcheur, PAS, plan, relier } from './marche.mjs'
 
 /** Pas d'une chaîne : nœud nouveau ou déjà vu, avec ou sans rue depuis le précédent ; puis les attributs. */
-export const OP = { nouveau: 1, rue: 2, escalier: 4, prive: 8, feu: 16, bord: 32 }
+export const OP = { nouveau: 1, rue: 2, escalier: 4, prive: 8, feu: 16, bord: 32, sous: 64 }
 
 /** Tuiles qui contiennent toutes les rues à moins de `rayon` mètres de (x, y). */
 export function tuilesAutour(x, y, rayon, cote) {
@@ -33,7 +33,7 @@ export function assembler(tuiles) {
         if (n === undefined) { n = X.push(x * quantum) - 1; Y.push(y * quantum); feu.push(op & OP.feu ? 1 : 0); if (op & OP.bord) bords.set(cle, n) }
         ici.push(n)
       } else { n = ici[ici.length - 1 - (s.refb[r] | s.refh[r] << 8)]; r++ }
-      if (op & OP.rue) A.push(avant, n, Math.hypot(X[avant] - X[n], Y[avant] - Y[n]) / PAS.vitesse * (op & OP.escalier ? PAS.escalier : 1), op & OP.prive ? 1 : 0)
+      if (op & OP.rue) A.push(avant, n, Math.hypot(X[avant] - X[n], Y[avant] - Y[n]) / PAS.vitesse * (op & OP.escalier ? PAS.escalier : 1), (op & OP.prive ? 1 : 0) + (op & OP.sous ? 2 : 0))
       avant = n
     }
     noeud.set(nom, ici)

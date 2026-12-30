@@ -1,553 +1,979 @@
 hypothese;recherche;lieu;jours_sans_rival;a_aller_a_l_heure;a_marge_min;a_retour_a_l_heure;a_retard_soir_min;b_aller_a_l_heure;b_marge_min;b_retour_a_l_heure;b_retard_soir_min
-Telle que publiée;La Défense et Noisy-Champs;Noisiel;60;57;6;59;3;59;6;59;3
-Telle que publiée;La Défense et Noisy-Champs;Chelles;20;48;10;52;6;60;0;60;0
-Telle que publiée;La Défense et Noisy-Champs;Gagny;48;49;9;52;6;60;0;56;3
-Telle que publiée;La Défense et Noisy-Champs;La Courneuve;60;56;5;57;3;56;3;56;4
-Telle que publiée;La Défense et Noisy-Champs;Neuilly-sur-Marne;60;58;5;60;3;60;3;59;3
-Telle que publiée;La Défense et Noisy-Champs;Champs-sur-Marne;60;59;4;60;3;60;0;60;0
-Telle que publiée;La Défense et Noisy-Champs;Noisy-le-Sec;60;49;8;53;6;59;0;51;8
-Telle que publiée;La Défense et Noisy-Champs;Sartrouville;60;59;0;54;5;60;0;55;5
-Telle que publiée;La Défense et Noisy-Champs;Houilles;60;59;0;56;5;60;0;57;4
-Telle que publiée;La Défense et Noisy-Champs;Neuilly-Plaisance;60;58;5;60;3;60;3;59;3
-Telle que publiée;La Défense et Noisy-Champs;Nanterre;37;59;7;57;4;60;4;59;3
-Telle que publiée;La Défense et Noisy-Champs;Paris 12e Arrondissement;34;58;4;60;2;60;3;59;3
+Telle que publiée;La Défense et Noisy-Champs;Noisiel;60;57;4;60;3;59;6;59;3
+Telle que publiée;La Défense et Noisy-Champs;Gagny;39;56;8;52;6;60;0;56;3
+Telle que publiée;La Défense et Noisy-Champs;Villeneuve-Saint-Georges;20;52;7;54;5;54;9;58;3
+Telle que publiée;La Défense et Noisy-Champs;Le Blanc-Mesnil;9;51;6;55;4;56;3;57;4
+Telle que publiée;La Défense et Noisy-Champs;La Courneuve;58;53;7;55;3;56;3;56;4
+Telle que publiée;La Défense et Noisy-Champs;Neuilly-sur-Marne;60;54;6;60;3;60;3;59;3
+Telle que publiée;La Défense et Noisy-Champs;Champs-sur-Marne;60;56;5;60;3;60;0;60;0
+Telle que publiée;La Défense et Noisy-Champs;Noisy-le-Sec;60;56;8;53;6;59;0;51;8
+Telle que publiée;La Défense et Noisy-Champs;Noisy-le-Grand;60;56;5;60;3;60;3;59;3
+Telle que publiée;La Défense et Noisy-Champs;Sartrouville;60;60;0;54;5;60;0;55;5
+Telle que publiée;La Défense et Noisy-Champs;Saint-Denis;26;54;7;57;2;57;3;56;3
+Telle que publiée;La Défense et Noisy-Champs;Houilles;60;60;0;56;5;60;0;57;4
+Telle que publiée;La Défense et Noisy-Champs;Neuilly-Plaisance;60;54;6;60;3;60;3;59;3
+Telle que publiée;La Défense et Noisy-Champs;Montreuil;59;56;3;60;2;60;3;59;3
+Telle que publiée;La Défense et Noisy-Champs;Pantin;60;57;6;57;4;59;0;51;8
+Telle que publiée;La Défense et Noisy-Champs;Nanterre;59;60;0;60;0;60;3;59;3
+Telle que publiée;La Défense et Noisy-Champs;Nanterre;35;59;6;57;4;60;4;59;3
+Telle que publiée;La Défense et Noisy-Champs;Paris 20e Arrondissement;45;56;3;60;2;60;3;59;3
+Telle que publiée;La Défense et Noisy-Champs;Puteaux;60;60;0;60;0;60;3;59;3
+Telle que publiée;La Défense et Noisy-Champs;Courbevoie;60;60;0;60;0;60;3;59;3
+Telle que publiée;La Défense et Noisy-Champs;Paris 12e Arrondissement;60;56;3;60;2;60;3;59;3
+Telle que publiée;La Défense et Noisy-Champs;Vincennes;60;56;3;60;2;60;3;59;3
+Telle que publiée;La Défense et Noisy-Champs;Paris 12e Arrondissement;60;56;3;60;2;60;3;59;3
+Telle que publiée;La Défense et Noisy-Champs;Paris 10e Arrondissement;59;59;5;58;3;59;0;51;8
 Telle que publiée;Massy et Saint-Denis;Dugny;60;56;6;28;8;60;0;56;5
+Telle que publiée;Massy et Saint-Denis;Dugny;60;56;6;28;8;60;0;56;5
+Telle que publiée;Massy et Saint-Denis;Vigneux-sur-Seine;55;50;24;57;4;54;15;42;11
+Telle que publiée;Massy et Saint-Denis;Gonesse;60;51;5;52;6;59;0;51;8
+Telle que publiée;Massy et Saint-Denis;Athis-Mons;58;55;24;59;2;55;6;53;6
+Telle que publiée;Massy et Saint-Denis;Sevran;34;54;5;36;12;59;3;44;9
+Telle que publiée;Massy et Saint-Denis;Sarcelles;60;52;5;52;6;59;0;49;9
+Telle que publiée;Massy et Saint-Denis;Garges-lès-Gonesse;60;52;5;52;6;59;0;49;9
+Telle que publiée;Massy et Saint-Denis;Le Blanc-Mesnil;22;53;7;44;9;60;0;52;6
 Telle que publiée;Massy et Saint-Denis;La Courneuve;60;52;7;43;9;60;0;60;0
 Telle que publiée;Massy et Saint-Denis;La Courneuve;60;52;7;43;9;60;0;60;0
+Telle que publiée;Massy et Saint-Denis;Thiais;60;56;28;60;0;60;0;60;0
 Telle que publiée;Massy et Saint-Denis;Chevilly-Larue;60;56;28;60;0;60;0;60;0
+Telle que publiée;Massy et Saint-Denis;Choisy-le-Roi;41;56;30;57;2;59;4;46;8
+Telle que publiée;Massy et Saint-Denis;Vitry-sur-Seine;15;56;30;58;2;57;11;39;9
 Telle que publiée;Massy et Saint-Denis;Saint-Denis;60;51;5;45;8;60;0;60;0
 Telle que publiée;Massy et Saint-Denis;Saint-Denis;60;51;5;45;8;60;0;60;0
 Telle que publiée;Massy et Saint-Denis;Saint-Denis;60;51;5;45;8;60;0;60;0
 Telle que publiée;Massy et Saint-Denis;Fontenay-aux-Roses;59;57;2;40;12;58;4;35;14
+Telle que publiée;Massy et Saint-Denis;L'Haÿ-les-Roses;60;56;28;60;0;60;0;60;0
+Telle que publiée;Massy et Saint-Denis;Villejuif;60;56;28;60;0;60;0;60;0
 Telle que publiée;Massy et Saint-Denis;Bagneux;60;56;2;49;6;58;1;52;7
 Telle que publiée;Massy et Saint-Denis;Antony;60;57;2;51;6;58;0;46;9
 Telle que publiée;Massy et Saint-Denis;Arcueil;60;56;2;49;6;58;1;52;7
 Telle que publiée;Massy et Saint-Denis;Cachan;60;56;2;49;6;58;1;52;7
 Telle que publiée;Massy et Saint-Denis;Gentilly;60;56;2;49;6;58;1;52;7
+Telle que publiée;Massy et Saint-Denis;Bourg-la-Reine;59;56;2;49;6;58;1;52;7
 Telle que publiée;Massy et Saint-Denis;Le Kremlin-Bicêtre;39;56;2;49;6;60;0;60;0
-Telle que publiée;Roissy et gare de Lyon;Louvres;60;59;0;49;29;57;0;47;14
-Telle que publiée;Roissy et gare de Lyon;Mitry-Mory;58;53;6;51;8;54;6;31;14
-Telle que publiée;Roissy et gare de Lyon;Dugny;52;56;7;54;5;60;0;43;7
-Telle que publiée;Roissy et gare de Lyon;Gonesse;51;57;0;59;0;58;0;48;9
-Telle que publiée;Roissy et gare de Lyon;Sevran;60;48;8;56;3;58;6;52;6
-Telle que publiée;Roissy et gare de Lyon;Garges-lès-Gonesse;57;50;9;52;18;59;0;48;8
-Telle que publiée;Roissy et gare de Lyon;Le Blanc-Mesnil;60;50;8;53;6;58;3;41;9
-Telle que publiée;Roissy et gare de Lyon;La Courneuve;60;50;8;55;5;59;3;43;8
-Telle que publiée;Roissy et gare de Lyon;Drancy;60;50;9;54;5;58;2;40;8
-Telle que publiée;Roissy et gare de Lyon;Aulnay-sous-Bois;60;50;7;55;4;57;3;41;9
-Telle que publiée;Roissy et gare de Lyon;Le Bourget;60;49;9;54;5;58;3;43;7
-Telle que publiée;Roissy et gare de Lyon;Paris 12e Arrondissement;60;54;8;50;7;60;0;60;0
+Telle que publiée;Roissy et gare de Lyon;Sevran;60;55;5;58;3;58;6;52;6
+Telle que publiée;Roissy et gare de Lyon;Le Blanc-Mesnil;60;55;4;57;4;58;3;41;9
+Telle que publiée;Roissy et gare de Lyon;Drancy;60;55;4;54;5;58;2;40;8
+Telle que publiée;Roissy et gare de Lyon;Aulnay-sous-Bois;60;55;4;59;4;57;3;41;9
 Telle que publiée;Saint-Lazare et Montparnasse;Viry-Châtillon;54;58;5;49;8;54;3;47;9
+Telle que publiée;Saint-Lazare et Montparnasse;Verneuil-sur-Seine;41;59;0;52;6;56;12;49;9
+Telle que publiée;Saint-Lazare et Montparnasse;Sevran;28;52;12;53;6;56;6;55;5
+Telle que publiée;Saint-Lazare et Montparnasse;Athis-Mons;39;58;5;49;8;54;3;47;9
 Telle que publiée;Saint-Lazare et Montparnasse;Conflans-Sainte-Honorine;37;59;3;53;6;59;0;57;3
-Telle que publiée;Saint-Lazare et Montparnasse;Garges-lès-Gonesse;48;57;6;52;6;58;0;53;6
+Telle que publiée;Saint-Lazare et Montparnasse;Garges-lès-Gonesse;49;57;6;52;6;58;0;53;6
+Telle que publiée;Saint-Lazare et Montparnasse;Plaisir;58;56;0;52;6;57;9;55;4
+Telle que publiée;Saint-Lazare et Montparnasse;Le Blanc-Mesnil;39;56;6;55;5;57;5;57;3
+Telle que publiée;Saint-Lazare et Montparnasse;Bois-d'Arcy;46;57;0;50;8;58;0;52;6
 Telle que publiée;Saint-Lazare et Montparnasse;La Courneuve;60;57;6;56;4;58;5;57;3
 Telle que publiée;Saint-Lazare et Montparnasse;Noisy-le-Sec;59;58;5;57;5;59;4;58;5
 Telle que publiée;Saint-Lazare et Montparnasse;Argenteuil;60;60;0;57;4;60;0;58;4
 Telle que publiée;Saint-Lazare et Montparnasse;Saint-Cyr-l'École;59;52;11;60;0;60;0;53;6
+Telle que publiée;Saint-Lazare et Montparnasse;Vitry-sur-Seine;59;60;0;60;0;60;0;60;0
 Telle que publiée;Saint-Lazare et Montparnasse;Saint-Denis;60;60;0;60;0;60;0;60;0
+Telle que publiée;Saint-Lazare et Montparnasse;Villejuif;59;60;0;60;0;60;0;60;0
 Telle que publiée;Saint-Lazare et Montparnasse;Saint-Ouen-sur-Seine;60;60;0;60;0;60;0;60;0
+Telle que publiée;Saint-Lazare et Montparnasse;Saint-Ouen-sur-Seine;60;60;0;60;0;60;0;60;0
+Telle que publiée;Saint-Lazare et Montparnasse;Bagneux;60;60;0;60;0;60;0;60;0
+Telle que publiée;Saint-Lazare et Montparnasse;Arcueil;36;60;1;59;2;60;1;59;1
 Telle que publiée;Saint-Lazare et Montparnasse;Châtillon;60;60;0;60;0;60;0;60;0
 Telle que publiée;Saint-Lazare et Montparnasse;Malakoff;60;60;0;60;0;60;0;60;0
+Telle que publiée;Saint-Lazare et Montparnasse;Clichy;60;60;0;60;0;60;0;60;0
+Telle que publiée;Saint-Lazare et Montparnasse;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
 Telle que publiée;Saint-Lazare et Montparnasse;Paris 18e Arrondissement;60;60;0;60;0;60;0;60;0
 Telle que publiée;Saint-Lazare et Montparnasse;Paris 14e Arrondissement;60;60;0;60;0;60;0;60;0
+Telle que publiée;Saint-Lazare et Montparnasse;Paris 9e Arrondissement;60;60;0;60;0;60;0;60;0
+Telle que publiée;Saint-Lazare et Montparnasse;Paris 15e Arrondissement;60;60;0;60;0;60;0;60;0
+Telle que publiée;Saint-Lazare et Montparnasse;Paris 8e Arrondissement;60;60;0;60;0;60;0;60;0
 Telle que publiée;Saint-Lazare et Montparnasse;Paris 7e Arrondissement;60;60;0;60;0;60;0;60;0
 Telle que publiée;Saint-Lazare et Montparnasse;Paris 8e Arrondissement;60;60;0;60;0;60;0;60;0
 Telle que publiée;Versailles et Bobigny;La Courneuve;60;49;8;51;7;60;0;60;0
 Telle que publiée;Versailles et Bobigny;La Courneuve;60;49;8;51;7;60;0;60;0
+Telle que publiée;Versailles et Bobigny;Choisy-le-Roi;31;54;14;47;9;58;4;51;7
+Telle que publiée;Versailles et Bobigny;Saint-Denis;59;49;7;50;7;60;0;59;2
+Telle que publiée;Versailles et Bobigny;Houilles;44;58;0;59;2;60;0;57;2
+Telle que publiée;Versailles et Bobigny;Antony;40;58;0;59;1;58;0;56;4
+Telle que publiée;Versailles et Bobigny;Ivry-sur-Seine;31;53;12;50;9;57;0;57;3
+Telle que publiée;Versailles et Bobigny;Gentilly;49;53;8;56;3;58;0;57;3
+Telle que publiée;Versailles et Bobigny;Nanterre;60;58;0;57;3;60;0;55;5
 Telle que publiée;Versailles et Bobigny;Sèvres;60;58;0;59;3;59;0;58;5
+Telle que publiée;Versailles et Bobigny;Paris 13e Arrondissement;41;56;6;57;2;60;0;60;0
+Telle que publiée;Versailles et Bobigny;Saint-Cloud;60;58;0;59;3;60;0;59;2
+Telle que publiée;Versailles et Bobigny;Suresnes;60;58;0;59;3;59;0;58;4
+Telle que publiée;Versailles et Bobigny;Paris 19e Arrondissement;57;55;4;54;4;60;0;60;0
+Telle que publiée;Versailles et Bobigny;Puteaux;26;58;0;59;2;60;0;59;0
 Telle que publiée;Versailles et Bobigny;Courbevoie;60;58;0;59;2;60;0;55;5
-Telle que publiée;Cergy et Châtelet;Verneuil-sur-Seine;60;56;18;47;10;58;0;41;19
-Telle que publiée;Cergy et Châtelet;Andrésy;57;59;0;54;5;56;19;55;5
-Telle que publiée;Cergy et Châtelet;Montigny-lès-Cormeilles;33;60;0;55;4;57;9;52;6
+Telle que publiée;Cergy et Châtelet;Verneuil-sur-Seine;60;56;15;47;10;58;0;41;19
+Telle que publiée;Cergy et Châtelet;Andrésy;47;59;0;54;5;56;19;55;5
+Telle que publiée;Cergy et Châtelet;Montigny-lès-Cormeilles;46;58;0;56;4;60;0;54;2
 Telle que publiée;Cergy et Châtelet;Cergy;60;60;0;60;0;59;0;49;11
-Telle que publiée;Cergy et Châtelet;Conflans-Sainte-Honorine;60;59;2;59;0;59;0;46;11
-Telle que publiée;Cergy et Châtelet;Achères;57;59;4;59;0;59;0;50;9
-Telle que publiée;Cergy et Châtelet;Cormeilles-en-Parisis;57;58;0;58;3;58;0;56;5
-Telle que publiée;Cergy et Châtelet;Argenteuil;60;58;0;58;4;60;0;57;4
-Telle que publiée;Cergy et Châtelet;Sartrouville;60;59;6;58;3;60;0;55;5
-Telle que publiée;Cergy et Châtelet;Houilles;60;59;6;58;3;60;0;56;5
-Telle que publiée;Cergy et Châtelet;Saint-Ouen-sur-Seine;60;56;10;54;5;60;0;60;0
+Telle que publiée;Cergy et Châtelet;Conflans-Sainte-Honorine;60;54;4;60;0;59;0;46;11
+Telle que publiée;Cergy et Châtelet;Achères;57;53;4;60;0;59;0;50;9
+Telle que publiée;Cergy et Châtelet;La Courneuve;60;36;12;59;2;55;6;52;6
+Telle que publiée;Cergy et Châtelet;Cormeilles-en-Parisis;58;58;0;57;3;58;0;56;5
+Telle que publiée;Cergy et Châtelet;Argenteuil;60;58;0;56;3;60;0;57;4
+Telle que publiée;Cergy et Châtelet;Sartrouville;60;53;3;60;2;60;0;55;5
+Telle que publiée;Cergy et Châtelet;Saint-Denis;59;38;12;59;1;56;5;55;5
+Telle que publiée;Cergy et Châtelet;Houilles;60;52;4;60;2;60;0;56;5
+Telle que publiée;Cergy et Châtelet;Saint-Ouen-sur-Seine;60;57;29;58;2;60;0;60;0
+Telle que publiée;Cergy et Châtelet;Nanterre;56;56;10;60;2;60;3;58;4
+Telle que publiée;Cergy et Châtelet;Clichy;48;56;12;59;0;60;0;60;0
+Telle que publiée;Cergy et Châtelet;Paris 13e Arrondissement;60;53;10;58;2;60;0;60;0
+Telle que publiée;Cergy et Châtelet;Courbevoie;60;50;12;58;3;60;0;60;0
+Telle que publiée;Cergy et Châtelet;Paris 12e Arrondissement;60;53;10;58;2;60;0;60;0
 Telle que publiée;Évry et Bercy;Grigny;60;60;0;58;3;59;0;43;12
 Telle que publiée;Évry et Bercy;Viry-Châtillon;40;59;0;56;4;60;0;51;9
+Telle que publiée;Évry et Bercy;Montgeron;38;60;0;43;11;54;9;48;11
+Telle que publiée;Évry et Bercy;Draveil;16;60;0;54;4;58;0;51;7
 Telle que publiée;Évry et Bercy;Savigny-sur-Orge;38;60;0;45;10;55;3;45;10
 Telle que publiée;Évry et Bercy;Évry-Courcouronnes;60;60;0;60;0;59;0;44;10
+Telle que publiée;Évry et Bercy;Évry-Courcouronnes;60;60;0;60;0;59;0;44;10
+Telle que publiée;Évry et Bercy;Athis-Mons;46;60;0;54;4;58;0;51;7
 Telle que publiée;Évry et Bercy;Villeneuve-Saint-Georges;54;60;0;53;6;56;6;50;9
 Telle que publiée;Évry et Bercy;Juvisy-sur-Orge;60;60;0;54;4;58;0;51;7
 Telle que publiée;Évry et Bercy;Choisy-le-Roi;35;49;8;55;4;56;6;56;1
 Telle que publiée;Évry et Bercy;Vitry-sur-Seine;57;60;0;44;15;57;0;54;5
 Telle que publiée;Évry et Bercy;Alfortville;60;60;0;53;6;60;2;52;6
+Telle que publiée;Évry et Bercy;Maisons-Alfort;57;60;0;53;6;60;2;52;6
 Telle que publiée;Évry et Bercy;Gentilly;60;60;0;52;7;60;0;60;0
-Telle que publiée;Évry et Bercy;Paris 13e Arrondissement;60;60;0;51;9;60;0;60;0
+Telle que publiée;Évry et Bercy;Le Kremlin-Bicêtre;60;60;0;52;7;60;0;60;0
+Telle que publiée;Évry et Bercy;Paris 13e Arrondissement;59;60;0;51;9;60;0;60;0
 Telle que publiée;Évry et Bercy;Paris 13e Arrondissement;60;60;0;51;9;60;0;60;0
 Telle que publiée;Créteil et Issy;Villeneuve-le-Roi;60;59;0;55;5;33;15;51;6
 Telle que publiée;Créteil et Issy;La Courneuve;60;52;6;49;6;57;5;58;1
 Telle que publiée;Créteil et Issy;Chevilly-Larue;60;60;0;60;0;60;0;60;0
 Telle que publiée;Créteil et Issy;Choisy-le-Roi;60;60;0;60;0;33;15;45;8
 Telle que publiée;Créteil et Issy;Choisy-le-Roi;59;60;0;60;0;33;15;45;8
+Telle que publiée;Créteil et Issy;Vitry-sur-Seine;60;60;0;60;0;60;0;60;0
+Telle que publiée;Créteil et Issy;Saint-Denis;13;52;6;51;6;57;5;59;0
+Telle que publiée;Créteil et Issy;Villejuif;60;60;0;60;0;60;0;60;0
 Telle que publiée;Créteil et Issy;Maisons-Alfort;60;60;0;60;0;60;0;60;0
+Telle que publiée;Créteil et Issy;Maisons-Alfort;60;60;0;60;0;60;0;60;0
+Telle que publiée;Créteil et Issy;Ivry-sur-Seine;60;60;0;60;0;60;0;60;0
+Telle que publiée;Créteil et Issy;Gentilly;60;60;0;60;0;60;0;60;0
 Telle que publiée;Créteil et Issy;Gentilly;53;60;0;60;0;60;1;60;0
+Telle que publiée;Créteil et Issy;Le Kremlin-Bicêtre;60;60;0;60;0;60;0;60;0
 Telle que publiée;Créteil et Issy;Paris 13e Arrondissement;60;60;0;60;0;60;0;60;0
 Telle que publiée;Créteil et Issy;Montrouge;60;60;0;60;0;60;0;60;0
+Telle que publiée;Créteil et Issy;Charenton-le-Pont;60;60;0;60;0;60;0;60;0
 Telle que publiée;Créteil et Issy;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
 Telle que publiée;Créteil et Issy;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
+Telle que publiée;Créteil et Issy;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
+Telle que publiée;Créteil et Issy;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
+Telle que publiée;Créteil et Issy;Paris 14e Arrondissement;60;60;0;60;0;60;0;60;0
 Telle que publiée;Créteil et Issy;Paris 15e Arrondissement;60;60;0;60;0;60;0;60;0
-Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Noisiel;60;57;7;58;3;57;6;59;3
-Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Chelles;20;48;14;49;9;60;0;60;0
-Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Gagny;44;49;13;49;8;60;0;54;5
-Trains supprimés au taux de 2025;La Défense et Noisy-Champs;La Courneuve;60;54;5;54;4;56;3;53;6
-Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Neuilly-sur-Marne;60;58;5;60;3;60;3;59;3
-Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Champs-sur-Marne;60;59;4;59;4;60;0;60;0
-Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Noisy-le-Sec;60;49;8;53;6;59;5;47;8
+Telle que publiée;Créteil et Issy;Paris 14e Arrondissement;60;60;0;60;0;60;0;60;0
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Noisiel;60;57;4;60;3;57;6;59;3
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Gagny;37;56;8;49;8;60;0;54;5
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Villeneuve-Saint-Georges;20;50;9;54;5;53;9;58;4
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Le Blanc-Mesnil;10;51;7;53;6;56;3;54;5
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;La Courneuve;58;53;7;54;5;56;3;53;6
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Neuilly-sur-Marne;60;54;6;60;3;60;3;59;3
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Champs-sur-Marne;60;56;5;60;3;60;0;60;0
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Noisy-le-Sec;60;56;8;53;6;59;5;47;8
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Noisy-le-Grand;60;56;5;60;3;60;4;59;3
 Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Sartrouville;60;60;0;53;6;59;2;53;6
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Saint-Denis;28;54;7;56;4;57;3;53;6
 Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Houilles;60;60;0;56;5;59;4;56;5
-Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Neuilly-Plaisance;60;58;5;60;3;60;3;59;3
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Neuilly-Plaisance;60;54;6;60;3;60;3;59;3
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Montreuil;60;56;3;60;2;60;3;59;3
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Pantin;58;57;6;55;5;59;5;47;8
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Nanterre;60;60;0;60;0;60;3;59;3
 Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Nanterre;36;57;7;57;4;60;4;59;3
-Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Paris 12e Arrondissement;34;58;4;60;2;60;3;59;3
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Paris 20e Arrondissement;48;56;3;60;2;60;3;59;3
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Puteaux;60;60;0;60;0;60;3;59;3
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Courbevoie;60;60;0;60;0;60;3;59;3
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Paris 12e Arrondissement;60;56;3;60;2;60;3;59;3
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Vincennes;60;56;3;60;2;60;3;59;3
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Paris 12e Arrondissement;60;56;3;60;2;60;3;59;3
+Trains supprimés au taux de 2025;La Défense et Noisy-Champs;Paris 10e Arrondissement;56;59;6;55;4;59;0;47;8
 Trains supprimés au taux de 2025;Massy et Saint-Denis;Dugny;60;56;6;24;8;60;0;56;5
+Trains supprimés au taux de 2025;Massy et Saint-Denis;Dugny;60;56;6;24;8;60;0;56;5
+Trains supprimés au taux de 2025;Massy et Saint-Denis;Vigneux-sur-Seine;51;43;27;45;9;52;14;39;12
+Trains supprimés au taux de 2025;Massy et Saint-Denis;Gonesse;59;49;7;51;6;55;9;43;10
+Trains supprimés au taux de 2025;Massy et Saint-Denis;Athis-Mons;57;49;30;53;7;53;6;51;7
+Trains supprimés au taux de 2025;Massy et Saint-Denis;Sevran;37;50;6;35;12;57;6;39;10
+Trains supprimés au taux de 2025;Massy et Saint-Denis;Sarcelles;60;50;7;51;6;55;9;44;10
+Trains supprimés au taux de 2025;Massy et Saint-Denis;Garges-lès-Gonesse;60;50;7;51;6;55;9;44;10
+Trains supprimés au taux de 2025;Massy et Saint-Denis;Le Blanc-Mesnil;23;53;8;42;9;60;0;50;6
 Trains supprimés au taux de 2025;Massy et Saint-Denis;La Courneuve;60;51;8;41;9;60;0;60;0
 Trains supprimés au taux de 2025;Massy et Saint-Denis;La Courneuve;60;51;8;41;9;60;0;60;0
+Trains supprimés au taux de 2025;Massy et Saint-Denis;Thiais;60;55;28;56;0;60;0;60;0
 Trains supprimés au taux de 2025;Massy et Saint-Denis;Chevilly-Larue;60;55;28;56;0;60;0;60;0
+Trains supprimés au taux de 2025;Massy et Saint-Denis;Choisy-le-Roi;37;53;30;54;3;57;4;42;9
+Trains supprimés au taux de 2025;Massy et Saint-Denis;Vitry-sur-Seine;9;53;30;54;4;55;11;33;15
 Trains supprimés au taux de 2025;Massy et Saint-Denis;Saint-Denis;60;50;8;43;9;60;0;60;0
 Trains supprimés au taux de 2025;Massy et Saint-Denis;Saint-Denis;60;50;8;43;9;60;0;60;0
 Trains supprimés au taux de 2025;Massy et Saint-Denis;Saint-Denis;60;50;8;43;9;60;0;60;0
 Trains supprimés au taux de 2025;Massy et Saint-Denis;Fontenay-aux-Roses;54;48;10;34;17;58;11;30;14
+Trains supprimés au taux de 2025;Massy et Saint-Denis;L'Haÿ-les-Roses;60;55;28;56;0;60;0;60;0
+Trains supprimés au taux de 2025;Massy et Saint-Denis;Villejuif;60;55;28;56;0;60;0;60;0
 Trains supprimés au taux de 2025;Massy et Saint-Denis;Bagneux;60;56;4;46;8;58;1;49;10
 Trains supprimés au taux de 2025;Massy et Saint-Denis;Antony;60;57;4;49;8;58;3;41;11
 Trains supprimés au taux de 2025;Massy et Saint-Denis;Arcueil;60;56;4;46;8;58;1;49;10
 Trains supprimés au taux de 2025;Massy et Saint-Denis;Cachan;60;56;4;46;8;58;1;49;10
 Trains supprimés au taux de 2025;Massy et Saint-Denis;Gentilly;60;56;4;46;8;58;1;49;10
+Trains supprimés au taux de 2025;Massy et Saint-Denis;Bourg-la-Reine;58;56;4;46;8;58;1;49;10
 Trains supprimés au taux de 2025;Massy et Saint-Denis;Le Kremlin-Bicêtre;41;56;4;50;6;60;0;60;0
-Trains supprimés au taux de 2025;Roissy et gare de Lyon;Louvres;60;60;0;46;29;56;15;45;15
-Trains supprimés au taux de 2025;Roissy et gare de Lyon;Mitry-Mory;58;48;6;46;9;53;6;27;15
-Trains supprimés au taux de 2025;Roissy et gare de Lyon;Dugny;53;55;7;53;6;59;0;42;7
-Trains supprimés au taux de 2025;Roissy et gare de Lyon;Gonesse;49;57;8;60;0;55;4;46;11
-Trains supprimés au taux de 2025;Roissy et gare de Lyon;Sevran;60;44;10;52;6;57;6;49;8
-Trains supprimés au taux de 2025;Roissy et gare de Lyon;Garges-lès-Gonesse;54;47;9;47;19;56;4;46;10
-Trains supprimés au taux de 2025;Roissy et gare de Lyon;Le Blanc-Mesnil;60;47;9;49;6;58;3;40;9
-Trains supprimés au taux de 2025;Roissy et gare de Lyon;La Courneuve;60;47;10;51;7;58;3;42;9
-Trains supprimés au taux de 2025;Roissy et gare de Lyon;Drancy;60;47;10;49;8;58;2;39;9
-Trains supprimés au taux de 2025;Roissy et gare de Lyon;Aulnay-sous-Bois;60;47;9;51;6;57;3;40;9
-Trains supprimés au taux de 2025;Roissy et gare de Lyon;Le Bourget;60;46;10;50;6;58;3;42;9
-Trains supprimés au taux de 2025;Roissy et gare de Lyon;Paris 12e Arrondissement;60;52;10;46;10;60;0;60;0
+Trains supprimés au taux de 2025;Roissy et gare de Lyon;Sevran;60;55;6;51;6;57;6;49;8
+Trains supprimés au taux de 2025;Roissy et gare de Lyon;Le Blanc-Mesnil;60;55;6;50;6;58;3;40;9
+Trains supprimés au taux de 2025;Roissy et gare de Lyon;Drancy;60;55;5;47;7;58;2;39;9
+Trains supprimés au taux de 2025;Roissy et gare de Lyon;Aulnay-sous-Bois;60;55;6;52;6;57;3;40;9
 Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Viry-Châtillon;56;58;7;43;10;49;3;44;9
+Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Verneuil-sur-Seine;38;58;7;50;9;51;12;47;12
+Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Sevran;23;50;12;50;10;55;6;54;5
+Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Athis-Mons;40;58;7;43;10;49;3;44;9
 Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Conflans-Sainte-Honorine;42;59;3;51;6;59;0;57;3
-Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Garges-lès-Gonesse;45;52;8;51;8;57;6;49;8
+Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Garges-lès-Gonesse;46;52;8;51;8;57;6;49;8
+Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Plaisir;58;55;6;51;10;56;9;54;5
+Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Le Blanc-Mesnil;40;55;6;54;5;56;6;57;3
+Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Bois-d'Arcy;47;56;0;49;8;57;4;51;7
 Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;La Courneuve;59;56;6;55;5;56;5;57;3
 Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Noisy-le-Sec;59;58;5;55;5;56;8;55;5
 Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Argenteuil;60;60;2;55;4;60;0;58;4
 Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Saint-Cyr-l'École;59;46;8;60;1;60;0;53;6
+Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Vitry-sur-Seine;59;60;0;60;0;60;0;60;0
 Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Saint-Denis;60;60;0;60;0;60;0;60;0
+Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Villejuif;59;60;0;60;0;60;0;60;0
 Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Saint-Ouen-sur-Seine;60;60;0;60;0;60;0;60;0
+Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Saint-Ouen-sur-Seine;60;60;0;60;0;60;0;60;0
+Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Bagneux;60;60;0;60;0;60;0;60;0
+Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Arcueil;31;60;1;59;4;59;1;59;2
 Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Châtillon;60;60;0;60;0;60;0;60;0
 Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Malakoff;60;60;0;60;0;60;0;60;0
+Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Clichy;60;60;0;60;0;60;0;60;0
+Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
 Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Paris 18e Arrondissement;60;60;0;60;0;60;0;60;0
 Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Paris 14e Arrondissement;60;60;0;60;0;60;0;60;0
+Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Paris 9e Arrondissement;60;60;0;60;0;60;0;60;0
+Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Paris 15e Arrondissement;60;60;0;60;0;60;0;60;0
+Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Paris 8e Arrondissement;60;60;0;60;0;60;0;60;0
 Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Paris 7e Arrondissement;60;60;0;60;0;60;0;60;0
 Trains supprimés au taux de 2025;Saint-Lazare et Montparnasse;Paris 8e Arrondissement;60;60;0;60;0;60;0;60;0
 Trains supprimés au taux de 2025;Versailles et Bobigny;La Courneuve;60;48;14;45;18;60;0;60;0
 Trains supprimés au taux de 2025;Versailles et Bobigny;La Courneuve;60;48;14;45;18;60;0;60;0
+Trains supprimés au taux de 2025;Versailles et Bobigny;Choisy-le-Roi;29;50;15;41;16;54;6;45;7
+Trains supprimés au taux de 2025;Versailles et Bobigny;Saint-Denis;57;48;14;44;14;60;0;57;3
+Trains supprimés au taux de 2025;Versailles et Bobigny;Houilles;46;58;0;59;2;58;3;56;4
+Trains supprimés au taux de 2025;Versailles et Bobigny;Antony;37;55;0;57;3;57;2;51;8
+Trains supprimés au taux de 2025;Versailles et Bobigny;Ivry-sur-Seine;29;51;14;43;18;55;1;56;4
+Trains supprimés au taux de 2025;Versailles et Bobigny;Gentilly;51;50;11;55;5;58;0;56;5
+Trains supprimés au taux de 2025;Versailles et Bobigny;Nanterre;60;57;5;56;3;60;0;54;5
 Trains supprimés au taux de 2025;Versailles et Bobigny;Sèvres;60;58;0;58;3;59;0;57;5
+Trains supprimés au taux de 2025;Versailles et Bobigny;Paris 13e Arrondissement;50;56;8;57;4;60;0;60;0
+Trains supprimés au taux de 2025;Versailles et Bobigny;Saint-Cloud;60;58;0;58;3;60;0;59;4
+Trains supprimés au taux de 2025;Versailles et Bobigny;Suresnes;59;58;0;58;3;59;0;58;4
+Trains supprimés au taux de 2025;Versailles et Bobigny;Paris 19e Arrondissement;58;54;8;47;12;60;0;60;0
+Trains supprimés au taux de 2025;Versailles et Bobigny;Puteaux;23;57;0;58;3;60;0;59;0
 Trains supprimés au taux de 2025;Versailles et Bobigny;Courbevoie;60;58;0;58;3;60;0;54;5
-Trains supprimés au taux de 2025;Cergy et Châtelet;Verneuil-sur-Seine;60;50;19;44;13;55;12;37;21
-Trains supprimés au taux de 2025;Cergy et Châtelet;Andrésy;57;59;0;53;6;54;20;54;5
-Trains supprimés au taux de 2025;Cergy et Châtelet;Montigny-lès-Cormeilles;36;60;0;51;11;57;9;50;9
+Trains supprimés au taux de 2025;Cergy et Châtelet;Verneuil-sur-Seine;60;50;15;44;13;55;12;37;21
+Trains supprimés au taux de 2025;Cergy et Châtelet;Andrésy;44;59;0;53;6;54;20;54;5
+Trains supprimés au taux de 2025;Cergy et Châtelet;Montigny-lès-Cormeilles;44;53;19;53;11;60;0;53;7
 Trains supprimés au taux de 2025;Cergy et Châtelet;Cergy;60;60;0;60;0;59;0;46;11
-Trains supprimés au taux de 2025;Cergy et Châtelet;Conflans-Sainte-Honorine;60;59;3;58;2;59;0;43;12
-Trains supprimés au taux de 2025;Cergy et Châtelet;Achères;57;59;4;58;2;59;0;47;10
-Trains supprimés au taux de 2025;Cergy et Châtelet;Cormeilles-en-Parisis;56;53;16;54;5;56;1;55;5
-Trains supprimés au taux de 2025;Cergy et Châtelet;Argenteuil;60;54;13;54;4;60;0;57;4
-Trains supprimés au taux de 2025;Cergy et Châtelet;Sartrouville;60;59;6;57;3;60;0;55;5
-Trains supprimés au taux de 2025;Cergy et Châtelet;Houilles;60;59;6;57;3;60;0;56;5
-Trains supprimés au taux de 2025;Cergy et Châtelet;Saint-Ouen-sur-Seine;60;56;10;50;15;60;0;60;0
+Trains supprimés au taux de 2025;Cergy et Châtelet;Conflans-Sainte-Honorine;60;52;4;60;0;59;0;43;12
+Trains supprimés au taux de 2025;Cergy et Châtelet;Achères;57;51;4;60;0;59;0;47;10
+Trains supprimés au taux de 2025;Cergy et Châtelet;La Courneuve;60;35;15;56;3;54;6;51;6
+Trains supprimés au taux de 2025;Cergy et Châtelet;Cormeilles-en-Parisis;57;53;13;54;5;56;1;55;5
+Trains supprimés au taux de 2025;Cergy et Châtelet;Argenteuil;60;54;11;53;6;60;0;57;4
+Trains supprimés au taux de 2025;Cergy et Châtelet;Sartrouville;60;51;3;60;2;60;0;55;5
+Trains supprimés au taux de 2025;Cergy et Châtelet;Saint-Denis;58;37;15;58;3;55;6;54;5
+Trains supprimés au taux de 2025;Cergy et Châtelet;Houilles;60;50;4;60;2;60;0;56;5
+Trains supprimés au taux de 2025;Cergy et Châtelet;Saint-Ouen-sur-Seine;60;54;29;57;2;60;0;60;0
+Trains supprimés au taux de 2025;Cergy et Châtelet;Nanterre;55;55;10;59;2;60;3;58;4
+Trains supprimés au taux de 2025;Cergy et Châtelet;Clichy;47;55;12;58;0;60;0;60;0
+Trains supprimés au taux de 2025;Cergy et Châtelet;Paris 13e Arrondissement;60;51;10;58;2;60;0;60;0
+Trains supprimés au taux de 2025;Cergy et Châtelet;Courbevoie;60;48;12;57;3;60;0;60;0
+Trains supprimés au taux de 2025;Cergy et Châtelet;Paris 12e Arrondissement;60;51;10;58;2;60;0;60;0
 Trains supprimés au taux de 2025;Évry et Bercy;Grigny;60;58;1;53;6;58;0;39;13
 Trains supprimés au taux de 2025;Évry et Bercy;Viry-Châtillon;40;56;9;51;10;60;0;48;10
+Trains supprimés au taux de 2025;Évry et Bercy;Montgeron;36;59;7;34;15;51;15;47;11
+Trains supprimés au taux de 2025;Évry et Bercy;Draveil;15;58;0;49;6;58;2;51;7
 Trains supprimés au taux de 2025;Évry et Bercy;Savigny-sur-Orge;36;57;4;39;11;54;4;43;10
 Trains supprimés au taux de 2025;Évry et Bercy;Évry-Courcouronnes;60;60;0;60;0;58;0;40;13
+Trains supprimés au taux de 2025;Évry et Bercy;Évry-Courcouronnes;60;60;0;60;0;58;0;40;13
+Trains supprimés au taux de 2025;Évry et Bercy;Athis-Mons;48;58;0;49;6;58;2;51;7
 Trains supprimés au taux de 2025;Évry et Bercy;Villeneuve-Saint-Georges;53;58;3;48;8;55;8;49;9
 Trains supprimés au taux de 2025;Évry et Bercy;Juvisy-sur-Orge;60;58;0;49;6;58;2;51;7
 Trains supprimés au taux de 2025;Évry et Bercy;Choisy-le-Roi;36;46;14;47;15;53;6;56;2
 Trains supprimés au taux de 2025;Évry et Bercy;Vitry-sur-Seine;57;54;15;38;15;56;2;50;7
 Trains supprimés au taux de 2025;Évry et Bercy;Alfortville;59;58;7;49;10;59;4;52;6
+Trains supprimés au taux de 2025;Évry et Bercy;Maisons-Alfort;58;58;7;49;10;59;4;52;6
 Trains supprimés au taux de 2025;Évry et Bercy;Gentilly;60;55;14;45;13;60;0;60;0
-Trains supprimés au taux de 2025;Évry et Bercy;Paris 13e Arrondissement;60;55;16;44;14;60;0;60;0
+Trains supprimés au taux de 2025;Évry et Bercy;Le Kremlin-Bicêtre;60;55;14;45;13;60;0;60;0
+Trains supprimés au taux de 2025;Évry et Bercy;Paris 13e Arrondissement;59;55;16;44;14;60;0;60;0
 Trains supprimés au taux de 2025;Évry et Bercy;Paris 13e Arrondissement;60;55;18;44;13;60;0;60;0
 Trains supprimés au taux de 2025;Créteil et Issy;Villeneuve-le-Roi;60;54;7;52;8;32;15;45;13
 Trains supprimés au taux de 2025;Créteil et Issy;La Courneuve;60;50;8;47;9;57;5;56;2
 Trains supprimés au taux de 2025;Créteil et Issy;Chevilly-Larue;60;60;0;60;0;60;0;60;0
 Trains supprimés au taux de 2025;Créteil et Issy;Choisy-le-Roi;60;60;0;60;0;32;15;40;9
 Trains supprimés au taux de 2025;Créteil et Issy;Choisy-le-Roi;59;60;0;60;0;32;15;40;9
+Trains supprimés au taux de 2025;Créteil et Issy;Vitry-sur-Seine;60;60;0;60;0;60;0;60;0
+Trains supprimés au taux de 2025;Créteil et Issy;Saint-Denis;11;50;8;48;7;57;5;58;1
+Trains supprimés au taux de 2025;Créteil et Issy;Villejuif;60;60;0;60;0;60;0;60;0
 Trains supprimés au taux de 2025;Créteil et Issy;Maisons-Alfort;60;60;0;60;0;60;0;60;0
+Trains supprimés au taux de 2025;Créteil et Issy;Maisons-Alfort;60;60;0;60;0;60;0;60;0
+Trains supprimés au taux de 2025;Créteil et Issy;Ivry-sur-Seine;60;60;0;60;0;60;0;60;0
+Trains supprimés au taux de 2025;Créteil et Issy;Gentilly;60;60;0;60;0;60;0;60;0
 Trains supprimés au taux de 2025;Créteil et Issy;Gentilly;49;60;0;60;0;60;2;60;0
+Trains supprimés au taux de 2025;Créteil et Issy;Le Kremlin-Bicêtre;60;60;0;60;0;60;0;60;0
 Trains supprimés au taux de 2025;Créteil et Issy;Paris 13e Arrondissement;60;60;0;60;0;60;0;60;0
 Trains supprimés au taux de 2025;Créteil et Issy;Montrouge;60;60;0;60;0;60;0;60;0
+Trains supprimés au taux de 2025;Créteil et Issy;Charenton-le-Pont;60;60;0;60;0;60;0;60;0
 Trains supprimés au taux de 2025;Créteil et Issy;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
 Trains supprimés au taux de 2025;Créteil et Issy;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
+Trains supprimés au taux de 2025;Créteil et Issy;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
+Trains supprimés au taux de 2025;Créteil et Issy;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
+Trains supprimés au taux de 2025;Créteil et Issy;Paris 14e Arrondissement;60;60;0;60;0;60;0;60;0
 Trains supprimés au taux de 2025;Créteil et Issy;Paris 15e Arrondissement;60;60;0;60;0;60;0;60;0
-Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Noisiel;60;57;6;59;3;59;6;59;3
-Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Chelles;20;48;10;52;6;60;6;52;6
-Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Gagny;48;49;9;52;6;59;0;56;3
-Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;La Courneuve;60;56;5;57;3;56;3;56;4
-Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Neuilly-sur-Marne;60;58;5;60;3;60;3;59;3
-Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Champs-sur-Marne;60;59;4;60;3;60;0;60;0
-Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Noisy-le-Sec;60;49;8;53;6;59;0;51;8
-Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Sartrouville;60;59;0;54;5;60;0;55;5
-Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Houilles;60;59;0;56;5;60;0;57;4
-Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Neuilly-Plaisance;60;58;5;60;3;60;3;59;3
-Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Nanterre;37;59;7;57;4;60;4;59;3
-Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Paris 12e Arrondissement;34;58;4;60;2;60;3;59;3
+Trains supprimés au taux de 2025;Créteil et Issy;Paris 14e Arrondissement;60;60;0;60;0;60;0;60;0
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Noisiel;60;57;4;60;3;59;6;59;3
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Gagny;38;56;8;52;6;59;0;56;3
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Villeneuve-Saint-Georges;22;52;7;54;5;54;9;58;3
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Le Blanc-Mesnil;9;51;6;55;4;56;3;57;4
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;La Courneuve;58;53;7;55;3;56;3;56;4
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Neuilly-sur-Marne;60;54;6;60;3;60;3;59;3
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Champs-sur-Marne;60;56;5;60;3;60;0;60;0
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Noisy-le-Sec;60;56;8;53;6;59;0;51;8
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Noisy-le-Grand;60;56;5;60;3;60;3;59;3
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Sartrouville;60;60;0;54;5;60;0;55;5
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Saint-Denis;26;54;7;57;2;57;3;56;3
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Houilles;60;60;0;56;5;60;0;57;4
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Neuilly-Plaisance;60;54;6;60;3;60;3;59;3
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Montreuil;59;56;3;60;2;60;3;59;3
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Pantin;60;57;6;57;4;59;0;51;8
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Nanterre;59;60;0;60;0;60;3;59;3
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Nanterre;35;59;6;57;4;60;4;59;3
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Paris 20e Arrondissement;45;56;3;60;2;60;3;59;3
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Puteaux;60;60;0;60;0;60;3;59;3
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Courbevoie;60;60;0;60;0;60;3;59;3
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Paris 12e Arrondissement;60;56;3;60;2;60;3;59;3
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Vincennes;60;56;3;60;2;60;3;59;3
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Paris 12e Arrondissement;60;56;3;60;2;60;3;59;3
+Métro, tram et bus parfois en retard;La Défense et Noisy-Champs;Paris 10e Arrondissement;59;59;5;58;3;59;0;51;8
 Métro, tram et bus parfois en retard;Massy et Saint-Denis;Dugny;60;46;9;39;10;58;0;53;6
+Métro, tram et bus parfois en retard;Massy et Saint-Denis;Dugny;60;46;9;39;10;58;14;53;6
+Métro, tram et bus parfois en retard;Massy et Saint-Denis;Vigneux-sur-Seine;53;50;24;57;4;54;15;42;11
+Métro, tram et bus parfois en retard;Massy et Saint-Denis;Gonesse;59;51;5;52;6;59;0;51;8
+Métro, tram et bus parfois en retard;Massy et Saint-Denis;Athis-Mons;57;55;24;59;2;45;5;53;6
+Métro, tram et bus parfois en retard;Massy et Saint-Denis;Sevran;32;54;5;36;12;49;11;44;9
+Métro, tram et bus parfois en retard;Massy et Saint-Denis;Sarcelles;60;52;5;52;6;59;0;49;9
+Métro, tram et bus parfois en retard;Massy et Saint-Denis;Garges-lès-Gonesse;60;52;5;52;6;59;0;49;9
+Métro, tram et bus parfois en retard;Massy et Saint-Denis;Le Blanc-Mesnil;22;53;7;44;9;51;6;52;6
 Métro, tram et bus parfois en retard;Massy et Saint-Denis;La Courneuve;60;52;7;43;9;57;5;55;5
 Métro, tram et bus parfois en retard;Massy et Saint-Denis;La Courneuve;60;52;7;43;9;57;5;55;5
+Métro, tram et bus parfois en retard;Massy et Saint-Denis;Thiais;60;56;28;58;1;60;0;60;1
 Métro, tram et bus parfois en retard;Massy et Saint-Denis;Chevilly-Larue;60;56;28;58;1;60;0;60;1
+Métro, tram et bus parfois en retard;Massy et Saint-Denis;Choisy-le-Roi;41;56;30;57;2;58;4;46;8
+Métro, tram et bus parfois en retard;Massy et Saint-Denis;Vitry-sur-Seine;13;56;30;58;2;56;11;39;9
 Métro, tram et bus parfois en retard;Massy et Saint-Denis;Saint-Denis;60;51;5;45;8;60;0;60;0
 Métro, tram et bus parfois en retard;Massy et Saint-Denis;Saint-Denis;60;51;5;45;8;60;0;60;0
 Métro, tram et bus parfois en retard;Massy et Saint-Denis;Saint-Denis;60;51;5;45;8;60;0;60;0
 Métro, tram et bus parfois en retard;Massy et Saint-Denis;Fontenay-aux-Roses;59;57;2;40;12;58;4;35;14
+Métro, tram et bus parfois en retard;Massy et Saint-Denis;L'Haÿ-les-Roses;60;56;28;58;1;60;0;60;1
+Métro, tram et bus parfois en retard;Massy et Saint-Denis;Villejuif;59;56;28;58;1;60;0;60;1
 Métro, tram et bus parfois en retard;Massy et Saint-Denis;Bagneux;60;56;2;49;6;58;1;52;7
 Métro, tram et bus parfois en retard;Massy et Saint-Denis;Antony;60;57;2;51;6;58;0;46;9
 Métro, tram et bus parfois en retard;Massy et Saint-Denis;Arcueil;60;56;2;49;6;58;1;52;7
 Métro, tram et bus parfois en retard;Massy et Saint-Denis;Cachan;60;56;2;49;6;58;1;52;7
 Métro, tram et bus parfois en retard;Massy et Saint-Denis;Gentilly;60;56;2;49;6;58;1;52;7
-Métro, tram et bus parfois en retard;Massy et Saint-Denis;Le Kremlin-Bicêtre;40;56;2;49;6;60;0;60;1
-Métro, tram et bus parfois en retard;Roissy et gare de Lyon;Louvres;60;59;0;51;6;57;0;47;14
-Métro, tram et bus parfois en retard;Roissy et gare de Lyon;Mitry-Mory;55;53;6;51;8;54;6;31;14
-Métro, tram et bus parfois en retard;Roissy et gare de Lyon;Dugny;44;52;7;54;5;58;4;48;9
-Métro, tram et bus parfois en retard;Roissy et gare de Lyon;Gonesse;54;56;8;55;5;58;0;48;9
-Métro, tram et bus parfois en retard;Roissy et gare de Lyon;Sevran;60;48;8;56;3;58;6;52;6
-Métro, tram et bus parfois en retard;Roissy et gare de Lyon;Garges-lès-Gonesse;57;50;9;43;10;59;0;48;8
-Métro, tram et bus parfois en retard;Roissy et gare de Lyon;Le Blanc-Mesnil;60;50;8;53;6;58;3;41;9
-Métro, tram et bus parfois en retard;Roissy et gare de Lyon;La Courneuve;60;50;8;55;5;59;3;43;8
-Métro, tram et bus parfois en retard;Roissy et gare de Lyon;Drancy;60;50;9;54;5;58;2;40;8
-Métro, tram et bus parfois en retard;Roissy et gare de Lyon;Aulnay-sous-Bois;60;50;7;55;4;57;3;41;9
-Métro, tram et bus parfois en retard;Roissy et gare de Lyon;Le Bourget;60;49;9;54;5;58;3;43;7
-Métro, tram et bus parfois en retard;Roissy et gare de Lyon;Paris 12e Arrondissement;59;51;9;46;8;60;2;60;3
+Métro, tram et bus parfois en retard;Massy et Saint-Denis;Bourg-la-Reine;59;56;2;49;6;58;1;52;7
+Métro, tram et bus parfois en retard;Massy et Saint-Denis;Le Kremlin-Bicêtre;44;56;2;49;6;60;0;60;1
+Métro, tram et bus parfois en retard;Roissy et gare de Lyon;Sevran;60;55;5;58;3;58;6;52;6
+Métro, tram et bus parfois en retard;Roissy et gare de Lyon;Le Blanc-Mesnil;60;55;4;57;4;58;3;41;9
+Métro, tram et bus parfois en retard;Roissy et gare de Lyon;Drancy;60;55;4;54;5;58;2;40;8
+Métro, tram et bus parfois en retard;Roissy et gare de Lyon;Aulnay-sous-Bois;60;55;4;59;4;57;3;41;9
 Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Viry-Châtillon;53;57;7;43;9;54;4;46;9
+Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Verneuil-sur-Seine;42;59;0;52;6;55;12;49;9
+Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Sevran;24;52;12;53;6;55;6;52;6
+Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Athis-Mons;38;57;7;43;9;54;4;46;9
 Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Conflans-Sainte-Honorine;37;59;3;53;6;59;0;56;3
-Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Garges-lès-Gonesse;43;57;6;52;6;58;0;51;6
-Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;La Courneuve;60;56;6;56;4;58;5;57;3
+Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Garges-lès-Gonesse;42;57;6;52;6;58;0;51;6
+Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Plaisir;57;56;0;49;17;57;9;55;4
+Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Le Blanc-Mesnil;38;56;6;55;5;57;5;57;3
+Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Bois-d'Arcy;49;57;0;47;11;58;0;52;6
+Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;La Courneuve;60;56;6;56;4;58;4;57;3
 Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Noisy-le-Sec;60;58;5;57;5;59;4;56;5
 Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Argenteuil;60;60;0;57;4;60;0;57;5
 Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Saint-Cyr-l'École;57;52;11;59;1;60;0;53;6
-Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Saint-Denis;58;60;4;59;4;60;4;60;4
-Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Saint-Ouen-sur-Seine;52;60;2;60;2;60;0;60;2
+Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Vitry-sur-Seine;55;60;0;60;2;60;0;60;2
+Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Saint-Denis;53;60;4;60;2;60;4;60;4
+Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Villejuif;9;60;0;60;2;60;0;60;2
+Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Saint-Ouen-sur-Seine;56;60;2;60;2;60;0;60;2
+Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Saint-Ouen-sur-Seine;54;60;4;60;2;60;4;60;4
+Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Bagneux;60;60;1;60;2;60;2;60;2
+Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Arcueil;32;60;2;58;3;60;1;59;3
 Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Châtillon;60;60;1;60;2;60;2;60;2
 Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Malakoff;60;60;1;60;2;60;2;60;2
+Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Clichy;59;60;3;59;4;60;0;60;3
+Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Paris 12e Arrondissement;60;60;1;60;2;60;2;60;3
 Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Paris 18e Arrondissement;60;60;2;60;3;60;2;60;3
 Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Paris 14e Arrondissement;60;60;1;60;2;60;0;60;0
+Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Paris 9e Arrondissement;60;60;0;60;0;60;2;60;3
+Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Paris 15e Arrondissement;60;60;1;60;2;60;0;60;0
+Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Paris 8e Arrondissement;60;60;0;60;0;60;2;60;3
 Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Paris 7e Arrondissement;60;60;1;60;2;60;2;60;3
 Métro, tram et bus parfois en retard;Saint-Lazare et Montparnasse;Paris 8e Arrondissement;60;60;0;60;0;60;2;60;3
 Métro, tram et bus parfois en retard;Versailles et Bobigny;La Courneuve;60;49;8;51;7;60;5;52;7
 Métro, tram et bus parfois en retard;Versailles et Bobigny;La Courneuve;60;49;8;51;7;60;5;52;7
+Métro, tram et bus parfois en retard;Versailles et Bobigny;Choisy-le-Roi;31;54;14;47;9;58;8;48;7
+Métro, tram et bus parfois en retard;Versailles et Bobigny;Saint-Denis;59;49;7;50;7;57;19;58;3
+Métro, tram et bus parfois en retard;Versailles et Bobigny;Houilles;43;58;0;59;2;59;5;58;2
+Métro, tram et bus parfois en retard;Versailles et Bobigny;Antony;40;58;0;59;1;58;5;55;5
+Métro, tram et bus parfois en retard;Versailles et Bobigny;Ivry-sur-Seine;34;53;12;50;9;57;0;55;4
+Métro, tram et bus parfois en retard;Versailles et Bobigny;Gentilly;50;53;8;56;3;58;3;57;5
+Métro, tram et bus parfois en retard;Versailles et Bobigny;Nanterre;60;58;0;56;3;59;5;52;7
 Métro, tram et bus parfois en retard;Versailles et Bobigny;Sèvres;60;58;0;59;3;59;5;54;5
+Métro, tram et bus parfois en retard;Versailles et Bobigny;Paris 13e Arrondissement;40;55;7;57;4;60;3;60;3
+Métro, tram et bus parfois en retard;Versailles et Bobigny;Saint-Cloud;60;58;0;59;3;60;0;57;4
+Métro, tram et bus parfois en retard;Versailles et Bobigny;Suresnes;60;58;0;59;3;59;1;55;4
+Métro, tram et bus parfois en retard;Versailles et Bobigny;Paris 19e Arrondissement;54;55;4;55;5;60;3;60;3
+Métro, tram et bus parfois en retard;Versailles et Bobigny;Puteaux;22;58;0;59;2;60;0;58;2
 Métro, tram et bus parfois en retard;Versailles et Bobigny;Courbevoie;60;58;0;59;2;59;4;52;6
-Métro, tram et bus parfois en retard;Cergy et Châtelet;Verneuil-sur-Seine;58;56;18;47;10;58;0;41;19
-Métro, tram et bus parfois en retard;Cergy et Châtelet;Andrésy;56;59;0;54;5;56;19;51;11
-Métro, tram et bus parfois en retard;Cergy et Châtelet;Montigny-lès-Cormeilles;35;59;15;28;11;57;10;49;11
+Métro, tram et bus parfois en retard;Cergy et Châtelet;Verneuil-sur-Seine;58;56;15;47;10;58;0;41;19
+Métro, tram et bus parfois en retard;Cergy et Châtelet;Andrésy;44;59;0;54;5;56;19;51;11
+Métro, tram et bus parfois en retard;Cergy et Châtelet;Montigny-lès-Cormeilles;39;58;0;56;4;60;0;47;7
 Métro, tram et bus parfois en retard;Cergy et Châtelet;Cergy;60;60;0;60;0;59;0;49;11
-Métro, tram et bus parfois en retard;Cergy et Châtelet;Conflans-Sainte-Honorine;60;59;2;59;0;59;0;46;11
-Métro, tram et bus parfois en retard;Cergy et Châtelet;Achères;57;59;4;59;0;59;0;50;9
-Métro, tram et bus parfois en retard;Cergy et Châtelet;Cormeilles-en-Parisis;57;58;0;58;3;58;0;52;9
-Métro, tram et bus parfois en retard;Cergy et Châtelet;Argenteuil;60;58;0;58;4;60;0;55;5
-Métro, tram et bus parfois en retard;Cergy et Châtelet;Sartrouville;60;59;6;58;3;60;0;55;5
-Métro, tram et bus parfois en retard;Cergy et Châtelet;Houilles;60;59;6;58;3;60;0;56;5
-Métro, tram et bus parfois en retard;Cergy et Châtelet;Saint-Ouen-sur-Seine;60;55;10;28;19;60;2;60;2
+Métro, tram et bus parfois en retard;Cergy et Châtelet;Conflans-Sainte-Honorine;60;54;4;60;0;59;0;46;11
+Métro, tram et bus parfois en retard;Cergy et Châtelet;Achères;57;53;4;60;0;59;0;50;9
+Métro, tram et bus parfois en retard;Cergy et Châtelet;La Courneuve;60;36;12;59;2;55;6;52;6
+Métro, tram et bus parfois en retard;Cergy et Châtelet;Cormeilles-en-Parisis;58;58;0;57;3;58;0;52;9
+Métro, tram et bus parfois en retard;Cergy et Châtelet;Argenteuil;60;58;0;56;3;60;0;55;5
+Métro, tram et bus parfois en retard;Cergy et Châtelet;Sartrouville;60;53;3;60;2;60;0;55;5
+Métro, tram et bus parfois en retard;Cergy et Châtelet;Saint-Denis;58;38;12;59;1;56;5;55;5
+Métro, tram et bus parfois en retard;Cergy et Châtelet;Houilles;60;52;4;60;2;60;0;56;5
+Métro, tram et bus parfois en retard;Cergy et Châtelet;Saint-Ouen-sur-Seine;60;57;29;58;2;60;2;60;2
+Métro, tram et bus parfois en retard;Cergy et Châtelet;Nanterre;56;56;10;60;2;60;3;58;4
+Métro, tram et bus parfois en retard;Cergy et Châtelet;Clichy;37;56;12;59;0;60;2;60;2
+Métro, tram et bus parfois en retard;Cergy et Châtelet;Paris 13e Arrondissement;52;50;10;58;2;60;3;60;2
+Métro, tram et bus parfois en retard;Cergy et Châtelet;Courbevoie;46;50;12;58;3;60;2;60;3
+Métro, tram et bus parfois en retard;Cergy et Châtelet;Paris 12e Arrondissement;60;50;10;58;2;60;3;60;2
 Métro, tram et bus parfois en retard;Évry et Bercy;Grigny;60;60;0;58;3;59;0;36;13
 Métro, tram et bus parfois en retard;Évry et Bercy;Viry-Châtillon;40;59;0;56;4;60;0;47;11
+Métro, tram et bus parfois en retard;Évry et Bercy;Montgeron;38;60;0;43;11;54;9;48;11
+Métro, tram et bus parfois en retard;Évry et Bercy;Draveil;16;60;0;54;4;57;3;50;7
 Métro, tram et bus parfois en retard;Évry et Bercy;Savigny-sur-Orge;38;60;0;45;10;54;4;44;10
 Métro, tram et bus parfois en retard;Évry et Bercy;Évry-Courcouronnes;60;60;0;60;0;59;0;37;13
+Métro, tram et bus parfois en retard;Évry et Bercy;Évry-Courcouronnes;60;60;0;60;0;59;0;37;13
+Métro, tram et bus parfois en retard;Évry et Bercy;Athis-Mons;46;60;0;54;4;57;3;50;7
 Métro, tram et bus parfois en retard;Évry et Bercy;Villeneuve-Saint-Georges;55;60;0;53;6;56;6;50;9
 Métro, tram et bus parfois en retard;Évry et Bercy;Juvisy-sur-Orge;60;60;0;54;4;57;3;50;7
 Métro, tram et bus parfois en retard;Évry et Bercy;Choisy-le-Roi;37;49;8;55;4;56;8;53;6
 Métro, tram et bus parfois en retard;Évry et Bercy;Vitry-sur-Seine;53;60;0;44;15;58;3;51;6
 Métro, tram et bus parfois en retard;Évry et Bercy;Alfortville;60;60;0;53;6;60;2;52;6
+Métro, tram et bus parfois en retard;Évry et Bercy;Maisons-Alfort;58;60;0;53;6;60;2;52;6
 Métro, tram et bus parfois en retard;Évry et Bercy;Gentilly;58;58;0;51;7;60;3;60;3
-Métro, tram et bus parfois en retard;Évry et Bercy;Paris 13e Arrondissement;60;60;0;51;9;60;3;60;3
+Métro, tram et bus parfois en retard;Évry et Bercy;Le Kremlin-Bicêtre;60;58;0;51;7;60;3;60;3
+Métro, tram et bus parfois en retard;Évry et Bercy;Paris 13e Arrondissement;59;60;0;51;9;60;3;60;3
 Métro, tram et bus parfois en retard;Évry et Bercy;Paris 13e Arrondissement;60;58;0;51;9;60;2;60;3
 Métro, tram et bus parfois en retard;Créteil et Issy;Villeneuve-le-Roi;60;59;0;40;15;32;15;47;9
 Métro, tram et bus parfois en retard;Créteil et Issy;La Courneuve;58;52;6;45;7;56;6;57;3
 Métro, tram et bus parfois en retard;Créteil et Issy;Chevilly-Larue;60;60;2;60;3;60;2;60;1
 Métro, tram et bus parfois en retard;Créteil et Issy;Choisy-le-Roi;46;60;2;60;3;32;15;42;8
 Métro, tram et bus parfois en retard;Créteil et Issy;Choisy-le-Roi;60;60;2;60;3;32;15;42;8
+Métro, tram et bus parfois en retard;Créteil et Issy;Vitry-sur-Seine;32;60;0;56;5;60;0;59;3
+Métro, tram et bus parfois en retard;Créteil et Issy;Saint-Denis;22;52;6;47;6;56;5;59;3
+Métro, tram et bus parfois en retard;Créteil et Issy;Villejuif;60;60;0;56;5;60;0;59;3
 Métro, tram et bus parfois en retard;Créteil et Issy;Maisons-Alfort;60;60;2;60;3;60;0;60;1
+Métro, tram et bus parfois en retard;Créteil et Issy;Maisons-Alfort;60;60;2;60;3;60;0;60;1
+Métro, tram et bus parfois en retard;Créteil et Issy;Ivry-sur-Seine;55;59;3;58;4;60;2;58;4
+Métro, tram et bus parfois en retard;Créteil et Issy;Gentilly;57;59;3;58;4;60;2;58;4
 Métro, tram et bus parfois en retard;Créteil et Issy;Gentilly;51;59;3;58;4;60;2;60;2
+Métro, tram et bus parfois en retard;Créteil et Issy;Le Kremlin-Bicêtre;60;59;3;58;4;60;2;58;4
 Métro, tram et bus parfois en retard;Créteil et Issy;Paris 13e Arrondissement;60;60;1;60;2;60;1;60;2
 Métro, tram et bus parfois en retard;Créteil et Issy;Montrouge;57;60;0;60;2;60;0;59;3
+Métro, tram et bus parfois en retard;Créteil et Issy;Charenton-le-Pont;60;60;2;60;3;60;0;60;1
+Métro, tram et bus parfois en retard;Créteil et Issy;Paris 12e Arrondissement;60;60;2;60;3;60;2;60;1
+Métro, tram et bus parfois en retard;Créteil et Issy;Paris 12e Arrondissement;47;60;2;60;3;60;1;60;2
 Métro, tram et bus parfois en retard;Créteil et Issy;Paris 12e Arrondissement;60;60;2;60;3;60;1;60;2
 Métro, tram et bus parfois en retard;Créteil et Issy;Paris 12e Arrondissement;60;60;2;60;3;60;1;60;2
+Métro, tram et bus parfois en retard;Créteil et Issy;Paris 14e Arrondissement;60;60;1;60;2;60;2;60;3
 Métro, tram et bus parfois en retard;Créteil et Issy;Paris 15e Arrondissement;60;60;2;60;3;60;2;60;3
+Métro, tram et bus parfois en retard;Créteil et Issy;Paris 14e Arrondissement;60;60;1;60;2;60;1;60;2
 Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Noisiel;60;60;0;60;0;60;0;60;0
-Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Chelles;51;60;0;51;8;60;0;60;0
-Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Gagny;57;60;0;51;8;60;0;56;3
-Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;La Courneuve;60;59;3;58;3;56;2;58;3
+Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Gagny;51;60;0;51;8;60;0;56;3
+Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Villeneuve-Saint-Georges;19;54;7;54;5;53;6;59;1
+Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Le Blanc-Mesnil;12;55;4;55;3;56;1;59;3
+Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;La Courneuve;60;57;4;55;2;56;2;58;3
 Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Neuilly-sur-Marne;60;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Champs-sur-Marne;60;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Noisy-le-Sec;60;60;0;52;6;60;0;53;7
+Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Noisy-le-Grand;60;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Sartrouville;60;60;0;52;6;60;0;49;7
+Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Saint-Denis;30;58;3;57;1;57;1;58;2
 Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Houilles;60;60;0;53;6;60;0;52;6
 Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Neuilly-Plaisance;60;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Montreuil;58;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Pantin;60;60;0;54;5;60;0;53;8
+Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Nanterre;60;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Nanterre;59;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Paris 20e Arrondissement;56;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Puteaux;60;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Courbevoie;60;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Vincennes;60;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;La Défense et Noisy-Champs;Paris 10e Arrondissement;60;60;0;54;5;60;0;53;6
 Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Dugny;60;60;0;18;14;60;0;56;5
+Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Dugny;60;60;0;18;14;60;0;56;5
+Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Vigneux-sur-Seine;57;50;24;57;4;54;15;42;11
+Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Gonesse;60;59;0;44;10;59;0;51;8
+Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Athis-Mons;58;55;24;59;2;55;6;53;6
+Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Sevran;26;60;0;29;14;59;3;44;9
+Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Sarcelles;60;59;0;45;11;59;0;49;9
+Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Garges-lès-Gonesse;60;59;0;45;11;59;0;49;9
+Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Le Blanc-Mesnil;20;60;0;28;14;60;0;52;6
 Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;La Courneuve;60;60;0;27;14;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;La Courneuve;60;60;0;27;14;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Thiais;60;56;28;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Chevilly-Larue;60;56;28;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Choisy-le-Roi;40;56;30;57;2;59;4;47;8
+Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Vitry-sur-Seine;15;56;30;58;2;57;11;39;9
 Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Saint-Denis;60;59;0;33;13;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Saint-Denis;60;59;0;33;13;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Saint-Denis;60;59;0;33;13;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Fontenay-aux-Roses;60;60;0;59;0;57;12;54;1
+Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;L'Haÿ-les-Roses;58;56;28;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Villejuif;54;56;28;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Bagneux;60;60;0;60;0;56;7;58;0
 Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Antony;60;60;0;60;0;56;6;58;0
 Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Arcueil;60;60;0;60;0;56;7;58;0
 Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Cachan;60;60;0;60;0;56;7;58;0
 Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Gentilly;60;60;0;60;0;56;7;58;0
+Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Bourg-la-Reine;60;60;0;60;0;56;7;59;0
 Aucun retard dans les gares sans horaires observés;Massy et Saint-Denis;Le Kremlin-Bicêtre;25;60;0;60;0;60;0;60;0
-Aucun retard dans les gares sans horaires observés;Roissy et gare de Lyon;Louvres;60;59;0;49;29;57;0;47;14
-Aucun retard dans les gares sans horaires observés;Roissy et gare de Lyon;Mitry-Mory;58;53;6;51;8;54;6;31;14
-Aucun retard dans les gares sans horaires observés;Roissy et gare de Lyon;Dugny;53;56;7;54;5;60;0;43;7
-Aucun retard dans les gares sans horaires observés;Roissy et gare de Lyon;Gonesse;51;57;0;59;0;58;0;48;9
-Aucun retard dans les gares sans horaires observés;Roissy et gare de Lyon;Sevran;60;48;8;56;3;58;6;52;6
-Aucun retard dans les gares sans horaires observés;Roissy et gare de Lyon;Garges-lès-Gonesse;58;50;9;52;18;59;0;48;8
-Aucun retard dans les gares sans horaires observés;Roissy et gare de Lyon;Le Blanc-Mesnil;60;50;8;53;6;58;3;41;9
-Aucun retard dans les gares sans horaires observés;Roissy et gare de Lyon;La Courneuve;60;50;8;55;5;59;3;43;8
-Aucun retard dans les gares sans horaires observés;Roissy et gare de Lyon;Drancy;60;50;9;54;5;58;2;40;8
-Aucun retard dans les gares sans horaires observés;Roissy et gare de Lyon;Aulnay-sous-Bois;60;50;7;55;4;57;3;41;9
-Aucun retard dans les gares sans horaires observés;Roissy et gare de Lyon;Le Bourget;60;49;9;54;5;58;3;43;7
-Aucun retard dans les gares sans horaires observés;Roissy et gare de Lyon;Paris 12e Arrondissement;60;54;8;50;7;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Roissy et gare de Lyon;Sevran;60;55;5;58;3;58;6;52;6
+Aucun retard dans les gares sans horaires observés;Roissy et gare de Lyon;Le Blanc-Mesnil;60;55;4;57;4;58;3;41;9
+Aucun retard dans les gares sans horaires observés;Roissy et gare de Lyon;Drancy;60;55;4;54;5;58;2;40;8
+Aucun retard dans les gares sans horaires observés;Roissy et gare de Lyon;Aulnay-sous-Bois;60;55;4;59;4;57;3;41;9
 Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Viry-Châtillon;55;58;5;49;8;54;3;47;9
+Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Verneuil-sur-Seine;41;59;0;52;6;56;12;49;9
+Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Sevran;27;51;6;53;6;59;0;39;11
+Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Athis-Mons;43;58;5;49;8;54;3;47;9
 Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Conflans-Sainte-Honorine;35;59;3;53;6;59;0;57;3
 Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Garges-lès-Gonesse;54;57;6;52;6;59;0;37;11
+Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Plaisir;57;56;0;52;6;57;9;55;4
+Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Le Blanc-Mesnil;38;57;4;55;5;60;0;36;11
+Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Bois-d'Arcy;44;57;0;50;8;58;0;52;6
 Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;La Courneuve;60;58;4;56;4;60;0;33;12
 Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Noisy-le-Sec;59;58;5;57;5;59;4;58;5
 Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Argenteuil;60;60;0;57;4;60;0;58;4
 Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Saint-Cyr-l'École;59;52;11;60;0;60;0;53;6
+Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Vitry-sur-Seine;59;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Saint-Denis;60;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Villejuif;59;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Saint-Ouen-sur-Seine;60;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Saint-Ouen-sur-Seine;60;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Bagneux;58;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Arcueil;49;55;6;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Châtillon;60;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Malakoff;60;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Clichy;60;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Paris 18e Arrondissement;60;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Paris 14e Arrondissement;60;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Paris 9e Arrondissement;60;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Paris 15e Arrondissement;60;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Paris 8e Arrondissement;60;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Paris 7e Arrondissement;60;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Paris 8e Arrondissement;60;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Versailles et Bobigny;La Courneuve;60;51;8;33;14;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Versailles et Bobigny;La Courneuve;60;51;8;33;14;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Versailles et Bobigny;Choisy-le-Roi;41;54;14;47;9;58;4;51;7
+Aucun retard dans les gares sans horaires observés;Versailles et Bobigny;Saint-Denis;56;51;7;33;13;60;0;59;2
+Aucun retard dans les gares sans horaires observés;Versailles et Bobigny;Houilles;47;58;0;50;6;59;0;49;7
+Aucun retard dans les gares sans horaires observés;Versailles et Bobigny;Antony;27;59;0;60;0;56;3;60;0
+Aucun retard dans les gares sans horaires observés;Versailles et Bobigny;Ivry-sur-Seine;20;53;12;50;9;57;0;57;3
+Aucun retard dans les gares sans horaires observés;Versailles et Bobigny;Gentilly;58;56;7;57;0;56;3;60;0
+Aucun retard dans les gares sans horaires observés;Versailles et Bobigny;Nanterre;59;58;0;59;0;59;0;59;0
 Aucun retard dans les gares sans horaires observés;Versailles et Bobigny;Sèvres;60;58;0;59;3;59;0;58;3
+Aucun retard dans les gares sans horaires observés;Versailles et Bobigny;Paris 13e Arrondissement;39;56;6;57;2;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Versailles et Bobigny;Saint-Cloud;60;58;0;59;3;60;0;59;0
+Aucun retard dans les gares sans horaires observés;Versailles et Bobigny;Suresnes;60;58;0;59;3;59;0;59;2
+Aucun retard dans les gares sans horaires observés;Versailles et Bobigny;Paris 19e Arrondissement;60;56;4;45;8;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Versailles et Bobigny;Puteaux;37;58;0;59;2;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Versailles et Bobigny;Courbevoie;60;58;0;59;2;59;0;59;0
-Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Verneuil-sur-Seine;60;56;18;47;10;58;0;38;21
-Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Andrésy;57;59;0;54;5;56;19;55;5
-Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Montigny-lès-Cormeilles;33;60;0;55;4;57;9;52;6
+Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Verneuil-sur-Seine;60;56;15;47;10;58;0;38;21
+Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Andrésy;47;59;0;54;5;56;19;55;5
+Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Montigny-lès-Cormeilles;46;58;0;56;4;60;0;54;2
 Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Cergy;60;60;0;60;0;60;0;48;11
-Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Conflans-Sainte-Honorine;60;59;2;59;0;60;0;45;12
-Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Achères;58;59;4;59;0;60;0;49;10
-Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Cormeilles-en-Parisis;58;58;0;58;3;58;0;56;5
-Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Argenteuil;60;58;0;58;4;60;0;57;4
-Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Sartrouville;60;59;6;58;3;60;0;48;7
-Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Houilles;60;59;6;58;3;60;0;51;7
-Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Saint-Ouen-sur-Seine;60;56;10;54;5;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Conflans-Sainte-Honorine;60;54;4;60;0;60;0;45;12
+Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Achères;58;53;4;60;0;60;0;49;10
+Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;La Courneuve;60;31;15;59;1;55;6;52;6
+Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Cormeilles-en-Parisis;59;58;0;57;3;58;0;56;5
+Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Argenteuil;60;58;0;56;3;60;0;57;4
+Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Sartrouville;60;53;3;60;2;60;0;48;7
+Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Saint-Denis;57;34;15;59;0;56;5;55;5
+Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Houilles;60;52;4;60;2;60;0;51;7
+Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Saint-Ouen-sur-Seine;60;57;29;58;2;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Nanterre;55;56;10;60;2;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Clichy;45;56;12;59;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Paris 13e Arrondissement;60;50;10;58;2;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Courbevoie;58;50;12;59;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Cergy et Châtelet;Paris 12e Arrondissement;60;50;10;58;2;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Évry et Bercy;Grigny;60;60;0;58;3;59;0;43;12
 Aucun retard dans les gares sans horaires observés;Évry et Bercy;Viry-Châtillon;40;59;0;56;4;60;0;51;9
+Aucun retard dans les gares sans horaires observés;Évry et Bercy;Montgeron;38;60;0;43;11;54;9;48;11
+Aucun retard dans les gares sans horaires observés;Évry et Bercy;Draveil;16;60;0;54;4;58;0;51;7
 Aucun retard dans les gares sans horaires observés;Évry et Bercy;Savigny-sur-Orge;38;60;0;45;10;55;3;45;10
 Aucun retard dans les gares sans horaires observés;Évry et Bercy;Évry-Courcouronnes;60;60;0;60;0;59;0;44;10
+Aucun retard dans les gares sans horaires observés;Évry et Bercy;Évry-Courcouronnes;60;60;0;60;0;59;0;44;10
+Aucun retard dans les gares sans horaires observés;Évry et Bercy;Athis-Mons;46;60;0;54;4;58;0;51;7
 Aucun retard dans les gares sans horaires observés;Évry et Bercy;Villeneuve-Saint-Georges;54;60;0;53;6;56;6;50;9
 Aucun retard dans les gares sans horaires observés;Évry et Bercy;Juvisy-sur-Orge;60;60;0;54;4;58;0;51;7
 Aucun retard dans les gares sans horaires observés;Évry et Bercy;Choisy-le-Roi;35;49;8;55;4;56;6;56;1
 Aucun retard dans les gares sans horaires observés;Évry et Bercy;Vitry-sur-Seine;57;60;0;44;15;57;0;54;5
 Aucun retard dans les gares sans horaires observés;Évry et Bercy;Alfortville;60;60;0;53;6;60;2;52;6
+Aucun retard dans les gares sans horaires observés;Évry et Bercy;Maisons-Alfort;57;60;0;53;6;60;2;52;6
 Aucun retard dans les gares sans horaires observés;Évry et Bercy;Gentilly;60;60;0;52;7;60;0;60;0
-Aucun retard dans les gares sans horaires observés;Évry et Bercy;Paris 13e Arrondissement;60;60;0;51;9;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Évry et Bercy;Le Kremlin-Bicêtre;60;60;0;52;7;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Évry et Bercy;Paris 13e Arrondissement;59;60;0;51;9;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Évry et Bercy;Paris 13e Arrondissement;60;60;0;51;9;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Créteil et Issy;Villeneuve-le-Roi;60;59;0;55;5;33;15;51;6
 Aucun retard dans les gares sans horaires observés;Créteil et Issy;La Courneuve;60;52;6;49;6;60;0;41;8
 Aucun retard dans les gares sans horaires observés;Créteil et Issy;Chevilly-Larue;60;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Créteil et Issy;Choisy-le-Roi;60;60;0;60;0;33;15;45;8
 Aucun retard dans les gares sans horaires observés;Créteil et Issy;Choisy-le-Roi;59;60;0;60;0;33;15;45;8
+Aucun retard dans les gares sans horaires observés;Créteil et Issy;Vitry-sur-Seine;60;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Créteil et Issy;Saint-Denis;27;52;6;51;6;60;0;46;8
+Aucun retard dans les gares sans horaires observés;Créteil et Issy;Villejuif;60;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Créteil et Issy;Maisons-Alfort;60;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Créteil et Issy;Maisons-Alfort;59;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Créteil et Issy;Ivry-sur-Seine;59;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Créteil et Issy;Gentilly;45;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Créteil et Issy;Gentilly;60;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Créteil et Issy;Le Kremlin-Bicêtre;60;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Créteil et Issy;Paris 13e Arrondissement;60;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Créteil et Issy;Montrouge;60;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Créteil et Issy;Charenton-le-Pont;60;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Créteil et Issy;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Créteil et Issy;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Créteil et Issy;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Créteil et Issy;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
+Aucun retard dans les gares sans horaires observés;Créteil et Issy;Paris 14e Arrondissement;60;60;0;60;0;60;0;60;0
 Aucun retard dans les gares sans horaires observés;Créteil et Issy;Paris 15e Arrondissement;60;60;0;60;0;60;0;60;0
-Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Noisiel;60;44;10;57;5;48;12;57;5
-Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Chelles;31;31;15;54;5;60;0;60;0
-Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Gagny;49;32;15;54;5;60;0;55;3
-Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;La Courneuve;59;53;9;58;3;54;6;57;2
-Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Neuilly-sur-Marne;57;52;7;60;3;58;3;55;4
-Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Champs-sur-Marne;60;52;7;60;3;60;0;60;0
-Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Noisy-le-Sec;60;32;14;55;5;57;0;49;8
-Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Sartrouville;59;56;0;59;4;58;5;57;2
-Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Houilles;60;57;0;57;4;57;5;58;4
-Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Neuilly-Plaisance;60;52;7;60;3;58;3;55;4
-Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Nanterre;35;54;7;56;5;58;4;55;3
-Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Paris 12e Arrondissement;26;55;7;60;0;58;3;55;4
+Aucun retard dans les gares sans horaires observés;Créteil et Issy;Paris 14e Arrondissement;60;60;0;60;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Noisiel;60;49;10;58;3;48;12;57;5
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Gagny;35;40;15;54;5;60;0;55;3
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Villeneuve-Saint-Georges;21;51;12;54;5;49;12;56;4
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Le Blanc-Mesnil;20;49;12;55;3;54;6;58;2
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;La Courneuve;60;51;12;55;3;54;6;57;2
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Neuilly-sur-Marne;59;53;8;58;3;58;3;55;4
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Champs-sur-Marne;60;53;8;58;3;60;0;60;0
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Noisy-le-Sec;60;40;11;55;5;57;0;49;8
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Noisy-le-Grand;60;53;8;58;3;58;4;55;4
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Sartrouville;59;57;0;59;4;58;5;57;2
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Saint-Denis;34;51;10;58;3;55;6;57;2
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Houilles;59;57;0;57;4;57;5;58;4
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Neuilly-Plaisance;60;53;8;58;3;58;3;55;4
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Montreuil;56;55;8;59;3;58;3;55;4
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Pantin;59;41;9;57;4;57;0;49;8
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Nanterre;57;60;0;60;0;58;3;55;4
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Nanterre;30;56;7;56;5;58;4;55;3
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Paris 20e Arrondissement;45;55;8;59;3;58;3;55;4
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Puteaux;60;60;0;60;0;58;3;55;4
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Courbevoie;60;60;0;60;0;58;3;55;4
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Paris 12e Arrondissement;60;55;8;59;3;58;3;55;4
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Vincennes;60;55;8;59;3;58;3;55;4
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Paris 12e Arrondissement;60;55;8;59;3;58;3;55;4
+Retards doublés dans les gares sans horaires observés;La Défense et Noisy-Champs;Paris 10e Arrondissement;57;46;9;57;2;57;0;49;8
 Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Dugny;60;48;13;47;8;60;0;56;5
+Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Dugny;60;48;13;47;8;60;0;56;5
+Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Vigneux-sur-Seine;54;50;24;57;4;54;15;42;11
+Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Gonesse;60;43;15;54;5;59;0;51;8
+Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Athis-Mons;55;55;24;59;2;55;6;53;6
+Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Sevran;42;47;15;49;7;59;3;45;7
+Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Sarcelles;60;44;14;53;6;59;0;49;9
+Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Garges-lès-Gonesse;60;44;14;53;6;59;0;49;9
+Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Le Blanc-Mesnil;34;41;13;54;5;60;0;53;6
 Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;La Courneuve;60;40;13;54;5;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;La Courneuve;60;40;13;54;5;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Thiais;60;56;28;60;0;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Chevilly-Larue;60;56;28;60;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Choisy-le-Roi;41;56;30;57;2;59;4;31;14
+Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Vitry-sur-Seine;18;56;30;58;2;57;11;28;21
 Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Saint-Denis;60;43;15;49;6;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Saint-Denis;60;43;15;49;6;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Saint-Denis;60;43;15;49;6;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Fontenay-aux-Roses;51;54;10;25;17;57;0;27;27
+Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;L'Haÿ-les-Roses;60;56;28;60;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Villejuif;58;56;28;60;0;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Bagneux;60;57;5;39;11;57;0;39;14
 Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Antony;60;57;4;39;10;57;0;28;19
 Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Arcueil;60;57;5;39;11;57;0;39;14
 Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Cachan;60;57;5;39;11;57;0;39;14
 Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Gentilly;59;57;5;39;11;57;0;39;14
+Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Bourg-la-Reine;59;57;5;39;11;57;0;39;14
 Retards doublés dans les gares sans horaires observés;Massy et Saint-Denis;Le Kremlin-Bicêtre;47;57;5;39;11;60;0;60;0
-Retards doublés dans les gares sans horaires observés;Roissy et gare de Lyon;Louvres;60;59;0;49;29;57;0;47;14
-Retards doublés dans les gares sans horaires observés;Roissy et gare de Lyon;Mitry-Mory;58;53;6;51;8;54;6;35;12
-Retards doublés dans les gares sans horaires observés;Roissy et gare de Lyon;Dugny;53;56;7;54;5;58;0;47;7
-Retards doublés dans les gares sans horaires observés;Roissy et gare de Lyon;Gonesse;44;57;0;59;0;58;0;48;9
-Retards doublés dans les gares sans horaires observés;Roissy et gare de Lyon;Sevran;60;48;8;56;3;58;6;52;6
-Retards doublés dans les gares sans horaires observés;Roissy et gare de Lyon;Garges-lès-Gonesse;56;51;7;52;18;59;0;48;8
-Retards doublés dans les gares sans horaires observés;Roissy et gare de Lyon;Le Blanc-Mesnil;60;50;8;53;6;58;3;44;8
-Retards doublés dans les gares sans horaires observés;Roissy et gare de Lyon;La Courneuve;60;50;8;55;5;58;3;47;7
-Retards doublés dans les gares sans horaires observés;Roissy et gare de Lyon;Drancy;60;50;9;54;5;58;3;44;7
-Retards doublés dans les gares sans horaires observés;Roissy et gare de Lyon;Aulnay-sous-Bois;60;50;7;55;4;57;5;45;8
-Retards doublés dans les gares sans horaires observés;Roissy et gare de Lyon;Le Bourget;60;49;9;54;5;58;3;47;6
-Retards doublés dans les gares sans horaires observés;Roissy et gare de Lyon;Paris 12e Arrondissement;60;55;6;50;7;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Roissy et gare de Lyon;Sevran;60;55;5;58;3;58;6;52;6
+Retards doublés dans les gares sans horaires observés;Roissy et gare de Lyon;Le Blanc-Mesnil;60;55;4;57;4;58;3;44;8
+Retards doublés dans les gares sans horaires observés;Roissy et gare de Lyon;Drancy;60;55;4;54;5;58;3;44;7
+Retards doublés dans les gares sans horaires observés;Roissy et gare de Lyon;Aulnay-sous-Bois;60;55;4;59;4;57;5;45;8
 Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Viry-Châtillon;55;58;5;49;8;54;3;47;9
-Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Conflans-Sainte-Honorine;36;59;3;53;6;59;0;57;3
-Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Garges-lès-Gonesse;49;57;6;52;6;53;9;53;6
+Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Verneuil-sur-Seine;41;59;0;52;6;56;12;49;9
+Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Sevran;34;46;12;54;5;50;12;59;2
+Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Athis-Mons;30;58;5;49;8;54;3;47;9
+Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Conflans-Sainte-Honorine;35;59;3;53;6;59;0;57;3
+Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Garges-lès-Gonesse;51;57;6;52;6;53;9;53;6
+Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Plaisir;51;56;0;52;6;57;9;55;4
+Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Le Blanc-Mesnil;36;51;6;55;5;44;10;58;0
+Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Bois-d'Arcy;38;57;0;50;8;58;0;52;6
 Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;La Courneuve;60;52;7;56;3;44;11;58;1
 Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Noisy-le-Sec;59;58;5;57;4;59;4;59;4
 Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Argenteuil;59;60;0;57;4;60;0;58;4
 Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Saint-Cyr-l'École;57;52;11;60;0;60;0;53;6
+Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Vitry-sur-Seine;57;60;0;60;0;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Saint-Denis;60;60;0;60;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Villejuif;58;60;0;60;0;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Saint-Ouen-sur-Seine;60;60;0;60;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Saint-Ouen-sur-Seine;60;60;0;60;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Bagneux;60;60;0;60;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Arcueil;20;59;1;46;9;58;1;56;2
 Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Châtillon;60;60;0;60;0;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Malakoff;60;60;0;60;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Clichy;60;60;0;60;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Paris 18e Arrondissement;60;60;0;60;0;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Paris 14e Arrondissement;60;60;0;60;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Paris 9e Arrondissement;60;60;0;60;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Paris 15e Arrondissement;60;60;0;60;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Paris 8e Arrondissement;60;60;0;60;0;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Paris 7e Arrondissement;60;60;0;60;0;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Saint-Lazare et Montparnasse;Paris 8e Arrondissement;60;60;0;60;0;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Versailles et Bobigny;La Courneuve;60;35;12;56;3;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Versailles et Bobigny;La Courneuve;59;35;12;56;3;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Versailles et Bobigny;Choisy-le-Roi;26;54;14;47;9;58;0;51;7
+Retards doublés dans les gares sans horaires observés;Versailles et Bobigny;Saint-Denis;57;37;12;56;3;60;0;59;2
+Retards doublés dans les gares sans horaires observés;Versailles et Bobigny;Houilles;43;55;0;57;2;57;0;56;2
+Retards doublés dans les gares sans horaires observés;Versailles et Bobigny;Antony;30;55;0;58;3;58;0;41;15
+Retards doublés dans les gares sans horaires observés;Versailles et Bobigny;Ivry-sur-Seine;25;53;12;50;9;57;0;57;3
+Retards doublés dans les gares sans horaires observés;Versailles et Bobigny;Gentilly;34;51;7;54;5;58;0;38;15
+Retards doublés dans les gares sans horaires observés;Versailles et Bobigny;Nanterre;60;57;4;56;4;60;0;52;8
 Retards doublés dans les gares sans horaires observés;Versailles et Bobigny;Sèvres;60;58;0;59;3;59;0;53;9
+Retards doublés dans les gares sans horaires observés;Versailles et Bobigny;Paris 13e Arrondissement;31;56;6;57;2;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Versailles et Bobigny;Saint-Cloud;60;58;0;59;3;60;0;53;8
+Retards doublés dans les gares sans horaires observés;Versailles et Bobigny;Suresnes;60;58;0;59;3;59;0;53;7
+Retards doublés dans les gares sans horaires observés;Versailles et Bobigny;Paris 19e Arrondissement;48;48;8;56;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Versailles et Bobigny;Puteaux;25;58;0;59;2;60;0;56;4
 Retards doublés dans les gares sans horaires observés;Versailles et Bobigny;Courbevoie;60;58;0;59;2;60;0;52;7
-Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Verneuil-sur-Seine;60;56;18;47;10;58;0;43;16
-Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Andrésy;57;59;0;54;5;56;19;55;5
-Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Montigny-lès-Cormeilles;36;60;0;55;4;57;9;52;6
+Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Verneuil-sur-Seine;60;56;15;47;10;58;0;43;16
+Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Andrésy;47;59;0;54;5;56;19;55;5
+Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Montigny-lès-Cormeilles;45;58;0;56;4;60;0;54;2
 Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Cergy;60;60;0;60;0;57;12;52;7
-Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Conflans-Sainte-Honorine;60;59;2;59;0;57;12;51;7
-Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Achères;55;59;4;59;0;57;11;53;6
-Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Cormeilles-en-Parisis;54;58;0;58;3;58;0;56;5
-Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Argenteuil;60;58;0;58;4;60;0;57;4
-Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Sartrouville;60;59;6;58;3;57;1;57;4
-Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Houilles;60;59;6;58;3;57;2;56;5
-Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Saint-Ouen-sur-Seine;60;56;10;54;5;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Conflans-Sainte-Honorine;60;54;4;60;0;57;12;51;7
+Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Achères;55;53;4;60;0;57;11;53;6
+Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;La Courneuve;60;40;12;58;2;55;6;54;5
+Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Cormeilles-en-Parisis;55;58;0;57;3;58;0;56;5
+Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Argenteuil;60;58;0;56;3;60;0;57;4
+Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Sartrouville;60;53;3;60;2;57;1;57;4
+Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Saint-Denis;59;42;12;57;2;56;5;55;4
+Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Houilles;60;53;4;60;2;57;2;56;5
+Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Saint-Ouen-sur-Seine;59;57;29;58;2;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Nanterre;46;56;10;60;2;59;1;52;7
+Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Clichy;47;56;12;59;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Paris 13e Arrondissement;60;54;10;58;2;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Courbevoie;59;54;12;56;5;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Cergy et Châtelet;Paris 12e Arrondissement;60;54;10;58;2;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Évry et Bercy;Grigny;60;60;0;58;3;59;0;43;12
 Retards doublés dans les gares sans horaires observés;Évry et Bercy;Viry-Châtillon;40;59;0;56;4;60;0;51;9
+Retards doublés dans les gares sans horaires observés;Évry et Bercy;Montgeron;38;60;0;43;11;54;9;48;11
+Retards doublés dans les gares sans horaires observés;Évry et Bercy;Draveil;16;60;0;54;4;58;0;51;7
 Retards doublés dans les gares sans horaires observés;Évry et Bercy;Savigny-sur-Orge;38;60;0;45;10;55;3;45;10
 Retards doublés dans les gares sans horaires observés;Évry et Bercy;Évry-Courcouronnes;60;60;0;60;0;59;0;44;10
+Retards doublés dans les gares sans horaires observés;Évry et Bercy;Évry-Courcouronnes;60;60;0;60;0;59;0;44;10
+Retards doublés dans les gares sans horaires observés;Évry et Bercy;Athis-Mons;46;60;0;54;4;58;0;51;7
 Retards doublés dans les gares sans horaires observés;Évry et Bercy;Villeneuve-Saint-Georges;54;60;0;53;6;56;6;50;9
 Retards doublés dans les gares sans horaires observés;Évry et Bercy;Juvisy-sur-Orge;60;60;0;54;4;58;0;51;7
 Retards doublés dans les gares sans horaires observés;Évry et Bercy;Choisy-le-Roi;35;49;8;55;4;56;6;56;1
 Retards doublés dans les gares sans horaires observés;Évry et Bercy;Vitry-sur-Seine;57;60;0;44;15;57;0;54;5
 Retards doublés dans les gares sans horaires observés;Évry et Bercy;Alfortville;60;60;0;53;6;60;2;52;6
+Retards doublés dans les gares sans horaires observés;Évry et Bercy;Maisons-Alfort;57;60;0;53;6;60;2;52;6
 Retards doublés dans les gares sans horaires observés;Évry et Bercy;Gentilly;60;60;0;52;7;60;0;60;0
-Retards doublés dans les gares sans horaires observés;Évry et Bercy;Paris 13e Arrondissement;60;60;0;51;9;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Évry et Bercy;Le Kremlin-Bicêtre;60;60;0;52;7;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Évry et Bercy;Paris 13e Arrondissement;59;60;0;51;9;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Évry et Bercy;Paris 13e Arrondissement;60;60;0;51;9;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Créteil et Issy;Villeneuve-le-Roi;60;59;0;55;5;33;15;51;6
 Retards doublés dans les gares sans horaires observés;Créteil et Issy;La Courneuve;60;52;6;49;6;51;11;59;0
 Retards doublés dans les gares sans horaires observés;Créteil et Issy;Chevilly-Larue;60;60;0;60;0;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Créteil et Issy;Choisy-le-Roi;60;60;0;60;0;33;15;45;8
 Retards doublés dans les gares sans horaires observés;Créteil et Issy;Choisy-le-Roi;59;60;0;60;0;33;15;45;8
+Retards doublés dans les gares sans horaires observés;Créteil et Issy;Vitry-sur-Seine;56;60;0;60;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Créteil et Issy;Saint-Denis;38;52;6;51;6;51;10;59;0
+Retards doublés dans les gares sans horaires observés;Créteil et Issy;Villejuif;58;60;0;60;0;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Créteil et Issy;Maisons-Alfort;60;60;0;60;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Créteil et Issy;Maisons-Alfort;60;60;0;60;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Créteil et Issy;Ivry-sur-Seine;60;60;0;60;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Créteil et Issy;Gentilly;60;60;0;60;0;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Créteil et Issy;Gentilly;49;60;0;60;0;57;2;59;0
+Retards doublés dans les gares sans horaires observés;Créteil et Issy;Le Kremlin-Bicêtre;60;60;0;60;0;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Créteil et Issy;Paris 13e Arrondissement;60;60;0;60;0;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Créteil et Issy;Montrouge;60;60;0;60;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Créteil et Issy;Charenton-le-Pont;60;60;0;60;0;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Créteil et Issy;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Créteil et Issy;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Créteil et Issy;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Créteil et Issy;Paris 12e Arrondissement;60;60;0;60;0;60;0;60;0
+Retards doublés dans les gares sans horaires observés;Créteil et Issy;Paris 14e Arrondissement;60;60;0;60;0;60;0;60;0
 Retards doublés dans les gares sans horaires observés;Créteil et Issy;Paris 15e Arrondissement;60;60;0;60;0;60;0;60;0
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Noisiel;60;44;10;56;5;47;12;57;5
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Chelles;28;31;15;50;9;59;4;56;5
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Gagny;45;32;15;50;8;60;0;53;7
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;La Courneuve;58;53;9;56;4;54;7;56;2
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Neuilly-sur-Marne;59;52;7;60;3;58;3;55;4
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Champs-sur-Marne;60;52;7;59;3;60;0;60;0
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Noisy-le-Sec;60;32;15;54;5;57;7;45;8
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Sartrouville;59;56;0;58;4;58;5;56;3
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Houilles;60;57;1;57;4;57;5;57;4
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Neuilly-Plaisance;60;52;7;60;3;58;3;55;4
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Nanterre;34;53;7;55;5;58;4;55;3
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Paris 12e Arrondissement;25;55;7;60;0;58;3;55;4
+Retards doublés dans les gares sans horaires observés;Créteil et Issy;Paris 14e Arrondissement;60;60;0;60;0;60;0;60;0
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Noisiel;60;49;10;58;3;47;12;57;5
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Gagny;35;40;15;50;8;60;0;53;7
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Villeneuve-Saint-Georges;19;50;14;54;5;49;14;56;4
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Le Blanc-Mesnil;19;47;12;54;5;54;6;57;2
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;La Courneuve;60;49;12;54;5;54;7;56;2
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Neuilly-sur-Marne;59;53;10;58;3;58;3;55;4
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Champs-sur-Marne;60;53;10;58;3;60;0;60;0
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Noisy-le-Sec;60;40;11;54;5;57;7;45;8
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Noisy-le-Grand;60;53;10;58;3;58;4;55;4
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Sartrouville;59;58;0;58;4;58;5;56;3
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Saint-Denis;32;49;11;57;4;55;6;56;2
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Houilles;59;58;0;57;4;57;5;57;4
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Neuilly-Plaisance;60;53;10;58;3;58;3;55;4
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Montreuil;57;55;10;59;3;58;3;55;4
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Pantin;53;41;9;56;4;57;6;45;8
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Nanterre;57;60;0;60;0;58;3;55;4
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Nanterre;31;55;7;55;5;58;4;55;3
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Paris 20e Arrondissement;46;55;10;59;3;58;3;55;4
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Puteaux;60;60;0;60;0;58;3;55;4
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Courbevoie;60;60;0;60;0;58;3;55;4
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Paris 12e Arrondissement;60;55;10;59;3;58;3;55;4
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Vincennes;60;55;10;59;3;58;3;55;4
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Paris 12e Arrondissement;60;55;10;59;3;58;3;55;4
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;La Défense et Noisy-Champs;Paris 10e Arrondissement;54;45;9;55;3;57;3;46;8
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Dugny;59;41;17;44;12;60;0;47;7
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Dugny;59;41;17;44;11;57;15;47;7
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Vigneux-sur-Seine;49;43;27;45;9;52;9;39;12
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Gonesse;58;38;15;51;6;55;9;43;10
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Athis-Mons;53;49;30;53;7;51;6;51;8
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Sevran;39;43;15;48;7;46;12;41;10
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Sarcelles;60;39;15;51;6;55;9;44;10
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Garges-lès-Gonesse;60;39;15;51;6;55;9;44;10
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Le Blanc-Mesnil;35;39;14;51;7;49;8;52;6
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;La Courneuve;60;38;15;51;8;55;5;56;5
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;La Courneuve;60;38;15;51;8;55;5;56;5
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Thiais;59;53;28;55;2;60;0;60;1
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Chevilly-Larue;60;53;28;55;2;60;0;60;1
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Choisy-le-Roi;37;53;30;54;3;56;4;28;14
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Vitry-sur-Seine;13;53;30;54;4;54;11;22;21
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Saint-Denis;60;39;15;47;8;60;0;60;0
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Saint-Denis;60;39;15;47;8;60;0;60;0
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Saint-Denis;60;39;15;47;8;60;0;60;0
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Fontenay-aux-Roses;42;46;12;23;23;56;10;23;29
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;L'Haÿ-les-Roses;58;53;28;55;2;60;0;60;1
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Villejuif;55;53;28;55;2;60;0;60;1
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Bagneux;60;55;7;37;11;57;0;37;22
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Antony;60;55;6;38;11;57;0;25;20
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Arcueil;60;55;7;37;11;57;0;37;22
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Cachan;59;55;7;37;11;57;0;37;22
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Gentilly;58;55;7;37;11;57;0;37;22
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Le Kremlin-Bicêtre;48;55;7;43;9;60;0;60;1
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Roissy et gare de Lyon;Louvres;60;60;0;49;30;56;15;45;15
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Roissy et gare de Lyon;Mitry-Mory;57;48;6;46;9;53;6;32;14
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Roissy et gare de Lyon;Dugny;44;52;7;52;6;58;6;50;8
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Roissy et gare de Lyon;Gonesse;44;55;7;56;4;55;4;46;11
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Roissy et gare de Lyon;Sevran;60;44;10;52;6;57;6;49;8
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Roissy et gare de Lyon;Garges-lès-Gonesse;53;48;8;47;16;56;4;46;10
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Roissy et gare de Lyon;Le Blanc-Mesnil;60;47;9;49;6;58;4;43;9
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Roissy et gare de Lyon;La Courneuve;60;47;10;51;7;58;3;46;8
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Roissy et gare de Lyon;Drancy;60;47;10;49;8;58;3;43;8
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Roissy et gare de Lyon;Aulnay-sous-Bois;60;47;9;51;6;57;5;44;9
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Roissy et gare de Lyon;Le Bourget;60;46;10;50;6;58;3;46;8
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Roissy et gare de Lyon;Paris 12e Arrondissement;60;53;8;44;11;60;2;60;2
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Bourg-la-Reine;58;55;7;37;11;57;0;37;22
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Massy et Saint-Denis;Le Kremlin-Bicêtre;49;55;7;43;9;60;0;60;1
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Roissy et gare de Lyon;Sevran;60;55;6;51;6;57;6;49;8
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Roissy et gare de Lyon;Le Blanc-Mesnil;60;55;6;50;6;58;4;43;9
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Roissy et gare de Lyon;Drancy;60;55;5;47;7;58;3;43;8
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Roissy et gare de Lyon;Aulnay-sous-Bois;60;55;6;52;6;57;5;44;9
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Viry-Châtillon;53;58;5;38;10;48;8;44;9
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Verneuil-sur-Seine;35;58;7;50;9;50;12;45;13
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Sevran;32;44;12;52;6;47;12;56;5
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Athis-Mons;34;58;5;38;10;48;8;44;9
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Conflans-Sainte-Honorine;40;59;3;51;6;59;0;55;3
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Garges-lès-Gonesse;45;52;8;51;8;53;6;49;8
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;La Courneuve;59;52;7;56;5;45;11;57;2
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Plaisir;55;55;16;50;13;56;9;54;5
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Le Blanc-Mesnil;37;50;7;55;5;45;10;58;2
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Bois-d'Arcy;44;56;4;48;9;57;4;51;7
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;La Courneuve;60;52;7;56;5;45;11;57;2
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Noisy-le-Sec;57;58;5;55;5;55;8;55;5
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Argenteuil;59;60;2;55;4;60;0;56;5
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Saint-Cyr-l'École;54;46;8;60;1;60;0;53;6
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Saint-Denis;59;59;4;60;3;60;4;60;3
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Saint-Ouen-sur-Seine;57;60;2;60;3;60;1;60;2
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Vitry-sur-Seine;53;60;0;59;3;60;0;59;3
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Saint-Denis;44;59;4;60;3;60;3;60;3
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Villejuif;10;60;0;59;3;60;0;59;3
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Saint-Ouen-sur-Seine;58;60;2;60;3;60;1;60;2
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Saint-Ouen-sur-Seine;55;59;4;60;3;60;3;60;3
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Bagneux;60;60;2;60;3;60;2;60;3
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Arcueil;22;59;3;41;14;57;2;54;5
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Châtillon;60;60;2;60;3;60;2;60;3
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Malakoff;60;60;2;60;3;60;2;60;3
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Clichy;55;60;3;60;3;60;2;60;3
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Paris 12e Arrondissement;60;60;2;60;3;60;2;60;2
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Paris 18e Arrondissement;60;60;2;60;2;60;2;60;3
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Paris 14e Arrondissement;60;60;2;60;3;60;0;60;0
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Paris 9e Arrondissement;60;60;0;60;0;60;2;60;3
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Paris 15e Arrondissement;60;60;2;60;3;60;0;60;0
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Paris 8e Arrondissement;60;60;0;60;0;60;2;60;3
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Paris 7e Arrondissement;60;60;2;60;3;60;2;60;3
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Saint-Lazare et Montparnasse;Paris 8e Arrondissement;60;60;0;60;0;60;2;60;3
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Versailles et Bobigny;La Courneuve;60;33;15;47;14;60;6;54;5
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Versailles et Bobigny;La Courneuve;60;33;15;47;14;60;6;54;5
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Versailles et Bobigny;Choisy-le-Roi;26;50;15;41;16;55;8;40;9
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Versailles et Bobigny;Saint-Denis;56;35;15;47;12;56;20;56;3
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Versailles et Bobigny;Houilles;46;55;0;57;3;56;5;55;5
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Versailles et Bobigny;Antony;28;52;2;55;5;55;3;33;15
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Versailles et Bobigny;Ivry-sur-Seine;25;51;14;43;18;55;1;52;6
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Versailles et Bobigny;Gentilly;35;48;10;48;10;58;0;33;15
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Versailles et Bobigny;Nanterre;59;56;5;56;5;58;5;46;8
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Versailles et Bobigny;Sèvres;60;58;0;58;3;58;0;47;11
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Versailles et Bobigny;Paris 13e Arrondissement;39;56;11;55;5;59;3;60;3
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Versailles et Bobigny;Saint-Cloud;60;58;0;58;3;59;0;49;8
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Versailles et Bobigny;Suresnes;59;58;0;58;3;58;0;48;11
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Versailles et Bobigny;Paris 19e Arrondissement;51;42;13;48;9;59;3;60;3
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Versailles et Bobigny;Puteaux;26;57;0;58;3;59;0;53;7
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Versailles et Bobigny;Courbevoie;60;58;0;58;3;58;4;46;8
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Verneuil-sur-Seine;60;50;19;44;13;54;12;38;19
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Andrésy;53;59;0;53;6;54;20;52;9
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Montigny-lès-Cormeilles;38;57;15;31;12;57;10;48;9
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Verneuil-sur-Seine;60;50;16;44;13;54;12;38;19
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Andrésy;44;59;0;53;6;54;20;52;9
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Montigny-lès-Cormeilles;37;53;19;53;11;60;0;50;7
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Cergy;60;60;0;60;0;57;12;49;11
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Conflans-Sainte-Honorine;60;59;3;58;2;57;12;48;11
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Achères;53;59;4;58;2;57;11;50;7
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Cormeilles-en-Parisis;56;53;16;54;5;56;1;53;7
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Argenteuil;60;53;11;54;4;60;1;56;5
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Sartrouville;60;59;6;57;3;57;2;57;4
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Houilles;60;59;6;57;3;57;2;56;5
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Saint-Ouen-sur-Seine;60;56;10;30;21;60;3;60;2
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Conflans-Sainte-Honorine;60;52;4;60;0;57;12;48;11
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Achères;53;51;4;60;0;57;11;50;7
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;La Courneuve;60;39;15;57;3;54;6;54;5
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Cormeilles-en-Parisis;57;53;13;54;5;56;1;53;7
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Argenteuil;60;53;10;53;6;60;1;56;5
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Sartrouville;60;51;3;60;2;57;2;57;4
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Saint-Denis;60;41;15;56;3;55;6;55;4
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Houilles;60;51;4;60;2;57;2;56;5
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Saint-Ouen-sur-Seine;60;56;29;57;3;60;3;60;2
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Nanterre;44;55;10;59;2;59;1;52;7
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Clichy;36;55;12;58;0;60;3;60;2
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Paris 13e Arrondissement;52;47;10;57;3;60;2;60;3
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Courbevoie;48;52;12;55;5;60;2;60;2
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Cergy et Châtelet;Paris 12e Arrondissement;60;47;10;57;3;60;2;60;3
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Évry et Bercy;Grigny;60;58;1;53;6;57;8;32;14
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Évry et Bercy;Viry-Châtillon;40;56;9;51;10;58;5;46;11
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Évry et Bercy;Montgeron;36;59;7;34;15;51;15;47;11
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Évry et Bercy;Draveil;13;58;0;49;6;57;3;48;9
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Évry et Bercy;Savigny-sur-Orge;37;57;4;39;11;53;4;42;10
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Évry et Bercy;Évry-Courcouronnes;60;60;0;60;0;57;8;33;13
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Évry et Bercy;Évry-Courcouronnes;60;60;0;60;0;57;8;33;13
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Évry et Bercy;Athis-Mons;49;58;0;49;6;57;3;48;9
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Évry et Bercy;Villeneuve-Saint-Georges;54;58;3;48;8;55;8;49;9
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Évry et Bercy;Juvisy-sur-Orge;60;58;0;49;6;57;3;48;9
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Évry et Bercy;Choisy-le-Roi;34;46;14;47;15;54;7;51;6
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Évry et Bercy;Vitry-sur-Seine;54;54;15;38;15;57;3;47;7
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Évry et Bercy;Alfortville;59;58;7;49;10;59;4;52;6
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Évry et Bercy;Maisons-Alfort;59;58;7;49;10;59;4;52;6
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Évry et Bercy;Gentilly;60;52;14;45;12;60;2;60;2
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Évry et Bercy;Paris 13e Arrondissement;60;55;16;44;14;60;2;60;2
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Évry et Bercy;Le Kremlin-Bicêtre;60;52;14;45;12;60;2;60;2
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Évry et Bercy;Paris 13e Arrondissement;59;55;16;44;14;60;2;60;2
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Évry et Bercy;Paris 13e Arrondissement;60;48;17;44;14;60;2;60;3
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Villeneuve-le-Roi;60;56;7;38;15;36;30;43;15
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;La Courneuve;59;50;6;42;9;49;10;57;3
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Chevilly-Larue;60;60;2;57;4;60;0;60;2
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Choisy-le-Roi;46;60;2;57;4;36;29;38;9
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Choisy-le-Roi;60;60;2;57;4;36;29;38;9
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Vitry-sur-Seine;40;60;0;48;7;60;0;59;3
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Saint-Denis;33;50;6;44;9;49;9;58;3
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Villejuif;58;59;0;56;4;60;0;59;3
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Maisons-Alfort;60;60;2;60;3;60;0;60;2
-Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Gentilly;45;60;3;59;4;57;3;56;4
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Maisons-Alfort;60;60;2;60;3;60;0;60;2
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Ivry-sur-Seine;51;60;2;59;4;60;0;59;4
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Gentilly;57;60;2;59;4;60;0;59;4
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Gentilly;45;60;2;59;4;57;3;56;4
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Le Kremlin-Bicêtre;60;60;2;59;4;60;0;59;4
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Paris 13e Arrondissement;60;60;0;60;1;60;1;60;2
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Montrouge;60;60;0;60;1;60;0;60;3
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Charenton-le-Pont;60;60;2;60;3;60;0;60;2
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Paris 12e Arrondissement;60;60;2;60;3;60;0;60;2
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Paris 12e Arrondissement;44;60;2;60;3;60;1;60;2
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Paris 12e Arrondissement;60;60;2;60;3;60;1;60;2
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Paris 12e Arrondissement;60;60;2;60;3;60;1;60;2
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Paris 14e Arrondissement;60;60;0;60;1;60;2;60;3
 Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Paris 15e Arrondissement;60;60;2;60;3;60;2;60;3
+Suppressions, métro et bus en retard, gares sans horaires observés doublées;Créteil et Issy;Paris 14e Arrondissement;60;60;0;60;1;60;1;60;2

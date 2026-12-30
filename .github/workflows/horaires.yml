@@ -40,12 +40,12 @@ jobs:
         run: |
           pip install --only-binary :all: numpy==2.4.2 pandas==3.0.1
           mkdir -p construit/entrees && cd construit/entrees
-          for f in passages.npz rues-0.5-0.2.bin.gz; do curl -fsSL --retry 3 -O "https://github.com/$GITHUB_REPOSITORY/releases/download/entrees/$f"; done
+          for f in passages.npz rues-surface-0.5-0.2.bin.gz; do curl -fsSL --retry 3 -O "https://github.com/$GITHUB_REPOSITORY/releases/download/entrees/$f"; done
           sha256sum -c <<'SOMMES'
           ad878d4d80a4459929a2b835ffec428826a379b007cfb91adba85915b5f868e5  passages.npz
-          7e63d54a4e2f76f5483696c39d35ee683ef73a7a61f475f5231d7970bd86409c  rues-0.5-0.2.bin.gz
+          29a53a6ffb40d82a08c3b5f27e96534519fd07baa57056bde2137756be911c22  rues-surface-0.5-0.2.bin.gz
           SOMMES
-          gunzip -c rues-0.5-0.2.bin.gz > ../rues-0.5-0.2.bin
+          gunzip -c rues-surface-0.5-0.2.bin.gz > ../rues-0.5-0.2.bin
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/gtfs.zip" https://eu.ftp.opendatasoft.com/stif/GTFS/IDFM-gtfs.zip
       - if: steps.age.outputs.faire
         id: refaire

@@ -2,7 +2,7 @@
 // Règles et pénalités reprises d'OpenTripPlanner 2.10 : feux 15 s, virages angle / 20 / vitesse, x5 à droite, x3 à gauche.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { ici } from './periode.mjs'
-import { Lecteur, blocs } from './pietons.mjs'
+import { Lecteur, blocs, souterraine } from './pietons.mjs'
 import { plan } from '../public/src/marche.mjs'
 
 export const VELO = { roule: 15 / 3.6, pousse: 1.25, feu: 15 }
@@ -14,7 +14,7 @@ const OUI = new Set(['yes', 'designated', 'permissive', 'official', 'destination
 /** Secondes par mètre dans le sens de la voie puis à contresens ; 0 : interdit. null : voie inutilisable. */
 export function cyclable(t) {
   const h = t.highway, quai = t.railway === 'platform' || t.public_transport === 'platform'
-  if (!h && !quai || h === 'construction' || h === 'proposed' || h === 'motorway' || h === 'motorway_link') return null
+  if (!h && !quai || quai && souterraine(t) || h === 'construction' || h === 'proposed' || h === 'motorway' || h === 'motorway_link') return null
   const b = t.bicycle, acces = t.vehicle ?? t.access, trunk = h === 'trunk' || h === 'trunk_link'
   const roule = OUI.has(b) || b === undefined && ROULE.has(h) && !NON.has(acces) && t.motorroad !== 'yes'
   const pied = !NON.has(t.foot ?? t.access) && t.motorroad !== 'yes' && !trunk && (PIED.has(h) || quai || ROULE.has(h) && h !== 'cycleway' || OUI.has(t.foot))

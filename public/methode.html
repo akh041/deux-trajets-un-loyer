@@ -48,7 +48,7 @@
 </ul>
 <h3>La marche dans les grandes gares</h3>
 <p>Les horaires publiés ne disent pas toujours combien de temps sépare deux quais. Nous l’avons calculé dans 72 gares, sur les couloirs et les escaliers d’OpenStreetMap : 1 min 40 du RER B au RER C à Saint-Michel, par exemple. Personne n’a chronométré ces temps. Sur <a href="mesures/changements.csv">127 changements</a>, 7 sont en partie estimés et 13 le sont entièrement, faute de plan.</p>
-<p>Le temps pour sortir d’une gare est celui des horaires publiés, sauf dans dix gares où il est compté depuis un point trop loin des quais. À la gare de Lyon, ce point est à 200 m de ceux du RER A. Nous y prenons <a href="mesures/sorties.csv">la marche mesurée sur OpenStreetMap</a>.</p>
+<p>Le temps pour sortir d’une gare est celui des horaires publiés, sauf dans dix gares où il est compté depuis un point trop loin des quais. À la gare de Lyon, ce point est à 200 m de ceux du RER A. Nous y prenons <a href="mesures/sorties.csv">la marche mesurée sur OpenStreetMap</a>. Chaque sortie est ensuite reliée à la rue la plus proche en surface, jamais à un quai ou à un couloir sous terre.</p>
 <h3>Ce qu’il y a autour</h3>
 <p>Bords de l’eau, parcs, bois et marchés viennent d’OpenStreetMap. Le temps est celui de la marche par les rues, depuis le milieu du quartier jusqu’au premier chemin au bord de l’eau ou dans le parc. Nous gardons les parcs et les bois d’au moins 3 hectares, à 12 minutes au plus, et les marchés à 10 minutes au plus. Pour 40 quartiers tirés au sort, nous avons suivi le chemin sur la carte de l’IGN : un nom d’eau était faux, nous l’avons corrigé, les autres étaient justes. Les jours de marché ne sont pas indiqués, et rien ne s’affiche si OpenStreetMap ne connaît rien de tel.</p>
 </details>
@@ -61,10 +61,10 @@
 <thead><tr><th scope="col">Écart</th><th scope="col">Aller<small>depuis l’adresse</small></th><th scope="col">Aller<small>depuis le carré</small></th><th scope="col">Retour<small>vers l’adresse</small></th><th scope="col">Retour<small>vers le carré</small></th></tr></thead>
 <tbody>
 <tr><th scope="row">Trajets comparés</th><td>496</td><td>387</td><td>494</td><td>387</td></tr>
-<tr><th scope="row">1 min au plus</th><td>68 %</td><td>37 %</td><td>69 %</td><td>37 %</td></tr>
-<tr><th scope="row">2 min au plus</th><td>79 %</td><td>68 %</td><td>79 %</td><td>68 %</td></tr>
+<tr><th scope="row">1 min au plus</th><td>67 %</td><td>37 %</td><td>68 %</td><td>36 %</td></tr>
+<tr><th scope="row">2 min au plus</th><td>79 %</td><td>67 %</td><td>79 %</td><td>68 %</td></tr>
 <tr><th scope="row">5 min au plus</th><td>90 %</td><td>87 %</td><td>91 %</td><td>90 %</td></tr>
-<tr><th scope="row">10 min au plus</th><td>94 %</td><td>94 %</td><td>97 %</td><td>96 %</td></tr>
+<tr><th scope="row">10 min au plus</th><td>95 %</td><td>95 %</td><td>97 %</td><td>96 %</td></tr>
 <tr><th scope="row">Écart médian</th><td>0,5 min</td><td>1,4 min</td><td>0,5 min</td><td>1,4 min</td></tr>
 <tr><th scope="row">Pire écart</th><td>26,8 min</td><td>25,0 min</td><td>31,0 min</td><td>35,4 min</td></tr>
 </tbody>
@@ -72,42 +72,42 @@
 </div>
 <figure>
 <figcaption>Notre durée face à celle d’OpenTripPlanner, un autre calculateur d’itinéraires, sur 387 trajets au hasard<small>Nombre de trajets pour chaque minute d’écart</small></figcaption>
-<div class="barres" role="img" aria-label="Nombre de trajets selon l’écart de durée. La plupart sont entre 2 minutes de moins et 2 minutes de plus. 2 trajets sont plus courts de plus de 10 minutes chez nous, 20 sont plus longs de plus de 10 minutes.">
+<div class="barres" role="img" aria-label="Nombre de trajets selon l’écart de durée. La plupart sont entre 2 minutes de moins et 2 minutes de plus. 2 trajets sont plus courts de plus de 10 minutes chez nous, 19 sont plus longs de plus de 10 minutes.">
 <i style="--n:2" title="2 trajets, plus de 10 min de moins"><b>2</b></i>
 <i style="--n:0" title="0 trajet, 10 min de moins"></i>
 <i style="--n:2" title="2 trajets, 9 min de moins"></i>
 <i style="--n:2" title="2 trajets, 8 min de moins"></i>
-<i style="--n:3" title="3 trajets, 7 min de moins"></i>
+<i style="--n:4" title="4 trajets, 7 min de moins"></i>
 <i style="--n:3" title="3 trajets, 6 min de moins"></i>
 <i style="--n:10" title="10 trajets, 5 min de moins"></i>
-<i style="--n:5" title="5 trajets, 4 min de moins"></i>
-<i style="--n:13" title="13 trajets, 3 min de moins"></i>
-<i style="--n:32" title="32 trajets, 2 min de moins"></i>
-<i style="--n:57" title="57 trajets, 1 min de moins"></i>
-<i style="--n:87" title="87 trajets, même durée à la minute"><b>87</b></i>
+<i style="--n:7" title="7 trajets, 4 min de moins"></i>
+<i style="--n:14" title="14 trajets, 3 min de moins"></i>
+<i style="--n:30" title="30 trajets, 2 min de moins"></i>
+<i style="--n:58" title="58 trajets, 1 min de moins"></i>
+<i style="--n:86" title="86 trajets, même durée à la minute"><b>86</b></i>
 <i style="--n:63" title="63 trajets, 1 min de plus"></i>
-<i style="--n:51" title="51 trajets, 2 min de plus"></i>
+<i style="--n:50" title="50 trajets, 2 min de plus"></i>
 <i style="--n:12" title="12 trajets, 3 min de plus"></i>
 <i style="--n:9" title="9 trajets, 4 min de plus"></i>
 <i style="--n:7" title="7 trajets, 5 min de plus"></i>
-<i style="--n:5" title="5 trajets, 6 min de plus"></i>
+<i style="--n:6" title="6 trajets, 6 min de plus"></i>
 <i style="--n:0" title="0 trajet, 7 min de plus"></i>
 <i style="--n:2" title="2 trajets, 8 min de plus"></i>
-<i style="--n:2" title="2 trajets, 9 min de plus"></i>
+<i style="--n:1" title="1 trajet, 9 min de plus"></i>
 <i style="--n:0" title="0 trajet, 10 min de plus"></i>
-<i style="--n:20" title="20 trajets, plus de 10 min de plus"><b>20</b></i>
+<i style="--n:19" title="19 trajets, plus de 10 min de plus"><b>19</b></i>
 </div>
 <div class="axe" aria-hidden="true"><span>Plus de 10 min<br>de moins</span><span>Même durée</span><span>Plus de 10 min<br>de plus</span></div>
 </figure>
 <p>Au-delà de 10 minutes d’écart, c’est presque toujours nous qui annonçons le trajet le plus long.</p>
 <p>La liste des lieux part du centre des carrés : c’est la colonne « depuis le carré », celle du graphique. Elle ne garde que les logements à moins de 142 m du centre d’un carré habité.</p>
 <h3>D’où viennent les gros écarts</h3>
-<p>À l’aller, depuis l’adresse, 52 trajets s’écartent de plus de 5 minutes. Dans 21 cas, un train ou un bus est attrapé de justesse par l’un et raté par l’autre. Le pire vient de notre limite de 5 minutes de marche entre deux arrêts pendant un changement. Deux des vingt plus gros restent inexpliqués, l’un en entier, l’autre en partie. Au retour, 44 trajets s’écartent de plus de 5 minutes, et nous ne savons pas pourquoi pour 20 d’entre eux, dont le pire.</p>
+<p>À l’aller, depuis l’adresse, 52 trajets s’écartent de plus de 5 minutes. Dans 21 cas, un train ou un bus est attrapé de justesse par l’un et raté par l’autre. Le pire vient de notre limite de 5 minutes de marche entre deux arrêts pendant un changement. Trois des vingt plus gros restent inexpliqués, dont un en partie seulement. Au retour, 44 trajets s’écartent de plus de 5 minutes, et nous ne savons pas pourquoi pour 20 d’entre eux, dont le pire.</p>
 <h3>Ce que cela ne prouve pas</h3>
 <ul>
 <li>Nous avons corrigé notre calcul en regardant certains de ces allers. Les retours n’ont servi à aucune correction, mais ils relient les mêmes adresses.</li>
 <li>Une erreur dans les horaires publiés se retrouve des deux côtés.</li>
-<li>OpenTripPlanner a reçu de nous les temps de marche dans les gares, et nos ralentissements à pied reprennent les siens. La comparaison ne les juge donc pas. S’il garde les temps de sortie publiés, neuf écarts sur dix restent sous 6,1 minutes à l’aller, au lieu de 5,5. Avec les horaires publiés tels quels, la limite monte à 9,1 minutes.</li>
+<li>OpenTripPlanner a reçu de nous les temps de marche dans les gares, et nos ralentissements à pied reprennent les siens. La comparaison ne les juge donc pas. S’il garde les temps de sortie publiés, neuf écarts sur dix restent sous 5,8 minutes à l’aller, au lieu de 5,5. Avec les horaires publiés tels quels, la limite monte à 8,9 minutes.</li>
 <li>Elle a été faite une fois, sur les horaires du 12 janvier 2027. À chaque reprise des horaires, seuls les tests automatiques et un contrôle sur 10 destinations sont refaits.</li>
 </ul>
 <h3>Contrôles du calcul</h3>
@@ -130,16 +130,16 @@
 <li>Les 60 jours ont été choisis pour avoir la même part de trains en retard que l’année entière, à 1 point près sur <a href="mesures/retards-2025.csv">chaque ligne</a>. Rien ne dit que 2027 ressemblera à 2025.</li>
 </ul>
 <h3>Si ces suppositions sont fausses</h3>
-<p>Nous avons refait le calcul en changeant une supposition à la fois, sur 92 lieux et 184 trajets. La dernière colonne porte sur l’avance qu’il faudrait prendre pour arriver à l’heure neuf jours sur dix.</p>
+<p>Nous avons refait le calcul en changeant une supposition à la fois, sur 163 lieux et 326 trajets. La dernière colonne porte sur l’avance qu’il faudrait prendre pour arriver à l’heure neuf jours sur dix.</p>
 <div class="defile" tabindex="0" role="region" aria-label="Tableau des suppositions">
 <table>
 <thead><tr><th scope="col">Ce qui change</th><th scope="col">À l’heure le matin<small>jours sur 60</small></th><th scope="col">Avance changée de plus de 5 min<small>part des trajets</small></th></tr></thead>
 <tbody>
-<tr><th scope="row">Rien</th><td>57</td><td></td></tr>
-<tr><th scope="row">Trains supprimés, au taux de 2025</th><td>57</td><td>10 %</td></tr>
-<tr><th scope="row">Métro, tram et bus parfois en retard</th><td>57</td><td>2 %</td></tr>
-<tr><th scope="row">Aucun retard dans les 67 gares</th><td>58</td><td>8 %</td></tr>
-<tr><th scope="row">Retards doublés dans ces gares</th><td>56</td><td>9 %</td></tr>
+<tr><th scope="row">Rien</th><td>58</td><td></td></tr>
+<tr><th scope="row">Trains supprimés, au taux de 2025</th><td>57</td><td>9 %</td></tr>
+<tr><th scope="row">Métro, tram et bus parfois en retard</th><td>57</td><td>1 %</td></tr>
+<tr><th scope="row">Aucun retard dans les 67 gares</th><td>58</td><td>6 %</td></tr>
+<tr><th scope="row">Retards doublés dans ces gares</th><td>56</td><td>7 %</td></tr>
 <tr><th scope="row">Suppressions, métro et bus en retard, retards doublés</th><td>55</td><td>22 %</td></tr>
 </tbody>
 </table>

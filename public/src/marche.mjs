@@ -4,14 +4,14 @@
 // ralentir dans un virage coûte 3,6 s par angle droit. Les trois dernières valeurs sont les valeurs par défaut d'OpenTripPlanner.
 export const PAS = { vitesse: 1.25, escalier: 3, feu: 15, virage: 3.6 / 90 }
 
-/** Arcs [a, b, secondes, riverains, …] mis dans les deux sens, au format « tête / vers ». */
+/** Arcs [a, b, secondes, 1 riverains + 2 sous terre, …] mis dans les deux sens, au format « tête / vers ». */
 export function relier(N, A) {
   const tete = new Int32Array(N + 1)
   for (let i = 0; i < A.length; i += 4) { tete[A[i] + 1]++; tete[A[i + 1] + 1]++ }
   for (let n = 0; n < N; n++) tete[n + 1] += tete[n]
-  const w = tete.slice(), vers = new Int32Array(tete[N]), t = new Float32Array(tete[N]), prive = new Uint8Array(tete[N])
-  for (let i = 0; i < A.length; i += 4) for (const [a, b] of [[A[i], A[i + 1]], [A[i + 1], A[i]]]) { const j = w[a]++; vers[j] = b; t[j] = A[i + 2]; prive[j] = A[i + 3] }
-  return { tete, vers, t, prive }
+  const w = tete.slice(), vers = new Int32Array(tete[N]), t = new Float32Array(tete[N]), prive = new Uint8Array(tete[N]), sous = new Uint8Array(tete[N])
+  for (let i = 0; i < A.length; i += 4) for (const [a, b] of [[A[i], A[i + 1]], [A[i + 1], A[i]]]) { const j = w[a]++; vers[j] = b; t[j] = A[i + 2]; prive[j] = A[i + 3] & 1; sous[j] = A[i + 3] >> 1 }
+  return { tete, vers, t, prive, sous }
 }
 
 /** Projection plane locale (m), centrée sur Paris : erreur de distance < 1 % dans toute la région. */
@@ -21,10 +21,10 @@ export class Marcheur {
   constructor(g) {
     Object.assign(this, g)
     const N = this.N = g.x.length
-    // grille de 100 m : segments (a, arc) à proximité, pour accrocher un point à la rue
+    // grille de 100 m : segments (a, arc) à proximité, pour accrocher un point à la rue ; jamais sous terre, où un quai passe juste sous une sortie
     this.cases = new Map()
     for (let a = 0; a < N; a++) for (let j = g.tete[a]; j < g.tete[a + 1]; j++) {
-      const b = g.vers[j]; if (b < a) continue
+      const b = g.vers[j]; if (b < a || g.sous[j]) continue
       const x0 = Math.min(g.x[a], g.x[b]), x1 = Math.max(g.x[a], g.x[b]), y0 = Math.min(g.y[a], g.y[b]), y1 = Math.max(g.y[a], g.y[b])
       for (let u = Math.floor(x0 / 100); u <= x1 / 100; u++) for (let v = Math.floor(y0 / 100); v <= y1 / 100; v++) {
         const k = u * 10000 + v, c = this.cases.get(k); c ? c.push(a, j) : this.cases.set(k, [a, j])
