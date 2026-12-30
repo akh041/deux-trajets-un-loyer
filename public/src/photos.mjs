@@ -1,0 +1,22 @@
+// L'image d'un lieu : sa photo, ou à défaut le dessin de ses quartiers habités. Jamais la photo d'un autre endroit.
+import { h } from './dom.mjs'
+
+/** Code de commune -> { titre, auteur, licence, lien, page } ; vide si la liste ne se charge pas : tous les lieux ont alors leur dessin. */
+export const credits = fetch(new URL('../photos/credits.json', import.meta.url)).then(r => r.ok ? r.json() : {}).catch(() => ({}))
+
+/** `sizes` : largeur affichée ; annoncée plus petite sur téléphone, pour y rester à la version de 40 Ko. */
+export const photo = (code, sizes, tot = false) => h('img', { src: `photos/${code}-m.webp`, srcset: `photos/${code}-m.webp 600w, photos/${code}.webp 1200w`, sizes, width: 600, height: 400, alt: '', loading: tot ? 'eager' : 'lazy', decoding: 'async', fetchpriority: tot && 'high' })
+
+const TERRE = '#eaf0e0', FORET = '#8fc487'
+/** Les carrés de 200 m où l'on loue dans la commune `code` (`D` : données prêtes du moteur, voir ouvrier.mjs), dessinés à l'échelle. */
+export function dessin(code, { codes, commune, coins }) {
+  const c = codes.indexOf(code), K = []; commune.forEach((x, k) => { if (x === c) K.push(k) })
+  const e = h('canvas', { width: 1200, height: 800 }), g = e.getContext('2d')
+  g.fillStyle = TERRE; g.fillRect(0, 0, 1200, 800); if (!K.length) return e
+  const P = K.map(k => [0, 1, 2, 3].map(j => [coins[8 * k + 2 * j] * .658, -coins[8 * k + 2 * j + 1]])), plat = P.flat() // .658 : cosinus de la latitude de Paris
+  const [x0, x1, y0, y1] = [0, 1].flatMap(d => [Math.min(...plat.map(p => p[d])), Math.max(...plat.map(p => p[d]))])
+  const z = Math.min(1000 / (x1 - x0), 520 / (y1 - y0), 60000), X = x => 600 + (x - (x0 + x1) / 2) * z, Y = y => 340 + (y - (y0 + y1) / 2) * z // un peu haut : le nom mord sur le bas
+  g.fillStyle = FORET
+  for (const Q of P) { g.beginPath(); Q.forEach(([x, y], j) => g[j ? 'lineTo' : 'moveTo'](X(x), Y(y))); g.fill() }
+  return e
+}

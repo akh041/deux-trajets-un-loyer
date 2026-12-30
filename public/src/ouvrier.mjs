@@ -138,6 +138,8 @@ const reponses = {
     const { A, B, detail, mois, front, choix } = etat, egal = front.find(q => q.egaux.includes(i)), p = egal ? chiffrer(front, { ...egal, i }) : { a: A[i], b: B[i], l: mois[i], i }, [mieux] = battants(front, p), voisin = R.aCote(i, mois)
     return { lieu: decrire(R, p, detail), propose: choix.has(i), aCote: voisin && { ...voisin, commune: nomCommune(voisin.commune) }, mieux: mieux && decrire(R, mieux, detail), ...await R.itineraires(etat, ...domicile(R, i)), horaires: await R.horaires(etat, ...domicile(R, i)) }
   },
+  /** Les deux trajets de l'aller, étape par étape, depuis chacun des `lieux` : [[de A, de B], …]. */
+  async tracer(R, { lieux }) { const cas = { ...etat, retour: null }, T = []; for (const i of lieux) T.push((await R.itineraires(cas, R.lieu(i))).trajets); return T },
   /** Durées d'un lieu selon l'heure : demandées une fois sa fiche affichée, pour ne pas la retarder. */
   async selonHeure(R, { i }) { return R.horaires(etat, ...domicile(R, i)) },
   /** Des annonces [{ ici, prix, surface, location }] face à la dernière recherche, chacune jugée seule ; null pour celles qui sont hors de la zone couverte ; `zone: true` pour celles sans adresse (voir `evaluerZone`). */

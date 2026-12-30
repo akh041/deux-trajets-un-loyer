@@ -4,150 +4,92 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deux trajets, un loyer : où habiter à deux en Île-de-France</title>
-<meta name="description" content="Deux lieux de travail, un budget de loyer : où habiter en Île-de-France, et combien coûte chaque minute de trajet gagnée par l’un ou par l’autre.">
+<meta name="description" content="Dites où vous travaillez tous les deux et votre budget : voici où habiter en Île-de-France, avec le loyer et les deux trajets.">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
+<script>
+// L'écran demandé par le lien, avant le premier affichage : l'accueil n'apparaît pas en passant.
+{ const p = new URLSearchParams(location.hash.slice(1)); document.documentElement.dataset.ecran = !p.get('a') || !p.get('b') || p.get('e') === 'ou' ? 'accueil' : p.get('e') === 'budget' ? 'budget' : 'liste' }
+</script>
+<link rel="preload" href="polices/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="polices/schibsted.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <!-- Le calcul démarre sans attendre que chaque module réclame le suivant. -->
 <link rel="modulepreload" href="src/page.mjs">
 <link rel="modulepreload" href="src/dom.mjs">
+<link rel="modulepreload" href="src/lien.mjs">
+<link rel="modulepreload" href="src/moteur.mjs">
+<link rel="modulepreload" href="src/classement.mjs">
+<link rel="modulepreload" href="src/trace.mjs">
+<link rel="modulepreload" href="src/photos.mjs">
 <link rel="modulepreload" href="src/annonces.mjs">
-<link rel="modulepreload" href="src/carnet.mjs">
 <link rel="modulepreload" href="src/calage.mjs">
-<link rel="modulepreload" href="src/mots.mjs">
+<link rel="modulepreload" href="src/carnet.mjs">
 <link rel="modulepreload" href="src/adresse.mjs">
 <link rel="modulepreload" href="src/compromis.mjs">
-<link rel="modulepreload" href="src/retards.mjs">
+<link rel="modulepreload" href="src/ouvrier.mjs">
 <link rel="modulepreload" href="src/reseau.mjs">
 <link rel="modulepreload" href="src/serre.mjs">
 <link rel="modulepreload" href="src/codeur.mjs">
-<link rel="modulepreload" href="src/ouvrier.mjs">
 <link rel="modulepreload" href="src/lieux.mjs">
 <link rel="modulepreload" href="src/rues.mjs">
 <link rel="modulepreload" href="src/marche.mjs">
 <link rel="modulepreload" href="src/trajets.mjs">
 <link rel="modulepreload" href="src/raptor.mjs">
 <link rel="modulepreload" href="src/recherche.mjs">
+<link rel="modulepreload" href="src/retards.mjs">
 <link rel="modulepreload" href="src/jours.mjs">
 <script type="module" src="src/page.mjs"></script>
 </head>
 <body>
-<section class="demande" aria-label="Votre recherche">
-  <header>
-    <h1>Deux trajets, un loyer</h1>
-    <button type="button" id="lien">Copier le lien</button>
-    <p>Où habiter à deux en Île-de-France, et ce que coûte chaque minute gagnée.</p>
-  </header>
-  <div id="carnet" role="status"></div>
-  <div id="corrections" role="status"></div>
-  <div id="bref"><p></p><button type="button">Mettre vos adresses</button></div>
-  <form id="formulaire" autocomplete="off">
-    <div class="champ adresse-a">
-      <label for="a"><span class="lettre a">A</span> travaille à</label>
-      <input id="a" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="liste-a" placeholder="Adresse, gare ou lieu" spellcheck="false">
-      <ul id="liste-a" role="listbox" aria-label="Lieux trouvés pour A" hidden></ul>
+<main id="accueil">
+  <div class="vue">
+    <img src="photos/94079.webp" srcset="photos/94079-m.webp 600w, photos/94079.webp 1200w" sizes="100vw" width="1200" height="800" alt="Le centre de Villiers-sur-Marne, vu d’en haut" fetchpriority="high">
+    <p class="credit"><a href="https://commons.wikimedia.org/wiki/File:Place_R%C3%A9moiville.jpg">Villiers-sur-Marne, photo Hobbes0</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></p>
+    <p class="marque">Deux trajets, un loyer</p>
+    <h1 class="nom"><span>Où habiter à deux,</span> <span class="suite"><span>près de vos</span> <span>deux boulots&nbsp;?</span></span></h1>
+  </div>
+  <form id="ou" autocomplete="off">
+    <div class="deux">
+      <div class="champ"><label for="a">Vous travaillez à</label>
+        <input id="a" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="liste-a" placeholder="Adresse ou gare" spellcheck="false" enterkeyhint="next">
+        <ul id="liste-a" role="listbox" aria-label="Lieux trouvés pour vous" hidden></ul></div>
+      <div class="champ"><label for="b">L’autre personne travaille à</label>
+        <input id="b" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="liste-b" placeholder="Adresse ou gare" spellcheck="false" enterkeyhint="go">
+        <ul id="liste-b" role="listbox" aria-label="Lieux trouvés pour l’autre personne" hidden></ul></div>
     </div>
-    <div class="champ adresse-b">
-      <label for="b"><span class="lettre b">B</span> travaille à</label>
-      <input id="b" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="liste-b" placeholder="Adresse, gare ou lieu" spellcheck="false">
-      <ul id="liste-b" role="listbox" aria-label="Lieux trouvés pour B" hidden></ul>
-    </div>
-    <div class="reglage"><label for="surface">Surface</label><output for="surface" id="surface-lu"></output><input id="surface" type="range" min="20" max="100" step="5"></div>
-    <div class="reglage"><label for="budget">Loyer maximum</label><output for="budget" id="budget-lu"></output><input id="budget" type="range" min="400" max="3000" step="50"></div>
-    <div class="reglage"><label for="maxA">Trajet de A, au plus</label><output for="maxA" id="maxA-lu"></output><input id="maxA" type="range" min="10" max="125" step="5"></div>
-    <div class="reglage"><label for="maxB">Trajet de B, au plus</label><output for="maxB" id="maxB-lu"></output><input id="maxB" type="range" min="10" max="125" step="5"></div>
-    <details class="volet" id="options"><summary><span id="options-lues"></span></summary>
-    <div class="heure loue"><label for="location">Logement</label>
-      <select id="location"><option value="tous">vide ou meublé, peu importe</option><option value="vide">vide</option><option value="meuble">meublé</option></select></div>
-    <div class="heure quand"><label for="heure">Arriver avant</label>
-      <select id="heure"><option value="28800">8 h</option><option value="30600">8 h 30</option><option value="32400">9 h</option><option value="34200">9 h 30</option><option value="36000">10 h</option></select>
-      <div><label for="critere">Durée</label>
-      <select id="critere"><option value="">à l’heure choisie</option><option value="souvent">habituelle, si l’heure varie</option><option value="parfois">prudente, si l’heure varie</option></select></div>
-      <span id="critere-aide"></span></div>
-    <div class="heure retour"><input id="retour" type="checkbox" aria-describedby="retour-volume retour-etat"><label for="retour">Compter le retour de</label>
-      <select id="soir" aria-label="Heure de départ du travail"><option value="63000">17 h 30</option><option value="64800">18 h</option><option value="66600">18 h 30</option><option value="68400">19 h</option><option value="70200">19 h 30</option></select>
-      <span id="retour-volume"></span></div>
-    </details>
-    <div id="retour-etat" role="status"></div>
-    <button type="button" id="vers-lieux" hidden></button>
+    <button class="bouton">Continuer</button>
+    <p class="essai"><a href="#a=48.8918,2.2379,La Défense, Puteaux&amp;b=48.8443,2.3743,Gare de Lyon, Paris&amp;s=45&amp;l=1500&amp;ta=60&amp;tb=60">Voir un exemple</a></p>
   </form>
-</section>
-<section class="vue" aria-label="Carte">
-  <div id="carte"><p>La carte arrive juste après les propositions.</p></div>
-  <div class="legende" id="legende" hidden>
-    <div class="modes" role="group" aria-label="Couleur de la carte">
-      <button type="button" data-mode="total" aria-pressed="true">Les deux trajets</button><button type="button" data-mode="a" aria-pressed="false">A</button><button type="button" data-mode="b" aria-pressed="false">B</button><button type="button" data-mode="loyer" aria-pressed="false">Loyer</button>
-    </div>
-    <p id="sens"></p>
-    <div class="rampe"></div>
-    <div class="bornes"><span id="borne-min"></span><span id="borne-max"></span></div>
-    <p class="aide">Touchez un point de la carte pour voir les trajets d’un lieu. Sans couleur : hors de vos limites, ou presque rien à louer.</p>
-  </div>
-</section>
-<main class="resultats" aria-label="Propositions">
-  <details id="annonce">
-    <summary>Et ici ? Juger, comparer des annonces</summary>
-    <div id="retrait" role="status"></div>
-    <div id="comparaison"></div>
-    <form id="formulaire-annonce" autocomplete="off">
-      <div class="champ coller">
-        <label for="coller">Collez l’annonce</label>
-        <textarea id="coller" rows="2" maxlength="20000" placeholder="Le texte entier : loyer, surface et lieu y sont lus" spellcheck="false" aria-describedby="coller-note"></textarea>
-        <p class="note" id="coller-note">Lu dans votre navigateur : seule l’adresse trouvée part chez l’IGN, pour être située.</p>
-      </div>
-      <div id="compris" role="status"></div>
-      <div class="champ">
-        <label for="ici">Adresse</label>
-        <input id="ici" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="liste-ici" placeholder="Adresse du logement, ou gare" spellcheck="false">
-        <ul id="liste-ici" role="listbox" aria-label="Lieux trouvés pour l’annonce" hidden></ul>
-      </div>
-      <div class="champ prix">
-        <label for="m2">Surface, en m²</label>
-        <input id="m2" type="text" inputmode="numeric" maxlength="6" enterkeyhint="done" aria-describedby="m2-aide">
-        <span id="m2-aide"></span>
-      </div>
-      <div class="champ prix">
-        <label for="prix">Loyer, charges comprises</label>
-        <input id="prix" type="text" inputmode="decimal" maxlength="9" placeholder="Estimé si vide" enterkeyhint="done" aria-describedby="prix-aide">
-        <span id="prix-aide"></span>
-      </div>
-      <div class="heure loue"><label for="location-ici">Loué</label>
-        <select id="location-ici"><option value="">Non précisé</option><option value="vide">vide</option><option value="meuble">meublé</option></select></div>
-      <div class="heure loue"><label for="pieces">Pièces</label>
-        <select id="pieces"><option value="">Non précisé</option><option>1</option><option>2</option><option>3</option><option value="4">4 ou plus</option></select></div>
-      <div class="heure loue" id="bati" hidden><label for="epoque">Immeuble</label>
-        <select id="epoque"><option value="">Époque inconnue</option><option value="1">avant 1946</option><option value="2">1946 à 1970</option><option value="3">1971 à 1990</option><option value="4">après 1990</option></select></div>
-      <div class="velo" role="group" aria-labelledby="velo-titre"><span id="velo-titre">À vélo jusqu’à la gare :</span>
-        <label><input id="velo-a" type="checkbox"><span class="lettre a">A</span></label>
-        <label><input id="velo-b" type="checkbox"><span class="lettre b">B</span></label></div>
-      <details id="suivi" hidden><summary></summary>
-        <div class="champ">
-          <label for="nom">Nom</label>
-          <input id="nom" type="text" maxlength="60" placeholder="Facultatif : T2 avec balcon">
-        </div>
-        <div class="champ">
-          <label for="url">Lien</label>
-          <input id="url" type="text" inputmode="url" placeholder="Adresse web de l’annonce" spellcheck="false" autocapitalize="none" aria-describedby="url-aide">
-          <span id="url-aide"></span>
-        </div>
-      </details>
-    </form>
-    <div id="jugement" role="status" aria-live="polite"></div>
-  </details>
-  <div id="entete">
-  <div id="etat" role="status" aria-live="polite">Chargement des horaires et des loyers…</div>
-  <details id="lecture" hidden><summary>Comment lire ces fiches</summary><dl></dl></details>
-  </div>
-  <section id="premier" aria-label="Le lieu à visiter d’abord" hidden>
-    <div id="premier-choix" role="status"></div>
-    <div class="valoir" role="group" aria-label="Ce que vaut une minute"><span>1 min vaut, par mois :</span> <label><span class="lettre a">A</span> <input id="minute-a" type="text" inputmode="decimal" maxlength="7" placeholder="10" autocomplete="off" aria-label="Ce que vaut une minute de moins pour A, en euros par mois" aria-describedby="premier-note"> €</label> <label><span class="lettre b">B</span> <input id="minute-b" type="text" inputmode="decimal" maxlength="7" placeholder="10" autocomplete="off" aria-label="Ce que vaut une minute de moins pour B, en euros par mois" aria-describedby="premier-note"> €</label> <span id="minute-faux" role="alert"></span></div>
-    <p id="premier-seuils"></p>
-    <p id="premier-note"></p>
-  </section>
-  <div id="ailleurs"></div>
-  <ol id="propositions"></ol>
-  <div id="autres"></div>
-  <div id="rares"></div>
-  <footer id="sources"></footer>
+</main>
+<main id="budget">
+  <div class="mur" id="mur" aria-hidden="true"></div>
+  <form id="combien">
+    <p class="marque"><a href="#">Deux trajets, un loyer</a></p>
+    <h1><label for="curseur">Votre loyer, au plus</label></h1>
+    <p class="somme"><output for="curseur" id="somme" class="nom"></output> <span id="charges">par mois, charges comprises</span></p>
+    <input id="curseur" type="range" min="400" max="3000" step="50">
+    <fieldset id="pieces"><legend>Pour</legend>
+      <label><input type="radio" name="pieces" value="30"><span>1 pièce <small>30&nbsp;m²</small></span></label><label><input type="radio" name="pieces" value="45"><span>2 pièces <small>45&nbsp;m²</small></span></label><label><input type="radio" name="pieces" value="65"><span>3 pièces <small>65&nbsp;m²</small></span></label><label><input type="radio" name="pieces" value="80"><span>4 pièces <small>80&nbsp;m²</small></span></label>
+    </fieldset>
+    <p id="compte" role="status"></p>
+    <button class="bouton">Voir les meilleurs</button>
+  </form>
+</main>
+<main id="liste">
+  <header class="haut">
+    <p class="marque"><a href="#">Deux trajets, un loyer</a></p>
+    <h1 class="ou" id="resume"></h1>
+  </header>
+  <div class="tri" role="group" aria-label="Ce qui compte le plus"><button type="button" data-tri="moins">Payer moins</button><button type="button" data-tri="equilibre">Équilibré</button><button type="button" data-tri="pres">Être plus près</button></div>
+  <p class="sens" id="sens"></p>
+  <div id="etat" role="status"></div>
+  <ol class="grille" id="cartes"></ol>
+  <footer>
+    <p><a href="methode.html">D’où viennent ces chiffres</a></p>
+    <p>Horaires : Île-de-France Mobilités (Licence Mobilités). Loyers : Estimations ANIL, à partir des données du Groupe SeLoger et de leboncoin, 2025, écarts entre quartiers de Paris d’après l’OLAP. Rues : © contributeurs OpenStreetMap (ODbL). Population et indice des loyers : Source : Insee. Adresses : IGN.</p>
+    <p>Le calcul se fait sur votre appareil. Seul le texte tapé dans les champs d’adresse part, chez l’IGN, pour être situé.</p>
+  </footer>
 </main>
 </body>
 </html>
