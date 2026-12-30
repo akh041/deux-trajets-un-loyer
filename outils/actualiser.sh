@@ -20,6 +20,7 @@ for p in matin soir; do echo "PERIODE=$p node outils/marche.mjs assembler 300"; 
 for p in matin soir; do for i in 0 1 2 3; do echo "PERIODE=$p node outils/acces.mjs - $i/4"; done; done | ensemble
 for p in matin soir; do echo "PERIODE=$p node outils/acces.mjs assembler"; echo "PERIODE=$p node outils/rues.mjs - --portes=1"; done | ensemble
 for p in matin soir; do echo "PERIODE=$p node outils/velo.mjs coder"; done | ensemble
+node outils/ebauche.mjs
 python -I outils/retards.py $C/entrees/passages.npz $C $D public/mesures/retards-2025.csv > $C/retards.log; grep -E 'jours|écart maximal' $C/retards.log
 node outils/derive.mjs $C/avant
 python -I outils/horaire.py dater "$jour" "$courses"

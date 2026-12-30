@@ -6,6 +6,7 @@ import { MARCHE_MAX } from './trajets.mjs'
 import { Recherche, chiffrer, journee } from './recherche.mjs'
 import { PARIS, battants, fourchette, portee, surfacePour } from './compromis.mjs'
 import { lireRetards } from './retards.mjs'
+import { ouvrirEbauche } from './ebauche.mjs'
 import { Jours, rejouer } from './jours.mjs'
 
 const DONNEES = new URL('../donnees/', import.meta.url)
@@ -19,24 +20,36 @@ const tuiles = new Map()
 const tuile = nom => tuiles.get(nom) ?? (tuiles.set(nom, charger(`rues/${nom}.bin.gz`).catch(e => { tuiles.delete(nom); throw e })), tuiles.get(nom))
 
 let premieres; const adresses = new Promise(r => { premieres = r })
-const pret = (async () => {
-  let lus = 0
-  const suivre = p => p.then(v => { postMessage({ type: 'progres', part: ++lus / 7 }); return v })
-  const plan = fetch(new URL('rues/index.json', DONNEES)).then(r => r.json())
-  const [reseau, marche, lieux, acces, portes, index] = await Promise.all([
-    ...['reseau.serre', 'marche.bin.gz', 'lieux.bin.gz', 'acces.serre', 'portes.bin.gz'].map(charger),
-    plan,
-    Promise.all([plan, adresses]).then(([index, points]) => Promise.allSettled(points.flatMap(({ la, lo }) => tuilesDe(la, lo, MARCHE_MAX, index)).map(tuile))) // un échec sera redit par la recherche
-  ].map(suivre))
-  const g = lire(reseau, new Uint16Array(marche)), L = lireLieux(lieux)
-  const R = new Recherche({ reseau: g, lieux: L, acces: lireAcces(acces, L, g), rues: { index, portes: lirePortes(portes), ouvrir: tuile } })
+/** Ce que la page a besoin de savoir d'une `Recherche` avant de poser une question. */
+function presenter(type, R, plus) {
   const { est, nord, commune, communes } = R.lieux, n = R.louables.length, coins = new Float64Array(n * 8)
   R.louables.forEach((i, k) => [[-100, -100], [100, -100], [100, 100], [-100, 100]].forEach(([x, y], c) => { const [la, lo] = versDegres(est[i] + x, nord[i] + y); coins[8 * k + 2 * c] = lo; coins[8 * k + 2 * c + 1] = la }))
-  postMessage({
-    type: 'pret', date: R.reseau.meta.date, gares: R.gares(), communes: communes.map(c => nomCommune(c.nom)), codes: communes.map(c => c.code),
-    lieux: Int32Array.from(R.louables), commune: Uint16Array.from(R.louables, i => commune[i]), coins
-  }, [coins.buffer])
+  postMessage({ type, date: R.reseau.meta.date, communes: communes.map(c => nomCommune(c.nom)), codes: communes.map(c => c.code), lieux: Int32Array.from(R.louables), commune: Uint16Array.from(R.louables, i => commune[i]), coins, ...plus }, [coins.buffer])
   return R
+}
+/** Compte les chargements finis, sur `n`. */
+const compter = n => { let lus = 0; return p => p.then(v => { postMessage({ type: 'progres', part: ++lus / n }); return v }) }
+let lireLesLieux = null
+const lieuxLus = () => lireLesLieux ??= charger('lieux.bin.gz').then(lireLieux)
+/** La première réponse d'un réseau lent (voir ebauche.mjs), null ailleurs ou si elle ne se charge pas. */
+let ebauche = adresses.then(async ({ points, lente }) => {
+  if (!lente || !points.length) return null
+  const suivre = compter(4)
+  return presenter('ebauche', await ouvrirEbauche({ charger, ouvrir: tuile, lieux: suivre(lieuxLus()), points, suivre }))
+}).catch(e => { console.warn(e); lireLesLieux = null; return null })
+const pret = (async () => {
+  await ebauche // sur un réseau lent, elle passe d'abord
+  const suivre = compter(7)
+  const plan = fetch(new URL('rues/index.json', DONNEES)).then(r => r.json())
+  const [reseau, marche, L, acces, portes, index] = await Promise.all([
+    ...['reseau.serre', 'marche.bin.gz'].map(charger), lieuxLus(), ...['acces.serre', 'portes.bin.gz'].map(charger),
+    plan,
+    Promise.all([plan, adresses]).then(([index, { points }]) => Promise.allSettled(points.flatMap(({ la, lo }) => tuilesDe(la, lo, MARCHE_MAX, index)).map(tuile))) // un échec sera redit par la recherche
+  ].map(suivre))
+  const g = lire(reseau, new Uint16Array(marche))
+  const R = new Recherche({ reseau: g, lieux: L, acces: lireAcces(acces, L, g), rues: { index, portes: lirePortes(portes), ouvrir: tuile } })
+  ebauche = null
+  return presenter('pret', R, { gares: R.gares() })
 })()
 pret.catch(e => postMessage({ type: 'panne', message: String(e.message ?? e) }))
 const nomCommune = n => n.replace(/ Arrondissement$/, '')
@@ -91,7 +104,7 @@ const REMPLACEE = Symbol('recherche remplacée')
 const memoire = new Map()
 /** Durées vers une adresse (`T` : `R`) ou depuis elle (`R.soir`), gardées pour les vingt derniers calculs. `critere` : null à l'heure choisie, sinon 'souvent' ou 'parfois', pour les lieux de `choix`. */
 async function trajets(T, adresse, heure, critere, choix) {
-  const cle = [adresse.la, adresse.lo, heure, T.signe, !!critere].join()
+  const cle = [adresse.la, adresse.lo, heure, T.signe, !!critere, T.rues.max].join() // `max` : une ébauche
   const t = memoire.get(cle) ?? await (critere ? T.resumes(adresse, heure, choix) : T.trajets(adresse, heure))
   memoire.delete(cle); memoire.set(cle, t)
   if (memoire.size > 20) memoire.delete(memoire.keys().next().value)
@@ -193,9 +206,9 @@ const repondre = async (id, travail) => {
   catch (e) { postMessage({ type: 'reponse', id, erreur: String(e.message ?? e) }) }
 }
 onmessage = ({ data }) => {
-  if (data.type === 'adresses') premieres(data.points)
+  if (data.type === 'adresses') premieres(data)
   else if (data.type === 'soir') repondre(data.id, chargerSoir) // hors de la file : la page reste utilisable pendant ce chargement
   else if (data.type === 'rejouer') repondre(data.id, async () => { const R = await pret; await file; return rejouerJours(R, data.lieux) }) // hors de la file aussi : une fiche ouverte pendant ce calcul n'attend pas
   else if (data.type === 'velo') repondre(data.id, async () => { const R = await pret; await file; return parVelo(R, data) })
-  else file = file.then(() => repondre(data.id, async () => reponses[data.type](await pret, data)))
+  else file = file.then(() => repondre(data.id, async () => reponses[data.type](data.ebauche && await ebauche || await pret, data)))
 }

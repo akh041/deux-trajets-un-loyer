@@ -31,7 +31,7 @@ function retenir(memoire, cle, v) {
  * Tout se calcule donc une seule fois, sur le réseau retourné ; seul `itineraire` remet les heures et les étapes à l'endroit.
  */
 export class Trajets {
-  /** `reseau` : lire(...) avec ses liens à pied ; `rues` : { index, portes, ouvrir } ; `acces` et `portes` viennent du même réseau. */
+  /** `reseau` : lire(...) avec ses liens à pied ; `rues` : { index, portes, ouvrir, max (secondes à pied, `MARCHE_MAX` par défaut) } ; `acces` et `portes` viennent du même réseau. */
   constructor({ reseau, lieux, acces, rues, soir = false }) {
     const envers = retourner(reseau)
     Object.assign(this, { reseau, lieux, acces, rues, signe: soir ? -1 : 1, calcul: soir ? envers : reseau, inverse: new Raptor(soir ? reseau : envers) })
@@ -40,7 +40,7 @@ export class Trajets {
     this.plan = lieux.plan ??= Array.from({ length: lieux.L }, (_, i) => plan(lieux.la[i], lieux.lo[i]))
   }
   /** Rues et arrêts à portée de marche d'une adresse (rues.mjs). */
-  autour({ la, lo }) { return ruesAutour(la, lo, MARCHE_MAX, this.rues) }
+  autour({ la, lo }) { return ruesAutour(la, lo, this.rues.max ?? MARCHE_MAX, this.rues) }
   /** Minutes (arrondies au-dessus) entre l'adresse et chaque lieu, attente comprise ; Infinity si hors d'atteinte. `heure` en secondes : arrivée voulue le matin, départ le soir. */
   async trajets({ la, lo }, heure) {
     const limite = heure * this.signe, R = await this.autour({ la, lo }), t = departs(this.acces, departAuPlusTard(this.inverse, R.arrets(this.sens.adresse), limite)) // rien d'asynchrone après : `inverse` est partagé

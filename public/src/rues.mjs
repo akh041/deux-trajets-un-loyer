@@ -42,14 +42,16 @@ export function assembler(tuiles) {
 }
 
 /** Lit portes.bin : accès aux arrêts, rangés par tuile. */
-export function lirePortes(ab) {
+export const lirePortes = ab => lireBloc(ab).parTuile
+/** Le même fichier, avec la liste de ses `tuiles`, même sans arrêt. */
+export function lireBloc(ab) {
   const { meta, s } = sections(ab), parTuile = new Map()
   for (let i = 0; i < s.tuile0.length; i++) {
     const v = c => s[c + 0][i] | s[c + 8][i] << 8, nom = meta.tuiles[v('tuile')], l = parTuile.get(nom) ?? [], a = v('a'), z = v('b')
     l.push({ arret: v('arret'), a, b: a + (z & 1 ? -(z + 1) / 2 : z / 2), ta: v('ta'), tb: v('tb'), p: v('p'), station: [v('entrer'), v('sortir')] })
     parTuile.set(nom, l)
   }
-  return parTuile
+  return { tuiles: meta.tuiles, parTuile }
 }
 const FERME = 65535
 

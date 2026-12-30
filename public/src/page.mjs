@@ -12,7 +12,7 @@ import { cartes, ordre } from './classement.mjs'
 import { credits, dessin, legende, photo } from './photos.mjs'
 import { raison, vie } from './pourquoi.mjs'
 import { quotidien } from './quotidien.mjs'
-import { demander, preparerSoir, pret, prevenir, situer, suivi } from './moteur.mjs'
+import { demander, ebauche, preparerSoir, pret, prevenir, situer, suivi } from './moteur.mjs'
 import { dessiner, duree, echelle, tracer } from './trace.mjs'
 
 const $ = id => document.getElementById(id), ecran = nom => {
@@ -35,14 +35,26 @@ const gardes = favoris.tiroir(coffre), ecartes = ecart.corbeille(coffre), avis =
 const sauf = E => ecartes.pour(E).map(x => x.code).sort(), cleDe = E => [cle(E), ...sauf(E)].join() // les endroits écartés changent aussi le résultat
 let E, resultat = null, donnees = null, tour = 0
 const aller = (change, remplacer = false) => { const t = '#' + ecrire({ ...E, ...change }); if (t === location.hash) return afficher(); remplacer ? location.replace(t) : location.hash = t }
-pret.then(d => { donnees = d; for (const q of ['a', 'b']) poser[q].relancer(); situer(d.gares).catch(() => {}) })
+let complet = false // les données entières sont là
+ebauche.then(d => { donnees ??= d })
+pret.then(d => { donnees = d; complet = true; for (const q of ['a', 'b']) poser[q].relancer(); situer(d.gares).catch(() => {}) })
 
 /** Le moteur ne connaît que la dernière recherche faite, de clé `connue`. */
 let connue = null
+const question = E => ({ a: E.a, b: E.b, heure: E.heure, retour: E.retour ? E.soir : null, surface: E.surface, location: E.location, limites: { budget: limite(E, 'budget'), maxA: limite(E, 'maxA'), maxB: limite(E, 'maxB'), sauf: sauf(E) } })
 async function chercher(E) {
   await pret; if (E.retour) await preparerSoir()
   connue = cleDe(E)
-  return demander('chercher', { a: E.a, b: E.b, heure: E.heure, retour: E.retour ? E.soir : null, surface: E.surface, location: E.location, limites: { budget: limite(E, 'budget'), maxA: limite(E, 'maxA'), maxB: limite(E, 'maxB'), sauf: sauf(E) } }).catch(e => { connue = null; throw e })
+  return demander('chercher', question(E)).catch(e => { connue = null; throw e })
+}
+const tracesDe = (r, plus) => demander('tracer', { lieux: r.propositions.map(p => p.i), ...plus }).then(T => new Map(r.propositions.map((p, k) => [p.i, T[k]])))
+let brouillon = null // la dernière première réponse : { cle, p }
+/** Sur un réseau lent, une première réponse à `E` en attendant la complète (voir ebauche.mjs) ; null s'il n'y en a pas, ou si elle ne propose rien. */
+async function ebaucher(E) {
+  const c = cleDe(E); if (brouillon?.cle === c) return brouillon.p
+  if (!await ebauche || complet || E.retour) return null
+  const p = demander('chercher', { ...question(E), ebauche: true }).then(r => r.propositions.length ? { ...r, cle: c, provisoire: true, trajets: tracesDe(r, { ebauche: true }) } : null).catch(e => { console.warn(e); return null })
+  brouillon = { cle: c, p }; return p
 }
 /** Une question sur un lieu de la recherche `E`, refaite d'abord si une autre l'a remplacée dans le moteur. La réponse est dans une boîte : l'attendre ne retient pas la file. */
 function demanderLieu(E, type, d) {
@@ -56,8 +68,7 @@ function calculer(E) {
   const c = cleDe(E); if (memoire.has(c)) return memoire.get(c)
   const p = file.then(async () => {
     await rafraichir(); const r = await chercher(E)
-    const trajets = demander('tracer', { lieux: r.propositions.map(p => p.i) }).then(T => new Map(r.propositions.map((p, k) => [p.i, T[k]])))
-    return { ...r, trajets }
+    return { ...r, trajets: tracesDe(r) }
   })
   file = p.then(r => r.trajets).catch(() => {})
   memoire.set(c, p); p.catch(() => memoire.delete(c)); if (memoire.size > 12) memoire.delete(memoire.keys().next().value)
@@ -233,23 +244,42 @@ async function liste() {
   remplir($('resume'), h('span', {}, lien({ ecran: 'ou' }, lieuxDe(E))), h('span', {}, 'Loyers estimés pour ', lien({ ecran: 'budget' }, `${E.surface}\u00a0m²${E.budget === TOUT ? '' : `,\u00a0${euros(E.budget)}\u00a0au\u00a0plus`}`)))
   for (const b of document.querySelectorAll('[data-tri]')) b.setAttribute('aria-pressed', b.dataset.tri === E.tri)
   $('sens').classList.toggle('seul', !!E.seul); direSens()
-  $('liste').classList.add('vide'); const deja = resultat?.cle === cleDe(E) ? resultat : null
+  $('liste').classList.add('vide'); const cherchee = cleDe(E), deja = resultat?.cle === cherchee && !resultat.provisoire ? resultat : null
   if (!deja) { resultat = null; remplir($('cartes'), [0, 1, 2].map(() => h('li', { class: 'attente' }))); direAttente() }
-  try {
-    const r = deja ?? { ...await calculer(E), cle: cleDe(E) }, fiches = await credits; if (moi !== tour) return
-    resultat = r; remplir($('etat')); remplir($('suite')); direEcartes(); if (!r.propositions.length) { remplir($('sens')); remplir($('cartes')); vue = { C: [], T: new Map(), buts: [E.a, E.b].filter(Boolean), fiches, noms: nomsDe(E) }; montrerPlan(); return rien(r) }
+  const poser = async r => {
+    const fiches = await credits; if (moi !== tour) return
+    const avant = resultat?.provisoire && resultat; resultat = r; remplir($('etat')); remplir($('suite')); direEcartes(); if (!r.propositions.length) { remplir($('sens')); remplir($('cartes')); vue = { C: [], T: new Map(), buts: [E.a, E.b].filter(Boolean), fiches, noms: nomsDe(E) }; montrerPlan(); return rien(r) }
     const toutes = cartes(r.propositions, moment.tri, moment.seul), C = toutes.length > PREMIERS + 3 && deplie !== r.cle ? toutes.slice(0, PREMIERS) : toutes, max = echelle(toutes.flatMap(p => [p.a, p.b])), noms = nomsDe(E)
     const montrer = () => remplir($('cartes'), C.map((p, k) => carte(p, noms, fiches, k, true)))
     if (deja && !change && document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
       $('cartes').classList.add('trie'); const v = document.startViewTransition(montrer); v.finished.finally(() => $('cartes').classList.remove('trie')); await v.updateCallbackDone
-    } else montrer()
-    montree = moi_; $('liste').classList.remove('vide'); direSens(...premier = [r, C[0], () => montree === moi_, retenus(toutes, suite(r, toutes, C.length))])
-    performance.mark('resultat'); document.documentElement.dataset.duree = r.duree.toFixed(0)
-    const T = await r.trajets; if (moi !== tour) return
+    } else if (!avant) montrer(); else if (JSON.stringify(avant.vues) !== JSON.stringify(C)) enPlace(montrer)
+    r.vues = C; if (!r.provisoire) montree = moi_
+    $('liste').classList.remove('vide'); const combien = retenus(toutes, suite(r, toutes, C.length)); direSens(...premier = [r, C[0], () => resultat === r && moi === tour, r.provisoire ? 'Première réponse : le calcul complet arrive, quelques trajets peuvent encore raccourcir.' : combien])
+    performance.mark(r.provisoire ? 'provisoire' : 'complet'); if (!avant) performance.mark('resultat'); document.documentElement.dataset.duree = r.duree.toFixed(0)
+    const T = await r.trajets; if (moi !== tour || resultat !== r) return
     C.forEach((p, k) => $('cartes').children[k].querySelectorAll('.bras').forEach((e, j) => dessiner(e, T.get(p.i)[j], j ? p.b : p.a, max)))
+    if (r.provisoire) return
     performance.mark('traces'); vue = { C, toutes: C, T, buts: [E.a, E.b].filter(Boolean), fiches, noms }; montrerPlan(); import('./lieu.mjs'); import('./reglages.mjs')
     const autour = await alentours(); if (moi === tour) C.forEach((p, k) => annoncer($('cartes').children[k], etiquette(autour(p.i))))
-  } catch (e) { if (moi === tour) { console.warn(e); remplir($('cartes')); remplir($('etat'), h('p', { class: 'grand' }, PANNE)) } }
+  }
+  try {
+    if (deja) return await poser(deja)
+    const entiere = calculer(E); entiere.catch(() => {})
+    const r = enListe && await ebaucher(E); if (moi !== tour) return
+    if (r) { poser(r).catch(e => console.warn(e)); await entiere; if (moi !== tour) return; if (cleDe(E) !== cherchee) return liste() } // un endroit écarté entre-temps
+    await poser({ ...await entiere, cle: cleDe(E) })
+  } catch (e) {
+    if (moi !== tour) return
+    console.warn(e); if (resultat?.provisoire) return direSens(resultat, premier[1], premier[2], 'Le calcul complet n’a pas pu se charger : quelques trajets sont peut-être plus courts qu’indiqué.')
+    remplir($('cartes')); remplir($('etat'), h('p', { class: 'grand' }, PANNE))
+  }
+}
+/** Refait les cartes sans bouger ce que l'on regarde : la carte en haut de l'écran y reste, et le clavier garde la sienne. */
+function enPlace(montrer) {
+  const L = () => [...$('cartes').children], haut = li => li.getBoundingClientRect().top, vue = scrollY > 0 && L().find(li => li.getBoundingClientRect().bottom > 60), y = vue && haut(vue), tenue = document.activeElement?.closest('#cartes li')?.dataset.code
+  montrer(); const de = code => L().find(li => li.dataset.code === code), ici = vue && de(vue.dataset.code)
+  if (ici) scrollBy({ top: haut(ici) - y, behavior: 'instant' }); if (tenue) de(tenue)?.querySelector('a').focus({ preventScroll: true })
 }
 const PREMIERS = 12 // cartes montrées d'abord
 let deplie = null // la recherche dont on a demandé toutes les cartes
