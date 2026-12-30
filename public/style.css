@@ -46,7 +46,7 @@ main{display:none}[data-ecran=accueil] #accueil,[data-ecran=budget] #budget{disp
 .mur img{position:absolute;inset:0;transition:opacity .25s}
 .mur p{position:absolute;left:0;bottom:0;max-width:100%;background:#fff;padding:5px 8px 2px;line-height:1.1}
 .mur p .nom{display:block;font-size:20px;text-wrap:balance}.mur p b{font-size:15px}
-.mur .loin img{opacity:0}.mur .loin p{background:none;color:var(--gris)}.mur .loin b{font-weight:400}
+.mur .loin img{opacity:.28;filter:grayscale(1)}.mur .loin p{color:var(--gris)}.mur .loin b{font-weight:400}
 #combien{padding:16px var(--marge) 22px}
 #combien h1{font-size:17px;font-weight:600;margin-top:12px}
 .somme{color:var(--gris);display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;min-height:62px}.somme output{font-size:62px;line-height:1;color:var(--encre);white-space:nowrap}
