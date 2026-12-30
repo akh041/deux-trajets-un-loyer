@@ -20,6 +20,20 @@ export function entiers(M, total) {
   for (let k = 0, reste = total - r.reduce((s, x) => s + x, 0); k < reste; k++) r[o[k % o.length][1]]++
   return r
 }
+/**
+ * Un trajet station par station : [{ nom, change, pied, avance, ligne, type, minutes }], de « Chez vous » à « Au travail ». `change` : minutes sur place avant de monter ;
+ * `ligne` et `minutes` : ce qu'on y prend ; `pied` : ce qu'on marche ensuite, attente comprise ; `avance` : minutes gagnées sur l'heure voulue. Le tout fait la durée annoncée.
+ */
+export function pas(t) {
+  const M = morceaux(t), n = entiers(M, t.minutes), L = []; let ici = { nom: 'Chez vous' }
+  M.forEach((x, k) => {
+    const s = M[k + 1]
+    if (x.ligne) { L.push({ ...ici, ligne: x.ligne, type: x.type, minutes: n[k] }); ici = { nom: x.a } }
+    else if (s?.de === ici.nom) ici.change = n[k]
+    else { const avance = s || !t.etapes.length ? 0 : Math.max(0, n[k] - Math.ceil(t.marches[1] / 60)); L.push({ ...ici, pied: n[k] - avance, avance }); ici = { nom: s?.de ?? '' } }
+  })
+  return [...L, { nom: 'Au travail' }]
+}
 /** Échelle commune à des durées : une heure par côté, ou plus par quarts d'heure s'il le faut, pour qu'aucun trait ne sorte. */
 export const echelle = durees => Math.max(60, Math.ceil(Math.max(0, ...durees) / 15) * 15)
 
@@ -31,11 +45,11 @@ function maison() {
 }
 /** Dessine le trajet `t` dans le bras `e` ; `duree` est celle qu'on affiche (une moyenne si le retour compte), et la longueur du trait. */
 export function dessiner(e, t, duree, max) {
-  if (!t?.minutes) return
+  if (!t?.minutes || !(duree < Infinity)) return
   remplir(e, h('span', { style: `width:${100 * duree / max}%` }, morceaux(t).map(x => h('i', { class: !x.ligne && 'w', style: `flex-grow:${x.m.toFixed(2)}${x.ligne ? `;background:${couleur(x)}` : ''}` }))))
 }
 /** « 48 min », « 1 h 05 ». */
-export const duree = m => m < 60 ? `${m}\u00a0min` : `${Math.floor(m / 60)}\u00a0h${m % 60 ? `\u00a0${String(m % 60).padStart(2, '0')}` : ''}`
+export const duree = m => m === Infinity ? 'Aucun trajet' : m < 60 ? `${m}\u00a0min` : `${Math.floor(m / 60)}\u00a0h${m % 60 ? `\u00a0${String(m % 60).padStart(2, '0')}` : ''}`
 /** Le tracé vide d'un lieu : durées et noms écrits tout de suite, traits à `dessiner` ensuite, sans que rien ne bouge. */
 export const tracer = ({ a, b }, noms) => h('div', { class: 'trace' },
   h('div', { class: 'bras g', 'aria-hidden': 'true' }), h('div', { class: 'bras', 'aria-hidden': 'true' }), h('span', { class: 'chez', 'aria-hidden': 'true' }, maison()),

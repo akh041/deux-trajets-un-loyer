@@ -9,7 +9,7 @@
 <link rel="icon" href="icone.svg" type="image/svg+xml">
 <script>
 // L'écran demandé par le lien, avant le premier affichage : l'accueil n'apparaît pas en passant.
-{ const p = new URLSearchParams(location.hash.slice(1)); document.documentElement.dataset.ecran = !p.get('a') || !p.get('b') || p.get('e') === 'ou' ? 'accueil' : p.get('e') === 'budget' ? 'budget' : 'liste' }
+{ const p = new URLSearchParams(location.hash.slice(1)); document.documentElement.dataset.ecran = !p.get('a') || !p.get('b') || p.get('e') === 'ou' ? 'accueil' : p.get('e') === 'budget' ? 'budget' : p.has('v') ? 'lieu' : 'liste' }
 </script>
 <link rel="preload" href="polices/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="polices/schibsted.woff2" as="font" type="font/woff2" crossorigin>
@@ -85,11 +85,12 @@
   <p class="sens" id="sens"></p>
   <div id="etat" role="status"></div>
   <ol class="grille" id="cartes"></ol>
-  <footer>
+</main>
+<main id="lieu"></main>
+<footer>
     <p><a href="methode.html">D’où viennent ces chiffres</a></p>
     <p>Horaires : <a href="https://prim.iledefrance-mobilites.fr/">Île-de-France Mobilités</a> (Licence Mobilités). Retards : Autorité de régulation des transports, 2025. Rues : <a href="https://www.openstreetmap.org/copyright">© contributeurs OpenStreetMap</a> (ODbL). Loyers : Estimations ANIL, à partir des données du Groupe SeLoger et de leboncoin, 2025, écarts entre quartiers de Paris d’après l’OLAP, 2025, ramenés à octobre 2026 par l’indice des loyers (Source : Insee). Population : Source : Insee, Filosofi 2021. Adresses : IGN.</p>
     <p>Le calcul se fait sur votre appareil. Seul le texte tapé dans les champs d’adresse part, chez l’IGN, pour être situé.</p>
-  </footer>
-</main>
+</footer>
 </body>
 </html>

@@ -1,4 +1,4 @@
-// La page : trois écrans, choisis par le lien. Tout changement passe par `location.hash`, donc le bouton Retour marche partout.
+// La page : quatre écrans, choisis par le lien. Tout changement passe par `location.hash`, donc le bouton Retour marche partout.
 import { h, remplir } from './dom.mjs'
 import { brancher } from './adresse.mjs'
 import * as carnet from './carnet.mjs'
@@ -19,14 +19,25 @@ let E, resultat = null, donnees = null, tour = 0
 const aller = (change, remplacer = false) => { const t = '#' + ecrire({ ...E, ...change }); if (t === location.hash) return afficher(); remplacer ? location.replace(t) : location.hash = t }
 pret.then(d => { donnees = d })
 
+/** Le moteur ne connaît que la dernière recherche faite, de clé `connue`. */
+let connue = null
+async function chercher(E) {
+  await pret; if (E.retour) await preparerSoir()
+  connue = cle(E)
+  return demander('chercher', { a: E.a, b: E.b, heure: E.heure, retour: E.retour ? E.soir : null, critere: E.critere, surface: E.surface, location: E.location, ajustement: 1 + E.calage / 100, limites: { budget: limite(E, 'budget'), maxA: limite(E, 'maxA'), maxB: limite(E, 'maxB') } }).catch(e => { connue = null; throw e })
+}
+/** Une question sur un lieu de la recherche `E`, refaite d'abord si une autre l'a remplacée dans le moteur. La réponse est dans une boîte : l'attendre ne retient pas la file. */
+function demanderLieu(E, type, d) {
+  const p = file.then(async () => { if (connue !== cle(E)) await chercher(E); return { reponse: demander(type, d) } })
+  file = p.catch(() => {}); return p.then(x => x.reponse)
+}
 /** Résultats du moteur, gardés pour les dernières recherches : revenir en arrière ne recalcule rien. */
 const memoire = new Map()
 let file = Promise.resolve() // une recherche à la fois, tracés compris : le moteur ne connaît que la dernière
 function calculer(E) {
   const c = cle(E); if (memoire.has(c)) return memoire.get(c)
   const p = file.then(async () => {
-    await pret; if (E.retour) await preparerSoir()
-    const r = await demander('chercher', { a: E.a, b: E.b, heure: E.heure, retour: E.retour ? E.soir : null, critere: E.critere, surface: E.surface, location: E.location, ajustement: 1 + E.calage / 100, limites: { budget: limite(E, 'budget'), maxA: limite(E, 'maxA'), maxB: limite(E, 'maxB') } })
+    const r = await chercher(E)
     const trajets = demander('tracer', { lieux: r.propositions.map(p => p.i) }).then(T => new Map(r.propositions.map((p, k) => [p.i, T[k]])))
     return { ...r, trajets }
   })
@@ -99,8 +110,19 @@ const SENS = { moins: 'Du loyer le plus bas au plus haut.', equilibre: 'Plus che
 const PANNE = 'Les horaires et les loyers ne se chargent pas. Vérifiez votre connexion, puis rechargez la page.'
 for (const b of document.querySelectorAll('[data-tri]')) b.addEventListener('click', () => aller({ tri: b.dataset.tri }, true))
 const lien = (change, texte) => h('a', { href: '#' + ecrire({ ...E, i: null, ...change }) }, texte)
+let montree = null, hauteur = 0, choisie = null, venu = false // la liste à l'écran (son lien), sa position, la carte ouverte, et si l'on vient d'elle
+const carteDe = i => document.querySelector(`#cartes li[data-i="${i}"]`)
+/** Passe d'un écran à l'autre ; la photo de la carte `li` devient celle de la page, ou l'inverse. */
+function glisser(li, change) {
+  const im = li?.querySelector('.im')
+  if (!im || !document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) return change()
+  im.style.viewTransitionName = 'photo'
+  document.startViewTransition(change).finished.finally(() => { im.style.viewTransitionName = '' })
+}
 async function liste() {
-  ecran('liste'); const moi = ++tour, moment = E
+  const moi = ++tour, moment = E, moi_ = ecrire(E); document.title = TITRE
+  if (montree === moi_) { const li = carteDe(choisie); return glisser(document.documentElement.dataset.ecran === 'lieu' ? li : null, () => { ecran('liste'); scrollTo(0, hauteur); li?.querySelector('a').focus({ preventScroll: true }) }) }
+  const change = document.documentElement.dataset.ecran !== 'liste'; montree = null; ecran('liste'); if (change) scrollTo(0, 0)
   remplir($('resume'), h('span', {}, lien({ ecran: 'ou' }, E.a.la === E.b.la && E.a.lo === E.b.lo ? court(E.a) : [court(E.a), ' et ', court(E.b)].join(''))), h('span', {}, 'Loyers estimés pour ', lien({ ecran: 'budget' }, `${E.surface}\u00a0m²${E.budget === TOUT ? '' : `, ${euros(E.budget)} au plus`}`)))
   for (const b of document.querySelectorAll('[data-tri]')) b.setAttribute('aria-pressed', b.dataset.tri === E.tri)
   $('sens').textContent = SENS[E.tri]
@@ -111,16 +133,19 @@ async function liste() {
     resultat = r; remplir($('etat')); if (!r.propositions.length) { remplir($('cartes')); return rien(r) }
     const C = cartes(r.propositions, moment.tri), max = echelle(C.flatMap(p => [p.a, p.b])), noms = [court(E.a), court(E.b)]
     const montrer = () => remplir($('cartes'), C.map((p, k) => carte(p, noms, fiches, k)))
-    if (deja && document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) await document.startViewTransition(montrer).updateCallbackDone; else montrer()
+    if (deja && !change && document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+      $('cartes').classList.add('trie'); const v = document.startViewTransition(montrer); v.finished.finally(() => $('cartes').classList.remove('trie')); await v.updateCallbackDone
+    } else montrer()
+    montree = moi_
     performance.mark('resultat'); document.documentElement.dataset.duree = r.duree.toFixed(0)
     const T = await r.trajets; if (moi !== tour) return
     C.forEach((p, k) => $('cartes').children[k].querySelectorAll('.bras').forEach((e, j) => dessiner(e, T.get(p.i)[j], j ? p.b : p.a, max)))
-    performance.mark('traces')
+    performance.mark('traces'); import('./lieu.mjs')
   } catch (e) { if (moi === tour) { console.warn(e); remplir($('cartes')); remplir($('etat'), h('p', { class: 'grand' }, PANNE)) } }
 }
 function direAttente() { if (document.documentElement.dataset.ecran === 'liste' && !resultat) remplir($('etat'), h('p', {}, suivi.part < 1 ? `Chargement des horaires, ${Math.round(suivi.part * 100)}\u00a0%` : 'Calcul de vos trajets…')) }
 suivi.change = direAttente
-const carte = (p, noms, fiches, k) => h('li', { style: `view-transition-name:c${p.code}` }, h('a', { class: 'carte', href: '#' + ecrire({ ...E, i: p.i }) },
+const carte = (p, noms, fiches, k) => h('li', { 'data-i': p.i, style: `--n:c${p.code}` }, h('a', { class: 'carte', href: '#' + ecrire({ ...E, i: p.i }) },
   h('div', { class: 'im' }, fiches[p.code] ? photo(p.code, '(max-width:899px) 200px, (min-width:1200px) 760px, 60vw', k < 2) : dessin(p.code, donnees), p.mot && h('span', { class: 'mot' }, p.mot)),
   h('h2', { class: 'nom' }, p.commune), h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ' par mois'), tracer(p, noms)))
 
@@ -136,11 +161,31 @@ function rien(r) {
   remplir($('etat'), h('p', { class: 'grand' }, 'Rien ne tient dans ces limites.'), h('div', { class: 'pistes' }, pistes.map(([t, c]) => h('a', { class: 'bouton', href: '#' + ecrire({ ...E, i: null, ...c }) }, t))))
 }
 
+// --- Un lieu
+const TITRE = document.title
+async function lieu() {
+  const moi = ++tour, moment = E, li = venu ? carteDe(E.i) : null, retour = h('a', { class: 'retour', href: '#' + ecrire({ ...E, i: null }) }, 'Retour')
+  if (venu) retour.addEventListener('click', e => { e.preventDefault(); history.back() })
+  if (!li) { ecran('lieu'); scrollTo(0, 0); remplir($('lieu'), h('div', { class: 'grande' }, retour), h('p', { class: 'corps', role: 'status' }, 'Calcul de vos trajets…')) }
+  try {
+    const [M, r, fiches] = await Promise.all([import('./lieu.mjs'), calculer(E), credits]); if (moi !== tour) return
+    if (!donnees.lieux.includes(E.i)) return aller({ i: null }, true) // un ancien lien vers un endroit disparu des données
+    const p = r.propositions.find(q => q.i === E.i), d = p ? { lieu: p, trajets: (await r.trajets).get(E.i) } : await demanderLieu(E, 'detailler', { i: E.i }); if (moi !== tour) return
+    const page = M.page({ E, ...d, fiche: fiches[d.lieu.code], donnees, retour })
+    glisser(li, () => { ecran('lieu'); scrollTo(0, 0); remplir($('lieu'), page.contenu); document.title = `${d.lieu.commune}, ${TITRE}`; $('lieu').querySelector('h1').focus({ preventScroll: true }) })
+    performance.mark('lieu')
+    const J = await demanderLieu(moment, 'rejouer', { lieux: [moment.i] }).catch(e => { console.warn(e); return null }); if (moi === tour) page.retards(J?.[0])
+  } catch (e) { if (moi === tour) { console.warn(e); ecran('lieu'); remplir($('lieu'), h('div', { class: 'grande' }, retour), h('p', { class: 'corps', role: 'status' }, PANNE)) } }
+}
+
+history.scrollRestoration = 'manual' // la liste garde sa place elle-même, quand on revient d'un lieu
 function afficher() {
   const vide = location.hash.length < 2, avant = document.documentElement.dataset.ecran, defaut = neuve()
+  if (montree && avant === 'liste') hauteur = scrollY
   E = vide ? gardee() ?? defaut : lire(location.hash.slice(1))
-  vide || E.ecran === 'ou' || !E.a || !E.b ? accueil() : E.ecran === 'budget' ? budget() : liste()
-  if (avant !== document.documentElement.dataset.ecran) scrollTo(0, 0)
+  venu = avant === 'liste' && montree === ecrire({ ...E, i: null }); if (E.i !== null) choisie = E.i
+  vide || E.ecran === 'ou' || !E.a || !E.b ? accueil() : E.ecran === 'budget' ? budget() : E.i !== null ? lieu() : liste()
+  if (['accueil', 'budget'].includes(document.documentElement.dataset.ecran) && avant !== document.documentElement.dataset.ecran) { scrollTo(0, 0); document.title = TITRE }
 }
 addEventListener('hashchange', afficher)
 afficher()
