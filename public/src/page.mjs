@@ -177,10 +177,10 @@ function communes(E, r, tri) {
 function direAttente() { if (surListe() && !resultat) remplir($('etat'), h('p', {}, suivi.part < 1 ? `Chargement des horaires, ${Math.round(suivi.part * 100)}\u00a0%` : 'Calcul de vos trajets…')) }
 suivi.change = direAttente
 /** À Paris, un arrondissement a plusieurs loyers : la station dit lequel on montre. */
-const quartier = p => p.code.startsWith('751') && p.repere?.nom && h('small', {}, ' ', p.repere.nom)
+const quartier = p => p.code.startsWith('751') && p.repere?.nom ? [' ', h('small', {}, p.repere.nom)] : []
 const carte = (p, noms, fiches, k) => h('li', { 'data-i': p.i, style: `--n:c${p.code}` }, h('a', { class: 'carte', href: '#' + ecrire({ ...E, i: p.i }) },
   h('div', { class: 'im' }, fiches[p.code] ? photo(p.code, '(max-width:899px) 200px, (min-width:1200px) 760px, 60vw', k < 2) : [dessin(p.code, donnees), legende()], p.mot && h('span', { class: 'mot' }, p.mot)),
-  h('h2', { class: 'nom' }, p.commune, quartier(p)), h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ' par mois'), tracer(p, noms)))
+  h('h2', { class: 'nom' }, p.commune.replace(/^(Paris) /, '$1\u00a0'), ...quartier(p)), h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ' par mois'), tracer(p, noms)))
 
 /** Aucun lieu ne tient dans les limites : dire laquelle desserrer, et de combien. */
 function rien(r) {
@@ -200,7 +200,7 @@ async function montrerPlan() {
   const v = vue; if (!v || posee === v || !(ordi.matches ? surListe() : document.documentElement.dataset.ecran === 'carte')) return
   posee = v; $('plan').classList.remove('panne')
   remplir($('fil'), v.C.map(p => h('li', { 'data-i': p.i }, h('a', { href: '#' + ecrire({ ...E, ecran: 'carte', i: p.i }) }, v.fiches[p.code] ? photo(p.code, '110px') : dessin(p.code, donnees),
-    h('div', {}, h('h2', { class: p.commune.length > 14 ? 'nom long' : 'nom' }, p.commune, quartier(p)), h('p', {}, h('b', {}, euros(p.loyer)), ' par mois'), [p.a, p.b].map((d, k) => h('p', { class: 'vers' }, h('b', {}, duree(d)), ' ', v.noms[k])))))))
+    h('div', {}, h('h2', { class: p.commune.length > 14 ? 'nom long' : 'nom' }, p.commune.replace(/^(Paris) /, '$1\u00a0'), ...quartier(p)), h('p', {}, h('b', {}, euros(p.loyer)), ' par mois'), [p.a, p.b].map((d, k) => h('p', { class: 'vers' }, h('b', {}, duree(d)), ' ', v.noms[k])))))))
   $('fil').scrollLeft = 0; if (v.C.length) suivre(v.C[0].i); else suivie = null
   try {
     const { Carte } = await import('./carte.mjs'), c = await (plan ??= Carte.creer($('carte'), { auClic: i => suivre(i, true) })); if (posee !== v) return

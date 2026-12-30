@@ -11,7 +11,7 @@
 // L'écran demandé par le lien, avant le premier affichage : l'accueil n'apparaît pas en passant.
 { const p = new URLSearchParams(location.hash.slice(1)); document.documentElement.dataset.ecran = !p.get('a') || !p.get('b') || p.get('e') === 'ou' ? 'accueil' : p.get('e') === 'budget' ? 'budget' : p.has('v') ? 'lieu' : ['carte', 'annonces'].find(e => e === p.get('e')) ?? 'liste' }
 // La photo d'accueil part tout de suite si on l'affiche. Un lien vers une liste ne la charge pas (`loading="lazy"`, plus bas).
-if (document.documentElement.dataset.ecran === 'accueil') document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', imageSrcset: 'photos/94079-m.webp 600w, photos/94079.webp 1200w, photos/94079-g.webp 1920w', imageSizes: '100vw', fetchPriority: 'high' }))
+if (document.documentElement.dataset.ecran === 'accueil') document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', imageSrcset: 'photos/95257-m.webp 600w, photos/95257.webp 1200w, photos/95257-g.webp 1920w', imageSizes: '100vw', fetchPriority: 'high' }))
 </script>
 <link rel="preload" href="polices/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="polices/schibsted.woff2" as="font" type="font/woff2" crossorigin>
@@ -45,13 +45,13 @@ if (document.documentElement.dataset.ecran === 'accueil') document.head.append(O
 <body>
 <main id="accueil">
   <div class="vue">
-    <img src="photos/94079.webp" srcset="photos/94079-m.webp 600w, photos/94079.webp 1200w, photos/94079-g.webp 1920w" sizes="100vw" width="1200" height="800" alt="Le centre de Villiers-sur-Marne, vu d’en haut" loading="lazy" fetchpriority="high">
-    <p class="credit"><a href="https://commons.wikimedia.org/wiki/File:Place_R%C3%A9moiville.jpg">Villiers-sur-Marne, photo Hobbes0</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></p>
+    <img src="photos/95257.webp" srcset="photos/95257-m.webp 600w, photos/95257.webp 1200w, photos/95257-g.webp 1920w" sizes="100vw" width="1200" height="800" alt="Des maisons sur le coteau de La Frette-sur-Seine, au bord de la Seine" loading="lazy" fetchpriority="high">
+    <p class="credit"><a href="https://commons.wikimedia.org/wiki/File:La_Frette_sur_Seine_P1090690.JPG">La Frette-sur-Seine, photo Pline</a>, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a></p>
     <p class="marque">Deux trajets, un loyer</p>
     <h1 class="nom"><span>Où habiter à deux,</span> <span class="suite"><span>près de vos</span> <span>deux boulots&nbsp;?</span></span></h1>
   </div>
   <form id="ou" autocomplete="off">
-    <p class="ici">Des endroits où louer en Île-de-France, avec le loyer et vos deux trajets.</p>
+    <p class="ici">Des endroits où louer en <span style="white-space:nowrap">Île-de-France</span>, avec le loyer et vos deux trajets.</p>
     <div class="deux">
       <div class="champ"><label for="a">Vous travaillez à</label>
         <input id="a" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="liste-a" placeholder="Adresse ou gare" spellcheck="false" enterkeyhint="next">
