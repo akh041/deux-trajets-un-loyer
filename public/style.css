@@ -69,7 +69,7 @@ main{display:none}[data-ecran=accueil] #accueil,[data-ecran=budget] #budget{disp
 .ou{margin-top:8px;font-size:17px;font-weight:400;line-height:1.45}.ou span{display:block;text-wrap:pretty}.ou a{font-weight:600}
 .tri{display:flex;gap:22px;padding:6px var(--marge) 0;white-space:nowrap}
 .tri button{padding:12px 0 9px;color:var(--gris);cursor:pointer}.tri button[aria-pressed=true]{color:var(--encre);font-weight:700;box-shadow:inset 0 -4px var(--vert)}
-.sens{padding:12px var(--marge) 16px;font-size:16px;color:var(--gris)}
+.sens{padding:12px var(--marge) 16px;font-size:16px;color:var(--gris);min-height:calc(6em + 28px)}.sens b{color:var(--encre)}
 #etat{padding:0 var(--marge)}#etat p{margin-bottom:16px}#etat .grand{font-size:22px;font-weight:700;line-height:1.25}.pistes{display:grid;gap:12px;max-width:460px;margin-bottom:48px}
 .grille li{margin-bottom:46px}.trie li{view-transition-name:var(--n)}.carte{display:block;text-decoration:none}
 .im{position:relative;height:300px;background:var(--zinc)}.attente{height:300px;background:var(--zinc)}
@@ -118,6 +118,13 @@ dialog .crans{margin-top:14px}dialog .crans:last-of-type{grid-template-columns:4
 /* Le cœur : un carré blanc de plus dans la photo */
 .grille li,#gardes li{position:relative}.coeur{cursor:pointer}.coeur svg{width:26px;height:26px;fill:none;stroke:var(--encre);stroke-width:2;flex:none}.coeur[aria-pressed=true] svg{fill:var(--vert);stroke:var(--vert);animation:battre .3s ease-out}@keyframes battre{50%{transform:scale(1.25)}}
 .coeur:not(.second){position:absolute;right:0;top:0;width:54px;height:54px;background:#fff;display:grid;place-items:center}.coeur:hover svg{stroke:var(--vert)}
+/* Écarter : une croix à côté du cœur, et ce qui remplace l'endroit écarté */
+.croix{position:absolute;right:54px;top:0;width:54px;height:54px;background:linear-gradient(45deg,transparent calc(50% - 1px),var(--encre) 0 calc(50% + 1px),transparent 0) 50%/20px 20px no-repeat,linear-gradient(-45deg,transparent calc(50% - 1px),var(--encre) 0 calc(50% + 1px),transparent 0) 50%/20px 20px no-repeat,#fff;cursor:pointer}.croix:hover{background-color:var(--zinc)}
+.grille .mot{max-width:calc(100% - 118px)}
+.parti>:not(.adieu){display:none!important}.grille .adieu{padding:24px min(var(--marge),24px);background:var(--zinc)}.adieu:focus{outline:0}.adieu .grand{font-size:20px;font-weight:700;line-height:1.25}
+.raisons{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 8px}.raisons button{min-height:48px;padding:0 16px;background:#fff;border:2px solid var(--encre);font-size:17px;font-weight:700;cursor:pointer}.raisons button[aria-pressed=true]{background:var(--encre);color:#fff}
+.gestes{display:flex;flex-wrap:wrap;gap:0 24px}.lien{min-height:48px;font-size:17px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.ecart{padding-top:8px}.ecart .adieu{padding-top:12px}
+#ecartes{padding:0 var(--marge) 40px}#ecartes .plus{margin-top:0}#ecartes li{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;border-top:1px solid var(--zinc)}#ecartes li span{color:var(--gris)}#ecartes li button{margin-left:auto}
 .seconds{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.second{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;border:2px solid var(--encre);font-weight:700;font-size:18px;cursor:pointer}.second:hover{background:var(--zinc)}
 .envoi:not(:empty){padding-top:12px}
 
@@ -159,7 +166,7 @@ footer{padding:28px var(--marge) 48px;font-size:15px;color:var(--gris)}footer p{
 
 @media(max-width:899px){
  [data-ecran=liste] .bas,[data-ecran=carte] .bas,[data-ecran=annonces] .bas,[data-ecran=favoris] .bas{display:grid}[data-ecran=liste] footer,[data-ecran=annonces] footer,[data-ecran=favoris] footer{padding-bottom:120px}
- [data-ecran=carte] body>footer,[data-ecran=carte] .haut,[data-ecran=carte] .sens,[data-ecran=carte] #cartes,[data-ecran=carte] #suite{display:none}
+ [data-ecran=carte] body>footer,[data-ecran=carte] .haut,[data-ecran=carte] .sens,[data-ecran=carte] #cartes,[data-ecran=carte] #suite,[data-ecran=carte] #ecartes{display:none}
  [data-ecran=carte] #liste{flex-direction:column;height:calc(100dvh - 56px - env(safe-area-inset-bottom))}[data-ecran=carte] #plan{display:block;flex:1}[data-ecran=carte] #liste.vide #plan{display:none}[data-ecran=carte] #etat:not(:empty){padding-top:24px}
 }
 @media(min-width:900px){
@@ -180,7 +187,7 @@ footer{padding:28px var(--marge) 48px;font-size:15px;color:var(--gris)}footer p{
  #installer{padding:0}#gardes{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:52px 28px;align-content:start;padding:36px 0 60px}#gardes li{margin:0;grid-column:auto}#gardes li:only-child{grid-column:1/-1}#gardes .im{height:250px}#gardes .carte .nom{font-size:58px}
  .saisir{position:sticky;top:0;align-self:start;padding:28px 0 40px}.saisir h1{font-size:84px}#suivies{padding:36px 0 60px}#suivies .im{height:300px}#suivies .carte .nom{font-size:72px}.adresse,.dits{padding-left:0;padding-right:0}#suivies .plus{margin-left:0;margin-right:0}#suivies .plus div{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}#suivies .trajet+.trajet{margin-top:12px}
  .grille{display:grid;grid-template-columns:1fr 1fr;gap:56px 28px;padding:0 var(--droite) 80px var(--marge);align-content:start}
- #suite{padding:0 var(--droite) 72px var(--marge)}
+ #suite{padding:0 var(--droite) 40px var(--marge)}#ecartes{padding:0 var(--droite) 72px var(--marge)}
  .grille li{margin:0;grid-column:1/-1}.im,.attente{height:min(440px,52dvh)}
  .carte .nom{padding-left:0;font-size:96px}.loyer{padding-left:0;padding-right:0}.trace{margin:0}.mot{padding-left:14px}
  #lieu .grande{height:56dvh;min-height:380px}#lieu h1{font-size:min(168px,12vw);grid-column:1/-1;justify-self:start}

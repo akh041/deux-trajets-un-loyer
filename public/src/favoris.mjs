@@ -13,11 +13,17 @@ export function lireFavoris(texte) {
 export const ecrireFavoris = L => L.map(f => `${f.code}.${f.i}`).join('-')
 export const memes = (L, M) => L.length === M.length && L.every(f => M.some(g => g.code === f.code))
 
-/** Le tiroir de l'appareil. `coffre` rend le stockage du navigateur ; s'il refuse, les favoris durent le temps de la visite. */
-export function tiroir(coffre) {
+/** Une liste gardée sur l'appareil. `coffre` rend le stockage du navigateur ; s'il refuse, elle dure le temps de la visite. */
+export function ranger(coffre, cle, { lire, ecrire }) {
   let secours = []
-  const tous = () => { try { const t = coffre().getItem(CLE); return t === null ? secours : lireFavoris(t) } catch { return secours } }
-  const ecrire = L => { secours = L.slice(0, FAVORIS_MAX); try { coffre().setItem(CLE, ecrireFavoris(secours)) } catch {} }
+  return {
+    tous() { try { const t = coffre().getItem(cle); return t === null ? secours : lire(t) } catch { return secours } },
+    ecrire(L) { secours = L; try { coffre().setItem(cle, ecrire(L)) } catch {} }
+  }
+}
+/** Le tiroir des favoris. */
+export function tiroir(coffre) {
+  const { tous, ecrire: noter } = ranger(coffre, CLE, { lire: lireFavoris, ecrire: ecrireFavoris }), ecrire = L => noter(L.slice(0, FAVORIS_MAX))
   const a = code => tous().some(f => f.code === code)
   return {
     tous, a,

@@ -29,12 +29,13 @@ export class Recherche extends Trajets {
    * Compromis entre deux tableaux de trajets et le loyer, sous des plafonds facultatifs (minutes, €/mois). `pire` : durées soumises aux plafonds, si ce ne sont pas celles que l'on compare (voir `journee`).
    * Les lieux `rares` ne sont comparés que s'il n'y en a pas d'autres : sinon, un lieu où presque rien ne se loue en battrait d'autres où l'on peut vraiment s'installer. `ecartes` : leur nombre ; `aussi` : ceux que rien ne bat, à montrer à part.
    * Chaque commune du front est proposée, avec son meilleur lieu pour chacun des ordres de la liste : aucune commune que rien ne bat ne manque.
+   * `sauf` : codes des communes que l'on a écartées ; elles ne battent plus rien, et celles qu'elles battaient reviennent.
    * `minute` : ce que vaut une minute pour A et pour B, en €/mois. `visite` : le lieu à visiter d'abord et le suivant (voir `visiter`), lieux du front au lieu de rangs ; tous deux sont proposés, le suivant parfois dans les `jumeaux` d'une autre fiche.
    * `seul` : une seule personne, `b` ne contient que des zéros ; les communes que peu d'autres battent sont alors proposées aussi (voir `premieres`).
    * `hauts` : voir `loyers`. Si le premier dépasse ainsi le budget, `visite.risque` vaut { loyer, sur } : ce loyer plus haut, et le meilleur des lieux possibles qui resterait dans le budget (null s'il n'y en a pas). Il peut manquer au front, battu par un lieu qui n'est peut-être pas dans le budget.
    */
-  comparer(a, b, mois, { maxA = Infinity, maxB = Infinity, budget = Infinity } = {}, pire = { a, b }, rares = null, minute = { a: MINUTE, b: MINUTE }, hauts = mois, seul = false) {
-    const tous = this.louables.filter(i => pire.a[i] <= maxA && pire.b[i] <= maxB && mois[i] <= budget && a[i] < Infinity && b[i] < Infinity), courants = rares ? tous.filter(i => !rares[i]) : tous, ok = courants.length ? courants : tous
+  comparer(a, b, mois, { maxA = Infinity, maxB = Infinity, budget = Infinity, sauf } = {}, pire = { a, b }, rares = null, minute = { a: MINUTE, b: MINUTE }, hauts = mois, seul = false) {
+    const tous = this.louables.filter(i => pire.a[i] <= maxA && pire.b[i] <= maxB && mois[i] <= budget && a[i] < Infinity && b[i] < Infinity && !this.ecarte(i, sauf)), courants = rares ? tous.filter(i => !rares[i]) : tous, ok = courants.length ? courants : tous
     const F = front(a, b, mois, this.lieux.locataires, ok), aussi = ok.length < tous.length ? front(a, b, mois, this.lieux.locataires, tous.filter(i => rares[i])).filter(p => !battants(F, p).length) : [], code = p => this.lieux.communes[this.lieux.commune[p.i]].code, endroit = p => `${code(p)}|${this.repere(this.lieu(p.i))?.nom}`
     const V = visiter(F, minute, endroit), tetes = parCommune(F, code, seul), choisis = choisir(F, code, 15 + tetes.length, undefined, V ? [...tetes, V.premier, V.second].filter(j => j !== null) : []), { regret } = choisis
     const etiquettes = F.length ? Object.fromEntries(Object.entries(extremes(F)).map(([nom, j]) => [nom, F[j].i])) : {}
@@ -50,6 +51,8 @@ export class Recherche extends Trajets {
     }
     return { possibles: ok.length, lieux: ok, ecartes: tous.length - ok.length, aussi, front: F, regret, etiquettes, visite, propositions: choix.sort((p, q) => p.l - q.l || (q.i === etiquettes.cher) - (p.i === etiquettes.cher)).map(p => chiffrer(F, p)) } // à loyer égal, le lieu titré « le moins cher » d'abord
   }
+  /** La commune du lieu `i` est-elle parmi celles que l'on a écartées ? */
+  ecarte(i, sauf) { return !!sauf?.length && sauf.includes(this.lieux.communes[this.lieux.commune[i]].code) }
   /** Le loyer qui s'écarte le plus de celui du lieu `i` à moins de 500 m, s'il s'en écarte d'au moins 15 % : { l, commune }, sinon null. Les loyers changent d'un coup à la limite d'une zone ; dans la rue, non. */
   aCote(i, mois) {
     const { est, nord, commune, communes } = this.lieux; let r = null, d = Math.log(1.15)
@@ -135,18 +138,18 @@ export class Recherche extends Trajets {
     return r
   }
   /** Quand rien n'est possible : pour chaque plafond, la plus petite valeur qui suffirait sans toucher aux deux autres (null : aucune) ; `ensemble` : les trois valeurs du lieu qui dépasse le moins, en proportion. Les lieux `rares` ne comptent que si aucun autre n'est joignable. */
-  debloquer(a, b, mois, { maxA = Infinity, maxB = Infinity, budget = Infinity } = {}, rares = null) {
+  debloquer(a, b, mois, { maxA = Infinity, maxB = Infinity, budget = Infinity, sauf } = {}, rares = null) {
     const r = { maxA: Infinity, maxB: Infinity, budget: Infinity }
     let ensemble = null, pire = Infinity
     for (const i of this.louables) {
-      if (rares?.[i]) continue
+      if (rares?.[i] || this.ecarte(i, sauf)) continue
       if (b[i] <= maxB && mois[i] <= budget && a[i] < r.maxA && b[i] < Infinity) r.maxA = a[i]
       if (a[i] <= maxA && mois[i] <= budget && b[i] < r.maxB && a[i] < Infinity) r.maxB = b[i]
       if (a[i] <= maxA && b[i] <= maxB && a[i] < Infinity && b[i] < Infinity && mois[i] < r.budget) r.budget = mois[i]
       const e = Math.max(a[i] / maxA, b[i] / maxB, mois[i] / budget)
       if (e < pire && a[i] < Infinity && b[i] < Infinity) { pire = e; ensemble = { maxA: a[i], maxB: b[i], budget: mois[i] } }
     }
-    if (rares && !ensemble) return this.debloquer(a, b, mois, { maxA, maxB, budget })
+    if (rares && !ensemble) return this.debloquer(a, b, mois, { maxA, maxB, budget, sauf })
     for (const k in r) if (r[k] === Infinity) r[k] = null
     return { ...r, ensemble }
   }

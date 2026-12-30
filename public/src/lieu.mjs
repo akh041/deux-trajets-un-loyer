@@ -80,8 +80,8 @@ function loyerEnDetail(p, E) {
     voisines && ' Peu d’annonces ici : elle s’appuie sur les communes voisines.', p.commune.startsWith('Paris ') && ` À Paris, un site de location affiche ${pc(PARIS.de)} à ${pc(PARIS.a)}\u00a0% de plus.`, ' ', h('a', { href: 'methode.html' }, 'Comment c’est calculé'))
 }
 
-/** `lieu`, `trajets` : réponses du moteur pour l'aller ; `fiche` : crédit de la photo s'il y en a une ; `retour` : le lien vers la liste ; `garder` : le bouton du cœur, `envoyer(dire)` : envoie ce lieu et dit la suite dans l'élément `dire`. Rend { contenu, retards(bilan) }, à appeler quand le bilan des jours rejoués arrive. */
-export function page({ E, lieu: p, trajets: T, fiche, autour, donnees, retour, garder, envoyer }) {
+/** `lieu`, `trajets` : réponses du moteur pour l'aller ; `fiche` : crédit de la photo s'il y en a une ; `retour` : le lien vers la liste ; `garder` : le bouton du cœur, `ecart` : de quoi l'écarter, `envoyer(dire)` : envoie ce lieu et dit la suite dans l'élément `dire`. Rend { contenu, retards(bilan) }, à appeler quand le bilan des jours rejoués arrive. */
+export function page({ E, lieu: p, trajets: T, fiche, autour, donnees, retour, garder, ecart, envoyer }) {
   const dire = h('p', { class: 'envoi', role: 'status' })
   const L = [E.a, E.b].filter(Boolean), noms = L.map(court), ensemble = E.b && E.a.la === E.b.la && E.a.lo === E.b.lo, budget = limite(E, 'budget'), max = echelle([p.a, p.b].filter(v => v < Infinity)), trace = tracer(p, ensemble ? ['pour l’un', 'pour l’autre'] : noms)
   trace.querySelectorAll('.bras').forEach((e, k) => dessiner(e, T[k], k ? p.b : p.a, max))
@@ -109,7 +109,7 @@ export function page({ E, lieu: p, trajets: T, fiche, autour, donnees, retour, g
           p.repere && h('p', { class: 'depart' }, `Trajets comptés depuis un quartier à ${duree(Math.max(1, p.repere.minutes))} à pied de ${p.repere.lignes.length ? 'la station' : 'l’arrêt'} ${p.repere.nom}.`),
           trop.length > 0 && h('p', { class: 'hors' }, `Au-dessus de ${trop.join(' et de ')}.`), trace,
           dehors(bienici(p, { surface: E.surface, budget, location: E.location }), { class: 'bouton' }, 'Voir les offres'),
-          h('div', { class: 'seconds' }, garder, h('button', { type: 'button', class: 'second', onclick: () => envoyer(dire) }, 'Envoyer')), dire,
+          h('div', { class: 'seconds' }, garder, h('button', { type: 'button', class: 'second', onclick: () => envoyer(dire) }, 'Envoyer')), dire, ecart,
           h('p', { class: 'ailleurs' }, `Sur Bien’ici, déjà filtrées ${a_(p.commune)}. Aussi\u00a0: `, ACCUEILS.flatMap(([nom, url], k) => [k ? ', ' : '', dehors(url, {}, nom)])),
           h('p', { class: 'ailleurs' }, 'Une annonce vous plaît ? ', h('a', { href: '#' + ecrire({ ...E, i: null, ecran: 'annonces' }) }, E.b ? 'Vérifiez son loyer et vos deux trajets' : 'Vérifiez son loyer et votre trajet'))),
         chemin, h('div', { class: 'trajets' }, !E.b || ensemble ? trajet(E, ensemble ? 'Vous deux' : 'Votre trajet', noms[0], T[0], p.a, p.jours?.a) : [trajet(E, 'Vous', noms[0], T[0], p.a, p.jours?.a), trajet(E, 'L’autre personne', noms[1], T[1], p.b, p.jours?.b)]),

@@ -4,10 +4,13 @@ import { brancher, situe } from './adresse.mjs'
 import { garderSite, rafraichir } from './appareil.mjs'
 import { alentours, etiquette } from './alentours.mjs'
 import * as carnet from './carnet.mjs'
+import * as ecart from './ecarter.mjs'
 import { ECHELLES, cle, ecrire, limite, lire, neuve, passer, retourner } from './lien.mjs'
 import * as favoris from './favoris.mjs'
 import { cartes, ordre } from './classement.mjs'
 import { credits, dessin, legende, photo } from './photos.mjs'
+import { raison, vie } from './pourquoi.mjs'
+import { quotidien } from './quotidien.mjs'
 import { demander, preparerSoir, pret, prevenir, situer, suivi } from './moteur.mjs'
 import { dessiner, duree, echelle, tracer } from './trace.mjs'
 
@@ -24,7 +27,8 @@ const lieuxDe = E => [...new Set([E.a, E.b].filter(Boolean).map(l => situe(l.nom
 // --- État : ce que dit le lien ; à l'accueil, la dernière recherche faite sur cet appareil
 const coffre = () => localStorage // le nom seul de `localStorage` peut lever une erreur
 const gardee = () => { const g = carnet.lire(coffre), E = g && lire(g.lien); return E?.a && (E.b || E.seul) ? { ...E, i: null, ecran: null } : null }
-const gardes = favoris.tiroir(coffre)
+const gardes = favoris.tiroir(coffre), ecartes = ecart.corbeille(coffre)
+const sauf = E => ecartes.pour(E).map(x => x.code).sort(), cleDe = E => [cle(E), ...sauf(E)].join() // les endroits écartés changent aussi le résultat
 let E, resultat = null, donnees = null, tour = 0
 const aller = (change, remplacer = false) => { const t = '#' + ecrire({ ...E, ...change }); if (t === location.hash) return afficher(); remplacer ? location.replace(t) : location.hash = t }
 pret.then(d => { donnees = d; for (const q of ['a', 'b']) poser[q].relancer(); situer(d.gares).catch(() => {}) })
@@ -33,19 +37,19 @@ pret.then(d => { donnees = d; for (const q of ['a', 'b']) poser[q].relancer(); s
 let connue = null
 async function chercher(E) {
   await pret; if (E.retour) await preparerSoir()
-  connue = cle(E)
-  return demander('chercher', { a: E.a, b: E.b, heure: E.heure, retour: E.retour ? E.soir : null, surface: E.surface, location: E.location, limites: { budget: limite(E, 'budget'), maxA: limite(E, 'maxA'), maxB: limite(E, 'maxB') } }).catch(e => { connue = null; throw e })
+  connue = cleDe(E)
+  return demander('chercher', { a: E.a, b: E.b, heure: E.heure, retour: E.retour ? E.soir : null, surface: E.surface, location: E.location, limites: { budget: limite(E, 'budget'), maxA: limite(E, 'maxA'), maxB: limite(E, 'maxB'), sauf: sauf(E) } }).catch(e => { connue = null; throw e })
 }
 /** Une question sur un lieu de la recherche `E`, refaite d'abord si une autre l'a remplacée dans le moteur. La réponse est dans une boîte : l'attendre ne retient pas la file. */
 function demanderLieu(E, type, d) {
-  const p = file.then(async () => { if (connue !== cle(E)) await chercher(E); return { reponse: demander(type, d) } })
+  const p = file.then(async () => { if (connue !== cleDe(E)) await chercher(E); return { reponse: demander(type, d) } })
   file = p.catch(() => {}); return p.then(x => x.reponse)
 }
 /** Résultats du moteur, gardés pour les dernières recherches : revenir en arrière ne recalcule rien. */
 const memoire = new Map()
 let file = Promise.resolve() // une recherche à la fois, tracés compris : le moteur ne connaît que la dernière
 function calculer(E) {
-  const c = cle(E); if (memoire.has(c)) return memoire.get(c)
+  const c = cleDe(E); if (memoire.has(c)) return memoire.get(c)
   const p = file.then(async () => {
     await rafraichir(); const r = await chercher(E)
     const trajets = demander('tracer', { lieux: r.propositions.map(p => p.i) }).then(T => new Map(r.propositions.map((p, k) => [p.i, T[k]])))
@@ -147,12 +151,52 @@ let montree = null, hauteur = 0, choisie = null, venu = false // la liste à l'�
 let suivreFavoris = null // ce que l'écran des favoris refait quand un cœur change
 /** Un cœur touché : tous ceux de la même commune suivent, et le compte des onglets aussi. */
 function basculer(p) {
-  if (gardes.a(p.code)) gardes.retirer(p.code); else if (!gardes.ajouter([{ code: p.code, i: p.i }])) return
+  if (gardes.a(p.code)) gardes.retirer(p.code); else if (!gardes.ajouter([{ code: p.code, i: p.i }])) return; else if (sauf(E).includes(p.code)) { ecartes.reprendre(E, p.code); direEcart(p) }
   for (const e of document.querySelectorAll(`.coeur[data-code="${p.code}"]`)) favoris.marquer(e, gardes.a(p.code))
   if (gardes.tous().length && !gardee()) garder(E) // arrivé par un lien : l'accueil saura rouvrir ces favoris
   onglets(); suivreFavoris?.()
 }
 const coeur = (p, mots) => favoris.coeur(p, gardes.a(p.code), basculer, mots)
+// --- Écarter un endroit : un bloc prend sa place dans la liste, qui ne bouge pas ; la prochaine liste se fait sans lui
+const retires = new Set() // les favoris qu'écarter a retirés : annuler les rend
+let premier = null // ce qu'on dit du premier endroit de la liste
+/** Montre l'endroit `p`, dans la liste et sur sa page, tel qu'il est : écarté ou non. `neuf` : il vient de changer. */
+function direEcart(p, neuf = true) {
+  const x = ecartes.pour(E).find(x => x.code === p.code), li = [...$('cartes').children].find(li => li.dataset.code === p.code), zone = $('lieu').querySelector('.ecart')
+  const change = raison => { ecartes.mettre(E, p.code, raison); direEcart(p); focaliser(raison) }, focaliser = r => (surListe() ? li : zone)?.querySelector(r ? `.raisons button:nth-child(${r})` : '.adieu, button')?.focus({ preventScroll: true })
+  const annuler = () => { ecartes.reprendre(E, p.code); if (retires.delete(p.code)) basculer(p); direEcart(p); (surListe() ? li?.querySelector('.croix') : zone?.querySelector('button'))?.focus({ preventScroll: true }) }
+  const c = x && ecart.resserrer(p, x.raison), [q, v] = c ? Object.entries(c)[0] : [], piste = c && [q === 'budget' ? `Chercher à ${euros(v)} au plus` : `Chercher à ${duree(v)} au plus${meme(E) ? '' : ` de ${nomsDe(E)[q === 'maxA' ? 0 : 1]}`}`, () => { garder({ ...E, ...c, i: null, ecran: null }); aller({ ...c, i: null, ecran: null }) }]
+  const bloc = suite => ecart.adieu(p, x.raison, { noter: change, annuler, piste, suite })
+  if (li) { li.querySelector('.adieu')?.remove(); li.classList.toggle('parti', !!x); if (x) li.append(bloc(refaire)) } else if (neuf) montree = null
+  if (zone && zone.dataset.code === p.code) remplir(zone, x ? bloc() : h('button', { type: 'button', class: 'lien', onclick: () => ecarter(p) }, 'Écarter cet endroit'))
+  direEcartes(); if (!neuf || !li) return
+  if (li === $('cartes').firstElementChild) x ? direSens() : direSens(...premier)
+  if (vue) { const non = sauf(E); vue = { ...vue, C: vue.toutes.filter(q => !non.includes(q.code)) }; montrerPlan() } // la carte ne montre plus que les autres
+}
+function ecarter(p) {
+  if (gardes.a(p.code)) { basculer(p); retires.add(p.code) }
+  ecartes.mettre(E, p.code); direEcart(p); (surListe() ? carteDe(p.i) : $('lieu'))?.querySelector('.adieu')?.focus({ preventScroll: true })
+}
+/** La liste, recalculée sur place. */
+function refaire() { montree = null; return liste().then(() => $('cartes').querySelector('a')?.focus({ preventScroll: true })) }
+/** Sous la liste, ceux qu'on a écartés. */
+function direEcartes() {
+  const L = ecartes.pour(E).flatMap(x => { const c = donnees.codes.indexOf(x.code); return c < 0 ? [] : [{ ...x, commune: donnees.communes[c] }] }), ouvert = $('ecartes').querySelector('details')?.open
+  remplir($('ecartes'), ecart.liste(L, x => { ecartes.reprendre(E, x.code); [...$('cartes').children].some(li => li.dataset.code === x.code) ? direEcart(x) : refaire() })); if (ouvert && L.length) $('ecartes').firstElementChild.open = true
+}
+/** Au-dessus de la liste : pourquoi le premier endroit `p` est premier, et ce qu'on y aurait à pied ; sans `p`, ce que veut dire l'ordre choisi. */
+async function direSens(r, p, actuel) {
+  const sens = E.seul && SENS_SEUL[E.tri] || SENS[E.tri]
+  if (!p) return remplir($('sens'), sens)
+  const phrase = raison(p.i, E.tri, [...lice(E, r)], { seul: E.seul, limite: E.budget !== TOUT, budget: limite(E, 'budget'), temps: ['maxA', 'maxB'].some(c => limite(E, c) < Infinity), ecartes: ecartes.pour(E).length > 0 }) ?? sens
+  const debut = [h('b', {}, p.commune), ` d’abord : ${phrase[0].toLowerCase()}${phrase.slice(1)}`]; remplir($('sens'), ...debut)
+  const [autour, q] = await Promise.all([alentours(), quotidien()]), suite = vie(autour(p.i), q(p.i)); if (actuel() && suite && $('sens').contains(debut[0])) $('sens').append(` ${suite}`)
+}
+/** Tous les endroits que l'on compare au premier ; `hors` : trop loin pour les limites choisies. */
+function* lice(E, r) {
+  const pire = r.pire ?? r, [ma, mb] = ['maxA', 'maxB'].map(c => limite(E, c)), non = new Set(sauf(E))
+  for (let k = 0; k < r.loyer.length; k++) if (r.a[k] < 65535 && r.b[k] < 65535 && !r.rares?.[k] && !non.has(donnees.codes[donnees.commune[k]])) yield { i: donnees.lieux[k], a: r.a[k], b: r.b[k], loyer: r.loyer[k], hors: pire.a[k] > ma || pire.b[k] > mb }
+}
 /** Envoie les endroits `P` de la recherche `E`. À deux, le lien est tourné pour l'autre personne. */
 async function envoyer(E, P, change, dire) {
   const fiches = await credits, [p] = P, vers = nomsDe(E).map((nom, k) => `${duree(k ? p.b : p.a)} ${meme(E) && E.b ? nom : `vers ${nom}`}`)
@@ -184,22 +228,22 @@ async function liste() {
   const change = !surListe(); montree = null; ecran(ou); if (change) scrollTo(0, 0)
   remplir($('resume'), h('span', {}, lien({ ecran: 'ou' }, lieuxDe(E))), h('span', {}, 'Loyers estimés pour ', lien({ ecran: 'budget' }, `${E.surface}\u00a0m²${E.budget === TOUT ? '' : `,\u00a0${euros(E.budget)}\u00a0au\u00a0plus`}`)))
   for (const b of document.querySelectorAll('[data-tri]')) b.setAttribute('aria-pressed', b.dataset.tri === E.tri)
-  $('sens').textContent = E.seul && SENS_SEUL[E.tri] || SENS[E.tri]
-  $('liste').classList.add('vide'); const deja = resultat?.cle === cle(E) ? resultat : null
+  direSens()
+  $('liste').classList.add('vide'); const deja = resultat?.cle === cleDe(E) ? resultat : null
   if (!deja) { resultat = null; remplir($('cartes'), [0, 1, 2].map(() => h('li', { class: 'attente' }))); direAttente() }
   try {
-    const r = deja ?? { ...await calculer(E), cle: cle(E) }, fiches = await credits; if (moi !== tour) return
-    resultat = r; remplir($('etat')); remplir($('suite')); if (!r.propositions.length) { remplir($('cartes')); vue = { C: [], T: new Map(), buts: [E.a, E.b].filter(Boolean), fiches, noms: nomsDe(E) }; montrerPlan(); return rien(r) }
+    const r = deja ?? { ...await calculer(E), cle: cleDe(E) }, fiches = await credits; if (moi !== tour) return
+    resultat = r; remplir($('etat')); remplir($('suite')); direEcartes(); if (!r.propositions.length) { remplir($('cartes')); vue = { C: [], T: new Map(), buts: [E.a, E.b].filter(Boolean), fiches, noms: nomsDe(E) }; montrerPlan(); return rien(r) }
     const toutes = cartes(r.propositions, moment.tri, moment.seul), C = toutes.length > PREMIERS + 3 && deplie !== r.cle ? toutes.slice(0, PREMIERS) : toutes, max = echelle(toutes.flatMap(p => [p.a, p.b])), noms = nomsDe(E)
-    const montrer = () => remplir($('cartes'), C.map((p, k) => carte(p, noms, fiches, k)))
+    const montrer = () => remplir($('cartes'), C.map((p, k) => carte(p, noms, fiches, k, true)))
     if (deja && !change && document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
       $('cartes').classList.add('trie'); const v = document.startViewTransition(montrer); v.finished.finally(() => $('cartes').classList.remove('trie')); await v.updateCallbackDone
     } else montrer()
-    montree = moi_; $('liste').classList.remove('vide'); suite(r, toutes, C.length)
+    montree = moi_; $('liste').classList.remove('vide'); suite(r, toutes, C.length); direSens(...premier = [r, C[0], () => montree === moi_])
     performance.mark('resultat'); document.documentElement.dataset.duree = r.duree.toFixed(0)
     const T = await r.trajets; if (moi !== tour) return
     C.forEach((p, k) => $('cartes').children[k].querySelectorAll('.bras').forEach((e, j) => dessiner(e, T.get(p.i)[j], j ? p.b : p.a, max)))
-    performance.mark('traces'); vue = { C, T, buts: [E.a, E.b].filter(Boolean), fiches, noms }; montrerPlan(); import('./lieu.mjs'); import('./reglages.mjs')
+    performance.mark('traces'); vue = { C, toutes: C, T, buts: [E.a, E.b].filter(Boolean), fiches, noms }; montrerPlan(); import('./lieu.mjs'); import('./reglages.mjs')
     const autour = await alentours(); if (moi === tour) C.forEach((p, k) => annoncer($('cartes').children[k], etiquette(autour(p.i))))
   } catch (e) { if (moi === tour) { console.warn(e); remplir($('cartes')); remplir($('etat'), h('p', { class: 'grand' }, PANNE)) } }
 }
@@ -214,10 +258,10 @@ function suite(r, toutes, n) {
 }
 /** Les communes où un lieu tient dans les limites de `E` : le meilleur de chacune selon `tri`, dans cet ordre. Celles où presque rien ne se loue ne comptent pas. */
 function communes(E, r, tri) {
-  const par = new Map(), pire = r.pire ?? r, [ma, mb] = ['maxA', 'maxB'].map(c => Math.min(limite(E, c), 65534)), budget = limite(E, 'budget'), avant = ordre(tri, E.seul)
+  const par = new Map(), non = new Set(sauf(E)), pire = r.pire ?? r, [ma, mb] = ['maxA', 'maxB'].map(c => Math.min(limite(E, c), 65534)), budget = limite(E, 'budget'), avant = ordre(tri, E.seul)
   r.loyer.forEach((loyer, k) => {
     if (loyer > budget || pire.a[k] > ma || pire.b[k] > mb || r.rares?.[k]) return
-    const c = donnees.commune[k], code = donnees.codes[c], p = { i: donnees.lieux[k], a: r.a[k], b: r.b[k], loyer, code, commune: donnees.communes[c] }, v = par.get(code); if (!v || avant(p, v) < 0) par.set(code, p) // un arrondissement compte plusieurs secteurs de loyer
+    const c = donnees.commune[k], code = donnees.codes[c]; if (non.has(code)) return; const p = { i: donnees.lieux[k], a: r.a[k], b: r.b[k], loyer, code, commune: donnees.communes[c] }, v = par.get(code); if (!v || avant(p, v) < 0) par.set(code, p) // un arrondissement compte plusieurs secteurs de loyer
   })
   return [...par.values()].sort(avant)
 }
@@ -225,12 +269,12 @@ function direAttente() { if (surListe() && !resultat) remplir($('etat'), h('p', 
 suivi.change = direAttente
 /** Une carte sans étiquette dit la belle chose la plus proche, si elle reste lisible d'un coup d'œil : 15 mots en tout. */
 const mots = t => t.trim().split(/[ \n]+/).length // « 1 020 € » ou « 25 min », tenus par une espace insécable, comptent pour un
-const annoncer = (li, texte) => { if (texte && !li.querySelector('.mot') && mots(li.innerText) + mots(texte) <= 15) li.querySelector('.im').append(h('span', { class: 'mot' }, texte)) }
+const annoncer = (li, texte) => { if (texte && !li.matches('.parti') && !li.querySelector('.mot') && mots(li.innerText) + mots(texte) <= 15) li.querySelector('.im').append(h('span', { class: 'mot' }, texte)) }
 /** À Paris, un arrondissement a plusieurs loyers : la station dit lequel on montre. */
 const quartier = p => p.code.startsWith('751') && p.repere?.nom ? [' ', h('small', {}, p.repere.nom)] : []
-const carte = (p, noms, fiches, k) => h('li', { 'data-i': p.i, style: `--n:c${p.code}` }, h('a', { class: 'carte', href: '#' + ecrire({ ...E, i: p.i }) },
+const carte = (p, noms, fiches, k, enListe) => h('li', { 'data-i': p.i, 'data-code': p.code, style: `--n:c${p.code}` }, h('a', { class: 'carte', href: '#' + ecrire({ ...E, i: p.i }) },
   h('div', { class: 'im' }, fiches[p.code] ? photo(p.code, '(max-width:899px) 200px, (min-width:1200px) 760px, 60vw', k < 2) : [dessin(p.code, donnees), legende()], p.mot && h('span', { class: 'mot' }, p.mot)),
-  h('h2', { class: 'nom' }, p.commune.replace(/^(Paris) /, '$1\u00a0'), ...quartier(p)), h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ' par mois'), tracer(p, noms)), coeur(p))
+  h('h2', { class: 'nom' }, p.commune.replace(/^(Paris) /, '$1\u00a0'), ...quartier(p)), h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ' par mois'), tracer(p, noms)), enListe && ecart.croix(p, ecarter), coeur(p))
 
 /** Aucun lieu ne tient dans les limites : dire laquelle desserrer, et de combien. */
 function rien(r) {
@@ -318,8 +362,8 @@ async function lieu() {
     const [M, r, fiches, autour] = await Promise.all([import('./lieu.mjs'), calculer(E), credits, alentours()]); if (moi !== tour) return
     if (!donnees.lieux.includes(E.i)) return aller({ i: null }, true) // un ancien lien vers un endroit disparu des données
     const p = r.propositions.find(q => q.i === E.i), d = p ? { lieu: p, trajets: (await r.trajets).get(E.i) } : await demanderLieu(E, 'detailler', { i: E.i }); if (moi !== tour) return
-    const page = M.page({ E, ...d, fiche: fiches[d.lieu.code], autour: autour(E.i), donnees, retour, garder: coeur(d.lieu, true), envoyer: dire => envoyer(moment, [d.lieu], { i: moment.i }, dire) })
-    glisser(li, () => { ecran('lieu'); scrollTo(0, 0); remplir($('lieu'), page.contenu); document.title = `${d.lieu.commune}, ${TITRE}`; $('lieu').querySelector('h1').focus({ preventScroll: true }) })
+    const page = M.page({ E, ...d, fiche: fiches[d.lieu.code], autour: autour(E.i), donnees, retour, garder: coeur(d.lieu, true), ecart: h('div', { class: 'ecart', 'data-code': d.lieu.code }), envoyer: dire => envoyer(moment, [d.lieu], { i: moment.i }, dire) })
+    glisser(li, () => { ecran('lieu'); scrollTo(0, 0); remplir($('lieu'), page.contenu); direEcart(d.lieu, false); document.title = `${d.lieu.commune}, ${TITRE}`; $('lieu').querySelector('h1').focus({ preventScroll: true }) })
     performance.mark('lieu'); fermerLieu = page.fermer
     demanderLieu(moment, 'velo', { ici: { la: d.lieu.la, lo: d.lieu.lo }, qui: E.seul ? ['a'] : ['a', 'b'] }).then(V => { if (moi === tour && V) page.velo(V) }).catch(e => console.warn(e))
     const J = await demanderLieu(moment, 'rejouer', { lieux: [moment.i] }).catch(e => { console.warn(e); return null }); if (moi === tour) page.retards(J?.[0])
