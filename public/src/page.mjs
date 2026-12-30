@@ -3,6 +3,7 @@ import { h, remplir, remplirCurseur } from './dom.mjs'
 import { brancher, situe } from './adresse.mjs'
 import { garderSite, rafraichir } from './appareil.mjs'
 import { alentours, etiquette } from './alentours.mjs'
+import { carnetAvis, envoyeDIci } from './avis.mjs'
 import * as carnet from './carnet.mjs'
 import * as ecart from './ecarter.mjs'
 import { ECHELLES, cle, ecrire, limite, lire, neuve, passer, retourner } from './lien.mjs'
@@ -27,7 +28,7 @@ const lieuxDe = E => [...new Set([E.a, E.b].filter(Boolean).map(l => situe(l.nom
 // --- État : ce que dit le lien ; à l'accueil, la dernière recherche faite sur cet appareil
 const coffre = () => localStorage // le nom seul de `localStorage` peut lever une erreur
 const gardee = () => { const g = carnet.lire(coffre), E = g && lire(g.lien); return E?.a && (E.b || E.seul) ? { ...E, i: null, ecran: null } : null }
-const gardes = favoris.tiroir(coffre), ecartes = ecart.corbeille(coffre)
+const gardes = favoris.tiroir(coffre), ecartes = ecart.corbeille(coffre), avis = carnetAvis(coffre)
 const sauf = E => ecartes.pour(E).map(x => x.code).sort(), cleDe = E => [cle(E), ...sauf(E)].join() // les endroits écartés changent aussi le résultat
 let E, resultat = null, donnees = null, tour = 0
 const aller = (change, remplacer = false) => { const t = '#' + ecrire({ ...E, ...change }); if (t === location.hash) return afficher(); remplacer ? location.replace(t) : location.hash = t }
@@ -336,8 +337,10 @@ async function annonces(avant) {
 // --- Favoris : les miens, ou ceux d'un lien reçu
 let hautFavoris = 0
 async function mesFavoris(avant) {
-  const moi = ++tour, actuel = () => moi === tour, miens = !!history.state?.miens || !E.favoris.length || favoris.memes(E.favoris, gardes.tous())
-  if (miens) { E = { ...E, favoris: gardes.tous() }; history.replaceState({ miens: true }, '', '#' + ecrire(E)) } // l'adresse de la page contient toujours la sélection
+  if (E.avis.length && !E.seul && !envoyeDIci(E, gardee())) avis.recevoir(E.avis)
+  const moi = ++tour, actuel = () => moi === tour, reponse = E.avis.length > 0 && E.favoris.every(f => gardes.a(f.code)) // l'autre personne renvoie nos favoris avec son avis
+  const miens = !!history.state?.miens || !E.favoris.length || reponse || favoris.memes(E.favoris, gardes.tous())
+  if (miens) { E = { ...E, favoris: gardes.tous(), avis: [] }; history.replaceState({ miens: true }, '', '#' + ecrire(E)) } // l'adresse de la page contient toujours la sélection
   const ici = E, quoi = nue(ici) + favoris.ecrireFavoris(ici.favoris)
   ecran('favoris'); onglets(); document.title = `Favoris, ${TITRE}`
   if ($('gardes').dataset.quoi !== quoi) { remplir($('gardes')); $('gardes').dataset.quoi = quoi }
@@ -345,9 +348,9 @@ async function mesFavoris(avant) {
   try {
     const [M, fiches] = await Promise.all([import('./mesfavoris.mjs'), credits, pret]); if (!actuel()) return
     const noms = nomsDe(ici)
-    suivreFavoris = await M.montrer({ E: ici, donnees, L: ici.favoris, recus: !miens, actuel, calculer: () => calculer(ici), detailler: i => demanderLieu(ici, 'detailler', { i }), carte: (p, k) => carte(p, noms, fiches, k), tenu: gardes.a,
+    suivreFavoris = await M.montrer({ E: ici, donnees, L: ici.favoris, recus: !miens, actuel, calculer: () => calculer(ici), detailler: i => demanderLieu(ici, 'detailler', { i }), carte: (p, k) => carte(p, noms, fiches, k), tenu: gardes.a, avis: ici.seul ? null : avis,
       garderTout() { gardes.ajouter(ici.favoris); if (!gardee()) garder(ici); history.replaceState({ miens: true }, '', location.hash); mesFavoris('favoris') },
-      envoyer: (P, dire) => envoyer(ici, P, P.length === 1 ? { i: P[0].i } : { ecran: 'favoris', favoris: P.map(({ code, i }) => ({ code, i })) }, dire), liens: { liste: '#' + ecrire({ ...ici, ecran: null }), miens: '#' + ecrire({ ...ici, favoris: [] }) } })
+      envoyer(P, dire) { const dits = ici.seul ? [] : avis.miens(P); return envoyer(ici, P, P.length === 1 && !dits.length ? { i: P[0].i } : { ecran: 'favoris', favoris: P.map(({ code, i }) => ({ code, i })), avis: dits }, dire) }, liens: { liste: '#' + ecrire({ ...ici, ecran: null }), miens: '#' + ecrire({ ...ici, favoris: [] }) } })
     if (actuel() && avant === 'lieu') scrollTo(0, hautFavoris)
   } catch (e) { console.warn(e); if (actuel()) remplir($('gardes'), h('li', { class: 'dits' }, h('p', {}, PANNE))) }
 }

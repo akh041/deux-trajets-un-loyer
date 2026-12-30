@@ -118,6 +118,8 @@ dialog .crans{margin-top:14px}dialog .crans:last-of-type{grid-template-columns:4
 /* Le cœur : un carré blanc de plus dans la photo */
 .grille li,#gardes li{position:relative}.coeur{cursor:pointer}.coeur svg{width:26px;height:26px;fill:none;stroke:var(--encre);stroke-width:2;flex:none}.coeur[aria-pressed=true] svg{fill:var(--vert);stroke:var(--vert);animation:battre .3s ease-out}@keyframes battre{50%{transform:scale(1.25)}}
 .coeur:not(.second){position:absolute;right:0;top:0;width:54px;height:54px;background:#fff;display:grid;place-items:center}.coeur:hover svg{stroke:var(--vert)}
+/* L'avis de chacun, sous un favori */
+.avis{padding:16px var(--marge) 0}.avis div{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:8px}.avis button{min-height:48px;border:2px solid var(--encre);font-size:17px;font-weight:700;cursor:pointer}.avis button:hover{background:var(--zinc)}.avis button[aria-pressed=true]{background:var(--encre);color:#fff}.avis p{padding-top:10px}.accord{font-size:20px;font-weight:700;line-height:1.25}#favoris-dit .second{width:100%}
 /* Écarter : une croix à côté du cœur, et ce qui remplace l'endroit écarté */
 .croix{position:absolute;right:54px;top:0;width:54px;height:54px;background:linear-gradient(45deg,transparent calc(50% - 1px),var(--encre) 0 calc(50% + 1px),transparent 0) 50%/20px 20px no-repeat,linear-gradient(-45deg,transparent calc(50% - 1px),var(--encre) 0 calc(50% + 1px),transparent 0) 50%/20px 20px no-repeat,#fff;cursor:pointer}.croix:hover{background-color:var(--zinc)}
 .grille .mot{max-width:calc(100% - 118px)}
@@ -184,7 +186,7 @@ footer{padding:28px var(--marge) 48px;font-size:15px;color:var(--gris)}footer p{
  .tri{padding:16px var(--droite) 0 var(--marge);font-size:19px;gap:32px}.tri .ouvre-reglages,.tri .compte-favoris{display:block;color:var(--encre);text-decoration:underline;text-underline-offset:4px}.tri .compte-favoris{margin-left:auto;padding:12px 0 9px}.sens{padding:14px var(--marge) 24px}
  dialog{width:520px;margin:auto}
  [data-ecran=annonces] #annonces,[data-ecran=favoris] #favoris{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 72px;padding:0 var(--marge)}#annonces .haut,#favoris .haut{grid-column:1/-1;padding:26px 0 0}.onglets{flex-basis:auto;gap:32px;font-size:19px;margin-right:auto;margin-left:40px}.retour-liste{display:block}
- #installer{padding:0}#gardes{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:52px 28px;align-content:start;padding:36px 0 60px}#gardes li{margin:0;grid-column:auto}#gardes li:only-child{grid-column:1/-1}#gardes .im{height:250px}#gardes .carte .nom{font-size:58px}
+ .avis{padding-left:0;padding-right:0}#installer{padding:0}#gardes{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:52px 28px;align-content:start;padding:36px 0 60px}#gardes li{margin:0;grid-column:auto}#gardes li:only-child{grid-column:1/-1}#gardes .im{height:250px}#gardes .carte .nom{font-size:58px}
  .saisir{position:sticky;top:0;align-self:start;padding:28px 0 40px}.saisir h1{font-size:84px}#suivies{padding:36px 0 60px}#suivies .im{height:300px}#suivies .carte .nom{font-size:72px}.adresse,.dits{padding-left:0;padding-right:0}#suivies .plus{margin-left:0;margin-right:0}#suivies .plus div{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}#suivies .trajet+.trajet{margin-top:12px}
  .grille{display:grid;grid-template-columns:1fr 1fr;gap:56px 28px;padding:0 var(--droite) 80px var(--marge);align-content:start}
  #suite{padding:0 var(--droite) 40px var(--marge)}#ecartes{padding:0 var(--droite) 72px var(--marge)}

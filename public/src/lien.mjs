@@ -1,5 +1,6 @@
 // La recherche dans l'adresse de la page, après le # : rien n'en est envoyé au serveur. Tous les liens déjà partagés doivent s'ouvrir ; les réglages abandonnés (aj, d, velo, va, sa, vb, sb) y sont ignorés.
 import { LOCATION, ecrireAnnonces, ecrireZone, lireAnnonces, lireZone } from './annonces.mjs'
+import { ecrireAvis, lireAvis } from './avis.mjs'
 import { ecrireFavoris, lireFavoris } from './favoris.mjs'
 
 /** Échelle de chaque réglage. `sans` : cette valeur exacte veut dire « sans limite » ; une limite plus haute, jusqu'à `plafond`, en reste une. */
@@ -28,7 +29,7 @@ function cran(t, { min, max, pas, plafond = max, defaut }) {
 }
 const proche = (t, L, defaut) => { const x = parseFloat(t); return Number.isFinite(x) ? L.reduce((m, o) => Math.abs(o - x) < Math.abs(m - x) ? o : m) : defaut }
 
-/** `seul` : une seule personne, donc sans `b` ; un lien sans `b` qui ne le dit pas est une recherche à finir. `refus` : les adresses demandées mais illisibles ou hors d'Île-de-France. `i` : le lieu ouvert. `ecran` : la question ouverte, 'carte' sur téléphone, 'annonces' ou 'favoris' ; null pour la liste. */
+/** `seul` : une seule personne, donc sans `b` ; un lien sans `b` qui ne le dit pas est une recherche à finir. `refus` : les adresses demandées mais illisibles ou hors d'Île-de-France. `i` : le lieu ouvert. `ecran` : la question ouverte, 'carte' sur téléphone, 'annonces' ou 'favoris' ; null pour la liste. `avis` : ce que pense des `favoris` la personne qui envoie le lien. */
 export function lire(texte) {
   const p = new URLSearchParams(texte), a = lireLieu(p.get('a')), b = lireLieu(p.get('b')), v = parseInt(p.get('v'))
   return {
@@ -37,7 +38,7 @@ export function lire(texte) {
     surface: cran(p.get('s'), ECHELLES.surface), budget: cran(p.get('l'), ECHELLES.budget), maxA: cran(p.get('ta'), ECHELLES.maxA), maxB: cran(p.get('tb'), ECHELLES.maxB),
     location: Object.hasOwn(LOCATION, p.get('loc')) ? p.get('loc') : 'tous',
     heure: proche(p.get('h'), HEURES, 32400), retour: p.has('r'), soir: proche(p.get('r'), SOIRS, 64800),
-    favoris: lireFavoris(p.get('f')), annonces: lireAnnonces(p, t => lireZone(t) ?? lireLieu(t)).annonces
+    favoris: lireFavoris(p.get('f')), avis: lireAvis(p.get('av')), annonces: lireAnnonces(p, t => lireZone(t) ?? lireLieu(t)).annonces
   }
 }
 /** Le lien de la recherche `E`, dans la même langue que les anciens. */
@@ -49,7 +50,7 @@ export function ecrire(E) {
   p.set('l', E.budget); p.set('ta', E.maxA); if (!E.seul) p.set('tb', E.maxB); p.set('h', E.heure)
   if (E.retour) p.set('r', E.soir)
   if (E.tri !== 'equilibre') p.set('tri', E.tri); if (E.i !== null) p.set('v', E.i); if (E.ecran) p.set('e', E.ecran)
-  if (E.ecran === 'favoris' && E.favoris.length) p.set('f', ecrireFavoris(E.favoris))
+  if (E.ecran === 'favoris' && E.favoris.length) { p.set('f', ecrireFavoris(E.favoris)); if (E.avis?.length) p.set('av', ecrireAvis(E.avis)) }
   ecrireAnnonces(p, E.annonces, l => l.zone ? ecrireZone(l) : ecrireLieu(l))
   return p.toString()
 }

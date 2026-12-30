@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { FAVORIS_MAX, adresse, ecrireFavoris, enumerer, lireFavoris, memes, message, tiroir } from '../public/src/favoris.mjs'
+import { carnetAvis, envoyeDIci, lireAvis, parAvis } from '../public/src/avis.mjs'
 import { etiqueter, retrouver } from '../public/src/mesfavoris.mjs'
 import { cle, ecrire, lire, retourner } from '../public/src/lien.mjs'
 import { SITE, pages } from '../outils/apercus.mjs'
@@ -61,4 +62,17 @@ test('aperçus : une page et une image par commune en photo, à jour', () => {
   assert.deepEqual(lus.sort(), [...P.keys()].map(c => `${c}.html`).sort())
   for (const [code, t] of P) { assert.equal(readFileSync(ici(`lieux/${code}.html`), 'utf8'), t, 'relancer : node outils/apercus.mjs'); assert.ok(existsSync(ici(`apercus/${code}.jpg`)), `image ${code}`) }
   const accueil = readFileSync(ici('index.html'), 'utf8'); assert.ok(accueil.includes(`og:image" content="${SITE}apercus/accueil.jpg"`)); assert.ok(existsSync(ici('apercus/accueil.jpg')))
+})
+
+test('avis : le mien part dans le lien, celui de l’autre se range à côté, et rien ne s’efface', () => {
+  assert.deepEqual(lireAvis('94080o-zz-75112n-94080b-75113_-<b>'), [{ code: '94080', avis: 'oui' }, { code: '75112', avis: 'non' }]); assert.deepEqual(lireAvis(null), [])
+  const moi = carnetAvis((c => () => c)(coffre())), toi = carnetAvis((c => () => c)(coffre())), P = [f('94080', 1), f('75112', 2), f('93001', 3)], dit = (c, code) => { const { vous, autre } = c.de(code); return [vous, autre] }
+  moi.noter('94080', 'oui'); moi.noter('75112', 'bof')
+  const E = { ...lire(BASE), ecran: 'favoris', favoris: P, avis: moi.miens(P) }, recu = lire(ecrire(retourner(E))); assert.deepEqual(recu.avis, E.avis); assert.equal(cle(E), cle(lire(BASE)))
+  toi.recevoir(recu.avis); assert.deepEqual(dit(toi, '94080'), [null, 'oui']); toi.noter('94080', 'oui'); toi.noter('75112', 'non')
+  moi.recevoir(lire(ecrire(retourner({ ...recu, avis: toi.miens(P) }))).avis); assert.deepEqual([dit(moi, '94080'), dit(moi, '75112'), dit(moi, '93001')], [['oui', 'oui'], ['bof', 'non'], [null, null]])
+  moi.recevoir([]); moi.noter('94080', null); assert.deepEqual(dit(moi, '94080'), [null, 'oui'])
+  assert.deepEqual(parAvis([f('75112', 2), f('93001', 3), f('94080', 1)], toi.de).map(p => p.code), ['94080', '93001', '75112'])
+  assert.ok(envoyeDIci(recu, lire(BASE)), 'mon propre lien, rouvert ici'); assert.ok(!envoyeDIci(recu, null)); assert.ok(!envoyeDIci(lire(BASE), lire(BASE)))
+  assert.ok(!ecrire({ ...E, ecran: null }).includes('av=')); assert.deepEqual(lire(BASE + '&e=favoris&f=94080.1').avis, [], 'un ancien lien n’en a pas')
 })
