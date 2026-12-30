@@ -1,6 +1,7 @@
 // La page : cinq écrans, choisis par le lien. Tout changement passe par `location.hash`, donc le bouton Retour marche partout.
 import { h, remplir, remplirCurseur } from './dom.mjs'
 import { brancher } from './adresse.mjs'
+import { alentours, etiquette } from './alentours.mjs'
 import * as carnet from './carnet.mjs'
 import { ECHELLES, cle, ecrire, limite, lire, neuve } from './lien.mjs'
 import { cartes, ordre } from './classement.mjs'
@@ -154,6 +155,7 @@ async function liste() {
     const T = await r.trajets; if (moi !== tour) return
     C.forEach((p, k) => $('cartes').children[k].querySelectorAll('.bras').forEach((e, j) => dessiner(e, T.get(p.i)[j], j ? p.b : p.a, max)))
     performance.mark('traces'); vue = { C, T, buts: [E.a, E.b], fiches, noms }; montrerPlan(); import('./lieu.mjs'); import('./reglages.mjs')
+    const autour = await alentours(); if (moi === tour) C.forEach((p, k) => annoncer($('cartes').children[k], etiquette(autour(p.i))))
   } catch (e) { if (moi === tour) { console.warn(e); remplir($('cartes')); remplir($('etat'), h('p', { class: 'grand' }, PANNE)) } }
 }
 const PREMIERS = 12 // cartes montrées d'abord
@@ -176,6 +178,9 @@ function communes(E, r, tri) {
 }
 function direAttente() { if (surListe() && !resultat) remplir($('etat'), h('p', {}, suivi.part < 1 ? `Chargement des horaires, ${Math.round(suivi.part * 100)}\u00a0%` : 'Calcul de vos trajets…')) }
 suivi.change = direAttente
+/** Une carte sans étiquette dit la belle chose la plus proche, si elle reste lisible d'un coup d'œil : 15 mots en tout. */
+const mots = t => t.trim().split(/[ \n]+/).length // « 1 020 € » ou « 25 min », tenus par une espace insécable, comptent pour un
+const annoncer = (li, texte) => { if (texte && !li.querySelector('.mot') && mots(li.innerText) + mots(texte) <= 15) li.querySelector('.im').append(h('span', { class: 'mot' }, texte)) }
 /** À Paris, un arrondissement a plusieurs loyers : la station dit lequel on montre. */
 const quartier = p => p.code.startsWith('751') && p.repere?.nom ? [' ', h('small', {}, p.repere.nom)] : []
 const carte = (p, noms, fiches, k) => h('li', { 'data-i': p.i, style: `--n:c${p.code}` }, h('a', { class: 'carte', href: '#' + ecrire({ ...E, i: p.i }) },
@@ -244,10 +249,10 @@ async function lieu() {
   if (venu) retour.addEventListener('click', e => { e.preventDefault(); history.back() })
   if (!li) { ecran('lieu'); scrollTo(0, 0); remplir($('lieu'), h('div', { class: 'grande' }, retour), h('p', { class: 'corps', role: 'status' }, 'Calcul de vos trajets…')) }
   try {
-    const [M, r, fiches] = await Promise.all([import('./lieu.mjs'), calculer(E), credits]); if (moi !== tour) return
+    const [M, r, fiches, autour] = await Promise.all([import('./lieu.mjs'), calculer(E), credits, alentours()]); if (moi !== tour) return
     if (!donnees.lieux.includes(E.i)) return aller({ i: null }, true) // un ancien lien vers un endroit disparu des données
     const p = r.propositions.find(q => q.i === E.i), d = p ? { lieu: p, trajets: (await r.trajets).get(E.i) } : await demanderLieu(E, 'detailler', { i: E.i }); if (moi !== tour) return
-    const page = M.page({ E, ...d, fiche: fiches[d.lieu.code], donnees, retour })
+    const page = M.page({ E, ...d, fiche: fiches[d.lieu.code], autour: autour(E.i), donnees, retour })
     glisser(li, () => { ecran('lieu'); scrollTo(0, 0); remplir($('lieu'), page.contenu); document.title = `${d.lieu.commune}, ${TITRE}`; $('lieu').querySelector('h1').focus({ preventScroll: true }) })
     performance.mark('lieu'); fermerLieu = page.fermer
     demanderLieu(moment, 'velo', { ici: { la: d.lieu.la, lo: d.lieu.lo }, qui: ['a', 'b'] }).then(V => { if (moi === tour && V) page.velo(V) }).catch(e => console.warn(e))

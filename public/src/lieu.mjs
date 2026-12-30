@@ -1,5 +1,6 @@
 // La page d'un lieu : sa photo, le loyer, les deux trajets station par station, le choix de logements, puis le reste replié. Chargée au premier besoin.
 import { h, remplir } from './dom.mjs'
+import { phrase as aPied } from './alentours.mjs'
 import { LOCATION } from './annonces.mjs'
 import { ANNONCE, PARIS, petite } from './compromis.mjs'
 import { ecrire, limite } from './lien.mjs'
@@ -69,7 +70,7 @@ function loyerEnDetail(p, E) {
 }
 
 /** `lieu`, `trajets` : réponses du moteur pour l'aller ; `fiche` : crédit de la photo s'il y en a une ; `retour` : le lien vers la liste. Rend { contenu, retards(bilan) }, à appeler quand le bilan des jours rejoués arrive. */
-export function page({ E, lieu: p, trajets: T, fiche, donnees, retour }) {
+export function page({ E, lieu: p, trajets: T, fiche, autour, donnees, retour }) {
   const noms = [court(E.a), court(E.b)], ensemble = E.a.la === E.b.la && E.a.lo === E.b.lo, budget = limite(E, 'budget'), max = echelle([p.a, p.b].filter(v => v < Infinity)), trace = tracer(p, ensemble ? ['pour l’un', 'pour l’autre'] : noms)
   trace.querySelectorAll('.bras').forEach((e, k) => dessiner(e, T[k], k ? p.b : p.a, max))
   const trop = [p.loyer > budget && 'votre budget', (p.a > limite(E, 'maxA') || p.b > limite(E, 'maxB')) && 'votre temps de trajet'].filter(Boolean)
@@ -94,6 +95,7 @@ export function page({ E, lieu: p, trajets: T, fiche, donnees, retour }) {
       article = h('article', { class: 'corps' }, h('h1', { class: 'nom', tabindex: -1 }, p.commune),
         h('div', { class: 'essentiel' }, h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ` par mois, estimé entre ${euros(dizaine(p.bas))} et ${euros(dizaine(p.haut))}`),
           p.repere && h('p', { class: 'depart' }, `Trajets comptés depuis ${p.repere.lignes.length ? 'le quartier de la station' : 'le quartier de l’arrêt'} ${p.repere.nom}, à ${duree(Math.max(1, p.repere.minutes))} à pied.`),
+          autour.length > 0 && h('p', { class: 'autour' }, aPied(autour)),
           trop.length > 0 && h('p', { class: 'hors' }, `Au-dessus de ${trop.join(' et de ')}.`), trace,
           dehors(bienici(p, { surface: E.surface, budget, location: E.location }), { class: 'bouton' }, 'Voir les offres'),
           h('p', { class: 'ailleurs' }, `Sur Bien’ici, déjà filtrées ${a_(p.commune)}. Aussi\u00a0: `, ACCUEILS.flatMap(([nom, url], k) => [k ? ', ' : '', dehors(url, {}, nom)])),

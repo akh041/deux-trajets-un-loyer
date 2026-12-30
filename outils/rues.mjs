@@ -9,7 +9,7 @@ import { lireEntrees, chargerReseau } from './marche.mjs'
 import { Marcheur, PAS, plan } from '../public/src/marche.mjs'
 import { OP, tuilesAutour } from '../public/src/rues.mjs'
 
-function conteneur(meta, secs) {
+export function conteneur(meta, secs) {
   let tete = Buffer.from(JSON.stringify({ ...meta, secs: secs.map(([a, t, v]) => [a, t, v.length]) }))
   tete = Buffer.concat([tete, Buffer.alloc(-(tete.length + 4) & 3, 32)])
   const taille = Buffer.alloc(4); taille.writeUInt32LE(tete.length)

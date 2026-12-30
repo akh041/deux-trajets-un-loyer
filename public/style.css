@@ -130,7 +130,7 @@ dialog .crans{margin-top:14px}dialog .crans:last-of-type{grid-template-columns:4
 #lieu h1{position:relative;font-size:min(20vw,80px);margin:-.56em 0 0 calc(var(--marge)*-1);padding:.14em .26em 0 var(--marge);background:#fff;width:fit-content;max-width:calc(100% + var(--marge));text-wrap:balance;overflow-wrap:break-word;outline:0}
 #lieu .loyer{padding:10px 0 20px;font-size:18px}#lieu .loyer b{font-size:36px}#lieu .trace{margin:0}
 .hors{font-weight:600;padding-bottom:18px}
-#lieu .bouton{margin-top:24px}.depart{color:var(--gris);font-size:16px;margin:-8px 0 20px}.ailleurs{font-size:16px;color:var(--gris);padding-top:12px}
+#lieu .bouton{margin-top:24px}.depart{color:var(--gris);font-size:16px;margin:-8px 0 20px}.autour{margin:-8px 0 20px}.ailleurs{font-size:16px;color:var(--gris);padding-top:12px}
 .chemin{position:relative;height:280px;margin:36px calc(var(--marge)*-1) 0;background:#eaf0e0}.avelo{margin-top:16px;padding:12px 14px;background:var(--zinc)}
 .trajet,.choix{margin-top:40px}.trajet h2,.choix h2{font-size:24px;line-height:1.2;text-wrap:balance}.trajet h2 small{display:block;font-size:16px;font-weight:600;color:var(--gris);margin-bottom:2px}
 .quand{font-size:16px;color:var(--gris);margin-top:4px}.trajet ol{margin-top:16px}
