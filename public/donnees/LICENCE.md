@@ -9,6 +9,7 @@ Le code du site est sous licence MIT. Les données de ce dossier gardent les con
 | `velo.serre` | Temps à vélo entre les carrés de 200 m et les gares de train, calculés sur les rues d'OpenStreetMap | ODbL 1.0 |
 | `marche.bin.gz`, `acces.serre`, `portes.bin.gz` | Temps de marche calculés sur les rues d'OpenStreetMap, vers les arrêts d'Île-de-France Mobilités, et entre les quais d'une même gare | ODbL 1.0 |
 | `alentours.bin.gz` | Bords de l'eau, parcs, bois et marchés à pied de chaque carré de 200 m : noms et temps de marche tirés d'OpenStreetMap | ODbL 1.0 |
+| `quotidien.bin.gz` | Minutes de marche de chaque carré de 200 m jusqu'à la boulangerie, au supermarché, à l'école, à la pharmacie, au parc et au marché les plus proches, et nombre de cafés et restaurants à 10 min, tirés d'OpenStreetMap | ODbL 1.0 |
 | `../mesures/changements.csv` | Marche entre les quais de 72 gares, calculée sur les couloirs et escaliers d'OpenStreetMap | ODbL 1.0 |
 | `../mesures/sorties.csv` | Marche entre les quais et les sorties de 74 gares, calculée sur OpenStreetMap, à côté du temps publié par Île-de-France Mobilités | ODbL 1.0 |
 | `soir/` | Les mêmes fichiers pour le retour : horaires de 17 h 30 à 23 h (`reseau.serre`) et temps de marche (les autres) | Licence Mobilités pour `reseau.serre`, Licence Ouverte 2.0 pour `retards.bin.gz`, ODbL 1.0 pour les autres |

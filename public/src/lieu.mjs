@@ -1,12 +1,12 @@
 // La page d'un lieu : sa photo, le loyer, les deux trajets station par station, le choix de logements, puis le reste replié. Chargée au premier besoin.
 import { h, remplir } from './dom.mjs'
-import { phrase as aPied } from './alentours.mjs'
 import { LOCATION } from './annonces.mjs'
 import { ANNONCE, PARIS, petite } from './compromis.mjs'
 import { ecrire, limite } from './lien.mjs'
 import { a_ } from './mots.mjs'
 import { ACCUEILS, bienici } from './offres.mjs'
 import { credit, dessin, legende, photo } from './photos.mjs'
+import { quotidien, reperes, titre as tables } from './quotidien.mjs'
 import { couleur, dessiner, duree, echelle, pas, tracer } from './trace.mjs'
 
 const nombre = new Intl.NumberFormat('fr-FR'), milliers = v => nombre.format(v).replace(/\s/g, '\u00a0'), euros = v => `${milliers(v)}\u00a0€`, dizaine = v => Math.round(v / 10) * 10
@@ -62,6 +62,15 @@ function plafond(p, E, donnees) {
   }).catch(x => console.warn(x))
   return e
 }
+/** Ce qu'il y a autour : la maison, et un trait de marche par chose, aussi long que ses minutes. Rempli quand la table arrive. */
+function voisinage(p, autour) {
+  const e = h('section', { class: 'autour', hidden: true })
+  quotidien().then(q => {
+    const v = q(p.i) ?? { tables: 0, proches: {} }, R = reperes(v, autour); if (!R.length) return
+    e.hidden = false; remplir(e, h('h2', {}, tables(v.tables)), h('ol', {}, R.map(({ nom, m }) => h('li', { style: `--m:${m}` }, h('span', {}, h('b', {}, duree(m)), ' ', nom)))))
+  })
+  return e
+}
 const bloc = (titre, ...suite) => h('div', {}, h('h3', {}, titre), ...suite)
 function loyerEnDetail(p, E) {
   const [petit, grand] = p.voisines, voisines = E.surface < 72 && petit || E.surface > 37 && grand, pc = v => Math.round(100 * (v - 1))
@@ -95,15 +104,14 @@ export function page({ E, lieu: p, trajets: T, fiche, autour, donnees, retour })
       article = h('article', { class: 'corps' }, h('h1', { class: 'nom', tabindex: -1 }, p.commune),
         h('div', { class: 'essentiel' }, h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ` par mois, estimé entre ${euros(dizaine(p.bas))} et ${euros(dizaine(p.haut))}`),
           p.repere && h('p', { class: 'depart' }, `Trajets comptés depuis ${p.repere.lignes.length ? 'le quartier de la station' : 'le quartier de l’arrêt'} ${p.repere.nom}, à ${duree(Math.max(1, p.repere.minutes))} à pied.`),
-          autour.length > 0 && h('p', { class: 'autour' }, aPied(autour)),
           trop.length > 0 && h('p', { class: 'hors' }, `Au-dessus de ${trop.join(' et de ')}.`), trace,
           dehors(bienici(p, { surface: E.surface, budget, location: E.location }), { class: 'bouton' }, 'Voir les offres'),
           h('p', { class: 'ailleurs' }, `Sur Bien’ici, déjà filtrées ${a_(p.commune)}. Aussi\u00a0: `, ACCUEILS.flatMap(([nom, url], k) => [k ? ', ' : '', dehors(url, {}, nom)])),
           h('p', { class: 'ailleurs' }, 'Une annonce vous plaît ? ', h('a', { href: '#' + ecrire({ ...E, i: null, ecran: 'annonces' }) }, E.b ? 'Vérifiez son loyer et vos deux trajets' : 'Vérifiez son loyer et votre trajet'))),
         chemin, h('div', { class: 'trajets' }, !E.b || ensemble ? trajet(E, ensemble ? 'Vous deux' : 'Votre trajet', noms[0], T[0], p.a, p.jours?.a) : [trajet(E, 'Vous', noms[0], T[0], p.a, p.jours?.a), trajet(E, 'L’autre personne', noms[1], T[1], p.b, p.jours?.b)]),
-        h('section', { class: 'choix' }, h('h2', {}, titre), h('p', {}, phrase)),
+        h('section', { class: 'choix' }, h('h2', {}, titre), h('p', {}, phrase)), voisinage(p, autour),
         h('details', { class: 'plus' }, h('summary', {}, 'En savoir plus'), h('div', { class: 'details' }, bloc('Les retards', retards), bloc('Le loyer', loyerEnDetail(p, E)), regle && bloc('La limite légale', regle),
-          bloc('Le nombre de logements', h('p', {}, 'Compté d’après les emménagements du recensement de 2023. Certains se louent sans annonce.')))))
+          bloc('Le nombre de logements', h('p', {}, 'Compté d’après les emménagements du recensement de 2023. Certains se louent sans annonce.')), bloc('Autour', h('p', {}, 'D’après OpenStreetMap, à pied depuis le milieu du quartier. Des adresses peuvent manquer.')))))
     ],
     retards(J) {
       const L = J && (ensemble || !E.b ? [0] : [0, 1]).map(k => phraseRetards(J[k ? 'b' : 'a'][0], T[k], `Vers ${noms[k]}`)).filter(Boolean)

@@ -1,4 +1,4 @@
-// Tire d'un extrait OpenStreetMap ce qui sert aux alentours : eaux, parcs, bois, marchés, chemins de promenade. Lu par alentours.mjs. usage : node alentours-osm.mjs <idf.osm.pbf>
+// Tire d'un extrait OpenStreetMap ce qui sert aux alentours : eaux, parcs, bois, marchés, chemins de promenade, lus par alentours.mjs, et les services de tous les jours, lus par quotidien.mjs. usage : node alentours-osm.mjs <idf.osm.pbf>
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { Lecteur, blocs } from './pietons.mjs'
 import { ici } from './periode.mjs'
@@ -25,6 +25,18 @@ function genre(t) {
   if ((t.leisure === 'park' || t.leisure === 'garden' || t.leisure === 'nature_reserve') && t.name) return 'parc'
   return null
 }
+const ENSEIGNES = /carrefour|franprix|monop|casino|vival|spar|proxi|intermarch|cocci|g ?20|\bu express|auchan|sitis|aldi|lidl|leader price|diagonal|marché d.à côté|match|naturalia|biocoop/i
+/** Service de tous les jours. Une épicerie ne compte que si son enseigne est celle d'une chaîne de supérettes ; une école, que si elle est publique, maternelle ou élémentaire. */
+function service(t) {
+  if (t.disused === 'yes' || t.abandoned === 'yes' || ['private', 'no'].includes(t.access)) return null
+  if (t.shop === 'bakery') return 'pain'
+  if (t.shop === 'supermarket' || t.shop === 'convenience' && ENSEIGNES.test(`${t.brand ?? ''} ${t.name ?? ''}`)) return 'courses'
+  if (t.amenity === 'pharmacy') return 'pharmacie'
+  if (t.amenity === 'cafe' || t.amenity === 'restaurant' || t.amenity === 'bar' || t.amenity === 'pub') return 'table'
+  if (t.amenity === 'school') return t['operator:type'] === 'private' || /priv[ée]/i.test(t['school:FR'] ?? t.name ?? '') || !/maternelle|[ée]l[ée]mentaire|primaire/i.test(`${t['school:FR'] ?? ''} ${t.name ?? ''}`) ? null : 'ecole'
+  if (t.leisure === 'park' || t.leisure === 'garden' && t.name) return 'vert'
+  return null
+}
 const PROMENADE = new Set(['footway', 'path', 'pedestrian', 'track', 'living_street', 'steps', 'cycleway'])
 const promenade = t => PROMENADE.has(t.highway) && !(t.highway === 'cycleway' && !['yes', 'designated', 'permissive'].includes(t.foot)) && !['sidewalk', 'crossing', 'link', 'traffic_island'].includes(t.footway) && !prive(t) && !(t.tunnel && t.tunnel !== 'no') && !(t.bridge && t.bridge !== 'no') && t.indoor !== 'yes' && !t.level?.startsWith('-')
 const debut = Date.now(), dire = m => console.log(((Date.now() - debut) / 1000).toFixed(0), 's', m)
@@ -33,8 +45,8 @@ for (const b of blocs(PBF)) lire(b, { 4: (r, mots) => {
   let id, K = [], V = [], roles = [], ids = [], types = []
   new Lecteur(r).champs((c, l) => { if (c === 1) id = l.varint(); else if (c === 2) K = suite(l); else if (c === 3) V = suite(l); else if (c === 8) roles = suite(l); else if (c === 9) ids = cumul(suite(l, true)); else if (c === 10) types = suite(l); else return false })
   const t = etiquettes(K, V, mots); if (!['multipolygon', 'boundary'].includes(t.type)) return
-  const g = genre(t); if (!g || g === 'fil') return
-  const o = { id: 'r' + id, g, t, dehors: [], dedans: [] }
+  const g = genre(t), q = service(t); if ((!g || g === 'fil') && !q) return
+  const o = { id: 'r' + id, g: g === 'fil' ? null : g, q, t, dehors: [], dedans: [] }
   ids.forEach((m, k) => { if (types[k] === 1) { (mots[roles[k]] === 'inner' ? o.dedans : o.dehors).push(m); voulues.set(m, null) } }); O.push(o)
 } })
 dire(`${O.length} relations`)
@@ -42,9 +54,9 @@ const promenades = []
 for (const b of blocs(PBF)) lire(b, { 3: (v, mots) => {
   let id, K = [], V = [], R = []
   new Lecteur(v).champs((c, l) => { if (c === 1) id = l.varint(); else if (c === 2) K = suite(l); else if (c === 3) V = suite(l); else if (c === 8) R = suite(l, true); else return false })
-  const t = etiquettes(K, V, mots), g = genre(t); R = cumul(R)
+  const t = etiquettes(K, V, mots), g = genre(t), q = service(t); R = cumul(R)
   if (voulues.has(id)) voulues.set(id, R)
-  if (g && (g === 'fil' || R[0] === R.at(-1))) O.push({ id: 'w' + id, g, t, refs: R })
+  if (g === 'fil' || (g || q) && R[0] === R.at(-1)) O.push({ id: 'w' + id, g, q, t, refs: R })
   if (promenade(t)) promenades.push(R)
 } })
 dire(`${O.length} objets, ${promenades.length} chemins`)
@@ -61,7 +73,7 @@ for (const b of blocs(PBF)) lire(b, { 2: (d, mots, pas, la0, lo0) => {
     id += I.signe(); la += A.signe(); lo += L.signe(); const n = rang(id), P = () => plan((la0 + pas * la) * 1e-9, (lo0 + pas * lo) * 1e-9)
     if (n >= 0) [x[n], y[n]] = P()
     let t = null; while (KV[k]) { (t ??= {})[mots[KV[k]]] = mots[KV[k + 1]]; k += 2 } k++
-    if (t && genre(t) === 'marche') O.push({ id: 'n' + id, g: 'marche', t, point: P() })
+    if (t) { const g = genre(t) === 'marche' ? 'marche' : null, q = service(t); if (g || q && q !== 'vert') O.push({ id: 'n' + id, g, q, t, point: P() }) }
   }
 } })
 dire(`${N} noeuds`)
@@ -76,8 +88,9 @@ function anneaux(L) {
   }
   return A
 }
-const G = O.map(({ id, g, t, refs, point, dehors, dedans }) => ({ id, g, t, point, ligne: refs && g === 'fil' ? points(refs) : undefined, dehors: refs && g !== 'fil' ? [{ ferme: true, p: points(refs) }] : dehors && anneaux(dehors), dedans: dedans && anneaux(dedans) }))
-writeFileSync(sortie('objets.json'), JSON.stringify(G))
+const G = O.map(({ id, g, q, t, refs, point, dehors, dedans }) => ({ id, g, q, t, point, ligne: refs && g === 'fil' ? points(refs) : undefined, dehors: refs && g !== 'fil' ? [{ ferme: true, p: points(refs) }] : dehors && anneaux(dehors), dedans: dedans && anneaux(dedans) }))
+writeFileSync(sortie('objets.json'), JSON.stringify(G.filter(o => o.g).map(({ q, ...o }) => o)))
+writeFileSync(sortie('services.json'), JSON.stringify(G.filter(o => o.q || o.g === 'marche').map(({ id, q, t, point, dehors }) => ({ id, q: q ?? 'marche', t, point, anneaux: dehors?.filter(a => a.ferme).map(a => a.p) }))))
 const C = []; for (const R of promenades) { const P = points(R); if (P.length > 1) C.push(P.length, ...P.flat()) }
 writeFileSync(sortie('chemins.bin'), Buffer.from(Float32Array.from(C).buffer))
-const T = {}; for (const o of G) T[o.g] = (T[o.g] ?? 0) + 1; dire(JSON.stringify(T))
+const T = {}; for (const o of G) for (const k of [o.g, o.q]) if (k) T[k] = (T[k] ?? 0) + 1; dire(JSON.stringify(T))

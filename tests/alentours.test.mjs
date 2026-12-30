@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { lieux, publie } from '../outils/publie.mjs'
 import { choisir, nomEau, nomMarche, nomParc } from '../outils/alentours-noms.mjs'
-import { etiquette, lireAlentours, phrase } from '../public/src/alentours.mjs'
+import { etiquette, lireAlentours } from '../public/src/alentours.mjs'
 import { LOCATAIRES_MIN } from '../public/src/recherche.mjs'
 
 const autour = lireAlentours(publie('alentours.bin.gz')), H = lieux(), tous = [...H.locataires.keys()]
@@ -15,8 +15,7 @@ test('la table ne parle que de lieux proposés, à distance de marche, une ou de
     const K = autour(i); if (!K.length) continue
     n++; assert.ok(H.locataires[i] >= LOCATAIRES_MIN && K.length <= 2, `${i}`)
     for (const o of K) assert.ok(o.nom && o.m >= 1 && o.m <= 12, `${i} ${JSON.stringify(o)}`)
-    assert.match(phrase(K), /^Depuis ce quartier, (les |le |la |l’|un )\S.* (est|sont) à \d+\u00a0min à pied( et (les |le |la |l’|un )\S.* à \d+\u00a0min)?\.$/)
-    assert.doesNotMatch(phrase(K), /undefined|'|  | de le | de les |D’/)
+    for (const o of K) { assert.match(o.nom, /^(les |le |la |l’|un )\S/); assert.doesNotMatch(o.nom, /undefined|'|  | de le | de les |D’/) }
     const e = etiquette(K); if (e) assert.match(e, /^\p{Lu}.* à ([1-9]|10)\u00a0min$/u)
   }
   assert.ok(n > 12000 && n < 15000, `${n}`)
