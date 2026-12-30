@@ -6,12 +6,22 @@
 <title>Deux trajets, un loyer : où habiter près du travail en Île-de-France</title>
 <meta name="description" content="À deux ou en solo, dites où vous travaillez et votre budget : voici où habiter en Île-de-France, avec le loyer et les trajets.">
 <meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Deux trajets, un loyer">
+<meta property="og:title" content="Où habiter, près du travail ?">
+<meta property="og:description" content="Des endroits où louer en Île-de-France, avec le loyer et les trajets.">
+<meta property="og:url" content="https://akh041.github.io/deux-trajets-un-loyer/">
+<meta property="og:image" content="https://akh041.github.io/deux-trajets-un-loyer/apercus/accueil.jpg">
+<meta property="og:image:width" content="800">
+<meta property="og:image:height" content="420">
+<meta property="og:image:alt" content="Des maisons au bord de la Seine, à La Frette-sur-Seine">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
 <script>
 // L'écran demandé par le lien, avant le premier affichage : l'accueil n'apparaît pas en passant.
 { let t = location.hash.slice(1); const vide = !t; if (vide) try { t = JSON.parse(localStorage.getItem('deux-trajets-un-loyer:carnet')).lien } catch {}
   const p = new URLSearchParams(t), seul = p.has('seul') && !p.get('b'); document.documentElement.toggleAttribute('data-seul', seul)
-  document.documentElement.dataset.ecran = vide || !p.get('a') || !p.get('b') && !seul || p.get('e') === 'ou' ? 'accueil' : p.get('e') === 'budget' ? 'budget' : p.has('v') ? 'lieu' : ['carte', 'annonces'].find(e => e === p.get('e')) ?? 'liste' }
+  document.documentElement.dataset.ecran = vide || !p.get('a') || !p.get('b') && !seul || p.get('e') === 'ou' ? 'accueil' : p.get('e') === 'budget' ? 'budget' : p.has('v') ? 'lieu' : ['carte', 'annonces', 'favoris'].find(e => e === p.get('e')) ?? 'liste' }
 // La photo d'accueil part tout de suite si on l'affiche. Un lien vers une liste ne la charge pas (`loading="lazy"`, plus bas).
 if (document.documentElement.dataset.ecran === 'accueil') document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', imageSrcset: 'photos/95257-m.webp 600w, photos/95257.webp 1200w, photos/95257-g.webp 1920w', imageSizes: '100vw', fetchPriority: 'high' }))
 </script>
@@ -28,6 +38,8 @@ if (document.documentElement.dataset.ecran === 'accueil') document.head.append(O
 <link rel="modulepreload" href="src/photos.mjs">
 <link rel="modulepreload" href="src/annonces.mjs">
 <link rel="modulepreload" href="src/carnet.mjs">
+<link rel="modulepreload" href="src/favoris.mjs">
+<link rel="modulepreload" href="src/mots.mjs">
 <link rel="modulepreload" href="src/adresse.mjs">
 <link rel="modulepreload" href="src/compromis.mjs">
 <link rel="modulepreload" href="src/ouvrier.mjs">
@@ -64,7 +76,7 @@ if (document.documentElement.dataset.ecran === 'accueil') document.head.append(O
         <ul id="liste-b" role="listbox" aria-label="Lieux trouvés pour l’autre personne" hidden></ul></div>
     </div>
     <button class="bouton">Continuer</button>
-    <p class="essai"><a class="a-deux" href="#a=48.8918,2.2379,La Défense, Puteaux&amp;b=48.8443,2.3743,Gare de Lyon, Paris&amp;s=45&amp;l=1500&amp;ta=60&amp;tb=60">Voir un exemple</a><a class="en-solo" href="#a=48.8918,2.2379,La Défense, Puteaux&amp;seul=1&amp;s=30&amp;l=1000&amp;ta=60">Voir un exemple</a></p>
+    <p class="essai"><a class="a-deux" href="#a=48.8918,2.2379,La Défense, Puteaux&amp;b=48.8443,2.3743,Gare de Lyon, Paris&amp;s=45&amp;l=1500&amp;ta=60&amp;tb=60">Voir un exemple</a> <a class="en-solo" href="#a=48.8918,2.2379,La Défense, Puteaux&amp;seul=1&amp;s=30&amp;l=1000&amp;ta=60">Voir un exemple</a> <a id="reprendre" hidden></a></p>
   </form>
 </main>
 <main id="budget">
@@ -87,7 +99,7 @@ if (document.documentElement.dataset.ecran === 'accueil') document.head.append(O
     <p class="marque"><a href="#">Deux trajets, un loyer</a></p>
     <h1 class="ou" id="resume"></h1>
   </header>
-  <div class="tri" role="group" aria-label="Ce qui compte le plus"><button type="button" data-tri="moins">Payer moins</button><button type="button" data-tri="equilibre">Équilibré</button><button type="button" data-tri="pres">Être plus près</button><a id="mes-annonces">Mes annonces</a><button type="button" class="ouvre-reglages">Réglages</button></div>
+  <div class="tri" role="group" aria-label="Ce qui compte le plus"><button type="button" data-tri="moins">Payer moins</button><button type="button" data-tri="equilibre">Équilibré</button><button type="button" data-tri="pres">Être plus près</button><a class="compte-favoris" data-vers="favoris">Favoris</a><button type="button" class="ouvre-reglages">Réglages</button></div>
   <p class="sens" id="sens"></p>
   <div id="etat" role="status"></div>
   <ol class="grille" id="cartes"></ol>
@@ -95,7 +107,7 @@ if (document.documentElement.dataset.ecran === 'accueil') document.head.append(O
   <section id="plan" aria-label="Carte"><div id="carte"></div><ol id="fil"></ol></section>
 </main>
 <main id="annonces">
-  <header class="haut"><p class="marque"><a href="#">Deux trajets, un loyer</a></p><p><a id="retour-liste">Retour à la liste</a></p></header>
+  <header class="haut"><p class="marque"><a href="#">Deux trajets, un loyer</a></p><nav class="onglets" aria-label="Favoris"><a class="compte-endroits" data-vers="favoris">Endroits</a><a class="compte-annonces" data-vers="annonces">Annonces</a></nav><p class="retour-liste"><a data-vers="">Retour à la liste</a></p></header>
   <div class="saisir">
     <h1 class="nom">Mes annonces</h1>
     <form id="coller" autocomplete="off">
@@ -107,8 +119,13 @@ if (document.documentElement.dataset.ecran === 'accueil') document.head.append(O
   </div>
   <ol id="suivies"></ol>
 </main>
+<main id="favoris">
+  <header class="haut"><p class="marque"><a href="#">Deux trajets, un loyer</a></p><nav class="onglets" aria-label="Favoris"><a class="compte-endroits" data-vers="favoris">Endroits</a><a class="compte-annonces" data-vers="annonces">Annonces</a></nav><p class="retour-liste"><a data-vers="">Retour à la liste</a></p></header>
+  <div class="saisir"><h1 class="nom" id="favoris-titre">Mes favoris</h1><div id="favoris-dit"></div></div>
+  <ol id="gardes"></ol>
+</main>
 <main id="lieu"></main>
-<nav class="bas" aria-label="Affichage"><a id="vers-liste">Liste</a><a id="vers-carte">Carte</a><a id="vers-annonces">Annonces</a><button type="button" class="ouvre-reglages">Réglages</button></nav>
+<nav class="bas" aria-label="Affichage"><a data-vers="">Liste</a><a data-vers="carte">Carte</a><a class="compte-favoris" data-vers="favoris">Favoris</a><button type="button" class="ouvre-reglages">Réglages</button></nav>
 <footer>
     <p><a href="methode.html">D’où viennent ces chiffres</a> <a href="credits.html">Crédits photo</a></p>
     <p>Données : Île-de-France Mobilités, <a href="https://www.openstreetmap.org/copyright">© contributeurs OpenStreetMap</a>, ANIL, Insee, IGN. <a href="methode.html#sources">Sources et licences</a>.</p>

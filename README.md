@@ -8,6 +8,8 @@ Où habiter à deux en Île-de-France quand on ne travaille pas au même endroit
 
 Indiquez deux adresses de travail, un loyer maximum et une taille de logement. Le site calcule les deux trajets du matin depuis chaque carré habité de 200 m, écarte les lieux battus à la fois sur le loyer et sur les deux trajets, et propose ceux qui restent, un par commune : du moins cher au plus près, ou dans un ordre équilibré. La page d'un lieu montre les deux trajets station par station, le loyer estimé, le nombre de logements qui se libèrent, la limite légale du loyer s'il y en a une, et ce que donnent soixante vrais jours de 2025 rejoués avec les retards de chaque RER et Transilien. Un réglage ajoute le trajet du soir. En solo, une seule adresse suffit : la liste garde alors les communes que moins de trois autres battent sur le loyer et sur le trajet, car la règle stricte n'en laisserait parfois que trois. Tout le calcul se fait dans le navigateur, sans serveur ni compte.
 
+Un cœur garde un endroit sur l'appareil. « Envoyer » prépare un lien qui rouvre la même sélection chez l'autre personne, de son point de vue, avec la photo de la commune en aperçu (`outils/apercus.mjs`).
+
 « Mes annonces » juge jusqu'à douze annonces : collez un texte, la page y lit le loyer, la surface et le lieu, puis dit si le loyer est dans la norme et donne les deux trajets depuis l'adresse. Sans adresse, elle calcule tous les endroits possibles autour des gares et dans la commune citées, et donne une fourchette. Le texte reste dans le navigateur, seule l'adresse trouvée part à l'IGN.
 
 ## Ce qui est vérifié

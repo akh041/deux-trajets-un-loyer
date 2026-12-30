@@ -31,7 +31,7 @@ export function page(credits) {
 <a class="marque" href="./">Deux trajets, un loyer</a>
 <h1>Crédits photo</h1>
 <p class="chapo">Toutes les photos viennent de Wikimedia Commons, où leurs auteurs les partagent. Merci à eux.</p>
-<p>Nous les avons recadrées et réduites. Chacune garde sa licence d’origine.</p>
+<p>Nous les avons recadrées et réduites. Les images d’aperçu des liens envoyés en sont tirées, avec le nom de la commune par-dessus. Chacune garde sa licence d’origine.</p>
 <ul class="photos">
 ${L.map(fiche).join('\n')}
 </ul>

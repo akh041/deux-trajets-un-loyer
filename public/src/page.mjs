@@ -1,9 +1,10 @@
-// La page : cinq écrans, choisis par le lien. Tout changement passe par `location.hash`, donc le bouton Retour marche partout.
+// La page : six écrans, choisis par le lien. Tout changement passe par `location.hash`, donc le bouton Retour marche partout.
 import { h, remplir, remplirCurseur } from './dom.mjs'
 import { brancher } from './adresse.mjs'
 import { alentours, etiquette } from './alentours.mjs'
 import * as carnet from './carnet.mjs'
-import { ECHELLES, cle, ecrire, limite, lire, neuve, passer } from './lien.mjs'
+import { ECHELLES, cle, ecrire, limite, lire, neuve, passer, retourner } from './lien.mjs'
+import * as favoris from './favoris.mjs'
 import { cartes, ordre } from './classement.mjs'
 import { credits, dessin, legende, photo } from './photos.mjs'
 import { demander, preparerSoir, pret, prevenir, situer, suivi } from './moteur.mjs'
@@ -20,6 +21,7 @@ const nomsDe = ({ a, b }) => !b ? [court(a)] : meme({ a, b }) ? ['pour l’un', 
 // --- État : ce que dit le lien ; à l'accueil, la dernière recherche faite sur cet appareil
 const coffre = () => localStorage // le nom seul de `localStorage` peut lever une erreur
 const gardee = () => { const g = carnet.lire(coffre), E = g && lire(g.lien); return E?.a && (E.b || E.seul) ? { ...E, i: null, ecran: null } : null }
+const gardes = favoris.tiroir(coffre)
 let E, resultat = null, donnees = null, tour = 0
 const aller = (change, remplacer = false) => { const t = '#' + ecrire({ ...E, ...change }); if (t === location.hash) return afficher(); remplacer ? location.replace(t) : location.hash = t }
 pret.then(d => { donnees = d; for (const q of ['a', 'b']) poser[q].relancer(); situer(d.gares).catch(() => {}) })
@@ -82,6 +84,7 @@ function choisirQui(v) { seul = v; attend = false; document.documentElement.togg
 $('qui').addEventListener('change', e => choisirQui(e.target.value === 'solo'))
 function accueil() {
   ecran('accueil'); choisirQui(E.seul)
+  const n = gardes.tous().length, r = $('reprendre'); r.hidden = !n || !E.a || !E.b && !E.seul; r.textContent = `Mes favoris (${n})`; r.href = '#' + ecrire({ ...E, i: null, favoris: [], ecran: 'favoris' })
   for (const q of ['a', 'b']) { choisis[q] = E[q]; poser[q](E[q]?.nom ?? ''); if (E.refus.includes(q)) $(q + '-note').textContent = 'Cette adresse n’est pas en Île-de-France.' }
 }
 
@@ -138,6 +141,20 @@ for (const b of document.querySelectorAll('[data-tri]')) b.addEventListener('cli
 const lien = (change, texte) => h('a', { href: '#' + ecrire({ ...E, i: null, ecran: null, ...change }) }, texte)
 const nue = E => ecrire({ ...E, i: null, ecran: null }) // la liste, sans dire comment on la regarde
 let montree = null, hauteur = 0, choisie = null, venu = false // la liste à l'écran (son lien), sa position, la carte ouverte, et si l'on vient d'elle
+let suivreFavoris = null // ce que l'écran des favoris refait quand un cœur change
+/** Un cœur touché : tous ceux de la même commune suivent, et le compte des onglets aussi. */
+function basculer(p) {
+  if (gardes.a(p.code)) gardes.retirer(p.code); else if (!gardes.ajouter([{ code: p.code, i: p.i }])) return
+  for (const e of document.querySelectorAll(`.coeur[data-code="${p.code}"]`)) favoris.marquer(e, gardes.a(p.code))
+  if (gardes.tous().length && !gardee()) garder(E) // arrivé par un lien : l'accueil saura rouvrir ces favoris
+  onglets(); suivreFavoris?.()
+}
+const coeur = (p, mots) => favoris.coeur(p, gardes.a(p.code), basculer, mots)
+/** Envoie les endroits `P` de la recherche `E`. À deux, le lien est tourné pour l'autre personne. */
+async function envoyer(E, P, change, dire) {
+  const fiches = await credits, [p] = P, vers = nomsDe(E).map((nom, k) => `${duree(k ? p.b : p.a)} ${meme(E) && E.b ? nom : `vers ${nom}`}`)
+  return favoris.envoyer({ text: favoris.message(P, `Environ ${euros(p.loyer)} par mois, ${vers.join(', ')}.`), url: favoris.adresse(document.baseURI, P.find(p => fiches[p.code])?.code, ecrire(retourner({ ...E, annonces: [], i: null, ecran: null, ...change }))) }, dire)
+}
 const carteDe = i => document.querySelector(`#cartes li[data-i="${i}"]`)
 /** Passe d'un écran à l'autre ; la photo de la carte `li` devient celle de la page, ou l'inverse. */
 function glisser(li, change) {
@@ -148,8 +165,11 @@ function glisser(li, change) {
 }
 /** Les liens d'un écran à l'autre, en bas sur téléphone et en haut sur ordinateur. */
 function onglets() {
-  for (const [id, e] of [['vers-liste', null], ['vers-carte', 'carte'], ['vers-annonces', 'annonces'], ['mes-annonces', 'annonces'], ['retour-liste', null]]) { $(id).href = '#' + ecrire({ ...E, i: null, ecran: e }); if (e !== null || id === 'vers-liste') $(id).setAttribute('aria-current', E.ecran === e) }
-  const n = E.annonces.length; $('vers-annonces').textContent = n ? `Annonces (${n})` : 'Annonces'; $('mes-annonces').textContent = n ? `Mes annonces (${n})` : 'Mes annonces'
+  const n = E.annonces.length, f = gardes.tous().length, compte = (mot, n) => n ? `${mot} (${n})` : mot, ici = E.ecran === 'annonces' ? 'favoris' : E.ecran
+  for (const e of document.querySelectorAll('[data-vers]')) { const v = e.dataset.vers || null; e.href = '#' + ecrire({ ...E, i: null, favoris: [], ecran: v }); if (e.closest('nav')) e.setAttribute('aria-current', (e.closest('.bas') ? ici : E.ecran) === v) }
+  for (const e of document.querySelectorAll('.compte-favoris')) e.textContent = compte('Favoris', f + n)
+  for (const e of document.querySelectorAll('.compte-endroits')) e.textContent = compte('Endroits', f)
+  for (const e of document.querySelectorAll('.compte-annonces')) e.textContent = compte('Annonces', n)
 }
 async function liste() {
   const moi = ++tour, moment = E, moi_ = nue(E), ou = E.ecran ?? 'liste', enListe = ou === 'liste' || ordi.matches; document.title = TITRE
@@ -207,7 +227,7 @@ const annoncer = (li, texte) => { if (texte && !li.querySelector('.mot') && mots
 const quartier = p => p.code.startsWith('751') && p.repere?.nom ? [' ', h('small', {}, p.repere.nom)] : []
 const carte = (p, noms, fiches, k) => h('li', { 'data-i': p.i, style: `--n:c${p.code}` }, h('a', { class: 'carte', href: '#' + ecrire({ ...E, i: p.i }) },
   h('div', { class: 'im' }, fiches[p.code] ? photo(p.code, '(max-width:899px) 200px, (min-width:1200px) 760px, 60vw', k < 2) : [dessin(p.code, donnees), legende()], p.mot && h('span', { class: 'mot' }, p.mot)),
-  h('h2', { class: 'nom' }, p.commune.replace(/^(Paris) /, '$1\u00a0'), ...quartier(p)), h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ' par mois'), tracer(p, noms)))
+  h('h2', { class: 'nom' }, p.commune.replace(/^(Paris) /, '$1\u00a0'), ...quartier(p)), h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ' par mois'), tracer(p, noms)), coeur(p))
 
 /** Aucun lieu ne tient dans les limites : dire laquelle desserrer, et de combien. */
 function rien(r) {
@@ -266,6 +286,25 @@ async function annonces(avant) {
   } catch (e) { console.warn(e); if (actuel()) { if (!lisible) remplir($('lu')); remplir(place, h('li', { class: 'dits' }, h('p', {}, PANNE))) } }
 }
 
+// --- Favoris : les miens, ou ceux d'un lien reçu
+let hautFavoris = 0
+async function mesFavoris(avant) {
+  const moi = ++tour, actuel = () => moi === tour, miens = !!history.state?.miens || !E.favoris.length || favoris.memes(E.favoris, gardes.tous())
+  if (miens) { E = { ...E, favoris: gardes.tous() }; history.replaceState({ miens: true }, '', '#' + ecrire(E)) } // l'adresse de la page contient toujours la sélection
+  const ici = E, quoi = nue(ici) + favoris.ecrireFavoris(ici.favoris)
+  ecran('favoris'); onglets(); document.title = `Favoris, ${TITRE}`
+  if ($('gardes').dataset.quoi !== quoi) { remplir($('gardes')); $('gardes').dataset.quoi = quoi }
+  if (avant !== 'favoris') scrollTo(0, avant === 'lieu' ? hautFavoris : 0)
+  try {
+    const [M, fiches] = await Promise.all([import('./mesfavoris.mjs'), credits, pret]); if (!actuel()) return
+    const noms = nomsDe(ici)
+    suivreFavoris = await M.montrer({ E: ici, donnees, L: ici.favoris, recus: !miens, actuel, calculer: () => calculer(ici), detailler: i => demanderLieu(ici, 'detailler', { i }), carte: (p, k) => carte(p, noms, fiches, k), tenu: gardes.a,
+      garderTout() { gardes.ajouter(ici.favoris); if (!gardee()) garder(ici); history.replaceState({ miens: true }, '', location.hash); mesFavoris('favoris') },
+      envoyer: (P, dire) => envoyer(ici, P, P.length === 1 ? { i: P[0].i } : { ecran: 'favoris', favoris: P.map(({ code, i }) => ({ code, i })) }, dire), liens: { liste: '#' + ecrire({ ...ici, ecran: null }), miens: '#' + ecrire({ ...ici, favoris: [] }) } })
+    if (actuel() && avant === 'lieu') scrollTo(0, hautFavoris)
+  } catch (e) { console.warn(e); if (actuel()) remplir($('gardes'), h('li', { class: 'dits' }, h('p', {}, PANNE))) }
+}
+
 // --- Un lieu
 let fermerLieu = null, parPhoto = false // ce que la page d'un lieu doit libérer, et si l'on y vient d'une grande photo
 async function lieu() {
@@ -276,7 +315,7 @@ async function lieu() {
     const [M, r, fiches, autour] = await Promise.all([import('./lieu.mjs'), calculer(E), credits, alentours()]); if (moi !== tour) return
     if (!donnees.lieux.includes(E.i)) return aller({ i: null }, true) // un ancien lien vers un endroit disparu des données
     const p = r.propositions.find(q => q.i === E.i), d = p ? { lieu: p, trajets: (await r.trajets).get(E.i) } : await demanderLieu(E, 'detailler', { i: E.i }); if (moi !== tour) return
-    const page = M.page({ E, ...d, fiche: fiches[d.lieu.code], autour: autour(E.i), donnees, retour })
+    const page = M.page({ E, ...d, fiche: fiches[d.lieu.code], autour: autour(E.i), donnees, retour, garder: coeur(d.lieu, true), envoyer: dire => envoyer(moment, [d.lieu], { i: moment.i }, dire) })
     glisser(li, () => { ecran('lieu'); scrollTo(0, 0); remplir($('lieu'), page.contenu); document.title = `${d.lieu.commune}, ${TITRE}`; $('lieu').querySelector('h1').focus({ preventScroll: true }) })
     performance.mark('lieu'); fermerLieu = page.fermer
     demanderLieu(moment, 'velo', { ici: { la: d.lieu.la, lo: d.lieu.lo }, qui: E.seul ? ['a'] : ['a', 'b'] }).then(V => { if (moi === tour && V) page.velo(V) }).catch(e => console.warn(e))
@@ -289,10 +328,11 @@ function afficher() {
   const vide = location.hash.length < 2, avant = document.documentElement.dataset.ecran, defaut = neuve()
   if (montree && (avant === 'liste' || avant === 'carte' && ordi.matches)) hauteur = scrollY
   if (avant === 'annonces') hautAnnonces = scrollY
-  fermerLieu?.(); fermerLieu = null
+  if (avant === 'favoris') hautFavoris = scrollY
+  fermerLieu?.(); fermerLieu = suivreFavoris = null
   E = vide ? gardee() ?? defaut : lire(location.hash.slice(1))
-  venu = avant === 'annonces' && E.ecran === avant || ['liste', 'carte'].includes(avant) && montree === nue(E); if (E.i !== null) { choisie = E.i; parPhoto = avant !== 'annonces' && (avant === 'liste' || ordi.matches) }
-  vide || E.ecran === 'ou' || !E.a || !E.b && !E.seul ? accueil() : E.ecran === 'budget' ? budget() : E.i !== null ? lieu() : E.ecran === 'annonces' ? annonces(avant) : liste()
+  venu = ['annonces', 'favoris'].includes(avant) && E.ecran === avant || ['liste', 'carte'].includes(avant) && montree === nue(E); if (E.i !== null) { choisie = E.i; parPhoto = avant === 'liste' || avant === 'carte' && ordi.matches }
+  vide || E.ecran === 'ou' || !E.a || !E.b && !E.seul ? accueil() : E.ecran === 'budget' ? budget() : E.i !== null ? lieu() : E.ecran === 'annonces' ? annonces(avant) : E.ecran === 'favoris' ? mesFavoris(avant) : liste()
   if (['accueil', 'budget'].includes(document.documentElement.dataset.ecran) && avant !== document.documentElement.dataset.ecran) { scrollTo(0, 0); document.title = TITRE }
 }
 addEventListener('hashchange', afficher)

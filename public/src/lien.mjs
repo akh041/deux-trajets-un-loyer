@@ -1,5 +1,6 @@
 // La recherche dans l'adresse de la page, après le # : rien n'en est envoyé au serveur. Tous les liens déjà partagés doivent s'ouvrir ; les réglages abandonnés (aj, d, velo, va, sa, vb, sb) y sont ignorés.
 import { LOCATION, ecrireAnnonces, ecrireZone, lireAnnonces, lireZone } from './annonces.mjs'
+import { ecrireFavoris, lireFavoris } from './favoris.mjs'
 
 /** Échelle de chaque réglage. `sans` : cette valeur exacte veut dire « sans limite » ; une limite plus haute, jusqu'à `plafond`, en reste une. */
 export const ECHELLES = {
@@ -7,7 +8,7 @@ export const ECHELLES = {
   maxA: { min: 10, max: 125, pas: 5, plafond: 360, sans: 125, defaut: 125 }, maxB: { min: 10, max: 125, pas: 5, plafond: 360, sans: 125, defaut: 125 }
 }
 export const HEURES = [28800, 30600, 32400, 34200, 36000], SOIRS = [63000, 64800, 66600, 68400, 70200]
-export const TRIS = ['moins', 'equilibre', 'pres'], ECRANS = ['ou', 'budget', 'carte', 'annonces']
+export const TRIS = ['moins', 'equilibre', 'pres'], ECRANS = ['ou', 'budget', 'carte', 'annonces', 'favoris']
 /** Une recherche neuve : une heure de trajet au plus pour chacun ; `seul` : pour une seule personne, un logement plus petit et moins cher. */
 export const neuve = (seul = false) => ({ ...lire(seul ? 'seul=1&s=30' : ''), budget: seul ? 1000 : 1500, maxA: 60, ...!seul && { maxB: 60 } })
 /** Ce qui change dans la recherche `E` quand on cherche `seul`, ou de nouveau à deux : la surface et le loyer suivent, sauf si on les avait choisis. */
@@ -27,7 +28,7 @@ function cran(t, { min, max, pas, plafond = max, defaut }) {
 }
 const proche = (t, L, defaut) => { const x = parseFloat(t); return Number.isFinite(x) ? L.reduce((m, o) => Math.abs(o - x) < Math.abs(m - x) ? o : m) : defaut }
 
-/** `seul` : une seule personne, donc sans `b` ; un lien sans `b` qui ne le dit pas est une recherche à finir. `refus` : les adresses demandées mais illisibles ou hors d'Île-de-France. `i` : le lieu ouvert. `ecran` : la question ouverte, 'carte' sur téléphone, ou 'annonces' ; null pour la liste. */
+/** `seul` : une seule personne, donc sans `b` ; un lien sans `b` qui ne le dit pas est une recherche à finir. `refus` : les adresses demandées mais illisibles ou hors d'Île-de-France. `i` : le lieu ouvert. `ecran` : la question ouverte, 'carte' sur téléphone, 'annonces' ou 'favoris' ; null pour la liste. */
 export function lire(texte) {
   const p = new URLSearchParams(texte), a = lireLieu(p.get('a')), b = lireLieu(p.get('b')), v = parseInt(p.get('v'))
   return {
@@ -36,7 +37,7 @@ export function lire(texte) {
     surface: cran(p.get('s'), ECHELLES.surface), budget: cran(p.get('l'), ECHELLES.budget), maxA: cran(p.get('ta'), ECHELLES.maxA), maxB: cran(p.get('tb'), ECHELLES.maxB),
     location: Object.hasOwn(LOCATION, p.get('loc')) ? p.get('loc') : 'tous',
     heure: proche(p.get('h'), HEURES, 32400), retour: p.has('r'), soir: proche(p.get('r'), SOIRS, 64800),
-    annonces: lireAnnonces(p, t => lireZone(t) ?? lireLieu(t)).annonces
+    favoris: lireFavoris(p.get('f')), annonces: lireAnnonces(p, t => lireZone(t) ?? lireLieu(t)).annonces
   }
 }
 /** Le lien de la recherche `E`, dans la même langue que les anciens. */
@@ -48,8 +49,11 @@ export function ecrire(E) {
   p.set('l', E.budget); p.set('ta', E.maxA); if (!E.seul) p.set('tb', E.maxB); p.set('h', E.heure)
   if (E.retour) p.set('r', E.soir)
   if (E.tri !== 'equilibre') p.set('tri', E.tri); if (E.i !== null) p.set('v', E.i); if (E.ecran) p.set('e', E.ecran)
+  if (E.ecran === 'favoris' && E.favoris.length) p.set('f', ecrireFavoris(E.favoris))
   ecrireAnnonces(p, E.annonces, l => l.zone ? ecrireZone(l) : ecrireLieu(l))
   return p.toString()
 }
+/** La même recherche, lue par l'autre personne : son trajet devient « vous ». */
+export const retourner = E => E.seul ? E : { ...E, a: E.b, b: E.a, maxA: E.maxB, maxB: E.maxA, annonces: E.annonces.map(x => ({ ...x, avisA: x.avisB, avisB: x.avisA })) }
 /** Ce dont dépend le calcul, et rien d'autre : deux recherches de même clé ont les mêmes résultats. */
 export const cle = E => ecrire({ ...E, tri: 'equilibre', i: null, ecran: null, annonces: [] })
