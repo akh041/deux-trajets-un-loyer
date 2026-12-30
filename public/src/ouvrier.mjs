@@ -105,15 +105,15 @@ const liste = (R, { etiquettes, visite: V, propositions }, detail) => ({
 })
 
 const reponses = {
-  /** `retour` : heure de départ du travail, ou null pour ne compter que l'aller. `critere` : voir `trajets`. `ajustement` : facteur de tous les loyers. `minute` : voir `comparer`. */
+  /** `b` : null pour une seule personne, dont le second trajet vaut alors zéro partout. `retour` : heure de départ du travail, ou null pour ne compter que l'aller. `critere` : voir `trajets`. `ajustement` : facteur de tous les loyers. `minute` : voir `comparer`. */
   async chercher(R, { a, b, heure, retour, critere = null, surface, location, ajustement = 1, limites, minute }) {
-    const debut = performance.now(), vers = async q => journee(await trajets(R, q, heure, critere, R.louables), retour ? await trajets(R.soir, q, retour, critere, R.louables) : null), JA = await vers(a), JB = await vers(b), A = JA.moyenne, B = JB.moyenne, { detail, mois, hauts, rares } = R.loyers(surface, location, ajustement)
-    const r = R.comparer(A, B, mois, limites, { a: JA.pire, b: JB.pire }, rares, minute, hauts)
+    const debut = performance.now(), vers = async q => journee(await trajets(R, q, heure, critere, R.louables), retour ? await trajets(R.soir, q, retour, critere, R.louables) : null), JA = await vers(a), rien = JA.moyenne.map(() => 0), JB = b ? await vers(b) : journee(rien, retour ? rien : null), A = JA.moyenne, B = JB.moyenne, { detail, mois, hauts, rares } = R.loyers(surface, location, ajustement)
+    const r = R.comparer(A, B, mois, limites, { a: JA.pire, b: JB.pire }, rares, minute, hauts, !b)
     etat = { a, b, heure, retour, critere, surface, location, ajustement, limites, pire: { a: JA.pire, b: JB.pire }, A, B, JA, JB, detail, mois, hauts, rares, lieux: r.lieux, front: r.front, aussi: r.aussi, choix: new Set(r.propositions.map(p => p.i)) }; surfaces = new Map([[`${surface} ${location}`, etat]]); jugees = new Map()
     const minutes = T => Uint16Array.from(R.louables, i => Math.min(T[i], 65535))
     return {
       retour, critere, pire: retour ? { a: minutes(JA.pire), b: minutes(JB.pire) } : null, possibles: r.possibles, ecartes: r.ecartes, aussi: r.aussi.length, rares: r.ecartes ? Uint8Array.from(R.louables, i => rares[i]) : null, nonBattus: r.front.length, ...liste(R, r, detail), a: minutes(A), b: minutes(B), loyer: Uint16Array.from(R.louables, i => mois[i]),
-      couverts: [a, b].map(q => R.couvre(q)), joignables: [A, B].map(T => R.louables.some(i => T[i] < Infinity)), debloquer: r.possibles ? null : R.debloquer(JA.pire, JB.pire, mois, limites, rares), duree: performance.now() - debut
+      couverts: [a, b].filter(Boolean).map(q => R.couvre(q)), joignables: (b ? [A, B] : [A]).map(T => R.louables.some(i => T[i] < Infinity)), debloquer: r.possibles ? null : R.debloquer(JA.pire, JB.pire, mois, limites, rares), duree: performance.now() - debut
     }
   },
   /** Trajets détaillés d'un lieu et, s'il n'est pas proposé, sa place par rapport au front ; le prix d'une minute seulement s'il n'est pas battu. */

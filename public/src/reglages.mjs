@@ -20,14 +20,14 @@ export function ouvrir(E, appliquer) {
   const crans = (c, titre, L) => h('fieldset', { class: 'crans' }, h('legend', {}, titre), L.map(([v, t]) => { const e = h('input', { type: 'radio', name: 'r-' + c, value: v }); e.checked = S[c] === v; e.addEventListener('change', () => { S[c] = v }); return h('label', {}, e, h('span', {}, t)) }))
   const long = v => v === ECHELLES.maxA.sans ? 'Peu importe' : duree(v), soir = crans('soir', 'Quitter le travail à', SOIRS.map(v => [v, heure(v)])), coche = h('input', { type: 'checkbox' })
   coche.checked = S.retour; soir.hidden = !S.retour; coche.addEventListener('change', () => { S.retour = coche.checked; soir.hidden = !S.retour })
-  const ensemble = E.a.la === E.b.la && E.a.lo === E.b.lo
+  const ensemble = E.b && E.a.la === E.b.la && E.a.lo === E.b.lo
   remplir(boite, h('form', { method: 'dialog', onsubmit: () => apresBoite(() => appliquer(ensemble ? { ...S, maxB: S.maxA } : S)) },
     h('header', {}, h('h2', { id: 'reglages-titre', class: 'nom' }, 'Réglages'), h('button', { type: 'button', class: 'lien', onclick: () => boite.close() }, 'Fermer')),
     h('div', { class: 'corps-reglages' },
-      ensemble ? curseur('maxA', 'Vos trajets, au plus', long) : [curseur('maxA', 'Votre trajet, au plus', long), curseur('maxB', 'Celui de l’autre personne', long)],
+      curseur('maxA', ensemble ? 'Vos trajets, au plus' : 'Votre trajet, au plus', long), E.b && !ensemble && curseur('maxB', 'Celui de l’autre personne', long),
       crans('heure', 'Être au travail à', HEURES.map(v => [v, heure(v)])),
       h('label', { class: 'coche' }, coche, h('span', {}, 'Compter aussi le trajet du soir')), soir,
       curseur('surface', 'Surface', v => `${v}\u00a0m²`), crans('location', 'Logement', [['tous', 'Peu importe'], ['vide', 'Vide'], ['meuble', 'Meublé']])),
-    h('footer', {}, h('button', { class: 'bouton' }, 'Appliquer'), h('button', { type: 'button', class: 'lien', onclick: () => { const n = neuve(); ouvrir({ ...E, ...Object.fromEntries(REGLES.map(c => [c, n[c]])) }, appliquer) } }, 'Tout remettre comme au début'))))
+    h('footer', {}, h('button', { class: 'bouton' }, 'Appliquer'), h('button', { type: 'button', class: 'lien', onclick: () => { const n = neuve(E.seul); ouvrir({ ...E, ...Object.fromEntries(REGLES.map(c => [c, n[c]])) }, appliquer) } }, 'Tout remettre comme au début'))))
   ouvrirBoite(boite)
 }

@@ -13,13 +13,13 @@ export function ecrire(coffre, carnet) {
 const memeLieu = (x, y) => x.zone || y.zone ? !!x.zone && !!y.zone && x.nom === y.nom : x.la === y.la && x.lo === y.lo // sans adresse, les coordonnées manquent
 const COMPARES = ['prix', 'pieces', 'epoque', 'location', 'nom', 'url', 'etat', 'avisA', 'avisB']
 /**
- * Ajoute à une recherche les annonces d'une autre ; chacune est { a, b, surface, location, annonces }.
+ * Ajoute à une recherche les annonces d'une autre ; chacune est { a, b (null pour une seule personne), surface, location, annonces }.
  * La même annonce : même lien web ; ou même adresse, même surface, sans lien web ni loyer qui diffère.
  * Une case vide se remplit ; une case qui diffère garde ce que dit `mienne`, et c'est dit. Si A et B sont échangés, leurs avis le sont aussi.
  * { annonces, ajoutees, completees, enTrop, differences: [{ x, champ, garde, recu }] }
  */
 export function reunir(mienne, recue) {
-  const croise = memeLieu(mienne.a, recue.b) && memeLieu(mienne.b, recue.a) && !memeLieu(mienne.a, mienne.b)
+  const croise = mienne.b && recue.b && memeLieu(mienne.a, recue.b) && memeLieu(mienne.b, recue.a) && !memeLieu(mienne.a, mienne.b)
   const annonces = mienne.annonces.map(x => ({ ...x })), prises = new Set(), ajoutees = [], completees = [], enTrop = [], differences = []
   const surface = x => x.m2 ?? mienne.surface, distinct = (x, y) => x !== null && y !== null && x !== y
   for (const r of recue.annonces) {

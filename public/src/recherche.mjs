@@ -4,7 +4,7 @@ import { tuilesDe } from './rues.mjs'
 import { plan } from './marche.mjs'
 import { simple } from './adresse.mjs'
 import { parCommune } from './classement.mjs'
-import { MINUTE, PARIS, PAS_LOYER, ajuster, aubaine, battants, choisir, extremes, front, locations, loyer, meilleurs, offres, moinsCher, prixMinute, reunis, visiter } from './compromis.mjs'
+import { MINUTE, PARIS, PAS_LOYER, ajuster, aubaine, battants, choisir, extremes, front, locations, loyer, meilleurs, offres, moinsCher, premieres, prixMinute, reunis, visiter } from './compromis.mjs'
 
 export const LOCATAIRES_MIN = 10 // ménages locataires du privé dans un carreau pour qu'il soit proposé
 
@@ -30,14 +30,19 @@ export class Recherche extends Trajets {
    * Les lieux `rares` ne sont comparés que s'il n'y en a pas d'autres : sinon, un lieu où presque rien ne se loue en battrait d'autres où l'on peut vraiment s'installer. `ecartes` : leur nombre ; `aussi` : ceux que rien ne bat, à montrer à part.
    * Chaque commune du front est proposée, avec son meilleur lieu pour chacun des ordres de la liste : aucune commune que rien ne bat ne manque.
    * `minute` : ce que vaut une minute pour A et pour B, en €/mois. `visite` : le lieu à visiter d'abord et le suivant (voir `visiter`), lieux du front au lieu de rangs ; tous deux sont proposés, le suivant parfois dans les `jumeaux` d'une autre fiche.
+   * `seul` : une seule personne, `b` ne contient que des zéros ; les communes que peu d'autres battent sont alors proposées aussi (voir `premieres`).
    * `hauts` : voir `loyers`. Si le premier dépasse ainsi le budget, `visite.risque` vaut { loyer, sur } : ce loyer plus haut, et le meilleur des lieux possibles qui resterait dans le budget (null s'il n'y en a pas). Il peut manquer au front, battu par un lieu qui n'est peut-être pas dans le budget.
    */
-  comparer(a, b, mois, { maxA = Infinity, maxB = Infinity, budget = Infinity } = {}, pire = { a, b }, rares = null, minute = { a: MINUTE, b: MINUTE }, hauts = mois) {
+  comparer(a, b, mois, { maxA = Infinity, maxB = Infinity, budget = Infinity } = {}, pire = { a, b }, rares = null, minute = { a: MINUTE, b: MINUTE }, hauts = mois, seul = false) {
     const tous = this.louables.filter(i => pire.a[i] <= maxA && pire.b[i] <= maxB && mois[i] <= budget && a[i] < Infinity && b[i] < Infinity), courants = rares ? tous.filter(i => !rares[i]) : tous, ok = courants.length ? courants : tous
     const F = front(a, b, mois, this.lieux.locataires, ok), aussi = ok.length < tous.length ? front(a, b, mois, this.lieux.locataires, tous.filter(i => rares[i])).filter(p => !battants(F, p).length) : [], code = p => this.lieux.communes[this.lieux.commune[p.i]].code, endroit = p => `${code(p)}|${this.repere(this.lieu(p.i))?.nom}`
-    const V = visiter(F, minute, endroit), tetes = parCommune(F, code), choisis = choisir(F, code, 15 + tetes.length, undefined, V ? [...tetes, V.premier, V.second].filter(j => j !== null) : []), { regret } = choisis
+    const V = visiter(F, minute, endroit), tetes = parCommune(F, code, seul), choisis = choisir(F, code, 15 + tetes.length, undefined, V ? [...tetes, V.premier, V.second].filter(j => j !== null) : []), { regret } = choisis
     const etiquettes = F.length ? Object.fromEntries(Object.entries(extremes(F)).map(([nom, j]) => [nom, F[j].i])) : {}
     const choix = regrouper(choisis.choix, p => `${endroit(p)}|${p.l}`, V ? [...Object.values(etiquettes), F[V.premier].i, ...tetes.map(j => F[j].i)] : [])
+    if (seul) {
+      const deja = new Set(choix.flatMap(p => [p.i, ...(p.jumeaux ?? []).map(q => q.i)]))
+      for (const P of premieres(a, b, mois, this.lieux.locataires, ok, i => code({ i }))) for (const j of parCommune(P, code, true)) if (!deja.has(P[j].i)) choix.push(P[j])
+    }
     const lieu = j => j === null ? null : F[j], visite = V && { ...V, premier: lieu(V.premier), second: lieu(V.second), seuils: Object.fromEntries(Object.entries(V.seuils).map(([q, s]) => [q, { ...s, avant: lieu(s.avant), apres: lieu(s.apres) }])) }
     if (V && hauts[visite.premier.i] > budget) {
       const S = front(a, b, mois, this.lieux.locataires, ok.filter(i => hauts[i] <= budget)), v = p => reunis(p, minute)
@@ -72,7 +77,7 @@ export class Recherche extends Trajets {
     return { ...recherche, surface, location, detail, mois, lieux, front }
   }
   /**
-   * Juge une annonce à l'adresse `ici` : { p: { a, b, l }, jours, commune, estime, chez, chezSoir, trajets, retours, horaires, nombre, mieux }, ou null hors de la zone couverte.
+   * Juge une annonce à l'adresse `ici` : { p: { a, b, l }, jours, commune, estime, chez, chezSoir, trajets, retours, horaires, nombre, mieux }, ou null hors de la zone couverte. Sans second lieu de travail (`b` null), p.b vaut 0.
    * `prix` : loyer demandé (€/mois) ; sans lui, l'estimation de la commune. `nombre` : lieux possibles qui la battent ;
    * `mieux` : trois au plus, parmi les non battus (celui qui la bat du plus, le moins cher, le plus court), du moins cher au plus cher.
    * `recherche` : { a, b (adresses), heure, retour, critere, detail, lieux, front, A, B, mois } ; avec un retour, p.a, p.b, A et B sont des moyennes, et `jours` donne { a: [aller, retour], b }.
@@ -83,19 +88,19 @@ export class Recherche extends Trajets {
     const commune = this.couvre(ici) ? this.commune(ici) : null
     if (commune === null) return null
     const chez = await this.porte(ici), chezSoir = recherche.retour && await this.soir.porte(ici), { trajets, retours } = await this.itineraires(recherche, chez, chezSoir), horaires = await this.horaires(recherche, chez, chezSoir)
-    const durees = (q, k) => critere ? horaires[q].map(s => s[critere]) : [trajets, ...retours ? [retours] : []].map(t => t[k]?.minutes ?? Infinity), a = durees('a', 0), b = durees('b', 1), jours = retours && { a, b }
+    const durees = (q, k) => critere ? horaires[q].map(s => s[critere]) : [trajets, ...retours ? [retours] : []].map(t => t[k]?.minutes ?? Infinity), a = durees('a', 0), b = recherche.b ? durees('b', 1) : a.map(() => 0), jours = retours && { a, b }
     const estime = Math.round(detail[commune].mois / PAS_LOYER) * PAS_LOYER, p = { a: jours ? moyenne(...a) : a[0], b: jours ? moyenne(...b) : b[0], l: prix ?? estime }
     return { p, jours, commune, estime, chez, chezSoir, trajets, retours, horaires, mieux: meilleurs(battants(F, p)), nombre: battants(lieux.map(i => ({ a: A[i], b: B[i], l: mois[i] })), p).length }
   }
-  /** Trajets détaillés de A et de B : { trajets, retours }, `retours` valant null sans heure de `retour`. `chezSoir` : le même domicile, vu par `this.soir`. */
+  /** Trajets détaillés de A et, s'il existe, de B : { trajets, retours }, `retours` valant null sans heure de `retour`. `chezSoir` : le même domicile, vu par `this.soir`. */
   async itineraires({ a, b, heure, retour }, chez, chezSoir) {
-    const deux = async (T, h, c) => [await T.itineraire(a, h, c), await T.itineraire(b, h, c)]
-    return { trajets: await deux(this, heure, chez), retours: retour ? await deux(this.soir, retour, chezSoir) : null }
+    const vers = async (T, h, c) => { const L = []; for (const q of [a, b]) if (q) L.push(await T.itineraire(q, h, c)); return L }
+    return { trajets: await vers(this, heure, chez), retours: retour ? await vers(this.soir, retour, chezSoir) : null }
   }
   /** Durées selon l'heure, sur la plage d'une heure de `Trajets.plage` : { a: [aller, retour], b }, sans second élément si le retour n'est pas compté. */
   async horaires({ a, b, heure, retour }, chez, chezSoir) {
     const vers = async q => [this.selonHeure(await this.plage(q, heure), chez), ...retour ? [this.soir.selonHeure(await this.soir.plage(q, retour), chezSoir)] : []]
-    return { a: await vers(a), b: await vers(b) }
+    return { a: await vers(a), b: b ? await vers(b) : [] }
   }
   /** Repère pour nommer un départ (`lieu` ou `porte`) : { nom, lignes, minutes } de la gare ou station la plus proche à pied, sinon de l'arrêt le plus proche. */
   repere({ arrets }) {

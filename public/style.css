@@ -24,7 +24,7 @@ main{display:none}[data-ecran=accueil] #accueil,[data-ecran=budget] #budget{disp
 .vue img{position:absolute;inset:0;height:calc(100% - 2.16 * min(14.6vw, 62px))}
 .vue .marque{position:absolute;left:0;top:0;background:#fff;padding:12px 16px 10px var(--marge)}
 .vue h1{position:absolute;left:0;bottom:-2px;font-size:min(14.6vw,62px);line-height:1;white-space:nowrap}
-.vue h1>span:first-child,.suite span{display:table;background:#fff;padding:.08em .22em 0 var(--marge);margin-top:-1px}
+.vue h1>span:not(.suite),.suite span{display:table;background:#fff;padding:.08em .22em 0 var(--marge);margin-top:-1px}
 .credit{position:absolute;right:0;top:0;max-width:min(170px, 100vw - 209px);padding:5px 8px;text-align:right;background:#fff;font-size:12px;line-height:1.35}.credit a{text-decoration:none}
 #ou{padding:22px var(--marge);position:relative;background:#fff}
 .deux{display:grid;gap:12px;margin-bottom:16px}
@@ -37,7 +37,9 @@ main{display:none}[data-ecran=accueil] #accueil,[data-ecran=budget] #budget{disp
 .a-choisir{font-size:16px;line-height:1.3;padding-top:6px}.a-choisir:empty{display:none}.a-choisir:has(button){background:#fff;border:2px solid var(--encre);padding:12px 14px 4px;margin-top:8px}.a-choisir button{display:block;width:100%;min-height:44px;text-align:left;line-height:1.25}.a-choisir small{font-size:15px;color:var(--gris)}
 .essai{margin-top:14px;font-size:16px;text-align:center}.essai a{display:inline-block;padding:4px 0}
 
-.ici{font-weight:700;margin-bottom:10px}
+.ici{font-weight:700;margin-bottom:10px}#qui{margin-bottom:16px}
+/* À deux ou en solo : les textes et le second champ de l'accueil suivent */
+[data-seul] .a-deux,html:not([data-seul]) .en-solo{display:none!important}
 
 /* Budget */
 #budget{min-height:100dvh;flex-direction:column}
@@ -56,7 +58,7 @@ main{display:none}[data-ecran=accueil] #accueil,[data-ecran=budget] #budget{disp
 .curseur::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:40px;margin-top:-17px;background:var(--vert);border:0;border-radius:0}
 .curseur::-moz-range-thumb{width:22px;height:40px;background:var(--vert);border:0;border-radius:0}
 .crans{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}#pieces{margin:6px 0 14px}
-#pieces legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#pieces legend,#qui legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .crans label{position:relative;cursor:pointer}.crans input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .crans span{display:block;padding:8px 0 9px;color:var(--gris);line-height:1.25;box-shadow:inset 0 -2px var(--zinc)}.crans small{display:block;font-size:15px}
 .crans input:checked+span{color:var(--encre);font-weight:700;box-shadow:inset 0 -4px var(--vert)}.crans input:focus-visible+span{outline:3px solid var(--vert)}
@@ -85,6 +87,7 @@ a.carte:hover .nom{text-decoration:underline;text-decoration-thickness:4px;text-
 @keyframes pousser{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}.bras.g span{animation-name:pousser-g}@keyframes pousser-g{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}
 .chez{position:absolute;left:50%;top:-2px;width:30px;height:30px;margin-left:-15px;background:var(--encre);color:#fff;display:grid;place-items:center;border-radius:50%}
 .trace p{font-size:16px;line-height:1.25;color:var(--gris);padding:5px 10px 0 0;overflow-wrap:anywhere}.trace p b{display:block;font-size:22px;color:var(--encre)}.trace p:last-child{text-align:right;padding:5px 0 0 10px}
+.trace.seule{grid-template-columns:1fr}.seule .bras{margin-left:15px}.seule .chez{left:15px}.trace.seule p{text-align:left;padding:5px 0 0}
 
 .ouvre-reglages{cursor:pointer}.tri .ouvre-reglages,#mes-annonces{display:none}
 /* Téléphone : liste, carte, annonces et réglages sous le pouce */
@@ -153,9 +156,9 @@ footer{padding:28px var(--marge) 48px;font-size:15px;color:var(--gris)}footer p{
  :root{--marge:56px}
  .marque{font-size:26px}
  #accueil{position:relative;height:100dvh;min-height:560px}.vue{position:absolute;inset:0}.vue img{height:100%}.credit{max-width:none}.vue .marque{padding:18px 24px 14px var(--marge)}
- .vue h1{font-size:min(9.4vw,136px,20vh);bottom:calc(180px - .02em);line-height:.98}.suite{display:flex;gap:.16em;width:max-content;background:#fff;padding:0 .22em 0 var(--marge)}.suite span{background:none;padding:.02em 0 .1em;margin:0}
- #ou{position:absolute;left:0;bottom:0;padding:30px 40px 34px var(--marge);display:grid;grid-template-columns:1fr auto;gap:0 16px;align-items:end;width:min(100%,1120px)}.ici{grid-column:1/-1;margin:-8px 0 14px}
- .deux{grid-template-columns:1fr 1fr;margin:0;gap:16px}.champ input{height:62px;font-size:20px}.champ ul{bottom:62px}#ou .bouton{height:62px;padding:0 40px}.a-choisir{position:absolute;top:100%;left:0;right:0}.a-choisir:has(button){top:auto;bottom:70px;z-index:2}.essai{position:absolute;right:40px;top:6px;margin:0}
+ .vue h1{font-size:min(9.4vw,136px,20vh);bottom:calc(238px - .02em);line-height:.98}.suite{display:flex;gap:.16em;width:max-content;background:#fff;padding:0 .22em 0 var(--marge)}.suite span{background:none;padding:.02em 0 .1em;margin:0}
+ #ou{position:absolute;left:0;bottom:0;padding:30px 40px 34px var(--marge);display:grid;grid-template-columns:1fr auto;gap:0 16px;align-items:end;width:min(100%,1120px)}.ici{grid-column:1/-1;margin:-8px 0 14px}#qui{grid-column:1/-1;width:280px;margin-bottom:16px}
+ .deux{grid-template-columns:1fr 1fr;margin:0;gap:16px}[data-seul] .deux{grid-template-columns:1fr}.champ input{height:62px;font-size:20px}.champ ul{bottom:62px}#ou .bouton{height:62px;padding:0 40px}.a-choisir{position:absolute;top:100%;left:0;right:0}.a-choisir:has(button){top:auto;bottom:70px;z-index:2}.essai{position:absolute;right:40px;top:6px;margin:0}
  #budget{flex-direction:row;height:100dvh;min-height:640px}.mur{flex:7;height:100%}.mur{grid-template-columns:1fr 1fr}.mur p .nom{font-size:42px}.mur p b{font-size:19px}.mur p{padding:9px 14px 5px}
  #combien{flex:5;padding:26px var(--marge) 40px;display:flex;flex-direction:column}#combien .marque{margin-bottom:auto}#combien h1{font-size:20px}.somme{min-height:120px}.somme output{font-size:112px}#pieces{margin:14px 0 26px}#compte{font-size:20px}#combien .bouton{margin-bottom:auto;min-height:62px}
  [data-ecran=carte] #liste,[data-ecran=liste] #liste{display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);grid-template-rows:auto auto auto auto auto 1fr;--droite:36px}#liste>*{grid-column:1}#fil{display:none}

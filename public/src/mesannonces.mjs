@@ -158,7 +158,7 @@ function marche(x) {
 /** Deux communes au plus où loyer et trajets devraient être meilleurs ; leur page n'est liée que si elle montre les mêmes loyers. */
 function mieux(x, M, commune) {
   const { E } = C, L = [...new Map(M.filter(q => q.commune !== commune).map(q => [q.commune, q])).values()].slice(0, 2), memes = (x.m2 ?? E.surface) === E.surface && (x.location ?? E.location) === E.location
-  return L.length > 0 && h('p', {}, 'Loyer et trajets devraient être meilleurs ', L.flatMap((q, k) => [k ? ' ou ' : '', memes ? h('a', { href: C.lien({ i: q.i }) }, a_(q.commune)) : a_(q.commune)]), '.')
+  return L.length > 0 && h('p', {}, `Loyer et ${E.seul ? 'trajet' : 'trajets'} devraient être meilleurs `, L.flatMap((q, k) => [k ? ' ou ' : '', memes ? h('a', { href: C.lien({ i: q.i }) }, a_(q.commune)) : a_(q.commune)]), '.')
 }
 /** Ce qu'un ancien lien disait de l'annonce : son nom, son état, les deux avis. */
 function note({ nom, etat, avisA, avisB }) {
@@ -168,7 +168,7 @@ function note({ nom, etat, avisA, avisB }) {
 
 /** La carte d'une annonce ; `r` : ce qu'en dit le moteur (voir `evaluer`, ouvrier.mjs), `max` : l'échelle commune des tracés. */
 function carte(x, r, max) {
-  const { E, donnees, fiches } = C, zone = x.ici.zone, noms = [court(E.a), court(E.b)], ensemble = E.a.la === E.b.la && E.a.lo === E.b.lo, bon = r && !r.probleme
+  const { E, donnees, fiches } = C, zone = x.ici.zone, noms = [E.a, E.b].filter(Boolean).map(court), ensemble = E.b && E.a.la === E.b.la && E.a.lo === E.b.lo, bon = r && !r.probleme
   const codes = !bon ? [] : zone ? [...new Set(r.lieux.map(i => donnees.codes[donnees.commune[donnees.lieux.indexOf(i)]]))] : [r.code], code = codes.length === 1 ? codes[0] : null, commune = code && donnees.communes[donnees.codes.indexOf(code)]
   const taille = x.m2 ? `${x.m2}\u00a0m²` : 'surface inconnue', loue = x.location ? ` ${LOCATION[x.location]}` : '', adresse = zone && !zone.gares.length ? 'Adresse exacte inconnue' : x.ici.nom
   const estime = bon && (zone ? r.estime : { min: r.estime, max: r.estime }), portee = bon && (zone || r.portee === null ? r.portee : { min: r.portee, max: r.portee })
@@ -183,11 +183,11 @@ function carte(x, r, max) {
       !r ? phrase('Cette adresse est hors d’Île-de-France.') : r.probleme && phrase(`${PROBLEMES[r.probleme] ?? 'Le lieu est inconnu.'} Ajoutez l’adresse avec « Corriger ».`),
       bon && phrase(h('b', {}, x.prix ? direLoyer(x.prix, estime, portee, x.m2 !== null) : `Loyer estimé ici${estime.min === estime.max ? ` : ${euros(dizaine(estime.min))}` : `, de ${euros(dizaine(estime.min))} à ${euros(dizaine(estime.max))}`}.`), !x.m2 && ` Pour ${E.surface}\u00a0m², car l’annonce ne donne pas la surface.`, x.charges === 0 && ' Nos loyers comptent les charges, ajoutez-les.'),
       trop.length > 0 && phrase(`Au-dessus de ${trop.join(' et de ')}.`), bon && plafond(x, r), bon && marche(x), note(x)),
-    trace, bon && zone && h('div', { class: 'trace floue' }, [r.a, r.b].map((d, k) => h('p', {}, h('b', {}, etendue(d)), ' ', noms[k]))),
-    h('div', { class: 'dits' }, bon && (zone ? phrase('Demandez l’adresse pour avoir les trajets exacts.') : !numerotee(x.ici.nom) && phrase('Sans numéro de rue, les trajets sont approchés.')),
+    trace, bon && zone && h('div', { class: E.seul ? 'trace seule' : 'trace' }, noms.map((nom, k) => h('p', {}, h('b', {}, etendue(k ? r.b : r.a)), ' ', nom))),
+    h('div', { class: 'dits' }, bon && (zone ? phrase(`Demandez l’adresse pour avoir ${E.seul ? 'le trajet exact' : 'les trajets exacts'}.`) : !numerotee(x.ici.nom) && phrase(`Sans numéro de rue, ${E.seul ? 'le trajet est approché' : 'les trajets sont approchés'}.`)),
       bon && (zone ? mieux(x, r.partout, commune) : !auNiveau(r, r.mieux.map(q => ({ ...q, l: q.loyer }))) && mieux(x, r.mieux, commune)),
       h('p', { class: 'gestes' }, x.url && h('a', { href: x.url, target: '_blank', rel: 'noopener noreferrer nofollow' }, 'Ouvrir l’annonce'), bouton('Corriger', () => ouvrir(x)), bouton('Retirer', () => retirer(x)))),
-    bon && !zone && h('details', { class: 'plus' }, h('summary', {}, 'Les deux trajets'), h('div', {}, ensemble ? trajet(E, 'Vous deux', noms[0], r.trajets[0], r.a, r.jours?.a) : [trajet(E, 'Vous', noms[0], r.trajets[0], r.a, r.jours?.a), trajet(E, 'L’autre personne', noms[1], r.trajets[1], r.b, r.jours?.b)]))))
+    bon && !zone && h('details', { class: 'plus' }, h('summary', {}, E.seul ? 'Le trajet en détail' : 'Les deux trajets'), h('div', {}, E.seul || ensemble ? trajet(E, ensemble && 'Vous deux', noms[0], r.trajets[0], r.a, r.jours?.a) : [trajet(E, 'Vous', noms[0], r.trajets[0], r.a, r.jours?.a), trajet(E, 'L’autre personne', noms[1], r.trajets[1], r.b, r.jours?.b)]))))
 }
 
 /**
@@ -198,8 +198,8 @@ export async function montrer(contexte) {
   const premiere = !C; C = contexte; const { E, ailleurs, demander, changer, actuel } = C, L = E.annonces, place = $('suivies')
   if (premiere) ecouter()
   remplir($('ailleurs'), ailleurs.trop > 0 && phrase(`Cet appareil garde déjà d’autres annonces, et ${ANNONCES_MAX} au plus. Cette liste n’est donc pas enregistrée, gardez son lien.`), ...ailleurs.n > 0 ? [phrase(ailleurs.n > 1 ? `Vous aviez aussi enregistré ${ailleurs.n} autres annonces.` : 'Vous aviez aussi enregistré une autre annonce.'), bouton(ailleurs.n > 1 ? 'Les ajouter ici' : 'L’ajouter ici', () => changer(ailleurs.tout))] : [])
-  if (!L.length) return remplir(place, h('li', { class: 'dits' }, phrase('Vous saurez si le loyer est normal, et combien de temps mettrait chacun de vous.')))
-  if (!place.querySelector('article')) remplir(place, h('li', { class: 'dits', role: 'status' }, 'Calcul de vos trajets…'))
+  if (!L.length) return remplir(place, h('li', { class: 'dits' }, phrase(`Vous saurez si le loyer est normal, et combien de temps ${E.seul ? 'vous mettriez' : 'mettrait chacun de vous'}.`)))
+  if (!place.querySelector('article')) remplir(place, h('li', { class: 'dits', role: 'status' }, 'Calcul des trajets…'))
   try {
     const r = await demander('evaluer', { annonces: L.map(x => ({ ici: x.ici, prix: x.prix ?? undefined, surface: x.m2 ?? E.surface, location: x.location ?? E.location })) }); if (!actuel()) return
     const max = echelle(r.flatMap(q => q && !q.zone ? [q.a, q.b].filter(v => v < Infinity) : []))

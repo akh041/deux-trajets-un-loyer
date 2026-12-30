@@ -8,8 +8,14 @@ export const ECHELLES = {
 }
 export const HEURES = [28800, 30600, 32400, 34200, 36000], SOIRS = [63000, 64800, 66600, 68400, 70200]
 export const TRIS = ['moins', 'equilibre', 'pres'], ECRANS = ['ou', 'budget', 'carte', 'annonces']
-/** Une recherche neuve : une heure de trajet au plus pour chacun. */
-export const neuve = () => ({ ...lire(''), budget: 1500, maxA: 60, maxB: 60 })
+/** Une recherche neuve : une heure de trajet au plus pour chacun ; `seul` : pour une seule personne, un logement plus petit et moins cher. */
+export const neuve = (seul = false) => ({ ...lire(seul ? 'seul=1&s=30' : ''), budget: seul ? 1000 : 1500, maxA: 60, ...!seul && { maxB: 60 } })
+/** Ce qui change dans la recherche `E` quand on cherche `seul`, ou de nouveau à deux : la surface et le loyer suivent, sauf si on les avait choisis. */
+export function passer(E, seul) {
+  if (E.seul === seul) return {}
+  const avant = neuve(E.seul), apres = neuve(seul), suit = c => E[c] === avant[c] ? apres[c] : E[c]
+  return { seul, surface: suit('surface'), budget: suit('budget'), maxB: seul ? apres.maxB : E.maxA }
+}
 export const limite = (E, c) => E[c] === ECHELLES[c].sans ? Infinity : E[c]
 
 const lireLieu = t => { const [la, lo, ...nom] = (t ?? '').split(','); return +la > 47 && +la < 50 && +lo > 1 && +lo < 4 ? { la: +la, lo: +lo, nom: nom.join(',').slice(0, 120) || `${la}, ${lo}` } : null }
@@ -21,11 +27,11 @@ function cran(t, { min, max, pas, plafond = max, defaut }) {
 }
 const proche = (t, L, defaut) => { const x = parseFloat(t); return Number.isFinite(x) ? L.reduce((m, o) => Math.abs(o - x) < Math.abs(m - x) ? o : m) : defaut }
 
-/** `refus` : les adresses demandées mais illisibles ou hors d'Île-de-France. `i` : le lieu ouvert. `ecran` : la question ouverte, 'carte' sur téléphone, ou 'annonces' ; null pour la liste. */
+/** `seul` : une seule personne, donc sans `b` ; un lien sans `b` qui ne le dit pas est une recherche à finir. `refus` : les adresses demandées mais illisibles ou hors d'Île-de-France. `i` : le lieu ouvert. `ecran` : la question ouverte, 'carte' sur téléphone, ou 'annonces' ; null pour la liste. */
 export function lire(texte) {
   const p = new URLSearchParams(texte), a = lireLieu(p.get('a')), b = lireLieu(p.get('b')), v = parseInt(p.get('v'))
   return {
-    a, b, refus: ['a', 'b'].filter(c => p.get(c) && !lireLieu(p.get(c))), i: v >= 0 ? v : null,
+    a, b, seul: p.has('seul') && !p.get('b'), refus: ['a', 'b'].filter(c => p.get(c) && !lireLieu(p.get(c))), i: v >= 0 ? v : null,
     ecran: ECRANS.find(e => e === p.get('e')) ?? null, tri: TRIS.find(t => t === p.get('tri')) ?? 'equilibre',
     surface: cran(p.get('s'), ECHELLES.surface), budget: cran(p.get('l'), ECHELLES.budget), maxA: cran(p.get('ta'), ECHELLES.maxA), maxB: cran(p.get('tb'), ECHELLES.maxB),
     location: Object.hasOwn(LOCATION, p.get('loc')) ? p.get('loc') : 'tous',
@@ -36,9 +42,10 @@ export function lire(texte) {
 /** Le lien de la recherche `E`, dans la même langue que les anciens. */
 export function ecrire(E) {
   const p = new URLSearchParams()
-  for (const c of ['a', 'b']) if (E[c]) p.set(c, ecrireLieu(E[c]))
+  for (const c of E.seul ? ['a'] : ['a', 'b']) if (E[c]) p.set(c, ecrireLieu(E[c]))
+  if (E.seul) p.set('seul', 1)
   p.set('s', E.surface); if (E.location !== 'tous') p.set('loc', E.location)
-  p.set('l', E.budget); p.set('ta', E.maxA); p.set('tb', E.maxB); p.set('h', E.heure)
+  p.set('l', E.budget); p.set('ta', E.maxA); if (!E.seul) p.set('tb', E.maxB); p.set('h', E.heure)
   if (E.retour) p.set('r', E.soir)
   if (E.tri !== 'equilibre') p.set('tri', E.tri); if (E.i !== null) p.set('v', E.i); if (E.ecran) p.set('e', E.ecran)
   ecrireAnnonces(p, E.annonces, l => l.zone ? ecrireZone(l) : ecrireLieu(l))

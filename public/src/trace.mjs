@@ -1,4 +1,4 @@
-// Le tracé à deux branches : la maison au milieu, un trajet de chaque côté, à la même échelle partout.
+// Le tracé : la maison au milieu, un trajet de chaque côté, à la même échelle partout ; pour une seule personne, la maison à gauche et un seul trajet.
 import { h, remplir } from './dom.mjs'
 
 // Couleurs officielles des lignes (Île-de-France Mobilités) ; les bus, trop nombreux, restent gris.
@@ -51,6 +51,6 @@ export function dessiner(e, t, duree, max) {
 /** « 48 min », « 1 h 05 ». */
 export const duree = m => m === Infinity ? 'Aucun trajet' : m < 60 ? `${m}\u00a0min` : `${Math.floor(m / 60)}\u00a0h${m % 60 ? `\u00a0${String(m % 60).padStart(2, '0')}` : ''}`
 /** Le tracé vide d'un lieu : durées et noms écrits tout de suite, traits à `dessiner` ensuite, sans que rien ne bouge. */
-export const tracer = ({ a, b }, noms) => h('div', { class: 'trace' },
-  h('div', { class: 'bras g', 'aria-hidden': 'true' }), h('div', { class: 'bras', 'aria-hidden': 'true' }), h('span', { class: 'chez', 'aria-hidden': 'true' }, maison()),
-  h('p', {}, h('b', {}, duree(a)), ' ', noms[0]), h('p', {}, h('b', {}, duree(b)), ' ', noms[1]))
+export const tracer = ({ a, b }, noms) => h('div', { class: noms.length > 1 ? 'trace' : 'trace seule' },
+  noms.length > 1 && h('div', { class: 'bras g', 'aria-hidden': 'true' }), h('div', { class: 'bras', 'aria-hidden': 'true' }), h('span', { class: 'chez', 'aria-hidden': 'true' }, maison()),
+  noms.map((nom, k) => h('p', {}, h('b', {}, duree(k ? b : a)), ' ', nom)))

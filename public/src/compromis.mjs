@@ -110,6 +110,18 @@ export function front(a, b, l, poids, indices) {
   return r
 }
 
+/** Avec un seul trajet, le front n'a que trois à treize communes : on y ajoute celles que moins de `RANGS` autres battent. */
+export const RANGS = 3
+/**
+ * Pour une seule personne (`b` nul), le front de chaque commune que moins de `rangs` autres battent : [[lieux d'une commune], …].
+ * Quel que soit le prix donné à la minute, les `rangs` meilleures communes y sont : une commune absente a, pour chacun de ses lieux, un meilleur lieu dans au moins `rangs` autres.
+ */
+export function premieres(a, b, l, poids, indices, commune, rangs = RANGS) {
+  const G = new Map(); for (const i of indices) { const c = commune(i); G.has(c) ? G.get(c).push(i) : G.set(c, [i]) }
+  const D = [...G.values()].map(I => front(a, b, l, poids, I)), bat = (q, p) => q.a <= p.a && q.l <= p.l && (q.a < p.a || q.l < p.l)
+  return D.filter(P => P.some(p => { let n = 0; for (const Q of D) if (Q !== P && Q.some(q => bat(q, p)) && ++n === rangs) return false; return true }))
+}
+
 /**
  * Façons de juger un lieu, en €/mois : loyer + gêne du trajet de A + gêne du trajet de B.
  * va, vb : valeur d'une minute, de 2 à 32 €/mois (3 à 48 €/h pour 40 trajets par mois). Trois formes de gêne :

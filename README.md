@@ -1,12 +1,12 @@
 # Deux trajets, un loyer
 
-Où habiter à deux en Île-de-France quand on ne travaille pas au même endroit : le loyer et les deux trajets, commune par commune.
+Où habiter à deux en Île-de-France quand on ne travaille pas au même endroit : le loyer et les deux trajets, commune par commune. Fonctionne aussi en solo, avec un seul trajet.
 
 **Le site : https://akh041.github.io/deux-trajets-un-loyer/**
 
 ![La liste et la carte pour La Défense et Gare de Lyon : Paris 12e en photo, 1 450 € par mois, 29 et 8 minutes](apercu.png)
 
-Indiquez deux adresses de travail, un loyer maximum et une taille de logement. Le site calcule les deux trajets du matin depuis chaque carré habité de 200 m, écarte les lieux battus à la fois sur le loyer et sur les deux trajets, et propose ceux qui restent, un par commune : du moins cher au plus près, ou dans un ordre équilibré. La page d'un lieu montre les deux trajets station par station, le loyer estimé, le nombre de logements qui se libèrent, la limite légale du loyer s'il y en a une, et ce que donnent soixante vrais jours de 2025 rejoués avec les retards de chaque RER et Transilien. Un réglage ajoute le trajet du soir. Tout le calcul se fait dans le navigateur, sans serveur ni compte.
+Indiquez deux adresses de travail, un loyer maximum et une taille de logement. Le site calcule les deux trajets du matin depuis chaque carré habité de 200 m, écarte les lieux battus à la fois sur le loyer et sur les deux trajets, et propose ceux qui restent, un par commune : du moins cher au plus près, ou dans un ordre équilibré. La page d'un lieu montre les deux trajets station par station, le loyer estimé, le nombre de logements qui se libèrent, la limite légale du loyer s'il y en a une, et ce que donnent soixante vrais jours de 2025 rejoués avec les retards de chaque RER et Transilien. Un réglage ajoute le trajet du soir. En solo, une seule adresse suffit : la liste garde alors les communes que moins de trois autres battent sur le loyer et sur le trajet, car la règle stricte n'en laisserait parfois que trois. Tout le calcul se fait dans le navigateur, sans serveur ni compte.
 
 « Mes annonces » juge jusqu'à douze annonces : collez un texte, la page y lit le loyer, la surface et le lieu, puis dit si le loyer est dans la norme et donne les deux trajets depuis l'adresse. Sans adresse, elle calcule tous les endroits possibles autour des gares et dans la commune citées, et donne une fourchette. Le texte reste dans le navigateur, seule l'adresse trouvée part à l'IGN.
 

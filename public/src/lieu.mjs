@@ -26,9 +26,9 @@ const etape = (x, k, L) => h('li', { class: !x.ligne && 'w', style: x.ligne && `
 
 /** Un trajet : pour qui, en combien de temps, et par où. `v` : la durée comparée dans la liste, `jours` : [aller, retour] si le retour compte. */
 export function trajet(E, qui, ou, t, v, jours) {
-  if (!t) return h('section', { class: 'trajet' }, h('h2', {}, h('small', {}, qui), `Aucun trajet vers ${ou}`))
+  if (!t) return h('section', { class: 'trajet' }, h('h2', {}, qui && h('small', {}, qui), `Aucun trajet vers ${ou}`))
   const autre = v === Infinity ? `Aucun trajet ${jours ? 'au retour' : 'à d’autres heures'}.` : jours ? `${duree(jours[1])} au retour, ${duree(v)} en moyenne.` : v === t.minutes ? null : `Plutôt ${duree(v)} à d’autres heures.`
-  return h('section', { class: 'trajet' }, h('h2', {}, h('small', {}, qui), `${duree(t.minutes)} vers ${ou}`),
+  return h('section', { class: 'trajet' }, h('h2', {}, qui && h('small', {}, qui), `${duree(t.minutes)} vers ${ou}`),
     h('p', { class: 'quand' }, `Partir à ${heure(E.heure - 60 * t.minutes)} pour être là à ${heure(E.heure)}.`, autre && ` ${autre}`), h('ol', {}, pas(t).map(etape)), h('p', { class: 'avelo', hidden: true }))
 }
 
@@ -71,16 +71,16 @@ function loyerEnDetail(p, E) {
 
 /** `lieu`, `trajets` : réponses du moteur pour l'aller ; `fiche` : crédit de la photo s'il y en a une ; `retour` : le lien vers la liste. Rend { contenu, retards(bilan) }, à appeler quand le bilan des jours rejoués arrive. */
 export function page({ E, lieu: p, trajets: T, fiche, autour, donnees, retour }) {
-  const noms = [court(E.a), court(E.b)], ensemble = E.a.la === E.b.la && E.a.lo === E.b.lo, budget = limite(E, 'budget'), max = echelle([p.a, p.b].filter(v => v < Infinity)), trace = tracer(p, ensemble ? ['pour l’un', 'pour l’autre'] : noms)
+  const L = [E.a, E.b].filter(Boolean), noms = L.map(court), ensemble = E.b && E.a.la === E.b.la && E.a.lo === E.b.lo, budget = limite(E, 'budget'), max = echelle([p.a, p.b].filter(v => v < Infinity)), trace = tracer(p, ensemble ? ['pour l’un', 'pour l’autre'] : noms)
   trace.querySelectorAll('.bras').forEach((e, k) => dessiner(e, T[k], k ? p.b : p.a, max))
   const trop = [p.loyer > budget && 'votre budget', (p.a > limite(E, 'maxA') || p.b > limite(E, 'maxB')) && 'votre temps de trajet'].filter(Boolean)
   const [titre, phrase] = choix(p.reloues.budget, { ...E, budget, commune: p.commune }), retards = h('p', {}, 'Calcul en cours…'), chemin = h('div', { class: 'chemin', 'aria-hidden': 'true' }), regle = plafond(p, E, donnees)
-  // La carte des deux trajets n'arrive que si l'on descend jusqu'à elle ; sans elle, sa place disparaît.
-  let article, carte = null, fini = false; const voir = new IntersectionObserver(async L => {
-    if (!L.some(x => x.isIntersecting)) return; voir.disconnect()
+  // La carte des trajets n'arrive que si l'on descend jusqu'à elle ; sans elle, sa place disparaît.
+  let article, carte = null, fini = false; const voir = new IntersectionObserver(async vues => {
+    if (!vues.some(x => x.isIntersecting)) return; voir.disconnect()
     try {
       const { Carte } = await import('./carte.mjs'); if (fini) return; const c = await Carte.creer(chemin, { fixe: true }); if (fini) return c.fermer()
-      carte = c; c.poser([E.a, E.b], [p], new Map([[p.i, T]])); c.choisir(p.i); c.cadrer({ top: 60, bottom: 34, left: 60, right: 60 }, true)
+      carte = c; c.poser(L, [p], new Map([[p.i, T]])); c.choisir(p.i); c.cadrer({ top: 60, bottom: 34, left: 60, right: 60 }, true)
     } catch (e) { console.warn(e); chemin.remove() }
   }, { rootMargin: '200px' }); voir.observe(chemin)
   return {
@@ -88,7 +88,7 @@ export function page({ E, lieu: p, trajets: T, fiche, autour, donnees, retour })
     /** `V` : { a, b }, les trajets à vélo jusqu'à la gare (voir velo.mjs), dits seulement s'ils font gagner du temps. */
     velo(V) {
       const S = article.querySelectorAll('.trajet')
-      for (const [k, q] of (ensemble ? ['a'] : ['a', 'b']).entries()) { const e = S[k].querySelector('.avelo'), v = V[q]; if (e && v?.gare && p[q] - v.duree >= 4) { e.hidden = false; remplir(e, h('b', {}, `${duree(v.duree)} avec un vélo`), `, laissé à ${v.gare}.`) } }
+      for (const [k, q] of (ensemble || !E.b ? ['a'] : ['a', 'b']).entries()) { const e = S[k].querySelector('.avelo'), v = V[q]; if (e && v?.gare && p[q] - v.duree >= 4) { e.hidden = false; remplir(e, h('b', {}, `${duree(v.duree)} avec un vélo`), `, laissé à ${v.gare}.`) } }
     },
     contenu: [
       h('div', { class: 'grande' }, fiche ? photo(p.code, '100vw', true) : dessin(p.code, donnees), retour, fiche ? credit(fiche) : legende()),
@@ -99,14 +99,14 @@ export function page({ E, lieu: p, trajets: T, fiche, autour, donnees, retour })
           trop.length > 0 && h('p', { class: 'hors' }, `Au-dessus de ${trop.join(' et de ')}.`), trace,
           dehors(bienici(p, { surface: E.surface, budget, location: E.location }), { class: 'bouton' }, 'Voir les offres'),
           h('p', { class: 'ailleurs' }, `Sur Bien’ici, déjà filtrées ${a_(p.commune)}. Aussi\u00a0: `, ACCUEILS.flatMap(([nom, url], k) => [k ? ', ' : '', dehors(url, {}, nom)])),
-          h('p', { class: 'ailleurs' }, 'Une annonce vous plaît ? ', h('a', { href: '#' + ecrire({ ...E, i: null, ecran: 'annonces' }) }, 'Vérifiez son loyer et ses trajets'))),
-        chemin, h('div', { class: 'trajets' }, ensemble ? trajet(E, 'Vous deux', noms[0], T[0], p.a, p.jours?.a) : [trajet(E, 'Vous', noms[0], T[0], p.a, p.jours?.a), trajet(E, 'L’autre personne', noms[1], T[1], p.b, p.jours?.b)]),
+          h('p', { class: 'ailleurs' }, 'Une annonce vous plaît ? ', h('a', { href: '#' + ecrire({ ...E, i: null, ecran: 'annonces' }) }, E.b ? 'Vérifiez son loyer et vos deux trajets' : 'Vérifiez son loyer et votre trajet'))),
+        chemin, h('div', { class: 'trajets' }, !E.b || ensemble ? trajet(E, ensemble ? 'Vous deux' : 'Votre trajet', noms[0], T[0], p.a, p.jours?.a) : [trajet(E, 'Vous', noms[0], T[0], p.a, p.jours?.a), trajet(E, 'L’autre personne', noms[1], T[1], p.b, p.jours?.b)]),
         h('section', { class: 'choix' }, h('h2', {}, titre), h('p', {}, phrase)),
         h('details', { class: 'plus' }, h('summary', {}, 'En savoir plus'), h('div', { class: 'details' }, bloc('Les retards', retards), bloc('Le loyer', loyerEnDetail(p, E)), regle && bloc('La limite légale', regle),
           bloc('Le nombre de logements', h('p', {}, 'Compté d’après les emménagements du recensement de 2023. Certains se louent sans annonce.')))))
     ],
     retards(J) {
-      const L = J && (ensemble ? [0] : [0, 1]).map(k => phraseRetards(J[k ? 'b' : 'a'][0], T[k], `Vers ${noms[k]}`)).filter(Boolean)
+      const L = J && (ensemble || !E.b ? [0] : [0, 1]).map(k => phraseRetards(J[k ? 'b' : 'a'][0], T[k], `Vers ${noms[k]}`)).filter(Boolean)
       remplir(retards, !L ? 'Les retards n’ont pas pu être chargés.' : !L.length ? 'Tout se fait à pied.' : !['a', 'b'].some(q => J[q][0]?.connu) ? 'Aucune mesure pour ces lignes. Seuls les retards des RER et des trains sont connus.' : [L.join(' '), J && ' D’après 60 vrais jours de 2025, à 5\u00a0min près. Seuls les retards des RER et des trains sont connus.'])
     }
   }
