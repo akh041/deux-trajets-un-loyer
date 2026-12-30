@@ -15,7 +15,7 @@ test('un ancien lien complet s’ouvre ; seuls les réglages abandonnés en sort
 })
 test('un lien abîmé garde ce qui se lit', () => {
   const E = lire('a=52.5,13.4,Berlin&b=48.8,2.3&s=47&l=abc&h=33000&v=x&tri=zzz&e=zzz')
-  assert.deepEqual([E.a, E.refus, E.b.nom, E.surface, E.budget, E.heure, E.i, E.tri, E.ecran], [null, ['a'], '48.8, 2.3', 45, 3000, 32400, null, 'equilibre', null])
+  assert.deepEqual([E.a, E.refus, E.b.nom, E.surface, E.budget, E.heure, E.i, E.tri, E.ecran], [null, ['a'], 'Point sur la carte', 45, 3000, 32400, null, 'equilibre', null])
 })
 test('la clé du calcul ignore ce qui ne change que l’affichage', () => {
   const E = { ...neuve(), a: { la: 48.8, lo: 2.3, nom: 'x' }, b: { la: 48.9, lo: 2.2, nom: 'y' } }
@@ -30,7 +30,7 @@ test('liste : une carte par commune, le meilleur lieu selon le tri', () => {
 })
 test('étiquettes : vraies de tous les lieux, une par carte au plus', () => {
   assert.deepEqual(cartes(P, 'moins').map(p => p.mot), ['Le moins cher', null, 'Le plus près'])
-  assert.deepEqual(cartes(P, 'equilibre').map(p => p.mot), ['Le plus équilibré', null, 'Le plus près']) // y n'est pas le moins cher : x l'est, à 800 €
+  assert.deepEqual(cartes(P, 'equilibre').map(p => p.mot), ['Le meilleur compromis', null, 'Le plus près']) // y n'est pas le moins cher : x l'est, à 800 €
   assert.deepEqual(cartes([P[0]], 'pres').map(p => p.mot), ['Le plus près'])
 })
 

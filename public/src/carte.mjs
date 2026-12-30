@@ -81,11 +81,11 @@ export class Carte {
   }
   degager() {
     const oui = this.pins.find(x => x.p.i === this.choisi), L = [...oui ? [oui] : [], ...this.buts, ...this.pins.filter(x => x !== oui)], e = this.m.getContainer(), cadre = { l: e.clientWidth, t: e.clientHeight }
-    const P = L.map(x => { const { x: a, y: b } = this.m.project([x.p.lo, x.p.la]), reste = x === oui || this.buts.includes(x); return { x: a, y: b, ...this.taille(x), reste, cotes: ['haut', 'bas', 'droite', 'gauche'] } }), cotes = ranger(P, cadre)
-    L.forEach((x, k) => { x.e.dataset.cote = cotes[k] ?? 'point'; x.e.style.setProperty('--glisse', `${glisse(P[k], cotes[k], cadre)}px`) })
+    const P = L.map(x => { const { x: a, y: b } = this.m.project([x.p.lo, x.p.la]), reste = x === oui || this.buts.includes(x); return { x: a, y: b, ...this.taille(x), court: reste ? null : x.court, reste, cotes: ['haut', 'bas', 'droite', 'gauche'] } }), cotes = ranger(P, cadre)
+    L.forEach((x, k) => { x.e.dataset.cote = cotes[k] ?? 'point'; x.e.classList.toggle('reduit', !!P[k].reduit && !!cotes[k]); x.e.style.setProperty('--glisse', `${glisse(P[k], cotes[k], cadre)}px`) })
   }
   /** Taille de l'étiquette, mesurée une fois par texte ; celle du lieu choisi est plus grande. */
-  taille(x) { const t = x.mot.textContent + x.e.classList.contains('oui'); if (x.texte !== t) { const c = x.e.dataset.cote; x.e.dataset.cote = 'haut'; x.dim = { l: x.mot.offsetWidth, t: x.mot.offsetHeight }; x.texte = t; x.e.dataset.cote = c ?? 'haut' } return x.dim }
+  taille(x) { const t = x.mot.textContent + x.e.classList.contains('oui'); if (x.texte !== t) { const c = x.e.dataset.cote; x.e.dataset.cote = 'haut'; const dim = () => ({ l: x.mot.offsetWidth, t: x.mot.offsetHeight }); x.e.classList.add('reduit'); x.court = dim(); x.e.classList.remove('reduit'); x.dim = dim(); x.texte = t; x.e.dataset.cote = c ?? 'haut' } return x.dim }
   /** Cadre les lieux de travail et les propositions, ou le seul lieu choisi avec ses trajets. `marges` : ce que la page pose par-dessus. */
   cadrer(marges, seul = false) {
     this.marges = marges; this.m.resize() // la carte a pu être cachée depuis : sans cela, elle se cadre sur son ancienne taille

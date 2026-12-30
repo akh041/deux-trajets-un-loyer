@@ -4,7 +4,7 @@ import { MINUTE, cout } from './compromis.mjs'
 const total = p => p.a + p.b, melange = p => cout({ a: p.a, b: p.b, l: p.loyer }, { va: MINUTE, vb: MINUTE, forme: 'equite' }), // le loyer, les deux trajets, et en plus le plus long des deux : l'équilibre est aussi entre les deux personnes
   simple = p => p.loyer + MINUTE * p.a // une seule personne : personne avec qui être à égalité
 const ORDRES = { moins: [p => p.loyer, total], equilibre: [melange, total], pres: [total, p => p.loyer] }
-const MOTS = { moins: 'Le moins cher', equilibre: 'Le plus équilibré', pres: 'Le plus près' }
+const MOTS = { moins: 'Le moins cher', equilibre: 'Le meilleur compromis', pres: 'Le plus près' }
 /** `seul` : la recherche d'une seule personne, dont `b` vaut toujours 0. */
 export const ordre = (tri, seul = false) => (p, q) => { const [f, g] = seul && tri === 'equilibre' ? [simple, total] : ORDRES[tri]; return f(p) - f(q) || g(p) - g(q) }
 
@@ -20,10 +20,10 @@ export function parCommune(F, code, seul) {
  * Une commune n'a qu'une carte, celle de son meilleur lieu pour ce `tri`. Une étiquette n'est posée que si elle est vraie de tous les lieux, pas seulement des cartes ; celle du tri choisi passe d'abord.
  */
 export function cartes(P, tri, seul) {
-  const mot = t => seul && t === 'equilibre' ? 'Le meilleur compromis' : MOTS[t], L = [...P].sort(ordre(tri, seul)), vues = new Set(), C = L.filter(p => !vues.has(p.code) && vues.add(p.code)).map(p => ({ ...p, mot: null }))
+  const L = [...P].sort(ordre(tri, seul)), vues = new Set(), C = L.filter(p => !vues.has(p.code) && vues.add(p.code)).map(p => ({ ...p, mot: null }))
   for (const t of [tri, 'equilibre', 'moins', 'pres']) {
     const premier = [...P].sort(ordre(t, seul))[0], c = C.find(p => p.i === premier.i)
-    if (c && !C.some(p => p.mot === mot(t))) c.mot ??= mot(t)
+    if (c && !C.some(p => p.mot === MOTS[t])) c.mot ??= MOTS[t]
   }
   return C
 }

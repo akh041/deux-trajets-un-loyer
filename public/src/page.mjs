@@ -15,7 +15,10 @@ import { quotidien } from './quotidien.mjs'
 import { demander, preparerSoir, pret, prevenir, situer, suivi } from './moteur.mjs'
 import { dessiner, duree, echelle, tracer } from './trace.mjs'
 
-const $ = id => document.getElementById(id), ecran = nom => { document.documentElement.dataset.ecran = nom }
+const $ = id => document.getElementById(id), ecran = nom => {
+  const e = document.activeElement, tenait = e && e !== document.body; document.documentElement.dataset.ecran = nom
+  if (tenait && !e.checkVisibility()) { const t = [...document.querySelectorAll('main h1')].find(t => t.checkVisibility()); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }) } } // au clavier, on repart du titre de l'écran
+}
 const nombre = new Intl.NumberFormat('fr-FR'), euros = v => `${nombre.format(v).replace(/\s/g, '\u00a0')}\u00a0€` // l'espace fine des milliers manque à la police
 const court = l => l.nom.split(',')[0].replaceAll(' - ', '\u00a0- ') // « Massy - Palaiseau » se coupe après le tiret
 /** N'y a-t-il qu'un lieu de travail, pour une personne ou pour les deux ? */
@@ -93,7 +96,7 @@ $('qui').addEventListener('change', e => choisirQui(e.target.value === 'solo'))
 function accueil() {
   ecran('accueil'); choisirQui(E.seul)
   const n = gardes.tous().length, r = $('reprendre'); r.hidden = !n || !E.a || !E.b && !E.seul; r.textContent = `Mes favoris (${n})`; r.href = '#' + ecrire({ ...E, i: null, favoris: [], ecran: 'favoris' })
-  for (const q of ['a', 'b']) { choisis[q] = E[q]; poser[q](E[q]?.nom ?? ''); if (E.refus.includes(q)) $(q + '-note').textContent = 'Cette adresse n’est pas en Île-de-France.' }
+  for (const q of ['a', 'b']) { choisis[q] = E[q]; poser[q](E[q]?.nom ?? ''); if (E.refus.includes(q)) $(q + '-note').textContent = 'Nous n’avons pas reconnu cette adresse en Île-de-France.' }
 }
 
 // --- Budget : les villes s'allument quand le loyer y devient possible
@@ -234,7 +237,7 @@ async function liste() {
   if (!deja) { resultat = null; remplir($('cartes'), [0, 1, 2].map(() => h('li', { class: 'attente' }))); direAttente() }
   try {
     const r = deja ?? { ...await calculer(E), cle: cleDe(E) }, fiches = await credits; if (moi !== tour) return
-    resultat = r; remplir($('etat')); remplir($('suite')); direEcartes(); if (!r.propositions.length) { remplir($('cartes')); vue = { C: [], T: new Map(), buts: [E.a, E.b].filter(Boolean), fiches, noms: nomsDe(E) }; montrerPlan(); return rien(r) }
+    resultat = r; remplir($('etat')); remplir($('suite')); direEcartes(); if (!r.propositions.length) { remplir($('sens')); remplir($('cartes')); vue = { C: [], T: new Map(), buts: [E.a, E.b].filter(Boolean), fiches, noms: nomsDe(E) }; montrerPlan(); return rien(r) }
     const toutes = cartes(r.propositions, moment.tri, moment.seul), C = toutes.length > PREMIERS + 3 && deplie !== r.cle ? toutes.slice(0, PREMIERS) : toutes, max = echelle(toutes.flatMap(p => [p.a, p.b])), noms = nomsDe(E)
     const montrer = () => remplir($('cartes'), C.map((p, k) => carte(p, noms, fiches, k, true)))
     if (deja && !change && document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) {

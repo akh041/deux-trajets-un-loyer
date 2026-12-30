@@ -26,7 +26,7 @@ test('la raison donne un réglage qui exclut bien l’endroit', () => {
 })
 test('la phrase se tait dès qu’un autre lieu la contredit', () => {
   const p = { i: 1, a: 30, b: 30, loyer: 900 }, dit = (q, tri, o) => raison(1, tri, [p, { i: 2, ...q }], o)
-  assert.equal(dit({ a: 20, b: 30, loyer: 950 }, 'equilibre'), 'à ce prix, nous n’avons rien trouvé de plus près de vos deux boulots.')
+  assert.equal(dit({ a: 20, b: 30, loyer: 950 }, 'equilibre'), 'pour 900\u00a0€ ou moins, nous n’avons rien trouvé de plus près de vos deux boulots.')
   assert.match(dit({ a: 5, b: 50, loyer: 900 }, 'equilibre'), /le plus long de vos deux trajets/); assert.equal(dit({ a: 20, b: 20, loyer: 900 }, 'equilibre'), null); assert.equal(dit({ a: 5, b: 50, loyer: 900, hors: true }, 'pres'), null, 'trop loin pour l’un, mais plus près des deux')
   assert.equal(dit({ a: 9, b: 9, loyer: 800, hors: true }, 'moins', { ecartes: true }), 'avec vos temps de trajet, il ne reste rien sous 900\u00a0€.'); assert.equal(dit({ a: 9, b: 9, loyer: 800 }, 'moins'), null); assert.equal(raison(7, 'moins', [p]), null)
 })

@@ -5,6 +5,7 @@ const BOITES = { haut: (l, t) => [-l / 2, -t - 13], bas: (l, t) => [-l / 2, 13],
 export const glisse = (p, c, cadre) => cadre && (c === 'haut' || c === 'bas') ? Math.max(-p.l / 2 + 11, Math.min(p.l / 2 - 11, Math.max(p.l / 2 + 4 - p.x, Math.min(0, cadre.l - 4 - p.x - p.l / 2)))) : 0
 /**
  * Range des étiquettes sans qu'aucune en couvre une autre. `P`, par ordre d'importance : { x, y, l, t, cotes, reste }, `cotes` à essayer dans l'ordre. Rend le côté de chacune ;
+ * une étiquette qui a une taille réduite (`court` : { l, t }) la prend avant de renoncer, et son `reduit` passe à vrai ;
  * null quand rien n'est libre, sauf pour celles qui doivent rester lisibles (`reste`), posées là où elles gênent le moins. Sortir du `cadre` { l, t } gêne plus encore que couvrir une autre étiquette. Un loyer ne couvre aucun point ; un nom qui doit rester peut couvrir celui d'un loyer.
  */
 export function ranger(P, cadre) {
@@ -12,8 +13,10 @@ export function ranger(P, cadre) {
   const boite = (p, c) => { const [x0, y] = BOITES[c](p.l, p.t), x = x0 + glisse(p, c, cadre); return [p.x + x, p.y + y, p.x + x + p.l, p.y + y + p.t] }
   const gene = (b, p) => pris.reduce((s, q) => q[4] === p || p.reste && q[5] ? s : s + Math.max(0, Math.min(b[2], q[2]) - Math.max(b[0], q[0]) + 4) * Math.max(0, Math.min(b[3], q[3]) - Math.max(b[1], q[1]) + 4), 0)
   const sort = b => !cadre ? 0 : Math.max(0, -b[0], b[2] - cadre.l) * (b[3] - b[1]) + Math.max(0, -b[1], b[3] - cadre.t) * (b[2] - b[0])
+  const placer = p => p.cotes.map(c => [gene(boite(p, c), p) + 5 * sort(boite(p, c)), c]).reduce((x, y) => y[0] < x[0] ? y : x)
   return P.map(p => {
-    const [cout, cote] = p.cotes.map(c => [gene(boite(p, c), p) + 5 * sort(boite(p, c)), c]).reduce((x, y) => y[0] < x[0] ? y : x)
+    let [cout, cote] = placer(p)
+    if (cout && p.court) { Object.assign(p, p.court, { reduit: true }); [cout, cote] = placer(p) }
     if (cout && !p.reste) return null
     pris.push([...boite(p, cote), p]); return cote
   })

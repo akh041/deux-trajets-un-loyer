@@ -20,7 +20,7 @@ export function passer(E, seul) {
 }
 export const limite = (E, c) => E[c] === ECHELLES[c].sans ? Infinity : E[c]
 
-const lireLieu = t => { const [la, lo, ...nom] = (t ?? '').split(','); return +la > 47 && +la < 50 && +lo > 1 && +lo < 4 ? { la: +la, lo: +lo, nom: nom.join(',').slice(0, 120) || `${la}, ${lo}` } : null }
+const lireLieu = t => { const [la, lo, ...nom] = (t ?? '').split(','); return +la > 47 && +la < 50 && +lo > 1 && +lo < 4 ? { la: +la, lo: +lo, nom: nom.join(',').slice(0, 120) || 'Point sur la carte' } : null }
 const ecrireLieu = l => `${l.la},${l.lo},${l.nom}`
 /** Une valeur entre deux crans prend le plus proche ; illisible ou absente, celle par défaut. */
 function cran(t, { min, max, pas, plafond = max, defaut }) {
