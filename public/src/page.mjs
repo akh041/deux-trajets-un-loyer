@@ -6,9 +6,9 @@ import { alentours, etiquette } from './alentours.mjs'
 import { carnetAvis, envoyeDIci } from './avis.mjs'
 import * as carnet from './carnet.mjs'
 import * as ecart from './ecarter.mjs'
-import { ECHELLES, cle, ecrire, limite, lire, neuve, passer, retourner } from './lien.mjs'
+import { ECHELLES, cle, ecrire, joursDe, limite, lire, neuve, passer, retourner } from './lien.mjs'
 import * as favoris from './favoris.mjs'
-import { cartes, ordre } from './classement.mjs'
+import { cartes, inegaux, ordre } from './classement.mjs'
 import { credits, dessin, legende, photo } from './photos.mjs'
 import { raison, vie } from './pourquoi.mjs'
 import { quotidien } from './quotidien.mjs'
@@ -41,7 +41,7 @@ pret.then(d => { donnees = d; complet = true; for (const q of ['a', 'b']) poser[
 
 /** Le moteur ne connaît que la dernière recherche faite, de clé `connue`. */
 let connue = null
-const question = E => ({ a: E.a, b: E.b, heure: E.heure, retour: E.retour ? E.soir : null, surface: E.surface, location: E.location, limites: { budget: limite(E, 'budget'), maxA: limite(E, 'maxA'), maxB: limite(E, 'maxB'), sauf: sauf(E) } })
+const question = E => ({ a: E.a, b: E.b, heure: E.heure, retour: E.retour ? E.soir : null, surface: E.surface, location: E.location, jours: joursDe(E), limites: { budget: limite(E, 'budget'), maxA: limite(E, 'maxA'), maxB: limite(E, 'maxB'), sauf: sauf(E) } })
 async function chercher(E) {
   await pret; if (E.retour) await preparerSoir()
   connue = cleDe(E)
@@ -201,9 +201,9 @@ function direEcartes() {
 }
 /** Au-dessus de la liste : pourquoi le premier endroit `p` est premier, et ce qu'on y aurait à pied ; sans `p`, ce que veut dire l'ordre choisi. */
 async function direSens(r, p, actuel, combien) {
-  const sens = E.seul && SENS_SEUL[E.tri] || SENS[E.tri]
+  const sens = E.tri === 'pres' && !E.seul && inegaux(joursDe(E)) ? 'Du moins de trajet par semaine au plus.' : E.seul && SENS_SEUL[E.tri] || SENS[E.tri]
   if (!p) return remplir($('sens'), sens)
-  const phrase = raison(p.i, E.tri, [...lice(E, r)], { seul: E.seul, limite: E.budget !== TOUT, budget: limite(E, 'budget'), temps: ['maxA', 'maxB'].some(c => limite(E, c) < Infinity), ecartes: ecartes.pour(E).length > 0 }) ?? sens
+  const phrase = raison(p.i, E.tri, [...lice(E, r)], { seul: E.seul, limite: E.budget !== TOUT, budget: limite(E, 'budget'), temps: ['maxA', 'maxB'].some(c => limite(E, c) < Infinity), ecartes: ecartes.pour(E).length > 0, jours: joursDe(E) }) ?? sens
   const debut = [h('b', {}, p.commune), ` d’abord : ${phrase[0].toLowerCase()}${phrase.slice(1)}`]; remplir($('sens'), ...debut, combien && h('span', { class: 'sur' }, combien))
   const [autour, q] = await Promise.all([alentours(), quotidien()]), suite = vie(autour(p.i), q(p.i)); if (actuel() && suite && $('sens').contains(debut[0])) debut[0].nextSibling.after(` ${suite}`)
 }
@@ -233,6 +233,8 @@ function onglets() {
   for (const e of document.querySelectorAll('.compte-endroits')) e.textContent = compte('Endroits', f)
   for (const e of document.querySelectorAll('.compte-annonces')) e.textContent = compte('Annonces', n)
 }
+/** Des jours de bureau qui ne sont pas cinq pour tous : l'ordre en dépend, on le dit en tête de liste. */
+const bureau = ({ seul, joursA, joursB }) => (joursA < 5 || joursB < 5) && h('span', {}, h('button', { type: 'button', class: 'lien', onclick: () => ouvrirReglages() }, `${joursA}\u00a0jour${joursA > 1 ? 's' : ''} au bureau`), !seul && `, l’autre personne ${joursB}`)
 async function liste() {
   const moi = ++tour, moment = E, moi_ = nue(E), ou = E.ecran ?? 'liste', enListe = ou === 'liste' || ordi.matches; document.title = TITRE
   onglets()
@@ -241,7 +243,7 @@ async function liste() {
     return glisser(revient && enListe ? li : null, () => { ecran(ou); if (enListe) scrollTo(0, hauteur); if (revient) li?.querySelector('a').focus({ preventScroll: true }); montrerPlan() })
   }
   const change = !surListe(); montree = null; ecran(ou); if (change) scrollTo(0, 0)
-  remplir($('resume'), h('span', {}, lien({ ecran: 'ou' }, lieuxDe(E))), h('span', {}, 'Loyers estimés pour ', lien({ ecran: 'budget' }, `${E.surface}\u00a0m²${E.budget === TOUT ? '' : `,\u00a0${euros(E.budget)}\u00a0au\u00a0plus`}`)))
+  remplir($('resume'), h('span', {}, lien({ ecran: 'ou' }, lieuxDe(E))), h('span', {}, 'Loyers estimés pour ', lien({ ecran: 'budget' }, `${E.surface}\u00a0m²${E.budget === TOUT ? '' : `,\u00a0${euros(E.budget)}\u00a0au\u00a0plus`}`)), bureau(E))
   for (const b of document.querySelectorAll('[data-tri]')) b.setAttribute('aria-pressed', b.dataset.tri === E.tri)
   $('sens').classList.toggle('seul', !!E.seul); direSens()
   $('liste').classList.add('vide'); const cherchee = cleDe(E), deja = resultat?.cle === cherchee && !resultat.provisoire ? resultat : null
@@ -249,7 +251,7 @@ async function liste() {
   const poser = async r => {
     const fiches = await credits; if (moi !== tour) return
     const avant = resultat?.provisoire && resultat; resultat = r; remplir($('etat')); remplir($('suite')); direEcartes(); if (!r.propositions.length) { remplir($('sens')); remplir($('cartes')); vue = { C: [], T: new Map(), buts: [E.a, E.b].filter(Boolean), fiches, noms: nomsDe(E) }; montrerPlan(); return rien(r) }
-    const toutes = cartes(r.propositions, moment.tri, moment.seul), C = toutes.length > PREMIERS + 3 && deplie !== r.cle ? toutes.slice(0, PREMIERS) : toutes, max = echelle(toutes.flatMap(p => [p.a, p.b])), noms = nomsDe(E)
+    const toutes = cartes(r.propositions, moment.tri, moment.seul, joursDe(moment)), C = toutes.length > PREMIERS + 3 && deplie !== r.cle ? toutes.slice(0, PREMIERS) : toutes, max = echelle(toutes.flatMap(p => [p.a, p.b])), noms = nomsDe(E)
     const montrer = () => remplir($('cartes'), C.map((p, k) => carte(p, noms, fiches, k, true)))
     if (deja && !change && document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
       $('cartes').classList.add('trie'); const v = document.startViewTransition(montrer); v.finished.finally(() => $('cartes').classList.remove('trie')); await v.updateCallbackDone
@@ -298,7 +300,7 @@ function suite(r, toutes, n) {
 }
 /** Les communes où un lieu tient dans les limites de `E` : le meilleur de chacune selon `tri`, dans cet ordre. Celles où presque rien ne se loue ne comptent pas. */
 function communes(E, r, tri) {
-  const par = new Map(), non = new Set(sauf(E)), pire = r.pire ?? r, [ma, mb] = ['maxA', 'maxB'].map(c => Math.min(limite(E, c), 65534)), budget = limite(E, 'budget'), avant = ordre(tri, E.seul)
+  const par = new Map(), non = new Set(sauf(E)), pire = r.pire ?? r, [ma, mb] = ['maxA', 'maxB'].map(c => Math.min(limite(E, c), 65534)), budget = limite(E, 'budget'), avant = ordre(tri, E.seul, joursDe(E))
   r.loyer.forEach((loyer, k) => {
     if (loyer > budget || pire.a[k] > ma || pire.b[k] > mb || r.rares?.[k]) return
     const c = donnees.commune[k], code = donnees.codes[c]; if (non.has(code)) return; const p = { i: donnees.lieux[k], a: r.a[k], b: r.b[k], loyer, code, commune: donnees.communes[c] }, v = par.get(code); if (!v || avant(p, v) < 0) par.set(code, p) // un arrondissement compte plusieurs secteurs de loyer
@@ -358,7 +360,9 @@ const guetter = options => new IntersectionObserver(L => { const x = L.find(x =>
 const guetteurs = { cartes: guetter({ rootMargin: '-35% 0px -60% 0px' }), fil: guetter({ root: $('fil'), threshold: .7 }) }
 $('cartes').addEventListener('pointerover', e => { const li = e.target.closest('li[data-i]'); if (li && e.pointerType === 'mouse' && ordi.matches && +li.dataset.i !== suivie) suivre(+li.dataset.i) })
 for (const m of [ordi, couche]) m.addEventListener('change', () => { if (vue && posee === vue) plan?.then(c => c.cadrer(marges()), () => {}); montrerPlan() })
-for (const e of document.querySelectorAll('.ouvre-reglages')) e.addEventListener('click', async () => (await import('./reglages.mjs')).ouvrir(E, change => { garder({ ...E, ...change, i: null, ecran: null }); aller({ ...change, i: null }) }))
+/** Ouvre les réglages ; `i` : le lieu où l'on revient ensuite, null pour la liste. */
+const ouvrirReglages = async (i = null) => (await import('./reglages.mjs')).ouvrir(E, change => { garder({ ...E, ...change, i: null, ecran: null }); aller({ ...change, i }) })
+for (const e of document.querySelectorAll('.ouvre-reglages')) e.addEventListener('click', () => ouvrirReglages())
 
 // --- Mes annonces
 const TITRE = document.title
@@ -391,7 +395,7 @@ async function mesFavoris(avant) {
   try {
     const [M, fiches] = await Promise.all([import('./mesfavoris.mjs'), credits, pret]); if (!actuel()) return
     const noms = nomsDe(ici)
-    suivreFavoris = await M.montrer({ E: ici, donnees, L: ici.favoris, recus: !miens, actuel, calculer: () => calculer(ici), detailler: i => demanderLieu(ici, 'detailler', { i }), carte: (p, k) => carte(p, noms, fiches, k), tenu: gardes.a, avis: ici.seul ? null : avis,
+    suivreFavoris = await M.montrer({ E: ici, donnees, L: ici.favoris, recus: !miens, actuel, calculer: () => calculer(ici), detailler: i => demanderLieu(ici, 'detailler', { i }), carte: (p, k) => carte(p, noms, fiches, k), vignette: p => fiches[p.code] ? photo(p.code, '200px') : dessin(p.code, donnees), vers: p => '#' + ecrire({ ...ici, ecran: null, favoris: [], avis: [], i: p.i }), tenu: gardes.a, avis: ici.seul ? null : avis,
       garderTout() { gardes.ajouter(ici.favoris); if (!gardee()) garder(ici); history.replaceState({ miens: true }, '', location.hash); mesFavoris('favoris') },
       envoyer(P, dire) { const dits = ici.seul ? [] : avis.miens(P); return envoyer(ici, P, P.length === 1 && !dits.length ? { i: P[0].i } : { ecran: 'favoris', favoris: P.map(({ code, i }) => ({ code, i })), avis: dits }, dire) }, liens: { liste: '#' + ecrire({ ...ici, ecran: null }), miens: '#' + ecrire({ ...ici, favoris: [] }) } })
     if (actuel() && avant === 'lieu') scrollTo(0, hautFavoris)
@@ -408,7 +412,7 @@ async function lieu() {
     const [M, r, fiches, autour] = await Promise.all([import('./lieu.mjs'), calculer(E), credits, alentours()]); if (moi !== tour) return
     if (!donnees.lieux.includes(E.i)) return aller({ i: null }, true) // un ancien lien vers un endroit disparu des données
     const p = r.propositions.find(q => q.i === E.i), d = p ? { lieu: p, trajets: (await r.trajets).get(E.i) } : await demanderLieu(E, 'detailler', { i: E.i }); if (moi !== tour) return
-    const page = M.page({ E, ...d, fiche: fiches[d.lieu.code], autour: autour(E.i), donnees, retour, garder: coeur(d.lieu, true), ecart: h('div', { class: 'ecart', 'data-code': d.lieu.code }), envoyer: dire => envoyer(moment, [d.lieu], { i: moment.i }, dire) })
+    const page = M.page({ E, ...d, fiche: fiches[d.lieu.code], autour: autour(E.i), donnees, retour, garder: coeur(d.lieu, true), ecart: h('div', { class: 'ecart', 'data-code': d.lieu.code }), envoyer: dire => envoyer(moment, [d.lieu], { i: moment.i }, dire), regler: () => ouvrirReglages(moment.i) })
     glisser(li, () => { ecran('lieu'); scrollTo(0, 0); remplir($('lieu'), page.contenu); direEcart(d.lieu, false); document.title = `${d.lieu.commune}, ${TITRE}`; $('lieu').querySelector('h1').focus({ preventScroll: true }) })
     performance.mark('lieu'); fermerLieu = page.fermer
     demanderLieu(moment, 'velo', { ici: { la: d.lieu.la, lo: d.lieu.lo }, qui: E.seul ? ['a'] : ['a', 'b'] }).then(V => { if (moi === tour && V) page.velo(V) }).catch(e => console.warn(e))

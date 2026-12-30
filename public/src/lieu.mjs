@@ -2,7 +2,8 @@
 import { h, remplir } from './dom.mjs'
 import { LOCATION } from './annonces.mjs'
 import { ANNONCE, PARIS, petite } from './compromis.mjs'
-import { ecrire, limite } from './lien.mjs'
+import { semaine } from './classement.mjs'
+import { ecrire, joursDe, limite } from './lien.mjs'
 import { a_ } from './mots.mjs'
 import { ACCUEILS, bienici } from './offres.mjs'
 import { credit, dessin, legende, photo } from './photos.mjs'
@@ -23,12 +24,22 @@ const prend = x => h('p', { class: 'prend' }, `${mode(x)} `, pastille(x), ` ${du
 const marche = (x, k, n) => h('p', {}, [x.pied > 0 && `${k && k < n - 2 ? 'À pied et attente' : 'À pied'}, ${duree(x.pied)}`, x.avance > 0 && `arrivée ${duree(x.avance)} avant l’heure`].filter(Boolean).join(', ') || 'Juste à côté')
 const etape = (x, k, L) => h('li', { class: !x.ligne && 'w', style: x.ligne && `--c:${couleur(x)}` }, x.nom, x.change > 0 && h('p', {}, `${k ? 'Changement' : 'À pied'}, ${duree(x.change)}`), x.ligne ? prend(x) : k < L.length - 1 && marche(x, k, L.length))
 
-/** Un trajet : pour qui, en combien de temps, et par où. `v` : la durée comparée dans la liste, `jours` : [aller, retour] si le retour compte. */
-export function trajet(E, qui, ou, t, v, jours) {
+/** Un trajet : pour qui, en combien de temps, et par où. `v` : la durée comparée dans la liste, `jours` : [aller, retour] si le retour compte, `hebdo` : la ligne de parSemaine. */
+export function trajet(E, qui, ou, t, v, jours, hebdo) {
   if (!t) return h('section', { class: 'trajet' }, h('h2', {}, qui && h('small', {}, qui), `Aucun trajet vers ${ou}`))
   const autre = v === Infinity ? `Aucun trajet ${jours ? 'au retour' : 'à d’autres heures'}.` : jours ? `${duree(jours[1])} au retour, ${duree(v)} en moyenne.` : v === t.minutes ? null : `Plutôt ${duree(v)} à d’autres heures.`
   return h('section', { class: 'trajet' }, h('h2', {}, qui && h('small', {}, qui), `${duree(t.minutes)} vers ${ou}`),
-    h('p', { class: 'quand' }, `Partir à ${heure(E.heure - 60 * t.minutes)} pour être là à ${heure(E.heure)}.`, autre && ` ${autre}`), h('ol', {}, pas(t).map(etape)), h('p', { class: 'avelo simple', hidden: true }), h('p', { class: 'avelo velo', hidden: true }))
+    h('p', { class: 'quand' }, `Partir à ${heure(E.heure - 60 * t.minutes)} pour être là à ${heure(E.heure)}.`, autre && ` ${autre}`), hebdo, h('ol', {}, pas(t).map(etape)), h('p', { class: 'avelo simple', hidden: true }), h('p', { class: 'avelo velo', hidden: true }))
+}
+
+/** Des minutes par semaine, à dix près. */
+export const environ = m => m < 10 ? m : dizaine(m)
+/** Ce que les trajets `p` prennent par semaine, aller et retour ; `qui` : 'a', 'b', ou null pour deux personnes qui travaillent au même endroit. `regler` ouvre les réglages. */
+function parSemaine(E, p, qui, regler) {
+  const J = joursDe(E), s = semaine(p, J), dit = q => duree(environ(s[q])), jours = n => `${n}\u00a0jour${n > 1 ? 's' : ''} au bureau`, bouton = t => h('button', { type: 'button', class: 'lien', onclick: regler }, t)
+  if (![qui ?? 'a', qui ?? 'b'].every(q => s[q] < Infinity && s[q] > 0)) return null
+  return h('p', { class: 'hebdo' }, ...qui || J.a === J.b ? [h('b', {}, `${dit(qui ?? 'a')} par semaine`), qui ? '' : ' chacun', ', aller et retour, pour ', bouton(jours(J[qui ?? 'a']))]
+    : [h('b', {}, `${dit('a')} par semaine`), ' pour vous, ', h('b', {}, dit('b')), ' pour l’autre personne, aller et retour, avec ', bouton(`${J.a} et ${jours(J.b)}`)], '.')
 }
 
 /** Le choix de logements en mots de tous les jours : [titre, phrase]. `v` : appartements reloués par mois, assez grands et dans le budget. */
@@ -79,8 +90,8 @@ function loyerEnDetail(p, E) {
     voisines && ' Peu d’annonces ici : elle s’appuie sur les communes voisines.', p.commune.startsWith('Paris ') && ` À Paris, un site de location affiche ${pc(PARIS.de)} à ${pc(PARIS.a)}\u00a0% de plus.`, ' ', h('a', { href: 'methode.html' }, 'Comment c’est calculé'))
 }
 
-/** `lieu`, `trajets` : réponses du moteur pour l'aller ; `fiche` : crédit de la photo s'il y en a une ; `retour` : le lien vers la liste ; `garder` : le bouton du cœur, `ecart` : de quoi l'écarter, `envoyer(dire)` : envoie ce lieu et dit la suite dans l'élément `dire`. Rend { contenu, retards(bilan) }, à appeler quand le bilan des jours rejoués arrive. */
-export function page({ E, lieu: p, trajets: T, fiche, autour, donnees, retour, garder, ecart, envoyer }) {
+/** `lieu`, `trajets` : réponses du moteur pour l'aller ; `fiche` : crédit de la photo s'il y en a une ; `retour` : le lien vers la liste ; `garder` : le bouton du cœur, `ecart` : de quoi l'écarter, `envoyer(dire)` : envoie ce lieu et dit la suite dans l'élément `dire`, `regler()` : ouvre les réglages. Rend { contenu, retards(bilan) }, à appeler quand le bilan des jours rejoués arrive. */
+export function page({ E, lieu: p, trajets: T, fiche, autour, donnees, retour, garder, ecart, envoyer, regler }) {
   const dire = h('p', { class: 'envoi', role: 'status' })
   const L = [E.a, E.b].filter(Boolean), noms = L.map(court), ensemble = E.b && E.a.la === E.b.la && E.a.lo === E.b.lo, budget = limite(E, 'budget'), max = echelle([p.a, p.b].filter(v => v < Infinity)), trace = tracer(p, ensemble ? ['pour l’un', 'pour l’autre'] : noms)
   trace.querySelectorAll('.bras').forEach((e, k) => dessiner(e, T[k], k ? p.b : p.a, max))
@@ -118,7 +129,7 @@ export function page({ E, lieu: p, trajets: T, fiche, autour, donnees, retour, g
           h('div', { class: 'seconds' }, garder, h('button', { type: 'button', class: 'second', onclick: () => envoyer(dire) }, 'Envoyer')), dire, ecart,
           h('p', { class: 'ailleurs' }, `Sur Bien’ici, déjà filtrées ${a_(p.commune)}. Aussi\u00a0: `, ACCUEILS.flatMap(([nom, url], k) => [k ? ', ' : '', dehors(url, {}, nom)])),
           h('p', { class: 'ailleurs' }, 'Une annonce vous plaît ? ', h('a', { href: '#' + ecrire({ ...E, i: null, ecran: 'annonces' }) }, E.b ? 'Vérifiez son loyer et vos deux trajets' : 'Vérifiez son loyer et votre trajet'))),
-        chemin, h('div', { class: 'trajets' }, p.repere && T.some(t => t?.etapes.length) && h('p', { class: 'depart' }, `Trajets comptés depuis un quartier à ${duree(Math.max(1, p.repere.minutes))} à pied de ${p.repere.lignes.length ? 'la station' : 'l’arrêt'} ${p.repere.nom}.`), !E.b || ensemble ? trajet(E, ensemble ? 'Vous deux' : 'Votre trajet', noms[0], T[0], p.a, p.jours?.a) : [trajet(E, 'Vous', noms[0], T[0], p.a, p.jours?.a), trajet(E, 'L’autre personne', noms[1], T[1], p.b, p.jours?.b)]),
+        chemin, h('div', { class: 'trajets' }, p.repere && T.some(t => t?.etapes.length) && h('p', { class: 'depart' }, `Trajets comptés depuis un quartier à ${duree(Math.max(1, p.repere.minutes))} à pied de ${p.repere.lignes.length ? 'la station' : 'l’arrêt'} ${p.repere.nom}.`), !E.b || ensemble ? trajet(E, ensemble ? 'Vous deux' : 'Votre trajet', noms[0], T[0], p.a, p.jours?.a, parSemaine(E, p, ensemble ? null : 'a', regler)) : [trajet(E, 'Vous', noms[0], T[0], p.a, p.jours?.a, parSemaine(E, p, 'a', regler)), trajet(E, 'L’autre personne', noms[1], T[1], p.b, p.jours?.b, parSemaine(E, p, 'b', regler))]),
         h('section', { class: 'choix' }, h('h2', {}, titre), h('p', {}, phrase)), voisinage(p, autour),
         h('details', { class: 'plus' }, h('summary', {}, 'En savoir plus'), h('div', { class: 'details' }, bloc('Les retards', retards), bloc('Le loyer', loyerEnDetail(p, E)), regle && bloc('La limite légale', regle),
           bloc('Le nombre de logements', h('p', {}, 'Compté d’après les emménagements du recensement de 2023. Certains se louent sans annonce.')), bloc('Autour', h('p', {}, 'D’après OpenStreetMap, à pied depuis le milieu du quartier. Des adresses peuvent manquer.')))))

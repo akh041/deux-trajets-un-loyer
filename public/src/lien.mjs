@@ -6,7 +6,8 @@ import { ecrireFavoris, lireFavoris } from './favoris.mjs'
 /** Échelle de chaque réglage. `sans` : cette valeur exacte veut dire « sans limite » ; une limite plus haute, jusqu'à `plafond`, en reste une. */
 export const ECHELLES = {
   surface: { min: 20, max: 100, pas: 5, defaut: 45 }, budget: { min: 400, max: 3000, pas: 50, plafond: 6000, sans: 3000, defaut: 3000 },
-  maxA: { min: 10, max: 125, pas: 5, plafond: 360, sans: 125, defaut: 125 }, maxB: { min: 10, max: 125, pas: 5, plafond: 360, sans: 125, defaut: 125 }
+  maxA: { min: 10, max: 125, pas: 5, plafond: 360, sans: 125, defaut: 125 }, maxB: { min: 10, max: 125, pas: 5, plafond: 360, sans: 125, defaut: 125 },
+  jours: { min: 1, max: 5, pas: 1, defaut: 5 }
 }
 export const HEURES = [28800, 30600, 32400, 34200, 36000], SOIRS = [63000, 64800, 66600, 68400, 70200]
 export const TRIS = ['moins', 'equilibre', 'pres'], ECRANS = ['ou', 'budget', 'carte', 'annonces', 'favoris']
@@ -16,8 +17,10 @@ export const neuve = (seul = false) => ({ ...lire(seul ? 'seul=1&s=30' : ''), bu
 export function passer(E, seul) {
   if (E.seul === seul) return {}
   const avant = neuve(E.seul), apres = neuve(seul), suit = c => E[c] === avant[c] ? apres[c] : E[c]
-  return { seul, surface: suit('surface'), budget: suit('budget'), maxB: seul ? apres.maxB : E.maxA }
+  return { seul, surface: suit('surface'), budget: suit('budget'), maxB: seul ? apres.maxB : E.maxA, joursB: apres.joursB }
 }
+/** Les jours de bureau de chacun, comme les veut classement.mjs. */
+export const joursDe = E => ({ a: E.joursA, b: E.joursB })
 export const limite = (E, c) => E[c] === ECHELLES[c].sans ? Infinity : E[c]
 
 const lireLieu = t => { const [la, lo, ...nom] = (t ?? '').split(','); return +la > 47 && +la < 50 && +lo > 1 && +lo < 4 ? { la: +la, lo: +lo, nom: nom.join(',').slice(0, 120) || 'Point sur la carte' } : null }
@@ -31,11 +34,11 @@ const proche = (t, L, defaut) => { const x = parseFloat(t); return Number.isFini
 
 /** `seul` : une seule personne, donc sans `b` ; un lien sans `b` qui ne le dit pas est une recherche à finir. `refus` : les adresses demandées mais illisibles ou hors d'Île-de-France. `i` : le lieu ouvert. `ecran` : la question ouverte, 'carte' sur téléphone, 'annonces' ou 'favoris' ; null pour la liste. `avis` : ce que pense des `favoris` la personne qui envoie le lien. */
 export function lire(texte) {
-  const p = new URLSearchParams(texte), a = lireLieu(p.get('a')), b = lireLieu(p.get('b')), v = parseInt(p.get('v'))
+  const p = new URLSearchParams(texte), a = lireLieu(p.get('a')), b = lireLieu(p.get('b')), v = parseInt(p.get('v')), seul = p.has('seul') && !p.get('b')
   return {
-    a, b, seul: p.has('seul') && !p.get('b'), refus: ['a', 'b'].filter(c => p.get(c) && !lireLieu(p.get(c))), i: v >= 0 ? v : null,
+    a, b, seul, refus: ['a', 'b'].filter(c => p.get(c) && !lireLieu(p.get(c))), i: v >= 0 ? v : null,
     ecran: ECRANS.find(e => e === p.get('e')) ?? null, tri: TRIS.find(t => t === p.get('tri')) ?? 'equilibre',
-    surface: cran(p.get('s'), ECHELLES.surface), budget: cran(p.get('l'), ECHELLES.budget), maxA: cran(p.get('ta'), ECHELLES.maxA), maxB: cran(p.get('tb'), ECHELLES.maxB),
+    surface: cran(p.get('s'), ECHELLES.surface), budget: cran(p.get('l'), ECHELLES.budget), maxA: cran(p.get('ta'), ECHELLES.maxA), maxB: cran(p.get('tb'), ECHELLES.maxB), joursA: cran(p.get('ja'), ECHELLES.jours), joursB: seul ? 5 : cran(p.get('jb'), ECHELLES.jours),
     location: Object.hasOwn(LOCATION, p.get('loc')) ? p.get('loc') : 'tous',
     heure: proche(p.get('h'), HEURES, 32400), retour: p.has('r'), soir: proche(p.get('r'), SOIRS, 64800),
     favoris: lireFavoris(p.get('f')), avis: lireAvis(p.get('av')), annonces: lireAnnonces(p, t => lireZone(t) ?? lireLieu(t)).annonces
@@ -48,6 +51,7 @@ export function ecrire(E) {
   if (E.seul) p.set('seul', 1)
   p.set('s', E.surface); if (E.location !== 'tous') p.set('loc', E.location)
   p.set('l', E.budget); p.set('ta', E.maxA); if (!E.seul) p.set('tb', E.maxB); p.set('h', E.heure)
+  if (E.joursA !== 5) p.set('ja', E.joursA); if (!E.seul && E.joursB !== 5) p.set('jb', E.joursB)
   if (E.retour) p.set('r', E.soir)
   if (E.tri !== 'equilibre') p.set('tri', E.tri); if (E.i !== null) p.set('v', E.i); if (E.ecran) p.set('e', E.ecran)
   if (E.ecran === 'favoris' && E.favoris.length) { p.set('f', ecrireFavoris(E.favoris)); if (E.avis?.length) p.set('av', ecrireAvis(E.avis)) }
@@ -55,6 +59,6 @@ export function ecrire(E) {
   return p.toString()
 }
 /** La même recherche, lue par l'autre personne : son trajet devient « vous ». */
-export const retourner = E => E.seul ? E : { ...E, a: E.b, b: E.a, maxA: E.maxB, maxB: E.maxA, annonces: E.annonces.map(x => ({ ...x, avisA: x.avisB, avisB: x.avisA })) }
+export const retourner = E => E.seul ? E : { ...E, a: E.b, b: E.a, maxA: E.maxB, maxB: E.maxA, joursA: E.joursB, joursB: E.joursA, annonces: E.annonces.map(x => ({ ...x, avisA: x.avisB, avisB: x.avisA })) }
 /** Ce dont dépend le calcul, et rien d'autre : deux recherches de même clé ont les mêmes résultats. */
 export const cle = E => ecrire({ ...E, tri: 'equilibre', i: null, ecran: null, annonces: [] })

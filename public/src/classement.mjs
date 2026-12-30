@@ -1,17 +1,26 @@
 // De la réponse du moteur aux cartes de la liste : une par commune, dans l'ordre choisi, avec au plus une étiquette chacune.
 import { MINUTE, cout } from './compromis.mjs'
 
-const total = p => p.a + p.b, melange = p => cout({ a: p.a, b: p.b, l: p.loyer }, { va: MINUTE, vb: MINUTE, forme: 'equite' }), // le loyer, les deux trajets, et en plus le plus long des deux : l'équilibre est aussi entre les deux personnes
-  simple = p => p.loyer + MINUTE * p.a // une seule personne : personne avec qui être à égalité
-const ORDRES = { moins: [p => p.loyer, total], equilibre: [melange, total], pres: [total, p => p.loyer] }
+/** Jours de bureau par semaine de chacun, tant qu'on ne les a pas dits. */
+export const PLEIN = { a: 5, b: 5 }
+export const inegaux = J => J.a !== J.b
+/** Minutes de trajet par semaine, aller et retour : { a, b }. */
+export const semaine = (p, J = PLEIN) => ({ a: 2 * J.a * p.a, b: 2 * J.b * p.b })
+// Un trajet pèse autant que ses jours. Tout est compté en cinquièmes, donc en nombres entiers : les égalités restent exactes, et à cinq jours chacun l'ordre est celui de `cout`.
+const total = J => p => J.a * p.a + J.b * p.b
+const melange = J => p => cout({ a: J.a * p.a, b: J.b * p.b, l: 5 * p.loyer }, { va: MINUTE, vb: MINUTE, forme: 'equite' }) // le loyer, les deux trajets, et en plus le plus long des deux : l'équilibre est aussi entre les deux personnes
+const simple = J => p => 5 * p.loyer + MINUTE * J.a * p.a // une seule personne : personne avec qui être à égalité
+const prix = () => p => p.loyer
+const ORDRES = { moins: [prix, total], equilibre: [melange, total], pres: [total, prix] }
 const MOTS = { moins: 'Le moins cher', equilibre: 'Le meilleur compromis', pres: 'Le plus près' }
-/** `seul` : la recherche d'une seule personne, dont `b` vaut toujours 0. */
-export const ordre = (tri, seul = false) => (p, q) => { const [f, g] = seul && tri === 'equilibre' ? [simple, total] : ORDRES[tri]; return f(p) - f(q) || g(p) - g(q) }
+const mot = (t, seul, J) => t === 'pres' && !seul && inegaux(J) ? 'Le moins de trajet' : MOTS[t] // l'un compte plus que l'autre : ce n'est plus une affaire de distance
+/** `seul` : la recherche d'une seule personne, dont `b` vaut toujours 0. `J` : les jours de bureau de chacun. */
+export const ordre = (tri, seul = false, J = PLEIN) => { const [f, g] = (seul && tri === 'equilibre' ? [simple, total] : ORDRES[tri]).map(x => x(J)); return (p, q) => f(p) - f(q) || g(p) - g(q) }
 
 /** Rangs dans le front `F` du meilleur lieu de chaque commune, pour chacun des ordres. */
-export function parCommune(F, code, seul) {
+export function parCommune(F, code, seul, J) {
   const L = F.map((p, j) => ({ j, c: code(p), a: p.a, b: p.b, loyer: p.l })), R = new Set()
-  for (const tri in ORDRES) { const vues = new Set(); for (const p of [...L].sort(ordre(tri, seul))) if (!vues.has(p.c)) { vues.add(p.c); R.add(p.j) } }
+  for (const tri in ORDRES) { const vues = new Set(); for (const p of [...L].sort(ordre(tri, seul, J))) if (!vues.has(p.c)) { vues.add(p.c); R.add(p.j) } }
   return [...R]
 }
 
@@ -19,11 +28,11 @@ export function parCommune(F, code, seul) {
  * `P` : propositions du moteur { i, code, a, b, loyer }, qui contiennent, pour chaque commune que rien ne bat, son meilleur lieu dans chacun des ordres.
  * Une commune n'a qu'une carte, celle de son meilleur lieu pour ce `tri`. Une étiquette n'est posée que si elle est vraie de tous les lieux, pas seulement des cartes ; celle du tri choisi passe d'abord.
  */
-export function cartes(P, tri, seul) {
-  const L = [...P].sort(ordre(tri, seul)), vues = new Set(), C = L.filter(p => !vues.has(p.code) && vues.add(p.code)).map(p => ({ ...p, mot: null }))
+export function cartes(P, tri, seul, J = PLEIN) {
+  const L = [...P].sort(ordre(tri, seul, J)), vues = new Set(), C = L.filter(p => !vues.has(p.code) && vues.add(p.code)).map(p => ({ ...p, mot: null }))
   for (const t of [tri, 'equilibre', 'moins', 'pres']) {
-    const premier = [...P].sort(ordre(t, seul))[0], c = C.find(p => p.i === premier.i)
-    if (c && !C.some(p => p.mot === MOTS[t])) c.mot ??= MOTS[t]
+    const premier = [...P].sort(ordre(t, seul, J))[0], c = C.find(p => p.i === premier.i)
+    if (c && !C.some(p => p.mot === mot(t, seul, J))) c.mot ??= mot(t, seul, J)
   }
   return C
 }

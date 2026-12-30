@@ -118,10 +118,10 @@ const liste = (R, { etiquettes, visite: V, propositions }, detail) => ({
 })
 
 const reponses = {
-  /** `b` : null pour une seule personne, dont le second trajet vaut alors zéro partout. `retour` : heure de départ du travail, ou null pour ne compter que l'aller. `critere` : voir `trajets`. `ajustement` : facteur de tous les loyers. `minute` : voir `comparer`. */
-  async chercher(R, { a, b, heure, retour, critere = null, surface, location, ajustement = 1, limites, minute }) {
+  /** `b` : null pour une seule personne, dont le second trajet vaut alors zéro partout. `retour` : heure de départ du travail, ou null pour ne compter que l'aller. `critere` : voir `trajets`. `ajustement` : facteur de tous les loyers. `minute`, `jours` : voir `comparer`. */
+  async chercher(R, { a, b, heure, retour, critere = null, surface, location, ajustement = 1, limites, minute, jours }) {
     const debut = performance.now(), vers = async q => journee(await trajets(R, q, heure, critere, R.louables), retour ? await trajets(R.soir, q, retour, critere, R.louables) : null), JA = await vers(a), rien = JA.moyenne.map(() => 0), JB = b ? await vers(b) : journee(rien, retour ? rien : null), A = JA.moyenne, B = JB.moyenne, { detail, mois, hauts, rares } = R.loyers(surface, location, ajustement)
-    const r = R.comparer(A, B, mois, limites, { a: JA.pire, b: JB.pire }, rares, minute, hauts, !b)
+    const r = R.comparer(A, B, mois, limites, { a: JA.pire, b: JB.pire }, rares, minute, hauts, !b, jours)
     etat = { a, b, heure, retour, critere, surface, location, ajustement, limites, pire: { a: JA.pire, b: JB.pire }, A, B, JA, JB, detail, mois, hauts, rares, lieux: r.lieux, front: r.front, aussi: r.aussi, choix: new Set(r.propositions.map(p => p.i)) }; surfaces = new Map([[`${surface} ${location}`, etat]]); jugees = new Map()
     const minutes = T => Uint16Array.from(R.louables, i => Math.min(T[i], 65535))
     return {

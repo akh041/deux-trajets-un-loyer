@@ -3,7 +3,7 @@ import { apresBoite, h, ouvrirBoite, remplir, remplirCurseur } from './dom.mjs'
 import { ECHELLES, HEURES, SOIRS, neuve } from './lien.mjs'
 import { duree } from './trace.mjs'
 
-const heure = s => `${Math.floor(s / 3600)}\u00a0h${s % 3600 ? `\u00a0${s % 3600 / 60}` : ''}`, REGLES = ['maxA', 'maxB', 'heure', 'retour', 'soir', 'surface', 'location']
+const heure = s => `${Math.floor(s / 3600)}\u00a0h${s % 3600 ? `\u00a0${s % 3600 / 60}` : ''}`, REGLES = ['maxA', 'maxB', 'joursA', 'joursB', 'heure', 'retour', 'soir', 'surface', 'location'], JOURS = [1, 2, 3, 4, 5].map(v => [v, v])
 const boite = document.body.appendChild(h('dialog', { id: 'reglages', 'aria-labelledby': 'reglages-titre' }))
 boite.addEventListener('click', e => { if (e.target === boite) boite.close() })
 
@@ -25,6 +25,7 @@ export function ouvrir(E, appliquer) {
     h('header', {}, h('h2', { id: 'reglages-titre', class: 'nom' }, 'Réglages'), h('button', { type: 'button', class: 'lien', onclick: () => boite.close() }, 'Fermer')),
     h('div', { class: 'corps-reglages' },
       curseur('maxA', ensemble ? 'Vos trajets, au plus' : 'Votre trajet, au plus', long), E.b && !ensemble && curseur('maxB', 'Celui de l’autre personne', long),
+      crans('joursA', E.b ? 'Vos jours au bureau, par semaine' : 'Jours au bureau, par semaine', JOURS), E.b && crans('joursB', 'Ceux de l’autre personne', JOURS),
       crans('heure', 'Être au travail à', HEURES.map(v => [v, heure(v)])),
       h('label', { class: 'coche' }, coche, h('span', {}, 'Compter aussi le trajet du soir')), soir,
       curseur('surface', 'Surface', v => `${v}\u00a0m²`), crans('location', 'Logement', [['tous', 'Peu importe'], ['vide', 'Vide'], ['meuble', 'Meublé']])),

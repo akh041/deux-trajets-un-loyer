@@ -32,17 +32,18 @@ export class Recherche extends Trajets {
    * `sauf` : codes des communes que l'on a écartées ; elles ne battent plus rien, et celles qu'elles battaient reviennent.
    * `minute` : ce que vaut une minute pour A et pour B, en €/mois. `visite` : le lieu à visiter d'abord et le suivant (voir `visiter`), lieux du front au lieu de rangs ; tous deux sont proposés, le suivant parfois dans les `jumeaux` d'une autre fiche.
    * `seul` : une seule personne, `b` ne contient que des zéros ; les communes que peu d'autres battent sont alors proposées aussi (voir `premieres`).
+   * `jours` : jours de bureau de chacun (voir classement.mjs) ; ils changent l'ordre, jamais ce qui bat quoi.
    * `hauts` : voir `loyers`. Si le premier dépasse ainsi le budget, `visite.risque` vaut { loyer, sur } : ce loyer plus haut, et le meilleur des lieux possibles qui resterait dans le budget (null s'il n'y en a pas). Il peut manquer au front, battu par un lieu qui n'est peut-être pas dans le budget.
    */
-  comparer(a, b, mois, { maxA = Infinity, maxB = Infinity, budget = Infinity, sauf } = {}, pire = { a, b }, rares = null, minute = { a: MINUTE, b: MINUTE }, hauts = mois, seul = false) {
+  comparer(a, b, mois, { maxA = Infinity, maxB = Infinity, budget = Infinity, sauf } = {}, pire = { a, b }, rares = null, minute = { a: MINUTE, b: MINUTE }, hauts = mois, seul = false, jours = undefined) {
     const tous = this.louables.filter(i => pire.a[i] <= maxA && pire.b[i] <= maxB && mois[i] <= budget && a[i] < Infinity && b[i] < Infinity && !this.ecarte(i, sauf)), courants = rares ? tous.filter(i => !rares[i]) : tous, ok = courants.length ? courants : tous
     const F = front(a, b, mois, this.lieux.locataires, ok), aussi = ok.length < tous.length ? front(a, b, mois, this.lieux.locataires, tous.filter(i => rares[i])).filter(p => !battants(F, p).length) : [], code = p => this.lieux.communes[this.lieux.commune[p.i]].code, endroit = p => `${code(p)}|${this.repere(this.lieu(p.i))?.nom}`
-    const V = visiter(F, minute, endroit), tetes = parCommune(F, code, seul), choisis = choisir(F, code, 15 + tetes.length, undefined, V ? [...tetes, V.premier, V.second].filter(j => j !== null) : []), { regret } = choisis
+    const V = visiter(F, minute, endroit), tetes = parCommune(F, code, seul, jours), choisis = choisir(F, code, 15 + tetes.length, undefined, V ? [...tetes, V.premier, V.second].filter(j => j !== null) : []), { regret } = choisis
     const etiquettes = F.length ? Object.fromEntries(Object.entries(extremes(F)).map(([nom, j]) => [nom, F[j].i])) : {}
     const choix = regrouper(choisis.choix, p => `${endroit(p)}|${p.l}`, V ? [...Object.values(etiquettes), F[V.premier].i, ...tetes.map(j => F[j].i)] : [])
     if (seul) {
       const deja = new Set(choix.flatMap(p => [p.i, ...(p.jumeaux ?? []).map(q => q.i)]))
-      for (const P of premieres(a, b, mois, this.lieux.locataires, ok, i => code({ i }))) for (const j of parCommune(P, code, true)) if (!deja.has(P[j].i)) choix.push(P[j])
+      for (const P of premieres(a, b, mois, this.lieux.locataires, ok, i => code({ i }))) for (const j of parCommune(P, code, true, jours)) if (!deja.has(P[j].i)) choix.push(P[j])
     }
     const lieu = j => j === null ? null : F[j], visite = V && { ...V, premier: lieu(V.premier), second: lieu(V.second), seuils: Object.fromEntries(Object.entries(V.seuils).map(([q, s]) => [q, { ...s, avant: lieu(s.avant), apres: lieu(s.apres) }])) }
     if (V && hauts[visite.premier.i] > budget) {
