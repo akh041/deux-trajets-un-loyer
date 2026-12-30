@@ -95,7 +95,7 @@ export class Trajets {
   }
   async porte({ la, lo }) { return { la, lo, arrets: (await this.autour({ la, lo })).arrets(this.sens.chez) } }
   /**
-   * Trajet entre un domicile (`lieu` ou `porte`) et l'adresse, le moins pénible de ceux qui durent les minutes comptées par `trajets` : { depart, arrivee, minutes, etapes, marches } en secondes de la journée.
+   * Trajet entre un domicile (`lieu` ou `porte`) et l'adresse, le moins pénible de ceux qui durent les minutes comptées par `trajets` : { depart, arrivee, minutes, etapes, marches } en secondes de la journée ; `points` d'une étape : les arrêts desservis.
    * marches : secondes à pied au début et à la fin ; etapes vides si tout se fait à pied ; null si hors d'atteinte.
    */
   async itineraire({ la, lo }, heure, chez) {
@@ -107,9 +107,16 @@ export class Trajets {
     if (limite - depart >= TROP_LONG) return null
     const minutes = Math.ceil((limite - depart) / 60), t = moinsPenible(this.calcul, montee, chez.arrets, sortie, limite - minutes * 60, limite)
     const { noms, routes } = reseau.meta, bout = m => reseau.arret[reseau.ps0[m] + reseau.n[m] - 1]
-    const etapes = (signe > 0 ? t.etapes : t.etapes.toReversed().map(e => ({ motif: e.motif, de: e.a, a: e.de, dep: -e.arr, arr: -e.dep })))
-      .map(e => ({ ligne: routes[reseau.ligne[e.motif]][0], type: routes[reseau.ligne[e.motif]][1], vers: noms[bout(e.motif)], de: noms[e.de], a: noms[e.a], arrets: [e.de, e.a], dep: e.dep, arr: e.arr }))
+    const trains = t.etapes.map(e => ({ ...e, points: chemin(reseau, e) }))
+    const etapes = (signe > 0 ? trains : trains.toReversed().map(e => ({ motif: e.motif, de: e.a, a: e.de, dep: -e.arr, arr: -e.dep, points: e.points.toReversed() })))
+      .map(e => ({ ligne: routes[reseau.ligne[e.motif]][0], type: routes[reseau.ligne[e.motif]][1], vers: noms[bout(e.motif)], de: noms[e.de], a: noms[e.a], arrets: [e.de, e.a], points: e.points, dep: e.dep, arr: e.arr }))
     const marches = signe > 0 ? t.marches : t.marches.toReversed()
     return { depart: etapes[0].dep - marches[0], arrivee: etapes.at(-1).arr + marches[1], minutes, etapes, marches }
   }
+}
+/** [longitude, latitude] de chaque arrêt où passe l'étape `e`, de la montée à la descente. */
+function chemin(g, { motif, de, a }) {
+  const S = Array.from(g.arret.subarray(g.ps0[motif], g.ps0[motif] + g.n[motif]))
+  let i = S.indexOf(de), j = S.indexOf(a, i + 1); for (let k = i + 1; k < j; k++) if (S[k] === de) i = k // une boucle repasse par la montée
+  return (i < 0 || j < 0 ? [de, a] : S.slice(i, j + 1)).map(s => [g.lo[s] / 1e5, g.la[s] / 1e5])
 }

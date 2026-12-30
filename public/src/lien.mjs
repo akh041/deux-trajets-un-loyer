@@ -8,7 +8,7 @@ export const ECHELLES = {
   maxA: { min: 10, max: 125, pas: 5, plafond: 360, sans: 125, defaut: 125 }, maxB: { min: 10, max: 125, pas: 5, plafond: 360, sans: 125, defaut: 125 }
 }
 export const HEURES = [28800, 30600, 32400, 34200, 36000], SOIRS = [63000, 64800, 66600, 68400, 70200]
-export const TRIS = ['moins', 'equilibre', 'pres'], ECRANS = ['ou', 'budget']
+export const TRIS = ['moins', 'equilibre', 'pres'], ECRANS = ['ou', 'budget', 'carte']
 /** Une recherche neuve : une heure de trajet au plus pour chacun. */
 export const neuve = () => ({ ...lire(''), budget: 1500, maxA: 60, maxB: 60 })
 export const limite = (E, c) => E[c] === ECHELLES[c].sans ? Infinity : E[c]
@@ -22,7 +22,7 @@ function cran(t, { min, max, pas, plafond = max, defaut }) {
 }
 const proche = (t, L, defaut) => { const x = parseFloat(t); return Number.isFinite(x) ? L.reduce((m, o) => Math.abs(o - x) < Math.abs(m - x) ? o : m) : defaut }
 
-/** `refus` : les adresses demandées mais illisibles ou hors d'Île-de-France. `i` : le lieu ouvert. `ecran` : la question ouverte, null pour les résultats. */
+/** `refus` : les adresses demandées mais illisibles ou hors d'Île-de-France. `i` : le lieu ouvert. `ecran` : la question ouverte, ou 'carte' sur téléphone ; null pour la liste. */
 export function lire(texte) {
   const p = new URLSearchParams(texte), a = lireLieu(p.get('a')), b = lireLieu(p.get('b')), v = parseInt(p.get('v'))
   return {

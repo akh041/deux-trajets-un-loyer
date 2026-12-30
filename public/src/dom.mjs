@@ -9,3 +9,5 @@ export function remplir(e, ...enfants) {
   e.replaceChildren(...enfants.flat().filter(x => x !== null && x !== undefined && x !== false))
   return e
 }
+/** La part verte d'un curseur, jusqu'à sa poignée. */
+export const remplirCurseur = c => c.style.setProperty('--part', `${100 * (Math.min(c.value, c.max) - c.min) / (c.max - c.min)}%`)

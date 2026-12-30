@@ -28,7 +28,7 @@ function trajet(E, qui, ou, t, v, jours) {
   if (!t) return h('section', { class: 'trajet' }, h('h2', {}, h('small', {}, qui), `Aucun trajet vers ${ou}`))
   const autre = v === Infinity ? `Aucun trajet ${jours ? 'au retour' : 'à d’autres heures'}.` : jours ? `${duree(jours[1])} au retour, ${duree(v)} en moyenne.` : v === t.minutes ? null : E.critere === 'parfois' ? `Jusqu’à ${duree(v)} selon l’heure.` : `Plutôt ${duree(v)} à d’autres heures.`
   return h('section', { class: 'trajet' }, h('h2', {}, h('small', {}, qui), `${duree(t.minutes)} vers ${ou}`),
-    h('p', { class: 'quand' }, `Partir à ${heure(E.heure - 60 * t.minutes)} pour être là à ${heure(E.heure)}.`, autre && ` ${autre}`), h('ol', {}, pas(t).map(etape)))
+    h('p', { class: 'quand' }, `Partir à ${heure(E.heure - 60 * t.minutes)} pour être là à ${heure(E.heure)}.`, autre && ` ${autre}`), h('ol', {}, pas(t).map(etape)), h('p', { class: 'avelo', hidden: true }))
 }
 
 /** Le choix de logements en mots de tous les jours : [titre, phrase]. `v` : appartements reloués par mois, assez grands et dans le budget. */
@@ -71,16 +71,30 @@ export function page({ E, lieu: p, trajets: T, fiche, donnees, retour }) {
   const noms = [court(E.a), court(E.b)], ensemble = E.a.la === E.b.la && E.a.lo === E.b.lo, budget = limite(E, 'budget'), max = echelle([p.a, p.b].filter(v => v < Infinity)), trace = tracer(p, noms)
   trace.querySelectorAll('.bras').forEach((e, k) => dessiner(e, T[k], k ? p.b : p.a, max))
   const trop = [p.loyer > budget && 'votre budget', (p.a > limite(E, 'maxA') || p.b > limite(E, 'maxB')) && 'votre temps de trajet'].filter(Boolean)
-  const [titre, phrase] = choix(p.reloues.budget, { ...E, budget, commune: p.commune }), retards = h('p', {}, 'Calcul en cours…'), regle = plafond(p, E, donnees)
+  const [titre, phrase] = choix(p.reloues.budget, { ...E, budget, commune: p.commune }), retards = h('p', {}, 'Calcul en cours…'), chemin = h('div', { class: 'chemin', 'aria-hidden': 'true' }), regle = plafond(p, E, donnees)
+  // La carte des deux trajets n'arrive que si l'on descend jusqu'à elle ; sans elle, sa place disparaît.
+  let article, carte = null, fini = false; const voir = new IntersectionObserver(async L => {
+    if (!L.some(x => x.isIntersecting)) return; voir.disconnect()
+    try {
+      const { Carte } = await import('./carte.mjs'); if (fini) return; const c = await Carte.creer(chemin, { fixe: true }); if (fini) return c.fermer()
+      carte = c; c.poser([E.a, E.b], [p], new Map([[p.i, T]])); c.choisir(p.i); c.cadrer({ top: 60, bottom: 34, left: 60, right: 60 }, true)
+    } catch (e) { console.warn(e); chemin.remove() }
+  }, { rootMargin: '200px' }); voir.observe(chemin)
   return {
+    fermer() { fini = true; voir.disconnect(); carte?.fermer() },
+    /** `V` : { a, b }, les trajets à vélo jusqu'à la gare (voir velo.mjs), dits seulement s'ils font gagner du temps. */
+    velo(V) {
+      const S = article.querySelectorAll('.trajet')
+      for (const [k, q] of (ensemble ? ['a'] : ['a', 'b']).entries()) { const e = S[k].querySelector('.avelo'), v = V[q]; if (e && v?.gare && p[q] - v.duree >= 4) { e.hidden = false; remplir(e, h('b', {}, `${duree(v.duree)} avec un vélo`), `, laissé à ${v.gare}.`) } }
+    },
     contenu: [
       h('div', { class: 'grande' }, fiche ? photo(p.code, '100vw', true) : dessin(p.code, donnees), retour, fiche && credit(fiche)),
-      h('article', { class: 'corps' }, h('h1', { class: 'nom', tabindex: -1 }, p.commune),
+      article = h('article', { class: 'corps' }, h('h1', { class: 'nom', tabindex: -1 }, p.commune),
         h('div', { class: 'essentiel' }, h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ` par mois, estimé entre ${euros(dizaine(p.bas))} et ${euros(dizaine(p.haut))}`),
           trop.length > 0 && h('p', { class: 'hors' }, `Au-dessus de ${trop.join(' et de ')}.`), trace,
           dehors(bienici(p, { surface: E.surface, budget, location: E.location }), { class: 'bouton' }, 'Voir les offres'),
           h('p', { class: 'ailleurs' }, `Sur Bien’ici, déjà filtrées ${a_(p.commune)}. Aussi\u00a0: `, ACCUEILS.flatMap(([nom, url], k) => [k ? ', ' : '', dehors(url, {}, nom)]))),
-        h('div', { class: 'trajets' }, ensemble ? trajet(E, 'Vous deux', noms[0], T[0], p.a, p.jours?.a) : [trajet(E, 'Vous', noms[0], T[0], p.a, p.jours?.a), trajet(E, 'L’autre personne', noms[1], T[1], p.b, p.jours?.b)]),
+        chemin, h('div', { class: 'trajets' }, ensemble ? trajet(E, 'Vous deux', noms[0], T[0], p.a, p.jours?.a) : [trajet(E, 'Vous', noms[0], T[0], p.a, p.jours?.a), trajet(E, 'L’autre personne', noms[1], T[1], p.b, p.jours?.b)]),
         h('section', { class: 'choix' }, h('h2', {}, titre), h('p', {}, phrase)),
         h('details', { class: 'plus' }, h('summary', {}, 'En savoir plus'), h('div', { class: 'details' }, bloc('Les retards', retards), bloc('Le loyer', loyerEnDetail(p, E)), regle && bloc('La limite légale', regle),
           bloc('Le nombre de logements', h('p', {}, 'Compté d’après les emménagements du recensement de 2023. Certains se louent sans annonce.')))))

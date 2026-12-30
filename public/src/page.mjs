@@ -1,5 +1,5 @@
 // La page : quatre écrans, choisis par le lien. Tout changement passe par `location.hash`, donc le bouton Retour marche partout.
-import { h, remplir } from './dom.mjs'
+import { h, remplir, remplirCurseur } from './dom.mjs'
 import { brancher } from './adresse.mjs'
 import * as carnet from './carnet.mjs'
 import { ECHELLES, cle, ecrire, limite, lire, neuve } from './lien.mjs'
@@ -87,7 +87,7 @@ async function ouvrirMur() {
 function regler() {
   const v = saisie.budget, libre = v === TOUT, c = $('curseur')
   $('somme').textContent = libre ? 'Peu importe' : euros(v); $('charges').hidden = libre
-  c.style.setProperty('--part', `${100 * (Math.min(v, c.max) - c.min) / (c.max - c.min)}%`); c.setAttribute('aria-valuetext', libre ? 'Peu importe' : `${v} euros`)
+  remplirCurseur(c); c.setAttribute('aria-valuetext', libre ? 'Peu importe' : `${v} euros`)
   for (const m of mur) m.e.classList.toggle('loin', !libre && m.loyer > v)
   compter()
 }
@@ -100,16 +100,18 @@ function compter() {
 $('curseur').addEventListener('input', () => { saisie.budget = +$('curseur').value; regler() })
 $('pieces').addEventListener('change', e => { saisie.surface = +e.target.value; ouvrirMur() })
 $('combien').addEventListener('submit', e => {
-  e.preventDefault(); const lien = ecrire({ ...saisie, ecran: null, i: null }), g = gardee()
-  if (!g?.annonces.length || saisie.annonces.length) carnet.ecrire(coffre, { lien, quand: Date.now() }) // des annonces gardées ici ne se perdent pas pour un lien reçu
-  location.hash = lien
+  e.preventDefault(); const F = { ...saisie, ecran: null, i: null }; garder(F); location.hash = ecrire(F)
 })
+/** Retient la recherche sur cet appareil, sauf si des annonces gardées ici se perdaient pour un lien reçu. */
+function garder(F) { const g = gardee(); if (!g?.annonces.length || F.annonces.length) carnet.ecrire(coffre, { lien: ecrire(F), quand: Date.now() }) }
 
-// --- Liste
+// --- Liste, et sa carte : à côté sur ordinateur, à sa place sur téléphone
+const ordi = matchMedia('(min-width:900px)'), calme = matchMedia('(prefers-reduced-motion:reduce)'), surListe = () => ['liste', 'carte'].includes(document.documentElement.dataset.ecran)
 const SENS = { moins: 'Du loyer le plus bas au plus haut.', equilibre: 'Plus cher seulement si c’est bien plus près.', pres: 'Des trajets les plus courts aux plus longs.' }
 const PANNE = 'Les horaires et les loyers ne se chargent pas. Vérifiez votre connexion, puis rechargez la page.'
 for (const b of document.querySelectorAll('[data-tri]')) b.addEventListener('click', () => aller({ tri: b.dataset.tri }, true))
-const lien = (change, texte) => h('a', { href: '#' + ecrire({ ...E, i: null, ...change }) }, texte)
+const lien = (change, texte) => h('a', { href: '#' + ecrire({ ...E, i: null, ecran: null, ...change }) }, texte)
+const nue = E => ecrire({ ...E, i: null, ecran: null }) // la liste, sans dire comment on la regarde
 let montree = null, hauteur = 0, choisie = null, venu = false // la liste à l'écran (son lien), sa position, la carte ouverte, et si l'on vient d'elle
 const carteDe = i => document.querySelector(`#cartes li[data-i="${i}"]`)
 /** Passe d'un écran à l'autre ; la photo de la carte `li` devient celle de la page, ou l'inverse. */
@@ -120,13 +122,17 @@ function glisser(li, change) {
   document.startViewTransition(change).finished.finally(() => { im.style.viewTransitionName = '' })
 }
 async function liste() {
-  const moi = ++tour, moment = E, moi_ = ecrire(E); document.title = TITRE
-  if (montree === moi_) { const li = carteDe(choisie); return glisser(document.documentElement.dataset.ecran === 'lieu' ? li : null, () => { ecran('liste'); scrollTo(0, hauteur); li?.querySelector('a').focus({ preventScroll: true }) }) }
-  const change = document.documentElement.dataset.ecran !== 'liste'; montree = null; ecran('liste'); if (change) scrollTo(0, 0)
-  remplir($('resume'), h('span', {}, lien({ ecran: 'ou' }, E.a.la === E.b.la && E.a.lo === E.b.lo ? court(E.a) : [court(E.a), ' et ', court(E.b)].join(''))), h('span', {}, 'Loyers estimés pour ', lien({ ecran: 'budget' }, `${E.surface}\u00a0m²${E.budget === TOUT ? '' : `, ${euros(E.budget)} au plus`}`)))
+  const moi = ++tour, moment = E, moi_ = nue(E), ou = E.ecran ?? 'liste', enListe = ou === 'liste' || ordi.matches; document.title = TITRE
+  for (const [id, e] of [['vers-liste', null], ['vers-carte', 'carte']]) { $(id).href = '#' + ecrire({ ...E, i: null, ecran: e }); $(id).setAttribute('aria-current', E.ecran === e) }
+  if (montree === moi_) {
+    const revient = document.documentElement.dataset.ecran === 'lieu', li = document.querySelector(`#${enListe ? 'cartes' : 'fil'} li[data-i="${choisie}"]`)
+    return glisser(revient && enListe ? li : null, () => { ecran(ou); if (enListe) scrollTo(0, hauteur); if (revient) li?.querySelector('a').focus({ preventScroll: true }); montrerPlan() })
+  }
+  const change = !surListe(); montree = null; ecran(ou); if (change) scrollTo(0, 0)
+  remplir($('resume'), h('span', {}, lien({ ecran: 'ou' }, E.a.la === E.b.la && E.a.lo === E.b.lo ? court(E.a) : [court(E.a), ' et ', court(E.b)].join(''))), h('span', {}, 'Loyers estimés pour ', lien({ ecran: 'budget' }, `${E.surface}\u00a0m²${E.budget === TOUT ? '' : `,\u00a0${euros(E.budget)}\u00a0au\u00a0plus`}`)))
   for (const b of document.querySelectorAll('[data-tri]')) b.setAttribute('aria-pressed', b.dataset.tri === E.tri)
   $('sens').textContent = SENS[E.tri]
-  const deja = resultat?.cle === cle(E) ? resultat : null
+  $('liste').classList.add('vide'); const deja = resultat?.cle === cle(E) ? resultat : null
   if (!deja) { resultat = null; remplir($('cartes'), [0, 1, 2].map(() => h('li', { class: 'attente' }))); direAttente() }
   try {
     const r = deja ?? { ...await calculer(E), cle: cle(E) }, fiches = await credits; if (moi !== tour) return
@@ -136,14 +142,14 @@ async function liste() {
     if (deja && !change && document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
       $('cartes').classList.add('trie'); const v = document.startViewTransition(montrer); v.finished.finally(() => $('cartes').classList.remove('trie')); await v.updateCallbackDone
     } else montrer()
-    montree = moi_
+    montree = moi_; $('liste').classList.remove('vide')
     performance.mark('resultat'); document.documentElement.dataset.duree = r.duree.toFixed(0)
     const T = await r.trajets; if (moi !== tour) return
     C.forEach((p, k) => $('cartes').children[k].querySelectorAll('.bras').forEach((e, j) => dessiner(e, T.get(p.i)[j], j ? p.b : p.a, max)))
-    performance.mark('traces'); import('./lieu.mjs')
+    performance.mark('traces'); vue = { C, T, buts: [E.a, E.b], fiches, noms }; montrerPlan(); import('./lieu.mjs'); import('./reglages.mjs')
   } catch (e) { if (moi === tour) { console.warn(e); remplir($('cartes')); remplir($('etat'), h('p', { class: 'grand' }, PANNE)) } }
 }
-function direAttente() { if (document.documentElement.dataset.ecran === 'liste' && !resultat) remplir($('etat'), h('p', {}, suivi.part < 1 ? `Chargement des horaires, ${Math.round(suivi.part * 100)}\u00a0%` : 'Calcul de vos trajets…')) }
+function direAttente() { if (surListe() && !resultat) remplir($('etat'), h('p', {}, suivi.part < 1 ? `Chargement des horaires, ${Math.round(suivi.part * 100)}\u00a0%` : 'Calcul de vos trajets…')) }
 suivi.change = direAttente
 const carte = (p, noms, fiches, k) => h('li', { 'data-i': p.i, style: `--n:c${p.code}` }, h('a', { class: 'carte', href: '#' + ecrire({ ...E, i: p.i }) },
   h('div', { class: 'im' }, fiches[p.code] ? photo(p.code, '(max-width:899px) 200px, (min-width:1200px) 760px, 60vw', k < 2) : dessin(p.code, donnees), p.mot && h('span', { class: 'mot' }, p.mot)),
@@ -161,10 +167,39 @@ function rien(r) {
   remplir($('etat'), h('p', { class: 'grand' }, 'Rien ne tient dans ces limites.'), h('div', { class: 'pistes' }, pistes.map(([t, c]) => h('a', { class: 'bouton', href: '#' + ecrire({ ...E, i: null, ...c }) }, t))))
 }
 
+let vue = null, posee = null, plan = null, suivie = null, verrou = 0 // ce que la carte doit montrer, ce qu'elle montre, la carte, le lieu suivi, et jusqu'à quand le défilement ne le change pas
+/** Dessine la carte si elle est visible et si la liste a changé. */
+async function montrerPlan() {
+  const v = vue; if (!v || posee === v || !(ordi.matches ? surListe() : document.documentElement.dataset.ecran === 'carte')) return
+  posee = v; $('plan').classList.remove('panne')
+  remplir($('fil'), v.C.map(p => h('li', { 'data-i': p.i }, h('a', { href: '#' + ecrire({ ...E, ecran: 'carte', i: p.i }) }, v.fiches[p.code] ? photo(p.code, '110px') : dessin(p.code, donnees),
+    h('div', {}, h('h2', { class: p.commune.length > 14 ? 'nom long' : 'nom' }, p.commune), h('p', {}, h('b', {}, euros(p.loyer)), ' par mois'), [p.a, p.b].map((d, k) => h('p', { class: 'vers' }, h('b', {}, duree(d)), ' ', v.noms[k])))))))
+  $('fil').scrollLeft = 0; suivre(v.C[0].i)
+  try {
+    const { Carte } = await import('./carte.mjs'), c = await (plan ??= Carte.creer($('carte'), { auClic: i => suivre(i, true) })); if (posee !== v) return
+    c.poser(v.buts, v.C, v.T); c.cadrer(ordi.matches ? { top: 80, bottom: 60, left: 70, right: 70 } : { top: 70, bottom: 190, left: 45, right: 45 }); c.choisir(suivie)
+    for (const e of [$('cartes'), $('fil')]) for (const li of e.children) guetteurs[e.id].observe(li)
+    document.documentElement.dataset.carte = 'prete'
+  } catch (e) { console.warn(e); plan = null; $('plan').classList.add('panne') }
+}
+/** Montre un lieu sur la carte ; `defiler` : amène aussi sa fiche à l'écran, quand on a touché son loyer. */
+function suivre(i, defiler = false) {
+  suivie = i; for (const li of document.querySelectorAll('#cartes li, #fil li')) li.classList.toggle('suivie', +li.dataset.i === i)
+  if (defiler) { verrou = Date.now() + 900; document.querySelector(`#${ordi.matches ? 'cartes' : 'fil'} li[data-i="${i}"]`)?.scrollIntoView({ block: ordi.matches ? 'center' : 'nearest', inline: 'center', behavior: ordi.matches && !calme.matches ? 'smooth' : 'instant' }) }
+  plan?.then(c => { if (suivie === i) c.choisir(i) }, () => {})
+}
+/** Le lieu qu'on a sous les yeux est celui que la carte montre. */
+const guetter = options => new IntersectionObserver(L => { const x = L.find(x => x.isIntersecting); if (x && Date.now() > verrou && surListe()) suivre(+x.target.dataset.i) }, options)
+const guetteurs = { cartes: guetter({ rootMargin: '-35% 0px -60% 0px' }), fil: guetter({ root: $('fil'), threshold: .7 }) }
+$('cartes').addEventListener('pointerover', e => { const li = e.target.closest('li[data-i]'); if (li && e.pointerType === 'mouse' && ordi.matches && +li.dataset.i !== suivie) suivre(+li.dataset.i) })
+ordi.addEventListener('change', montrerPlan)
+for (const e of document.querySelectorAll('.ouvre-reglages')) e.addEventListener('click', async () => (await import('./reglages.mjs')).ouvrir(E, change => { garder({ ...E, ...change, i: null, ecran: null }); aller({ ...change, i: null }) }))
+
 // --- Un lieu
 const TITRE = document.title
+let fermerLieu = null, parPhoto = false // ce que la page d'un lieu doit libérer, et si l'on y vient d'une grande photo
 async function lieu() {
-  const moi = ++tour, moment = E, li = venu ? carteDe(E.i) : null, retour = h('a', { class: 'retour', href: '#' + ecrire({ ...E, i: null }) }, 'Retour')
+  const moi = ++tour, moment = E, li = venu && parPhoto ? carteDe(E.i) : null, retour = h('a', { class: 'retour', href: '#' + ecrire({ ...E, i: null }) }, 'Retour')
   if (venu) retour.addEventListener('click', e => { e.preventDefault(); history.back() })
   if (!li) { ecran('lieu'); scrollTo(0, 0); remplir($('lieu'), h('div', { class: 'grande' }, retour), h('p', { class: 'corps', role: 'status' }, 'Calcul de vos trajets…')) }
   try {
@@ -173,7 +208,8 @@ async function lieu() {
     const p = r.propositions.find(q => q.i === E.i), d = p ? { lieu: p, trajets: (await r.trajets).get(E.i) } : await demanderLieu(E, 'detailler', { i: E.i }); if (moi !== tour) return
     const page = M.page({ E, ...d, fiche: fiches[d.lieu.code], donnees, retour })
     glisser(li, () => { ecran('lieu'); scrollTo(0, 0); remplir($('lieu'), page.contenu); document.title = `${d.lieu.commune}, ${TITRE}`; $('lieu').querySelector('h1').focus({ preventScroll: true }) })
-    performance.mark('lieu')
+    performance.mark('lieu'); fermerLieu = page.fermer
+    demanderLieu(moment, 'velo', { ici: { la: d.lieu.la, lo: d.lieu.lo }, qui: ['a', 'b'] }).then(V => { if (moi === tour && V) page.velo(V) }).catch(e => console.warn(e))
     const J = await demanderLieu(moment, 'rejouer', { lieux: [moment.i] }).catch(e => { console.warn(e); return null }); if (moi === tour) page.retards(J?.[0])
   } catch (e) { if (moi === tour) { console.warn(e); ecran('lieu'); remplir($('lieu'), h('div', { class: 'grande' }, retour), h('p', { class: 'corps', role: 'status' }, PANNE)) } }
 }
@@ -181,9 +217,10 @@ async function lieu() {
 history.scrollRestoration = 'manual' // la liste garde sa place elle-même, quand on revient d'un lieu
 function afficher() {
   const vide = location.hash.length < 2, avant = document.documentElement.dataset.ecran, defaut = neuve()
-  if (montree && avant === 'liste') hauteur = scrollY
+  if (montree && (avant === 'liste' || avant === 'carte' && ordi.matches)) hauteur = scrollY
+  fermerLieu?.(); fermerLieu = null
   E = vide ? gardee() ?? defaut : lire(location.hash.slice(1))
-  venu = avant === 'liste' && montree === ecrire({ ...E, i: null }); if (E.i !== null) choisie = E.i
+  venu = ['liste', 'carte'].includes(avant) && montree === nue(E); if (E.i !== null) { choisie = E.i; parPhoto = avant === 'liste' || ordi.matches }
   vide || E.ecran === 'ou' || !E.a || !E.b ? accueil() : E.ecran === 'budget' ? budget() : E.i !== null ? lieu() : liste()
   if (['accueil', 'budget'].includes(document.documentElement.dataset.ecran) && avant !== document.documentElement.dataset.ecran) { scrollTo(0, 0); document.title = TITRE }
 }

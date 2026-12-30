@@ -1,35 +1,20 @@
-// Où poser les étiquettes d'adresses sur la carte : près de leur point, sans couvrir une autre étiquette ni la barrer de leur trait.
-const HAUT = 17 // demi-hauteur en px d'une étiquette, marge comprise
-const PLACES = [32, 46, 60, 78].flatMap(d => [-90, 90, 0, 180, -45, -135, 45, 135].map(angle => ({ d, angle, x: d * Math.cos(angle * Math.PI / 180), y: d * Math.sin(angle * Math.PI / 180) })))
-
-/** Longueur en px du segment p -> q dans la boîte centrée en `b` (demi-tailles `large` et `haut`). */
-export function traversee(p, q, b) {
-  let t0 = 0, t1 = 1
-  for (const [o, d, c, r] of [[p.x, q.x - p.x, b.x, b.large], [p.y, q.y - p.y, b.y, b.haut]]) {
-    if (!d) { if (Math.abs(o - c) >= r) return 0; continue }
-    const u = (c - r - o) / d, v = (c + r - o) / d
-    t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v))
-  }
-  return t1 > t0 ? (t1 - t0) * Math.hypot(q.x - p.x, q.y - p.y) : 0
-}
-/** De combien de px les étiquettes `b` et `c` des points `p` et `q` se croisent : ce qui est à l’est ou au nord y reste. */
-function inverse(p, q, b, c) { const x = p.x - q.x, y = p.y - q.y, d = Math.hypot(x, y); return d < 1 ? 0 : (Math.max(0, -(b.x - c.x) * x) + Math.max(0, -(b.y - c.y) * y)) / d }
-/** `points` : { x, y, large } (demi-largeur) à étiqueter ; `reperes` : centres { x, y } déjà posés, de demi-taille `demi`, marge comprise ; `cadre` : { large, haut } de la carte, d’où l’étiquette d’un point visible ne doit pas sortir. Pour chacun, { x, y, d, angle } : décalage, longueur et angle du trait. */
-export function placer(points, reperes, demi = 17, cadre = null) {
-  const fixes = reperes.map(({ x, y }) => ({ x, y, large: demi, haut: demi })), choix = points.map(() => null)
-  const boite = (k, c) => ({ x: points[k].x + c.x, y: points[k].y + c.y, large: points[k].large + 1, haut: HAUT })
-  const dedans = o => cadre && o.x >= 0 && o.x <= cadre.large && o.y >= 0 && o.y <= cadre.haut
-  const sort = b => Math.max(0, b.large - b.x) + Math.max(0, b.x + b.large - cadre.large) + Math.max(0, b.haut - b.y) + Math.max(0, b.y + b.haut - cadre.haut)
-  for (let tour = 0; tour < 3; tour++) points.forEach((o, k) => { // les premières posées se replacent, une fois les autres connues
-    const autres = choix.flatMap((c, j) => c && j !== k ? [{ o: points[j], b: boite(j, c) }] : [])
-    let pire = Infinity
-    for (const c of PLACES) {
-      const b = boite(k, c), couvre = v => Math.max(0, Math.min(b.large + v.large - Math.abs(b.x - v.x), b.haut + v.haut - Math.abs(b.y - v.y)))
-      let gene = c.d / 1000 + (dedans(o) ? 3 * sort(b) : 0) // à gêne égale, au plus près
-      for (const v of fixes) gene += couvre(v) + traversee(o, b, v) / 4 // un repère reste au-dessus du trait
-      for (const v of autres) gene += couvre(v.b) + traversee(o, b, v.b) + traversee(v.o, v.b, b) + inverse(o, v.o, b, v.b)
-      if (gene < pire) { pire = gene; choix[k] = c }
-    }
+// Le placement des noms et des loyers sur la carte, sans qu'ils se couvrent.
+/** Où poser l'étiquette de taille `l` × `t` d'un point : autour de lui, ou sur lui pour les simples loyers. */
+const BOITES = { sur: (l, t) => [-l / 2, -t / 2], haut: (l, t) => [-l / 2, -t - 13], bas: (l, t) => [-l / 2, 13], droite: (l, t) => [15, -t / 2], gauche: (l, t) => [-l - 15, -t / 2] }
+/** De combien une étiquette posée au-dessus ou au-dessous glisse de côté, pour ne pas sortir du cadre. */
+export const glisse = (p, c, cadre) => cadre && (c === 'haut' || c === 'bas') ? Math.max(-p.l / 2 + 11, Math.min(p.l / 2 - 11, Math.max(p.l / 2 + 4 - p.x, Math.min(0, cadre.l - 4 - p.x - p.l / 2)))) : 0
+/**
+ * Range des étiquettes sans qu'aucune en couvre une autre. `P`, par ordre d'importance : { x, y, l, t, cotes, reste }, `cotes` à essayer dans l'ordre. Rend le côté de chacune ;
+ * null quand rien n'est libre, sauf pour celles qui doivent rester lisibles (`reste`), posées là où elles gênent le moins. Une étiquette qui sort du `cadre` { l, t } gêne autant que si elle en couvrait une autre. Les points d'une étiquette posée à côté sont protégés aussi.
+ */
+export function ranger(P, cadre) {
+  const pris = P.filter(p => p.reste).map(p => [p.x - 11, p.y - 11, p.x + 11, p.y + 11, p])
+  const boite = (p, c) => { const [x0, y] = BOITES[c](p.l, p.t), x = x0 + glisse(p, c, cadre); return [p.x + x, p.y + y, p.x + x + p.l, p.y + y + p.t] }
+  const gene = (b, p) => pris.reduce((s, q) => q[4] === p ? s : s + Math.max(0, Math.min(b[2], q[2]) - Math.max(b[0], q[0]) + 4) * Math.max(0, Math.min(b[3], q[3]) - Math.max(b[1], q[1]) + 4), 0)
+  const sort = b => !cadre ? 0 : Math.max(0, -b[0], b[2] - cadre.l) * (b[3] - b[1]) + Math.max(0, -b[1], b[3] - cadre.t) * (b[2] - b[0])
+  return P.map(p => {
+    const [cout, cote] = p.cotes.map(c => [gene(boite(p, c), p) + (p.reste ? sort(boite(p, c)) : 0), c]).reduce((x, y) => y[0] < x[0] ? y : x)
+    if (cout && !p.reste) return null
+    pris.push([...boite(p, cote), p]); return cote
   })
-  return choix
 }

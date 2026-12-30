@@ -9,7 +9,7 @@
 <link rel="icon" href="icone.svg" type="image/svg+xml">
 <script>
 // L'écran demandé par le lien, avant le premier affichage : l'accueil n'apparaît pas en passant.
-{ const p = new URLSearchParams(location.hash.slice(1)); document.documentElement.dataset.ecran = !p.get('a') || !p.get('b') || p.get('e') === 'ou' ? 'accueil' : p.get('e') === 'budget' ? 'budget' : p.has('v') ? 'lieu' : 'liste' }
+{ const p = new URLSearchParams(location.hash.slice(1)); document.documentElement.dataset.ecran = !p.get('a') || !p.get('b') || p.get('e') === 'ou' ? 'accueil' : p.get('e') === 'budget' ? 'budget' : p.has('v') ? 'lieu' : p.get('e') === 'carte' ? 'carte' : 'liste' }
 </script>
 <link rel="preload" href="polices/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="polices/schibsted.woff2" as="font" type="font/woff2" crossorigin>
@@ -68,8 +68,8 @@
     <p class="marque"><a href="#">Deux trajets, un loyer</a></p>
     <h1><label for="curseur">Votre loyer, au plus</label></h1>
     <p class="somme"><output for="curseur" id="somme" class="nom"></output> <span id="charges">par mois, charges comprises</span></p>
-    <input id="curseur" type="range" min="400" max="3000" step="50">
-    <fieldset id="pieces"><legend>Pour</legend>
+    <input id="curseur" class="curseur" type="range" min="400" max="3000" step="50">
+    <fieldset id="pieces" class="crans"><legend>Pour</legend>
       <label><input type="radio" name="pieces" value="30"><span>1 pièce <small>30&nbsp;m²</small></span></label><label><input type="radio" name="pieces" value="45"><span>2 pièces <small>45&nbsp;m²</small></span></label><label><input type="radio" name="pieces" value="65"><span>3 pièces <small>65&nbsp;m²</small></span></label><label><input type="radio" name="pieces" value="80"><span>4 pièces <small>80&nbsp;m²</small></span></label>
     </fieldset>
     <p id="compte" role="status"></p>
@@ -81,16 +81,18 @@
     <p class="marque"><a href="#">Deux trajets, un loyer</a></p>
     <h1 class="ou" id="resume"></h1>
   </header>
-  <div class="tri" role="group" aria-label="Ce qui compte le plus"><button type="button" data-tri="moins">Payer moins</button><button type="button" data-tri="equilibre">Équilibré</button><button type="button" data-tri="pres">Être plus près</button></div>
+  <div class="tri" role="group" aria-label="Ce qui compte le plus"><button type="button" data-tri="moins">Payer moins</button><button type="button" data-tri="equilibre">Équilibré</button><button type="button" data-tri="pres">Être plus près</button><button type="button" class="ouvre-reglages">Réglages</button></div>
   <p class="sens" id="sens"></p>
   <div id="etat" role="status"></div>
   <ol class="grille" id="cartes"></ol>
+  <section id="plan" aria-label="Carte"><div id="carte"></div><ol id="fil"></ol></section>
+  <nav class="bas" aria-label="Affichage"><a id="vers-liste">Liste</a><a id="vers-carte">Carte</a><button type="button" class="ouvre-reglages">Réglages</button></nav>
 </main>
 <main id="lieu"></main>
 <footer>
     <p><a href="methode.html">D’où viennent ces chiffres</a></p>
-    <p>Horaires : <a href="https://prim.iledefrance-mobilites.fr/">Île-de-France Mobilités</a> (Licence Mobilités). Retards : Autorité de régulation des transports, 2025. Rues : <a href="https://www.openstreetmap.org/copyright">© contributeurs OpenStreetMap</a> (ODbL). Loyers : Estimations ANIL, à partir des données du Groupe SeLoger et de leboncoin, 2025, écarts entre quartiers de Paris d’après l’OLAP, 2025, ramenés à octobre 2026 par l’indice des loyers (Source : Insee). Population : Source : Insee, Filosofi 2021. Adresses : IGN.</p>
-    <p>Le calcul se fait sur votre appareil. Seul le texte tapé dans les champs d’adresse part, chez l’IGN, pour être situé.</p>
+    <p>Horaires : <a href="https://prim.iledefrance-mobilites.fr/">Île-de-France Mobilités</a> (Licence Mobilités). Retards : Autorité de régulation des transports, 2025. Rues : <a href="https://www.openstreetmap.org/copyright">© contributeurs OpenStreetMap</a> (ODbL). Loyers : Estimations ANIL, à partir des données du Groupe SeLoger et de leboncoin, 2025, écarts entre quartiers de Paris d’après l’OLAP, 2025, ramenés à octobre 2026 par l’indice des loyers (Source : Insee). Population : Source : Insee, Filosofi 2021. Adresses et fond de carte : IGN.</p>
+    <p>Le calcul se fait sur votre appareil. Seul le texte tapé dans les champs d’adresse part, chez l’IGN, pour être situé. Le fond de carte vient aussi de l’IGN.</p>
 </footer>
 </body>
 </html>
