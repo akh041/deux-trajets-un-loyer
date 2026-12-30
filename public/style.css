@@ -150,7 +150,7 @@ dialog .crans{margin-top:14px}dialog .crans:last-of-type{grid-template-columns:4
 #lieu h1{position:relative;font-size:min(20vw,80px);margin:-.56em 0 0 calc(var(--marge)*-1);padding:.14em .26em 0 var(--marge);background:#fff;width:fit-content;max-width:calc(100% + var(--marge));text-wrap:balance;overflow-wrap:break-word;outline:0}
 #lieu .loyer{padding:10px 0 20px;font-size:18px}#lieu .loyer b{font-size:36px}#lieu .trace{margin:0}
 .hors{font-weight:600;padding-bottom:18px}
-#lieu .bouton{margin-top:24px}.depart{color:var(--gris);font-size:16px;margin:-8px 0 20px}.ailleurs{font-size:16px;color:var(--gris);padding-top:12px}.ailleurs a{display:inline-block;padding:8px 0}
+#lieu .bouton{margin-top:24px}.depart{color:var(--gris);font-size:16px;margin-top:20px;grid-column:1/-1}.depart+.trajet{margin-top:22px}.ailleurs{font-size:16px;color:var(--gris);padding-top:12px}.ailleurs a{display:inline-block;padding:8px 0}
 .chemin{position:relative;height:280px;margin:36px calc(var(--marge)*-1) 0;background:#eaf0e0}.bloc{white-space:nowrap}.avelo{margin-top:16px;padding:12px 14px;background:var(--zinc)}
 .trajet,.choix,.autour{margin-top:40px}.trajet h2,.choix h2,.autour h2{font-size:24px;line-height:1.2;text-wrap:balance}.trajet h2 small{display:block;font-size:16px;font-weight:600;color:var(--gris);margin-bottom:2px}
 .quand{font-size:16px;color:var(--gris);margin-top:4px}.trajet ol{margin-top:16px}
@@ -175,31 +175,38 @@ footer{padding:28px var(--marge) 48px;font-size:15px;color:var(--gris)}footer p{
  #carte{left:310px}#fil{right:auto;width:310px;top:0;flex-direction:column;overflow:hidden auto;scroll-snap-type:y proximity;padding:0;gap:0;border-right:2px solid var(--encre);background:#fff}
  #fil li{position:relative;flex:0 0 auto;border-bottom:1px solid var(--zinc)}#fil li.suivie::after{content:'';position:absolute;inset:0;border:4px solid var(--vert);pointer-events:none}#fil a{grid-template-columns:84px 1fr;height:132px;background:none}#fil img,#fil canvas{height:132px}
 }
-@media(min-width:900px){
- :root{--marge:56px}
- .marque{font-size:26px}
+@media(min-width:900px) and (min-height:501px){
  #accueil{position:relative;height:100dvh;min-height:560px}.vue{position:absolute;inset:0}.vue img{height:100%}.credit{max-width:none}.vue .marque{padding:18px 24px 14px var(--marge)}
  .vue h1{font-size:min(9.4vw,136px,20vh);bottom:calc(238px - .02em);line-height:.98}.suite{display:flex;gap:.16em;width:max-content;background:#fff;padding:0 .22em 0 var(--marge)}.suite span{background:none;padding:.02em 0 .1em;margin:0}
  #ou{position:absolute;left:0;bottom:0;padding:30px 40px 34px var(--marge);display:grid;grid-template-columns:1fr auto;gap:0 16px;align-items:end;width:min(100%,1120px)}.ici{grid-column:1/-1;margin:-8px 0 14px}#qui{grid-column:1/-1;width:280px;margin-bottom:16px}
  .deux{grid-template-columns:1fr 1fr;margin:0;gap:16px}[data-seul] .deux{grid-template-columns:1fr}.champ input{height:62px;font-size:20px}.champ ul{bottom:62px}#ou .bouton{height:62px;padding:0 40px}.a-choisir{position:absolute;top:100%;left:0;right:0}.a-choisir:has(button){top:auto;bottom:70px;z-index:2}.essai{position:absolute;right:40px;top:6px;margin:0}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #accueil{--marge:20px;flex-direction:row}.vue{flex:1;height:100dvh;position:sticky;top:0}.vue h1{font-size:min(6.4vw,56px)}.vue img{height:calc(100% - 2.16*min(6.4vw,56px))}
+ #ou{flex:0 0 48%;padding:16px 20px;align-self:center}.champ ul{top:calc(100% + 2px);bottom:auto}
+}
+@media(min-width:900px){
+ :root{--marge:56px;--reste:530px}
+ .marque{font-size:26px}
  #budget{flex-direction:row;height:100dvh;min-height:640px}.mur{flex:7;height:100%}.mur{grid-template-columns:1fr 1fr}.mur p .nom{font-size:42px}.mur p b{font-size:19px}.mur p{padding:9px 14px 5px}
  #combien{flex:5;padding:26px var(--marge) 40px;display:flex;flex-direction:column}#combien .marque{margin-bottom:auto}#combien h1{font-size:20px}.somme{min-height:120px}.somme output{font-size:112px}#pieces{margin:14px 0 26px}#compte{font-size:20px}#combien .bouton{margin-bottom:auto;min-height:62px}
  [data-ecran=carte] #liste,[data-ecran=liste] #liste{display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);grid-template-rows:auto auto auto auto auto 1fr;--droite:36px}#liste>*{grid-column:1}#fil{display:none}
  #plan{display:block;grid-column:2!important;grid-row:1/7;position:sticky;top:0;height:100dvh}
  .haut{padding:26px var(--droite) 0 var(--marge)}.ou{margin-top:10px;font-size:18px}.ou span{display:inline}.ou span+span{margin-left:28px}
- .tri{padding:16px var(--droite) 0 var(--marge);font-size:19px;gap:32px}.tri .ouvre-reglages,.tri .compte-favoris{display:block;color:var(--encre);text-decoration:underline;text-underline-offset:4px}.tri .compte-favoris{margin-left:auto;padding:12px 0 9px}.sens{padding:14px var(--marge) 24px}
+ .tri{padding:16px var(--droite) 0 var(--marge);font-size:clamp(16px,1.4vw,19px);gap:clamp(16px,2.2vw,32px)}.tri .ouvre-reglages,.tri .compte-favoris{display:block;color:var(--encre);text-decoration:underline;text-underline-offset:4px}.tri .compte-favoris{margin-left:auto;padding:12px 0 9px}.sens{padding:14px var(--marge) 24px}
  dialog{width:520px;margin:auto}
  [data-ecran=annonces] #annonces,[data-ecran=favoris] #favoris{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 72px;padding:0 var(--marge)}#annonces .haut,#favoris .haut{grid-column:1/-1;padding:26px 0 0}.onglets{flex-basis:auto;gap:32px;font-size:19px;margin-right:auto;margin-left:40px}.retour-liste{display:block}
  .avis{padding-left:0;padding-right:0}#installer{padding:0}#gardes{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:52px 28px;align-content:start;padding:36px 0 60px}#gardes li{margin:0;grid-column:auto}#gardes li:only-child{grid-column:1/-1}#gardes .im{height:250px}#gardes .carte .nom{font-size:58px}
  .saisir{position:sticky;top:0;align-self:start;padding:28px 0 40px}.saisir h1{font-size:84px}#suivies{padding:36px 0 60px}#suivies .im{height:300px}#suivies .carte .nom{font-size:72px}.adresse,.dits{padding-left:0;padding-right:0}#suivies .plus{margin-left:0;margin-right:0}#suivies .plus div{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}#suivies .trajet+.trajet{margin-top:12px}
  .grille{display:grid;grid-template-columns:1fr 1fr;gap:56px 28px;padding:0 var(--droite) 80px var(--marge);align-content:start}
  #suite{padding:0 var(--droite) 40px var(--marge)}#ecartes{padding:0 var(--droite) 72px var(--marge)}
- .grille li{margin:0;grid-column:1/-1}.im,.attente{height:min(440px,52dvh)}
- .carte .nom{padding-left:0;font-size:96px}.loyer{padding-left:0;padding-right:0}.trace{margin:0}.mot{padding-left:14px}
- #lieu .grande{height:56dvh;min-height:380px}#lieu h1{font-size:min(168px,12vw);grid-column:1/-1;justify-self:start}
+ .grille li{margin:0;grid-column:1/-1}.im,.attente{height:clamp(200px,100dvh - var(--reste),440px)}
+ .carte .nom{padding-left:0;font-size:min(96px,7vw,106vw/var(--lettres,1))}.loyer{padding-left:0;padding-right:0}.trace{margin:0}.mot{padding-left:14px}
+ #lieu .grande{height:clamp(240px,100dvh - 396px,56dvh)}#lieu h1{font-size:min(168px,12vw,20dvh);grid-column:1/-1;justify-self:start}
  #lieu .corps{display:grid;grid-template-columns:5fr 7fr;grid-template-rows:auto auto auto 1fr auto;column-gap:88px;padding-bottom:64px}p.corps{display:block}
  #lieu .loyer{padding:12px 0 30px}#lieu .loyer b{font-size:52px;display:block;line-height:1.15}.essentiel{grid-area:2/1}.choix{grid-area:3/1}.autour{grid-area:4/1}.chemin{grid-area:2/2;margin:12px 0 0;height:340px}.trajets{grid-area:3/2/5/3;display:grid;grid-template-columns:1fr 1fr;gap:0 48px;align-content:start}.trajet{margin-top:22px}.trajet:only-child{grid-column:1/-1}
  .plus{grid-column:1/-1}.plus[open]{display:block}.plus .details{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px 48px;padding:0}
 }
-@media(min-width:1200px){.grille li:nth-child(3n+2):not(:last-child),.grille li:nth-child(3n){grid-column:auto}.grille li:nth-child(3n+2):not(:last-child) .im,.grille li:nth-child(3n) .im{height:270px}.grille li:nth-child(3n+2):not(:last-child) .nom,.grille li:nth-child(3n) .nom{font-size:56px}}
+@media(min-width:1400px){:root{--reste:500px}}
+@media(min-width:1200px){.sens{min-height:calc(5.6em + 44px)}.sens.seul{min-height:calc(7em + 44px)}.grille li:nth-child(3n+2):not(:last-child),.grille li:nth-child(3n){grid-column:auto}.grille li:nth-child(3n+2):not(:last-child) .im,.grille li:nth-child(3n) .im{height:270px}.grille li:nth-child(3n+2):not(:last-child) .nom,.grille li:nth-child(3n) .nom{font-size:56px}}
 @media(prefers-reduced-motion:reduce){*,::view-transition-group(*){animation:none!important;transition:none!important}}

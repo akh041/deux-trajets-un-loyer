@@ -312,7 +312,9 @@ const mots = t => t.trim().split(/[ \n]+/).length // « 1 020 € » ou « 25 mi
 const annoncer = (li, texte) => { if (texte && !li.matches('.parti') && !li.querySelector('.mot') && mots(li.innerText) + mots(texte) <= 15) li.querySelector('.im').append(h('span', { class: 'mot' }, texte)) }
 /** À Paris, un arrondissement a plusieurs loyers : la station dit lequel on montre. */
 const quartier = p => p.code.startsWith('751') && p.repere?.nom ? [' ', h('small', {}, p.repere.nom)] : []
-const carte = (p, noms, fiches, k, enListe) => h('li', { 'data-i': p.i, 'data-code': p.code, style: `--n:c${p.code}` }, h('a', { class: 'carte', href: '#' + ecrire({ ...E, i: p.i }) },
+/** Lettres du nom, la station écrite deux fois plus petit : sur ordinateur, un nom long s'écrit moins gros et tient sur une ligne. */
+const lettres = p => p.commune.length + (quartier(p).length && Math.ceil(p.repere.nom.length / 2) + 1)
+const carte = (p, noms, fiches, k, enListe) => h('li', { 'data-i': p.i, 'data-code': p.code, style: `--n:c${p.code};--lettres:${lettres(p)}` }, h('a', { class: 'carte', href: '#' + ecrire({ ...E, i: p.i }) },
   h('div', { class: 'im' }, fiches[p.code] ? photo(p.code, '(max-width:899px) 200px, (min-width:1200px) 760px, 60vw', k < 2) : [dessin(p.code, donnees), legende()], p.mot && h('span', { class: 'mot' }, p.mot)),
   h('h2', { class: 'nom' }, p.commune.replace(/^(Paris) /, '$1\u00a0'), ...quartier(p)), h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ' par mois'), tracer(p, noms)), enListe && ecart.croix(p, ecarter), coeur(p))
 

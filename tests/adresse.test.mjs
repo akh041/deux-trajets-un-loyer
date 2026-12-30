@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { aProposer, autreVoie, complet, chercherGares, desservie, developper, evident, numeroPerdu, premierSur, proche, reconnaitre, reunir, trier } from '../public/src/adresse.mjs'
+import { aProposer, autreVoie, complet, chercherGares, desservie, developper, evident, numeroPerdu, premierSur, proche, reconnaitre, reunir, simple, trier } from '../public/src/adresse.mjs'
+import { chercherSites, SITES } from '../public/src/sites.mjs'
 
 test('résultats d’adresse : ni lieu sans rapport avec le texte, ni doublon d’une gare', () => {
   const lieu = (nom, la, lo) => ({ nom, la, lo, genre: 'lieu' }), rue = { nom: 'Rue de la Gare, 77167 Bagneaux-sur-Loing', la: 48.23, lo: 2.7, genre: 'adresse' }
@@ -131,4 +132,24 @@ test('une faute d’une lettre propose la station, sans la choisir d’office', 
   const L = ['Châtelet', 'Gare Montparnasse', 'Saint-Lazare', 'La Défense', 'Nation', 'Marcadet - Poissonniers'].map(nom => ({ nom, commune: 'Paris', lignes: [['1', 1]], la: 48.85, lo: 2.35 }))
   for (const [t, nom] of [['chatlet', 'Châtelet'], ['montparnase', 'Gare Montparnasse'], ['saint lazarre', 'Saint-Lazare'], ['la defence', 'La Défense']]) { const R = chercherGares(L, t); assert.deepEqual(R.map(g => g.nom), [nom]); assert.equal(evident(R, t) ?? null, null); assert.equal(premierSur(R, t) ?? null, null) }
   assert.deepEqual(chercherGares(L, 'rue de chatlet'), []); assert.deepEqual(chercherGares(L, 'marseille'), []); assert.deepEqual(chercherGares(L, 'hatelet'), [])
+})
+
+test('« Station F » n’est pas Mantes Station', () => {
+  const mantes = { nom: 'Mantes Station, 78200 Mantes-la-Jolie', la: 48.99, lo: 1.7, genre: 'lieu' }, f = { nom: 'Station F, 75013 Paris', la: 48.834, lo: 2.371, genre: 'lieu' }
+  assert.ok(!proche(mantes.nom, 'Station F') && proche(f.nom, 'Station F'))
+  assert.equal(premierSur([mantes], 'Station F'), undefined)
+  assert.equal(premierSur([mantes, f], 'Station F'), f)
+  assert.ok(proche('Rue de l’Opéra, 75001 Paris', 'rue de l opera') && proche('12 Rue de la Paix, 75002 Paris', '12 b rue de la paix')) // élision et « bis »
+})
+
+test('grands sites de travail : trouvés sans l’IGN, choisis seulement si le texte les nomme', () => {
+  const noms = t => chercherSites(t).map(s => s.nom), pris = t => evident(reunir(chercherSites(t), [], t), t)?.nom
+  for (const [t, n] of [['HEC', 'HEC Paris'], ['technocentre', 'Technocentre Renault'], ['Technocentre Guyancourt', 'Technocentre Renault'], ['HEGP', 'Hôpital européen Georges-Pompidou'], ['BnF', 'BnF François-Mitterrand'], ['École polytechnique', 'École polytechnique']]) assert.equal(pris(t)?.split(',')[0], n)
+  assert.ok(noms('Safran').length > 1); assert.equal(pris('Safran'), undefined)
+  const ign = { nom: 'Safran, 92230 Gennevilliers', la: 48.93, lo: 2.29, genre: 'lieu' }
+  assert.equal(premierSur([...chercherSites('Safran'), ign], 'Safran'), undefined)
+  assert.equal(pris('Société Générale'), undefined) // ses tours sont à la Défense
+  for (const t of ['Saint-Denis', 'Issy', 'Vélizy', 'Paris', 'école', 'campus', 'hôpital', 'Palaiseau', 'rue de Paris']) assert.deepEqual(noms(t), [], t)
+  assert.equal(new Set(SITES.flatMap(([n, , , , a]) => [n, ...a]).map(simple)).size, SITES.reduce((s, x) => s + 1 + x[4].length, 0)) // aucun nom pour deux sites
+  for (const [n, commune, la, lo] of SITES) assert.ok(/^(75|77|78|9[1-5])\d{3} \S/.test(commune) && la > 48.1 && la < 49.3 && lo > 1.4 && lo < 3.6, n)
 })
