@@ -3,98 +3,87 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Méthode et limites · Deux trajets, un loyer</title>
-<meta name="description" content="Comment les trajets et les loyers sont calculés, les écarts mesurés avec un autre moteur d’itinéraires, et ce que le site ne sait pas faire.">
+<title>D’où viennent ces chiffres · Deux trajets, un loyer</title>
+<meta name="description" content="Comment les trajets et les loyers sont calculés, à combien près, et ce que le site ne sait pas.">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="preload" href="polices/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="polices/schibsted.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="methode.css">
 </head>
 <body>
 <main>
-<p><a class="retour" href="./">Retour à la carte</a></p>
-<h1>Méthode et limites</h1>
-<p class="chapo">Sur 496 trajets tirés au hasard, la moitié de nos durées tombent à moins de 0,5 minute de celles d’un autre moteur d’itinéraires, et neuf sur dix à moins de 5,5 minutes. Quelques-unes s’en écartent de plus de 20 minutes.</p>
-<p>Les résultats du contrôle et ce que le site ne fait pas sont ouverts. Touchez un autre titre pour lire sa partie.</p>
+<a class="marque" href="./">Deux trajets, un loyer</a>
+<h1>D’où viennent ces chiffres</h1>
+<p class="chapo">Les trajets sont calculés sur les vrais horaires. Les loyers sont des estimations. Voici comment, et à combien près.</p>
 
-<details>
-<summary><h2>Ce que veut dire « 44 min »</h2><p>De chez vous à l’heure d’arrivée choisie : marche, attente et avance au bureau comprises.</p></summary>
-<p>C’est le temps entre le départ de chez vous et l’heure d’arrivée choisie, en partant le plus tard possible. L’avance prise au bureau est donc comprise : si le bon train vous dépose à 8 h 52 pour 9 h, les 8 minutes comptent. Le détail du trajet indique cette avance.</p>
-<ul>
-<li>Les horaires sont les horaires théoriques du <time data-horaire>mardi 19 janvier 2027</time>, publiés par Île-de-France Mobilités et téléchargés le <time data-telecharge>26 décembre 2026</time>. Les durées ne comptent ni les retards, traités <a href="#retards">à part</a>, ni les grèves. Ils sont repris à peu près tous les mois, par un programme qui refait les données, les compare aux précédentes et ne les publie que si tous les contrôles passent.</li>
-<li>Chaque changement garde 2 minutes de marge, en plus de la marche.</li>
-<li><strong>Dans une grande gare, la marche entre deux trains est mesurée sur une carte, pas chronométrée.</strong> Les horaires publiés y réunissent souvent plusieurs lignes en un seul arrêt, sans dire combien de temps sépare les quais. Nous l’avons calculé dans 72 gares, sur les couloirs et les escaliers d’OpenStreetMap : 1 min 40 du B au C à Saint-Michel, 3 minutes du A au E à La Défense, plus les 2 minutes de marge. Sur 127 changements possibles, 7 sont en partie estimés et 13 le sont entièrement, faute de plan : gare de Lyon vers un TER, par exemple. Quand les deux trains partagent un quai, nous ne comptons que ces 2 minutes, même s’il faut changer de sens. Seul contrôle possible : trois changements dont Île-de-France Mobilités a saisi le temps à la main. Nous y sommes entre 1 minute plus courts et 2 min 30 plus longs. Voir <a href="mesures/changements.csv">les 127 temps</a>.</li>
-<li><strong>Le temps pour sortir d’une gare est celui des horaires publiés, sauf dans dix gares.</strong> Ce temps officiel est calculé à vol d’oiseau, depuis un seul point par gare. À la gare de Lyon, ce point est sur les voies de surface, à 200 m des quais du RER A : la sortie du boulevard Diderot y était à 7 min 30, au lieu de 5 minutes. Quand le point est à 80 m ou plus des quais, nous prenons la marche mesurée sur les couloirs d’OpenStreetMap. C’est le cas à Conflans Fin d’Oise, Ermont - Eaubonne, La Défense, Massy - Palaiseau, Neuilly - Porte Maillot et Rambouillet, et à Paris dans les gares d’Austerlitz, de Lyon, Montparnasse et Saint-Michel, pour une partie de leurs lignes. Là où le point est bien placé, à moins de 25 m des quais, notre mesure et le temps officiel diffèrent de 23 secondes en médiane. Voir <a href="mesures/sorties.csv">les temps par ligne et par sortie</a>.</li>
-<li>Entre deux arrêts voisins, nous prenons le temps de marche d’Île-de-France Mobilités quand il existe. Il vaut souvent 4 minutes et contient sans doute déjà une marge : ces changements sont comptés larges.</li>
-<li>Souvent, plusieurs trajets partent à la même minute et arrivent à temps. La fiche montre le moins pénible : le moins de marche, en comptant un changement comme 5 minutes à pied. Cette valeur est un choix de notre part. Sur les 496 trajets ci-dessous, la marche baisse en moyenne de 32 à 28 minutes par rapport au premier trajet trouvé, avec 0,2 changement de plus et la même durée.</li>
-<li>La marche suit les rues d’OpenStreetMap, à 4,5 km/h. Les escaliers, les feux et les virages ralentissent.</li>
-<li>Le départ se fait du centre d’un carré de 200 m, pas de votre porte. L’arrivée se fait à l’adresse que vous indiquez.</li>
-</ul>
-</details>
-
-<details>
-<summary><h2>À d’autres heures, durée habituelle ou prudente</h2><p>La durée refaite pour 13 heures voisines : la médiane, puis la deuxième plus longue.</p></summary>
-<p>Un trajet de 44 minutes pour 9 h peut en prendre 60 pour 8 h 45, si le train ne passe que toutes les demi-heures. Chaque fiche, une fois ouverte, refait donc le calcul pour 13 heures, de 5 en 5 minutes : l’heure qui précède votre arrivée, et l’heure qui suit votre départ si le retour est compté.</p>
-<ul>
-<li>Dans le volet « Selon l’heure et les retards », « 52 min ou moins 1 fois sur 2 » donne la durée médiane de ces 13 calculs. « 61 min ou moins 9 fois sur 10 » donne leur neuvième décile, donc la deuxième plus longue : 12 heures sur 13 font aussi bien ou mieux. Cette seconde durée est en gras quand elle dépasse d’au moins 10 minutes la durée de l’heure choisie.</li>
-<li><strong>Ce ne sont pas des retards.</strong> Tout vient des horaires théoriques. Les retards sont comptés <a href="#retards">à part</a>.</li>
-<li>Le réglage « Durée » choisit celle qui sert au tri, à vos durées maximales, à la carte, au prix des minutes et au jugement d’une annonce. Avec le retour, c’est la moyenne de celle de l’aller et de celle du retour. Sur quatre recherches à 9 h, avec 60 minutes au plus, la durée « habituelle » (tenue 1 fois sur 2) retire 8 % des lieux possibles, et la « prudente » (tenue 9 fois sur 10) en retire 37 %. Dans les deux cas, environ un lieu non écarté sur cinq l’était à l’heure choisie, ou dépassait vos limites.</li>
-<li>Sans ce réglage, tout porte sur l’heure choisie. Un lieu proposé à 60 minutes peut donc en prendre 65 ou plus 1 fois sur 2 : la fiche fermée le signale (« à d’autres heures : A 65 min ») quand la durée habituelle dépasse votre maximum. « À certaines heures » : la deuxième durée la plus longue dépasse d’au moins 10 minutes celle de votre heure. Sur quatre recherches à 9 h, 48 des 50 lieux proposés restent sans rival quand on compare les durées médianes. L’un des deux autres y perd 31 minutes au total.</li>
-</ul>
-</details>
-
-<details>
-<summary><h2>Compter le retour</h2><p>La moyenne de l’aller et du retour, avec vos limites pour chacun des deux.</p></summary>
-<p>Avec la case « Compter le retour », le site calcule aussi le trajet du soir, sur les horaires du même jour, de 17 h 30 à 23 h. Sa durée va de l’heure où vous quittez le travail à l’heure où vous arrivez chez vous : l’attente du premier train est comprise.</p>
-<ul>
-<li>La durée comparée entre les lieux est la moyenne de l’aller et du retour, arrondie à la minute supérieure. La fiche donne les deux.</li>
-<li>Vos durées maximales valent pour chacun des deux. Un lieu à 50 minutes le matin et 65 le soir est écarté si vous acceptez 60 minutes.</li>
-<li>Le prix d’une minute reste celui d’une minute gagnée par trajet, donc de deux minutes par jour.</li>
-</ul>
-</details>
-
-<details>
-<summary><h2 id="retards">Jours à l’heure et marge : les retards</h2><p>60 vrais jours de 2025 rejoués pour les trains. Métro, tram, bus et TER sont supposés à l’heure.</p></summary>
-<p>Le site rejoue 60 vrais jours de 2025. Chaque RER et chaque Transilien de l’horaire prend le retard observé ce jour-là, à chaque gare, sur le train qui lui correspond. Les retards arrivent donc comme dans la réalité : en paquets, le même jour, sur plusieurs trains de suite.</p>
-<ul>
-<li><strong>« À l’heure 51 jours sur 60, sinon environ 7 min de retard »</strong>, par exemple : 51 jours, vous arrivez à l’heure ou avec 5 minutes de retard au plus. Le second chiffre est le retard médian des neuf autres jours. Un trajet rarement mais très en retard et un trajet souvent un peu en retard se distinguent ainsi.</li>
-<li><strong>« Mauvais jour : 58 min »</strong>, sur la fiche fermée comme sur la fiche ouverte : la durée à l’heure choisie, plus le retard que 9 jours rejoués sur 10 ne dépassent pas. Jusqu’à 5 minutes de retard, la fiche ouverte écrit « à l’heure même un mauvais jour » et la fiche fermée n’en dit rien. Si le classement porte sur la durée habituelle ou prudente, seul le retard est donné : « +8 min ».</li>
-<li><strong>« Marge »</strong> : partir d’autant plus tôt évite tout retard, même d’une minute, neuf jours sur dix. La fiche n’en parle que si le retard dépasse 5 minutes plus d’un jour sur dix. Vous suivez le trajet prévu, avec les mêmes gares. À chacune, vous prenez le train direct qui arrive le premier. Une correspondance est attrapée si le temps de marche suffit, sans les 2 minutes de sécurité. Si le train ou le bus prévu est déjà parti, vous prenez le meilleur trajet restant depuis cette gare, marche comprise, parmi tous ceux du jour : nous supposons que vous consultez les horaires réels à ce moment-là.</li>
-<li><strong>Le soir</strong>, le retard se compte sur l’heure prévue d’arrivée chez soi.</li>
-<li><strong>« Avec ces retards, Noisiel fait mieux 43 jours sur 60 »</strong> : ces jours-là, Noisiel était au moins aussi bien sur le loyer et sur les deux trajets, et meilleur sur l’un des trois. Quand plusieurs lieux se relaient, la fiche donne le nombre de jours où au moins l’un d’eux faisait mieux, et nomme le plus fréquent. La phrase ne s’affiche qu’au-delà d’un jour sur deux, et jamais pour un lieu déjà battu sans retard. Chaque lieu prend son meilleur trajet du jour, comme si tous les retards étaient connus d’avance. Ce compte porte toujours sur l’heure choisie.</li>
-</ul>
-<h3>Ce qui est supposé</h3>
-<ul>
-<li><strong>Métro, tram, bus et TER roulent toujours à l’heure</strong>, faute de données libres. La fiche écrit « retards inconnus » quand le trajet n’a rien d’autre, et le signale sinon.</li>
-<li>Dans 67 gares, les données de 2025 n’ont aucun horaire observé pour une ligne : le RER A hors des branches de Cergy et de Poissy, le RER B au sud de Châtelet, et le RER E à La Défense, Neuilly et Nanterre-La-Folie. Les trains y gardent le dernier retard connu, ou prennent celui d’un train voisin. Toute fiche dont un trajet monte ou descend dans l’une d’elles le dit : « retards estimés ».</li>
-<li>Un train supprimé ce jour-là manque dans les données. Le site le compte à l’heure. Le tableau ci-dessous montre ce que cela change.</li>
-<li>Les 60 jours ont été choisis pour que la part de trains en retard soit celle de l’année, à 1 point près sur chaque ligne. Retrouver ce taux n’est donc pas une preuve. Voir <a href="mesures/retards-2025.csv">les taux par ligne</a>.</li>
-<li>Rien ne dit que 2027 ressemblera à 2025.</li>
-</ul>
-<h3>Si ces hypothèses sont fausses</h3>
-<p>Nous avons refait le calcul en changeant une hypothèse à la fois, sur 8 recherches choisies par nous, avec le retour : 92 lieux proposés, 184 trajets dans chaque sens.</p>
-<div class="defile" tabindex="0" role="region" aria-label="Tableau de sensibilité">
-<table>
-<thead><tr><th scope="col">Hypothèse changée</th><th scope="col">À l’heure le matin, à 5 min près<br><small>jours sur 60, en moyenne</small></th><th scope="col">Marge changée de plus de 5 min<br><small>part des trajets</small></th><th scope="col">« Un autre lieu faisait mieux » changé de plus de 5 jours<br><small>part des lieux</small></th></tr></thead>
-<tbody>
-<tr><th scope="row">Aucune</th><td>57</td><td></td><td></td></tr>
-<tr><th scope="row">Trains supprimés au hasard, au taux de 2025</th><td>57</td><td>10 %</td><td>0 %</td></tr>
-<tr><th scope="row">Métro, tram et bus parfois en retard</th><td>57</td><td>2 %</td><td>3 %</td></tr>
-<tr><th scope="row">Aucun retard dans les gares sans horaires observés</th><td>58</td><td>8 %</td><td>8 %</td></tr>
-<tr><th scope="row">Retards doublés dans ces gares</th><td>56</td><td>9 %</td><td>5 %</td></tr>
-<tr><th scope="row">Suppressions, métro et bus en retard, retards doublés dans ces gares</th><td>55</td><td>22 %</td><td>9 %</td></tr>
-</tbody>
-</table>
+<figure>
+<figcaption>Notre durée face à celle d’OpenTripPlanner, un autre calculateur d’itinéraires, sur 387 trajets au hasard<small>Nombre de trajets pour chaque minute d’écart</small></figcaption>
+<div class="barres" role="img" aria-label="Nombre de trajets selon l’écart de durée. La plupart sont entre 2 minutes de moins et 2 minutes de plus. 2 trajets sont plus courts de plus de 10 minutes chez nous, 20 sont plus longs de plus de 10 minutes.">
+<i style="--n:2" title="2 trajets, plus de 10 min de moins"><b>2</b></i>
+<i style="--n:0" title="0 trajet, 10 min de moins"></i>
+<i style="--n:2" title="2 trajets, 9 min de moins"></i>
+<i style="--n:2" title="2 trajets, 8 min de moins"></i>
+<i style="--n:3" title="3 trajets, 7 min de moins"></i>
+<i style="--n:3" title="3 trajets, 6 min de moins"></i>
+<i style="--n:10" title="10 trajets, 5 min de moins"></i>
+<i style="--n:5" title="5 trajets, 4 min de moins"></i>
+<i style="--n:13" title="13 trajets, 3 min de moins"></i>
+<i style="--n:32" title="32 trajets, 2 min de moins"></i>
+<i style="--n:57" title="57 trajets, 1 min de moins"></i>
+<i style="--n:87" title="87 trajets, même durée à la minute"><b>87</b></i>
+<i style="--n:63" title="63 trajets, 1 min de plus"></i>
+<i style="--n:51" title="51 trajets, 2 min de plus"></i>
+<i style="--n:12" title="12 trajets, 3 min de plus"></i>
+<i style="--n:9" title="9 trajets, 4 min de plus"></i>
+<i style="--n:7" title="7 trajets, 5 min de plus"></i>
+<i style="--n:5" title="5 trajets, 6 min de plus"></i>
+<i style="--n:0" title="0 trajet, 7 min de plus"></i>
+<i style="--n:2" title="2 trajets, 8 min de plus"></i>
+<i style="--n:2" title="2 trajets, 9 min de plus"></i>
+<i style="--n:0" title="0 trajet, 10 min de plus"></i>
+<i style="--n:20" title="20 trajets, plus de 10 min de plus"><b>20</b></i>
 </div>
-<p>Le compte des jours où un autre lieu faisait mieux résiste bien. La marge, moins : dans le cas le plus dur, plus d’un trajet sur cinq change de plus de 5 minutes, et la marge médiane passe de 0 à 4 ou 5 minutes. Prenez-la comme un minimum.</p>
-<p>Le taux de suppression est celui que l’ART publie pour chaque ligne, de 1 à 9 % des trains. Pour le métro, le tram et le bus, nous avons inventé un ordre de grandeur, sans source : un métro sur dix a au moins 3 minutes de retard, un tram ou un bus sur dix au moins 5. Les résultats lieu par lieu : <a href="mesures/sensibilite.csv">sensibilité</a> (CSV).</p>
+<div class="axe" aria-hidden="true"><span>Plus de 10 min<br>de moins</span><span>Même durée</span><span>Plus de 10 min<br>de plus</span></div>
+</figure>
+<p>La moitié de nos durées sont à moins de 1,4 minute des siennes, et neuf sur dix à moins de 6,1 minutes. Au-delà de 10 minutes d’écart, c’est presque toujours nous qui annonçons le trajet le plus long.</p>
+<p><a href="#comparaison">Tous les résultats de cette comparaison</a></p>
+
+<h2>Ce que le site ne sait pas</h2>
+<ul>
+<li>Si un logement est libre aujourd’hui. Il ne montre pas d’annonces, il ouvre la recherche sur Bien’ici.</li>
+<li>Le vrai loyer d’un logement précis, ni, hors de Paris, la différence entre deux quartiers d’une même commune.</li>
+<li>Les retards du métro, du tram et du bus, les grèves, l’affluence, et les travaux annoncés après le <time data-telecharge>26 décembre 2026</time>.</li>
+<li>Les trajets en voiture. Le vélo ne compte que <a href="#velo">jusqu’à la gare</a>.</li>
+<li>Les lignes qui ne roulent pas encore, comme celles du Grand Paris Express qui restent à ouvrir. Près d’une future gare, les trajets peuvent beaucoup changer.</li>
+</ul>
+
+<h2>En détail</h2>
+
+<details id="duree">
+<summary><h2>La durée d’un trajet</h2><p>De la porte de chez vous à l’heure d’arrivée choisie, marche et attente comprises.</p></summary>
+<p>Le site cherche le départ le plus tardif qui arrive à l’heure. Si le bon train vous dépose à 8 h 52 pour 9 h, les 8 minutes d’avance comptent dans la durée.</p>
+<ul>
+<li><strong>Les horaires</strong> sont ceux du <time data-horaire>mardi 19 janvier 2027</time>, publiés par Île-de-France Mobilités et téléchargés le <time data-telecharge>26 décembre 2026</time>. Ils sont repris à peu près tous les mois. Un programme les compare aux précédents et ne les publie que si tous les contrôles passent.</li>
+<li><strong>Le départ</strong> se fait du centre d’un carré de 200 m, pas de votre porte. L’arrivée se fait à l’adresse que vous indiquez. Pour une annonce avec son adresse, le calcul part de cette adresse.</li>
+<li><strong>La marche</strong> suit les rues d’OpenStreetMap, à 4,5 km/h. Les escaliers, les feux et les virages ralentissent.</li>
+<li><strong>Chaque changement</strong> garde 2 minutes de marge, en plus de la marche.</li>
+<li><strong>Quand plusieurs trajets partent à la même minute</strong>, le site montre le moins fatigant : le moins de marche, un changement comptant comme 5 minutes à pied. Cette valeur est notre choix.</li>
+<li><strong>Le trajet du soir</strong>, si vous le demandez dans les réglages, va de l’heure où vous quittez le travail à l’heure où vous arrivez chez vous. Les lieux sont alors comparés sur la moyenne des deux trajets. Vos durées maximales valent pour chacun des deux.</li>
+</ul>
+<h3>La marche dans les grandes gares</h3>
+<p>Les horaires publiés ne disent pas toujours combien de temps sépare deux quais. Nous l’avons calculé dans 72 gares, sur les couloirs et les escaliers d’OpenStreetMap : 1 min 40 du RER B au RER C à Saint-Michel, par exemple. Personne n’a chronométré ces temps. Sur <a href="mesures/changements.csv">127 changements</a>, 7 sont en partie estimés et 13 le sont entièrement, faute de plan.</p>
+<p>Le temps pour sortir d’une gare est celui des horaires publiés, sauf dans dix gares où il est compté depuis un point trop loin des quais. À la gare de Lyon, ce point est à 200 m de ceux du RER A. Nous y prenons <a href="mesures/sorties.csv">la marche mesurée sur OpenStreetMap</a>.</p>
 </details>
 
-<h2>Nos durées face à OpenTripPlanner</h2>
-<p>OpenTripPlanner est un moteur d’itinéraires libre, écrit par d’autres. Il a lu lui-même les mêmes horaires et les mêmes rues, et nos temps de marche entre quais d’une même gare, ainsi que vers la rue dans les dix gares corrigées. Nous lui avons posé 500 questions « arriver avant 9 h », tirées au hasard, entre 2 et 40 km, puis les mêmes en sens inverse en partant à 18 h. Quatre allers et six retours n’ont pas de réponse d’un côté ou des deux. Cette comparaison et les autres mesures de cette page ont été faites une fois, sur les horaires du 12 janvier 2027. Elles ne sont pas refaites à chaque reprise des horaires : seuls le sont les tests automatiques et un contrôle de dérive sur 10 destinations.</p>
+<details id="comparaison">
+<summary><h2>Nos durées face à un autre calculateur</h2><p>500 trajets tirés au hasard, à l’aller et au retour.</p></summary>
+<p>OpenTripPlanner est un calculateur d’itinéraires libre, écrit par d’autres. Il a lu les mêmes horaires et les mêmes rues. Nous lui avons demandé 500 trajets de 2 à 40 km pour arriver avant 9 h, puis les mêmes en sens inverse en partant à 18 h. Quatre allers et six retours n’ont pas de réponse d’un côté ou des deux.</p>
 <div class="defile" tabindex="0" role="region" aria-label="Tableau des écarts">
 <table>
-<thead><tr><th scope="col" rowspan="2">Écart avec Open­Trip­Planner</th><th scope="colgroup" colspan="2">Aller</th><th scope="colgroup" colspan="2">Retour</th></tr>
-<tr><th scope="col">Porte à porte<br><small>496 trajets</small></th><th scope="col">Centre du carré<br><small>387 trajets</small></th><th scope="col">Porte à porte<br><small>494 trajets</small></th><th scope="col">Centre du carré<br><small>387 trajets</small></th></tr></thead>
+<thead><tr><th scope="col">Écart</th><th scope="col">Aller<small>depuis l’adresse</small></th><th scope="col">Aller<small>depuis le carré</small></th><th scope="col">Retour<small>vers l’adresse</small></th><th scope="col">Retour<small>vers le carré</small></th></tr></thead>
 <tbody>
+<tr><th scope="row">Trajets comparés</th><td>496</td><td>387</td><td>494</td><td>387</td></tr>
 <tr><th scope="row">1 min au plus</th><td>68 %</td><td>37 %</td><td>69 %</td><td>37 %</td></tr>
 <tr><th scope="row">2 min au plus</th><td>79 %</td><td>68 %</td><td>79 %</td><td>68 %</td></tr>
 <tr><th scope="row">5 min au plus</th><td>90 %</td><td>87 %</td><td>91 %</td><td>90 %</td></tr>
@@ -104,185 +93,157 @@
 </tbody>
 </table>
 </div>
-<p>Le site mesure les trajets depuis le centre du carré, comme les colonnes « centre du carré ». Elles ne gardent que les logements situés à moins de 142 m du centre d’un carré habité.</p>
+<p>La liste des lieux part du centre des carrés : c’est la colonne « depuis le carré », celle du graphique. Elle ne garde que les logements à moins de 142 m du centre d’un carré habité.</p>
 <h3>D’où viennent les gros écarts</h3>
-<p>À l’aller, de porte à porte, 52 trajets s’écartent de plus de 5 minutes : 38 où nous sommes plus longs, 14 où nous sommes plus courts. Dans 21 cas, un train ou un bus est attrapé de justesse par l’un et raté par l’autre : il suffit de décaler l’arrivée de 2 minutes, ou la marge de changement d’une minute, pour que nos réponses encadrent la sienne. Le pire cas vient de notre limite de 5 minutes de marche entre deux arrêts pendant un changement : avec 15 minutes, l’écart tombe à 1,7 minute. Deux des vingt plus gros écarts restent inexpliqués, l’un en entier, l’autre en partie.</p>
-<p>Au retour, 44 trajets s’écartent de plus de 5 minutes : 31 où nous sommes plus longs, 13 où nous sommes plus courts. Les mêmes essais en encadrent 14, et la limite de 5 minutes de marche en explique 10 autres. Nous n’avons pas établi la cause des 20 restants, dont le pire, à 31 minutes.</p>
-<h3>Ce que cette comparaison ne prouve pas</h3>
+<p>À l’aller, depuis l’adresse, 52 trajets s’écartent de plus de 5 minutes. Dans 21 cas, un train ou un bus est attrapé de justesse par l’un et raté par l’autre. Le pire vient de notre limite de 5 minutes de marche entre deux arrêts pendant un changement. Deux des vingt plus gros restent inexpliqués, l’un en entier, l’autre en partie. Au retour, 44 trajets s’écartent de plus de 5 minutes, et nous ne savons pas pourquoi pour 20 d’entre eux, dont le pire.</p>
+<h3>Ce que cela ne prouve pas</h3>
 <ul>
-<li>Nous avons corrigé le moteur en regardant certains des trajets de l’aller. Ce n’est donc pas un test sur des cas jamais vus. Le retour n’a servi à aucune correction, mais il relie les mêmes adresses.</li>
-<li>Les ralentissements aux escaliers, feux et virages reprennent les réglages d’OpenTripPlanner. Un accord sur la marche ne dit pas qu’elle colle à votre allure.</li>
-<li>Les deux moteurs lisent les mêmes horaires : une erreur ou un oubli dans ces horaires peut se retrouver des deux côtés.</li>
-<li><strong>Elle ne juge pas nos temps de marche dans les gares</strong>, puisqu’OpenTripPlanner les a reçus de nous. S’il garde les temps de sortie publiés, neuf écarts sur dix restent sous 6,1 minutes à l’aller, au lieu de 5,5. Avec les horaires publiés tels quels, il change aussi de train sans marcher dans ces gares, et la limite monte à 9,1 minutes (<a href="mesures/brut-aller.csv">aller</a>, <a href="mesures/brut-retour.csv">retour</a>).</li>
+<li>Nous avons corrigé notre calcul en regardant certains de ces allers. Les retours n’ont servi à aucune correction, mais ils relient les mêmes adresses.</li>
+<li>Une erreur dans les horaires publiés se retrouve des deux côtés.</li>
+<li>OpenTripPlanner a reçu de nous les temps de marche dans les gares, et nos ralentissements à pied reprennent les siens. La comparaison ne les juge donc pas. S’il garde les temps de sortie publiés, neuf écarts sur dix restent sous 6,1 minutes à l’aller, au lieu de 5,5. Avec les horaires publiés tels quels, la limite monte à 9,1 minutes.</li>
+<li>Elle a été faite une fois, sur les horaires du 12 janvier 2027. À chaque reprise des horaires, seuls les tests automatiques et un contrôle sur 10 destinations sont refaits.</li>
 </ul>
-<p>Les chiffres, trajet par trajet : <a href="mesures/paires.csv">les 500 paires</a>, les écarts de l’aller <a href="mesures/ecarts-porte-a-porte.csv">de porte à porte</a> et <a href="mesures/ecarts-depuis-le-carre.csv">depuis le carré</a>, ceux du retour <a href="mesures/soir-porte-a-porte.csv">de porte à porte</a> et <a href="mesures/soir-depuis-le-carre.csv">vers le carré</a> (CSV).</p>
+<h3>Contrôles du calcul</h3>
+<p>La recherche d’horaires a aussi été comparée à une méthode lente qui essaie tout : aucun écart sur 168 673 trajets le matin et 184 774 le soir.</p>
+<p>Les chiffres, trajet par trajet (CSV) : <a href="mesures/paires.csv">les 500 paires</a>, l’aller <a href="mesures/ecarts-porte-a-porte.csv">depuis l’adresse</a> et <a href="mesures/ecarts-depuis-le-carre.csv">depuis le carré</a>, le retour <a href="mesures/soir-porte-a-porte.csv">vers l’adresse</a> et <a href="mesures/soir-depuis-le-carre.csv">vers le carré</a>, et avec les horaires publiés tels quels <a href="mesures/brut-aller.csv">l’aller</a> et <a href="mesures/brut-retour.csv">le retour</a>.</p>
+</details>
 
-<details>
-<summary><h2>Les loyers</h2><p>Des estimations de l’ANIL par commune, ramenées à aujourd’hui, vides ou meublées. Pas des loyers constatés.</p></summary>
-<p>Ils partent des estimations de l’ANIL, par commune et par arrondissement à Paris : loyer d’annonce, charges comprises, appartement vide, au 3e trimestre 2025. L’ANIL publie d’autres chiffres pour les maisons : nous ne les utilisons pas, et une maison peut se louer à un autre prix. Dans Paris, nous ajustons les loyers par zone. Trois chiffres publiés les amènent ensuite à une annonce d’octobre 2026 :</p>
+<details id="retards">
+<summary><h2>Les retards</h2><p>60 vrais jours de 2025, rejoués pour les RER et les trains de banlieue.</p></summary>
+<p>Chaque RER et chaque Transilien prend le retard observé ce jour-là, gare par gare, sur le train qui lui correspond. Si vous manquez un changement, vous prenez le meilleur trajet restant.</p>
 <ul>
-<li><strong>La hausse depuis 2025 : 1,2 %.</strong> C’est celle de l’<a href="https://bdm.insee.fr/series/sdmx/data/INDICES_LOYERS?startPeriod=2025-01">indice des loyers de l’Insee</a>, secteur libre, agglomération parisienne (série 010600352), de juillet 2025 à octobre 2026. Il suit surtout des locataires déjà en place : les annonces ont pu augmenter davantage.</li>
-<li><strong>Un meublé coûte 15 % de plus qu’un logement vide.</strong> L’ANIL écrit que l’écart « dépasse 15 % » dans l’agglomération parisienne (<a href="https://www.anil.org/fileadmin/ANIL/Etudes/2026/essor_location_meublee_longue_duree.pdf">étude d’octobre 2026</a>). C’est donc un minimum. Elle le mesure hors charges ; nous l’appliquons charges comprises.</li>
-<li><strong>« Vide ou meublé, peu importe » compte 55 % de meublés.</strong> Dans la même étude, plus de 55 % des annonces de l’agglomération étaient meublées en 2025 : c’est encore un minimum. Le loyer affiché est la moyenne des deux, et la fourchette réunit les deux dans ces proportions.</li>
+<li><strong>« À l’heure 51 jours sur 60 »</strong> : ces jours-là, vous arrivez à l’heure ou avec 5 minutes de retard au plus.</li>
+<li><strong>« Un mauvais jour, comptez 58 min »</strong> : la durée prévue, plus le retard que neuf jours sur dix ne dépassent pas. Le site n’en parle que si ce retard dépasse 5 minutes.</li>
 </ul>
-<p>Le même loyer sert à la liste, à la carte, au loyer maximum, au prix de la minute et au jugement d’une annonce.</p>
-<h3 id="preuve-loyers">Nos loyers face à deux sites de location</h3>
-<p>123 Loger et LocService publient des loyers moyens par ville, charges comprises, pour 2026. Nous avons tiré au hasard 24 villes et arrondissements, un tiers de la liste, et ne les avons regardés qu’une fois, le calcul terminé. Les 46 autres avaient servi à choisir quelles corrections garder, jamais à régler leur valeur. Écart médian de ces sites avec nos loyers « peu importe » (« + » : ils sont plus chers que nous) :</p>
-<div class="defile" tabindex="0" role="region" aria-label="Loyers de deux sites comparés aux nôtres">
+<h3>Ce qui est supposé</h3>
+<ul>
+<li>Le métro, le tram, le bus et les TER roulent à l’heure, faute de données libres.</li>
+<li>Un train supprimé manque dans les données. Il est compté à l’heure.</li>
+<li>Dans 67 gares, une ligne n’a aucun horaire observé : le RER A hors des branches de Cergy et de Poissy, le RER B au sud de Châtelet, le RER E à La Défense, Neuilly et Nanterre-La-Folie. Le retard y est repris du dernier connu ou d’un train voisin. La page d’un lieu ne le signale pas.</li>
+<li>Les 60 jours ont été choisis pour avoir la même part de trains en retard que l’année entière, à 1 point près sur <a href="mesures/retards-2025.csv">chaque ligne</a>. Rien ne dit que 2027 ressemblera à 2025.</li>
+</ul>
+<h3>Si ces suppositions sont fausses</h3>
+<p>Nous avons refait le calcul en changeant une supposition à la fois, sur 92 lieux et 184 trajets. La dernière colonne porte sur l’avance qu’il faudrait prendre pour arriver à l’heure neuf jours sur dix.</p>
+<div class="defile" tabindex="0" role="region" aria-label="Tableau des suppositions">
 <table>
-<thead><tr><th scope="col">Source et logement</th><th scope="col">Villes</th><th scope="col">Avant correction</th><th scope="col">Maintenant</th><th scope="col">dont Paris</th><th scope="col">dont banlieue</th><th scope="col">Villes à plus de 15 % d’écart</th></tr></thead>
+<thead><tr><th scope="col">Ce qui change</th><th scope="col">À l’heure le matin<small>jours sur 60</small></th><th scope="col">Avance changée de plus de 5 min<small>part des trajets</small></th></tr></thead>
 <tbody>
-<tr><th scope="row">123 Loger, une pièce</th><td>24</td><td>+18,3 %</td><td><strong>+8,0 %</strong></td><td>+14,6 %</td><td>+7,9 %</td><td>6</td></tr>
-<tr><th scope="row">123 Loger, deux pièces</th><td>24</td><td>+11,2 %</td><td><strong>+1,5 %</strong></td><td>+13,1 %</td><td>−0,2 %</td><td>3</td></tr>
-<tr><th scope="row">123 Loger, trois pièces</th><td>23</td><td>+10,2 %</td><td><strong>+0,6 %</strong></td><td>+4,5 %</td><td>0,0 %</td><td>4</td></tr>
-<tr><th scope="row">LocService, studios</th><td>10</td><td>+3,3 %</td><td><strong>−5,7 %</strong></td><td>−8,4 %</td><td>+2,1 %</td><td>3</td></tr>
-<tr><th scope="row">LocService, tous logements</th><td>7</td><td>+13,2 %</td><td><strong>+3,3 %</strong></td><td>+3,3 %</td><td></td><td>1</td></tr>
+<tr><th scope="row">Rien</th><td>57</td><td></td></tr>
+<tr><th scope="row">Trains supprimés, au taux de 2025</th><td>57</td><td>10 %</td></tr>
+<tr><th scope="row">Métro, tram et bus parfois en retard</th><td>57</td><td>2 %</td></tr>
+<tr><th scope="row">Aucun retard dans les 67 gares</th><td>58</td><td>8 %</td></tr>
+<tr><th scope="row">Retards doublés dans ces gares</th><td>56</td><td>9 %</td></tr>
+<tr><th scope="row">Suppressions, métro et bus en retard, retards doublés</th><td>55</td><td>22 %</td></tr>
 </tbody>
 </table>
 </div>
-<p><strong>L’objectif n’est tenu qu’en partie.</strong> Nous visions un écart médian de 5 % au plus et aucune ville à plus de 15 %. La médiane y est pour trois lignes sur cinq, les 15 % pour aucune.</p>
+<p>Les retards annoncés sont donc plutôt un minimum. Pour le métro, le tram et le bus, l’ordre de grandeur est inventé, sans source. <a href="mesures/sensibilite.csv">Résultats lieu par lieu</a> (CSV).</p>
+</details>
+
+<details id="loyers">
+<summary><h2>Les loyers</h2><p>Des estimations par commune, charges comprises, pour un appartement. Pas des loyers constatés.</p></summary>
+<p>Ils partent des estimations de l’ANIL, l’agence nationale pour l’information sur le logement : le loyer d’annonce d’un appartement vide, par commune et par arrondissement, au troisième trimestre 2025. Trois chiffres publiés les amènent à une annonce d’octobre 2026.</p>
 <ul>
-<li><strong>En banlieue, pour deux ou trois pièces, nos loyers sont au niveau de 123 Loger</strong>, la seule des deux sources à en publier. Aucune des 17 villes ne s’écarte de plus de 15 % pour un deux-pièces, deux le font pour un trois-pièces.</li>
-<li><strong>À Paris, prévoyez de la marge.</strong> 123 Loger est 12 à 16 % au-dessus de nous pour une ou deux pièces, dans les arrondissements tirés au hasard comme dans les autres ; LocService est proche de nous, ou plus bas pour les studios. Les deux se contredisent, et nous ne savons pas laquelle a raison. Nous ne corrigeons donc pas nos loyers, mais nous signalons « loyer peut-être hors budget » tout lieu parisien qui tient dans votre loyer maximum d’après nous et n’y tiendrait plus avec 16 % de plus. Mesurée sur une ou deux pièces, cette marge est appliquée à toutes les surfaces. Sur 461 recherches d’essai, 120 des 373 fiches parisiennes sont signalées. La mention disparaît si vous ajustez les loyers sur vos annonces.</li>
-<li><strong>Pour un studio, le résultat dépend de la surface supposée</strong>, que ces sites ne donnent pas par ville. Nous avons pris 25 m² en banlieue : avec 23, l’écart à 123 Loger y passe de +7,9 à +14,4 %, avec 27 à +1,9 %.</li>
-<li>Ces moyennes bougent aussi : entre novembre et décembre 2026, celles de 123 Loger ont changé de plus de 15 % dans 11 cas sur 56 à Paris, 4 sur 145 en banlieue. Aucun des deux sites ne dit la part des meublés dans chaque ville.</li>
-<li><strong>Une moyenne juste sur une ville ne prouve pas qu’un logement y est libre à ce prix.</strong> Pour cela, ouvrez les vraies offres depuis une fiche, ou collez des annonces : dès trois, le site <a href="#calage">compare ses loyers aux leurs</a>.</li>
+<li><strong>1,2 % de hausse depuis 2025</strong>, d’après l’indice des loyers de l’Insee dans l’agglomération parisienne. Il suit surtout des locataires déjà en place : les annonces ont pu augmenter davantage.</li>
+<li><strong>15 % de plus pour un meublé.</strong> L’ANIL écrit que l’écart « dépasse 15 % » : c’est un minimum.</li>
+<li><strong>55 % de meublés quand cela vous est égal.</strong> C’est la part des annonces de l’agglomération en 2025, un minimum aussi. Le loyer affiché est la moyenne des deux.</li>
 </ul>
-<p>Sources, lues en décembre 2026 : baromètres de 123 Loger de <a href="https://www.123loger.com/blog/barometre-des-loyers-123-loger-novembre-2026/">novembre</a> et de <a href="https://www.123loger.com/blog/barometre-des-loyers-123-loger-decembre-2026/">décembre</a> ; LocService, <a href="https://www.locservice.fr/actualites/marche-locatif-ile-de-france-2026-16944.html">Île-de-France</a> et <a href="https://www.locservice.fr/actualites/logement-etudiant-ile-de-france-16149.html">studios d’étudiants</a>. Deux pièces : 40 m² à Paris, 42 ailleurs ; trois pièces : 61 et 63 ; studio à Paris : 23.</p>
-<h3>Ce que ces loyers ne disent pas</h3>
+<p>L’ANIL donne deux tailles, 37 et 72 m². Pour les autres, nous passons par une courbe calée sur ces deux points. À 52 m², elle s’écarte d’un troisième chiffre de l’ANIL de 3,1 % en médiane. Sous 37 m² et au-dessus de 72 m², rien ne permet de la contrôler.</p>
+<p>La fourchette donnée avec chaque loyer réunit huit annonces sur dix. C’est une part calculée, à partir de la fourchette de l’ANIL. À Paris, l’observatoire des loyers (OLAP) publie de quoi la contrôler en partie : l’erreur va jusqu’à 11 points, soit une annonce sur dix.</p>
+<h3 id="preuve-loyers">Nos loyers face à deux sites de location</h3>
+<p>123 Loger et LocService publient des loyers moyens par ville. Nous en avons tiré au hasard 24, villes et arrondissements, et ne les avons regardés qu’une fois le calcul terminé. Un « + » veut dire que ces sites sont plus chers que nous.</p>
+<div class="defile" tabindex="0" role="region" aria-label="Loyers de deux sites comparés aux nôtres">
+<table>
+<thead><tr><th scope="col">Écart médian</th><th scope="col">Ensemble</th><th scope="col">Paris</th><th scope="col">Banlieue</th><th scope="col">À plus de 15 %<small>villes</small></th></tr></thead>
+<tbody>
+<tr><th scope="row">123 Loger, une pièce<small>24 villes</small></th><td>+8,0 %</td><td>+14,6 %</td><td>+7,9 %</td><td>6</td></tr>
+<tr><th scope="row">123 Loger, deux pièces<small>24 villes</small></th><td>+1,5 %</td><td>+13,1 %</td><td>−0,2 %</td><td>3</td></tr>
+<tr><th scope="row">123 Loger, trois pièces<small>23 villes</small></th><td>+0,6 %</td><td>+4,5 %</td><td>0,0 %</td><td>4</td></tr>
+<tr><th scope="row">LocService, studios<small>10 villes</small></th><td>−5,7 %</td><td>−8,4 %</td><td>+2,1 %</td><td>3</td></tr>
+<tr><th scope="row">LocService, tous logements<small>7 villes</small></th><td>+3,3 %</td><td>+3,3 %</td><td></td><td>1</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>L’objectif n’est tenu qu’en partie.</strong> Nous visions un écart médian de 5 % au plus et aucune ville à plus de 15 %. La médiane y est pour trois lignes sur cinq, les 15 % pour aucune.</p>
 <ul>
-<li><strong>Ce sont des prédictions pour un logement type, pas des moyennes constatées. Hors de Paris, le loyer est le même dans toute la commune</strong> : le site n’y voit pas la différence entre deux quartiers.</li>
-<li><strong>Dans Paris, le loyer change avec la zone.</strong> L’observatoire des loyers (OLAP) partage la ville en 14 zones, faites de quartiers entiers, et publie le loyer médian de chacune. Une zone est vaste : une rue peut s’en écarter nettement. Nous gardons le niveau moyen de l’ANIL dans chaque arrondissement, et nous y reportons l’écart entre zones : de 12 % sous la moyenne (dans le 18<sup>e</sup>) à 13 % au-dessus (dans le 9<sup>e</sup>). Le 3<sup>e</sup> et le 7<sup>e</sup> tiennent chacun dans une seule zone.</li>
-<li>C’est une hypothèse. L’OLAP relève tous les baux en cours, hors charges ; l’ANIL estime des annonces, charges comprises. Mais les deux sources classent les 20 arrondissements presque de la même façon : à un coefficient près, l’OLAP retrouve le loyer de l’ANIL à 2,2 % près en médiane pour un T1 ou un T2 (5,4 % au pire), et à 1,7 % pour un T3 ou plus (7,0 % au pire). Nous n’avons pas pu vérifier de la même façon l’écart à l’intérieur d’un arrondissement. Voir <a href="mesures/loyers-paris.csv">les chiffres par arrondissement</a>.</li>
-<li>L’ANIL donne une fourchette qui doit contenir 95 % des annonces de logements vides. Elle est large : en médiane, un tiers du loyer pour un T1 ou un T2. Nous la décalons comme le loyer. Rien ne dit qu’elle contienne 95 % des annonces meublées.</li>
-<li><strong>« Environ 6 annonces sur 10 seraient à votre portée »</strong>, dans « Le loyer en détail » : une part estimée. Nous supposons que les loyers d’un même endroit, à surface égale, se répartissent selon une loi log-normale, la forme que suppose l’intervalle de l’ANIL. Nous l’élargissons de 14 %, car l’ANIL a retiré de son calcul les annonces les plus éloignées de son modèle. La fourchette affichée réunit 8 annonces sur 10 ; un logement au loyer affiché laisse la moitié des annonces en dessous. Le budget garde donc les lieux où environ une annonce sur deux, ou plus, est à votre portée.</li>
-<li>Contrôle : l’observatoire des loyers (OLAP) publie, pour les locataires installés à Paris depuis moins d’un an, les loyers sous lesquels se trouvent 25 % et 75 % des logements vides. Autour du même loyer médian, notre calcul y trouve 23 et 86 % pour une pièce, 32 et 67 % pour deux, 33 et 73 % pour trois : l’erreur va jusqu’à 11 points, soit une annonce sur dix. Ces trois résultats reposent sur 343 logements. Hors de Paris, l’OLAP mélange plusieurs communes : nous n’avons pas pu y faire ce contrôle.</li>
-<li>Les 15 % et les 55 % valent pour toute l’agglomération. Nous les appliquons à chaque commune d’Île-de-France et à toutes les surfaces, alors que les meublés sont en général plus petits : « peu importe » est sans doute un peu trop cher pour un grand logement, et pas assez pour un studio.</li>
-<li><strong>« Environ 20 logements par mois ».</strong> Le recensement de 2023 (enquêtes de 2021 à 2025) dit, dans chaque commune et chaque arrondissement de Paris, combien de ménages ont loué un appartement au privé pendant chacune des deux années d’avant, avec sa surface et s’il est meublé. Nous prenons la moyenne des deux années, la plus ancienne étant ramenée au total de l’autre : 320 885 locations par an dans la région, dont 109 550 meublées. Divisée par 12, elle donne le nombre par mois. Nous gardons celles qui ont au moins votre surface, puis, pour chaque surface, la part estimée à votre loyer maximum ou moins. Le nombre est arrondi : à 5 près dès 10, à 10 près dès 30, à 50 près dès 100.</li>
-<li><strong>Contrôle sur une autre source.</strong> L’ANIL compte des annonces de logements vides, le recensement des emménagements. Pour une ou deux pièces, l’ANIL compte 125 490 annonces par an et nous 138 385 locations ; pour trois pièces ou plus, 65 848 et 72 951. Dans les communes à 50 locations par an ou plus, les deux nombres sont à un facteur 2 près dans 93 % des cas (317 et 278 communes). Le plus grand écart : à Villetaneuse, cinq fois moins d’annonces que de locations. Ce contrôle ne porte ni sur les meublés, ni sur la part à votre budget.</li>
-<li><strong>Ce que ce nombre ne dit pas.</strong> Il ne compte pas les annonces du jour et ignore combien de personnes cherchent. Il inclut des locations conclues sans annonce, et vaut pour toute la commune. Il manque les locataires repartis avant l’enquête, sans doute surtout en meublé. Dans une classe de surface (40 à 60 m², par exemple), nous supposons les logements répartis également. Dans une petite commune, il repose sur quelques ménages. « Plus de logements d’abord » range la liste selon ce nombre.</li>
-<li><strong>Presque rien à louer.</strong> L’ANIL donne le nombre d’annonces qui a servi à chaque estimation : des appartements vides, sans les doublons, de janvier 2019 à septembre 2025, soit 81 mois. Nous le lisons pour les T1 et T2 jusqu’à 51 m², pour les T3 et plus au-delà. À moins d’une annonce par mois dans toute la commune, un lieu passe à part, en bas de la liste, et reste sans couleur sur la carte. C’est le cas de 339 communes sur 869 pour les petites surfaces et de 426 pour les grandes, mais elles sont peu peuplées : 4 et 6 % des carrés habités. Ce seuil est notre choix. Ce compte ignore les meublés : une commune où l’on en loue surtout peut donc passer à part à tort.</li>
-<li><strong>Voir de vraies offres.</strong> Un loyer estimé ne prouve pas qu’un logement est libre à ce prix. Chaque fiche ouverte mène donc à une recherche Bien’ici déjà remplie : commune, surface, budget, et « meublé » si vous l’avez choisi. Nous avons vérifié chacun de ces filtres séparément. Le plan du site de Bien’ici connaît le nom de presque toutes nos communes ; nous avons ouvert les douze autres, souvent renommées ou fusionnées. Quatre d’entre elles n’ouvrent que l’une des anciennes communes : Beautheil-Saints, Chenoise-Cucharmoy, Le Mérévillois et Notre-Dame-de-la-Mer. Bien’ici cherche dans toute la commune, pas seulement près de la gare. Leboncoin, SeLoger et PAP n’ouvrent que leur accueil : nous n’avons pas pu vérifier un lien rempli. Nous n’avons aucun lien commercial avec ces sites et n’y relevons aucune annonce. Le site choisi reçoit ces critères quand vous cliquez, pas avant.</li>
-<li>Beaucoup de petites communes ont trop peu d’annonces. Sur 1 285, 784 sont estimées avec leurs voisines pour les T1 et T2, 875 pour les T3 et plus. La fiche du lieu le signale.</li>
-<li>L’ANIL donne deux tailles, 37 et 72 m². Pour les autres surfaces, nous passons par une courbe calée sur ces deux points. À 52 m², elle s’écarte d’un troisième indicateur de l’ANIL de 3,1 % en médiane, et de 9,6 % au plus dans neuf communes sur dix.</li>
-<li>Sous 37 m² et au-dessus de 72 m², la courbe est prolongée, sans indicateur de l’ANIL pour la contrôler. La page le signale, car le classement des communes peut en dépendre.</li>
-<li id="plafond"><strong>Plafond légal.</strong> L’encadrement des loyers s’applique à Paris, à Plaine Commune (autour de Saint-Denis) et à Est Ensemble (autour de Montreuil). Il est <a href="https://www.service-public.gouv.fr/particuliers/actualites/A19157">prolongé jusqu’au 24 novembre 2028</a>. Nos loyers estimés n’en tiennent pas compte et peuvent le dépasser. Dans ces communes, chaque fiche ouverte donne donc, sous « Le loyer en détail », le plafond, appelé « loyer de référence majoré », hors charges. Comme il change avec le nombre de pièces et l’époque de l’immeuble, c’est une fourchette. Nous supposons une ou deux pièces jusqu’à 51 m², trois ou plus au-delà. Pour une annonce, la fourchette laisse un demi-mètre carré de marge ; si la rue est donnée sans numéro, tous les secteurs de la commune ou de l’arrondissement comptent.</li>
-<li><strong>« Dépasse de 100 € le plafond légal, hors charges. »</strong> Une annonce reçoit cette alerte seulement si son loyer dépasse le plafond dans tous les cas possibles : époque, secteur près d’une limite, et tout ce que l’annonce ne dit pas. Il faut une adresse avec un numéro, ou une annonce collée qui situe le logement. Si l’annonce collée donne l’époque de l’immeuble ou précise que c’est un appartement, nous retenons ce cas. Vous pouvez aussi choisir l’époque vous-même. Si elle donne le montant des charges, nous les retirons avant de comparer. Sinon, le loyer comparé compte les charges, le plafond non : des charges élevées peuvent alors rendre l’annonce légale. Un complément de loyer justifié le peut toujours. À l’inverse, sans alerte, le loyer peut être trop haut : <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F1314">vérifiez-le avant de signer</a>.</li>
-<li>Les montants et les secteurs viennent de <a href="https://www.data.gouv.fr/datasets/encadrement-des-loyers-loyers-de-reference-de-toutes-les-villes-encadrees-depuis-2019">Loyer Conforme</a> (ODbL). Nous avons comparé les 28 tables de Plaine Commune et d’Est Ensemble au texte des arrêtés de 2026 : aucun écart. Sur douze adresses, le secteur est celui du simulateur de l’État ; sur une grille de 162 297 points, 72 diffèrent, tous à moins de 40 m d’une limite. À Paris, seuls deux montants ont été relus dans l’arrêté. Les plafonds valent jusqu’au 31 mai 2027 en banlieue et au 30 juin à Paris ; ensuite, la page ne garde que le lien vers le simulateur.</li>
+<li><strong>En banlieue, pour deux ou trois pièces</strong>, nos loyers sont au niveau de 123 Loger, le seul des deux à en publier.</li>
+<li><strong>À Paris, prévoyez plus.</strong> 123 Loger est 12 à 16 % au-dessus de nous pour une ou deux pièces. LocService est proche de nous, ou plus bas pour les studios. Nous ne savons pas lequel a raison.</li>
+<li><strong>Pour un studio</strong>, tout dépend de la surface supposée, que ces sites ne donnent pas par ville. Nous avons pris 25 m² en banlieue. Avec 23, l’écart à 123 Loger passe de +7,9 à +14,4 %.</li>
+</ul>
+<p>Sources, lues en décembre 2026 : 123 Loger, <a href="https://www.123loger.com/blog/barometre-des-loyers-123-loger-novembre-2026/">novembre</a> et <a href="https://www.123loger.com/blog/barometre-des-loyers-123-loger-decembre-2026/">décembre</a>, LocService, <a href="https://www.locservice.fr/actualites/marche-locatif-ile-de-france-2026-16944.html">Île-de-France</a> et <a href="https://www.locservice.fr/actualites/logement-etudiant-ile-de-france-16149.html">studios d’étudiants</a>.</p>
+<h3>D’un quartier à l’autre</h3>
+<ul>
+<li><strong>Hors de Paris</strong>, le loyer est le même dans toute la commune. Beaucoup de petites communes ont trop peu d’annonces : sur 1 285, 784 sont estimées avec leurs voisines pour une ou deux pièces, 875 pour trois ou plus. La page du lieu le dit.</li>
+<li><strong>Dans Paris</strong>, il change avec les 14 zones de l’OLAP, de 12 % sous la moyenne de l’arrondissement à 13 % au-dessus. Nous n’avons pas pu vérifier ces écarts à l’intérieur d’un arrondissement. <a href="mesures/loyers-paris.csv">Chiffres par arrondissement</a> (CSV).</li>
+</ul>
+<h3 id="plafond">La limite fixée par la loi</h3>
+<p>Le loyer est encadré à Paris, à Plaine Commune (autour de Saint-Denis) et à Est Ensemble (autour de Montreuil), <a href="https://www.service-public.gouv.fr/particuliers/actualites/A19157">jusqu’au 24 novembre 2028</a>. Nos estimations n’en tiennent pas compte et peuvent dépasser la limite. Elle change avec le nombre de pièces et l’époque de l’immeuble : la page d’un lieu donne donc une fourchette, hors charges.</p>
+<p>Une annonce est signalée seulement si elle dépasse la limite dans tous les cas possibles. Des charges élevées ou un complément de loyer justifié peuvent quand même la rendre légale. À l’inverse, sans alerte, le loyer peut être trop haut : <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F1314">vérifiez-le avant de signer</a>.</p>
+<p>Les montants viennent de <a href="https://www.data.gouv.fr/datasets/encadrement-des-loyers-loyers-de-reference-de-toutes-les-villes-encadrees-depuis-2019">Loyer Conforme</a>. Les 28 tables de Plaine Commune et d’Est Ensemble sont conformes aux arrêtés de 2026. À Paris, seuls deux montants ont été relus dans l’arrêté. Ils valent jusqu’au 30 juin 2027 à Paris et jusqu’au 31 mai en banlieue. Ensuite, le site ne garde que le lien vers le simulateur de l’État.</p>
+</details>
+
+<details id="choix">
+<summary><h2>Le choix des lieux</h2><p>Un lieu est écarté dès qu’un autre est moins cher et plus près pour vous deux.</p></summary>
+<p>Plus exactement, dès qu’un autre fait au moins aussi bien sur le loyer et sur chacun des deux trajets, et mieux sur l’un des trois. Les durées sont comparées à la minute, les loyers à 10 € près. Parmi ceux qui restent, la liste en montre 15 au plus, un par commune.</p>
+<ul>
+<li><strong>« Payer moins »</strong> range du loyer le plus bas au plus haut.</li>
+<li><strong>« Être plus près »</strong> range selon la somme des deux trajets.</li>
+<li><strong>« Équilibré »</strong> additionne le loyer et les trajets, une minute de trajet comptant comme 10 € de loyer par mois. C’est la valeur que l’État donne au temps passé entre la maison et le travail en Île-de-France, 15,50 € l’heure en 2022 (<a href="https://igedd.documentation.developpement-durable.gouv.fr/documents/Affaires-0012727/014363-01_rapport-publie.pdf">rapport IGEDD n° 014363-01</a>, tableau 1), pour 40 trajets par mois.</li>
+</ul>
+<p>« Le moins cher », « Le plus près » et « Le plus équilibré » sont vrais de tous les lieux possibles, pas seulement des 15 de la liste. Ce tri a été comparé à une méthode qui essaie toutes les paires de lieux : aucun écart sur 2 000 petits cas et 6 recherches réelles.</p>
+<ul>
+<li><strong>Où cherche-t-on ?</strong> Dans 18 692 carrés de 200 m où au moins 10 ménages louent dans le privé. Ils réunissent environ 94 % de ces ménages.</li>
+<li><strong>Presque rien à louer.</strong> Une commune où l’ANIL a compté moins d’une annonce par mois à votre taille, de janvier 2019 à septembre 2025, n’est pas proposée, sauf si rien d’autre ne convient. Ce compte ignore les meublés.</li>
+<li><strong>« Environ 20 logements se libèrent chaque mois »</strong> vient du recensement de 2023 : les ménages qui ont loué un appartement au privé dans la commune, avec au moins votre surface, puis la part estimée à votre prix. Ce ne sont pas les annonces du jour, et le site ignore combien de personnes cherchent. Face aux annonces de logements vides comptées par l’ANIL, les deux nombres sont à un facteur 2 près dans 93 % des communes à 50 locations par an ou plus. <a href="mesures/locations.csv">Locations par commune</a> (CSV).</li>
+<li><strong>« Voir les offres »</strong> ouvre une recherche Bien’ici déjà remplie, dans toute la commune. Leboncoin, SeLoger et PAP n’ouvrent que leur accueil. Nous n’avons aucun lien commercial avec ces sites et n’y relevons aucune annonce.</li>
 </ul>
 </details>
 
-<details>
-<summary><h2>Le choix des propositions</h2><p>Un lieu est écarté dès qu’un autre fait aussi bien partout, et mieux sur un point.</p></summary>
-<p>Un lieu est écarté dès qu’un autre fait au moins aussi bien sur le loyer et sur les deux trajets, et mieux sur l’un des trois. Les durées sont comparées à la minute et les loyers à 10 € près. Parmi ceux qui restent, la liste en montre 15 au plus, choisis pour convenir à des priorités différentes. Quand deux lieux choisis ont la même commune, la même gare et le même loyer, une seule fiche les réunit : ouverte, elle donne les trajets de l’autre. Un bouton, sous la liste, montre les autres.</p>
-<p>« À visiter d’abord » désigne le lieu au plus petit total, loyer et trajets réunis, parmi tous les lieux possibles : le loyer mensuel, plus chaque minute de A et de B à la valeur indiquée. C’est aussi l’ordre « Meilleur choix ». Sans réponse de votre part, une minute vaut 10 € par mois pour chacun. Ce n’est pas votre avis mais notre réglage de départ : la valeur du temps retenue par l’État pour un trajet domicile-travail en Île-de-France, 15,50 € l’heure en 2022 (<a href="https://igedd.documentation.developpement-durable.gouv.fr/documents/Affaires-0012727/014363-01_rapport-publie.pdf">rapport IGEDD n° 014363-01</a>, tableau 1), rapportée à 40 trajets par mois, puis arrondie. Un « choix serré » tient à moins de 50 € par mois, ou à moins de 5 minutes d’erreur sur un trajet. Quand A et B ont des valeurs différentes, chaque seuil où un autre lieu passerait devant suppose que l’autre valeur ne bouge pas.</p>
-<p>Ce choix a été comparé au total de chaque lieu possible, calculé un par un : aucun écart sur 223 recherches réelles et 4 000 petits cas tirés au hasard. Les 388 seuils de ces recherches ont été essayés juste avant et juste après, face à tous les lieux non écartés : tous sont exacts.</p>
-<p>Quand ce premier lieu est à Paris et peut-être hors budget, l’encadré le dit et nomme le meilleur des lieux plus sûrs, ceux qui resteraient dans votre loyer maximum. L’ordre de la liste, lui, suit toujours le loyer affiché.</p>
-<p>Trois lieux sont toujours dans la liste, cherchés parmi tous les lieux possibles. « Le moins cher » a le plus petit loyer. « Le moins de trajet » désigne la plus petite somme des deux trajets. « 42 min au plus chacun » désigne le lieu où le plus long des deux trajets est le plus court : les deux durées peuvent y être inégales.</p>
-<p>Le prix de la minute compare un lieu aux autres lieux non écartés : c’est le supplément de loyer mensuel, divisé par les minutes gagnées, pour l’échange le moins cher. Sur la fiche fermée, ces minutes sont toujours celles des deux trajets additionnés. La fiche ouverte donne aussi le prix pour A et pour B, sans allonger le trajet de l’autre. Un échange qui fait gagner au moins 5 minutes passe devant un échange moins cher qui en gagne moins : un prix tiré d’une seule minute ne voudrait rien dire. Ces prix comparent des loyers estimés par commune, ou par zone dans Paris, dont la fourchette est souvent plus large que l’écart : ce sont des ordres de grandeur.</p>
-<p>La fiche fermée dit d’abord ce qui compte le plus. Si un lieu coûte au plus 50 € de plus par mois et fait gagner au moins 20 minutes au total, sans allonger aucun trajet, elle le nomme : sur 55 recherches d’essai, c’était le cas de 71 fiches sur 624. Sinon, si un lieu moins cher a aussi un total de trajets plus court, elle le nomme à la place du prix de la minute, et dit quel trajet s’allonge. Dans les deux cas, ce lieu doit aussi avoir un plus petit total à la valeur de la minute choisie : la fiche du lieu à visiter d’abord n’en nomme donc aucun de meilleur.</p>
-<p>Seuls sont proposés les carrés où au moins 10 ménages louent dans le privé, soit 18 692 carrés et environ 94 % de ces ménages. Les autres carrés habités restent hors de la liste.</p>
-<p>Ce tri a été comparé à une méthode qui essaie toutes les paires de lieux : aucun écart sur 2 000 petits cas, 4 recherches réelles et 2 autres avec le retour. Le calcul des horaires a été comparé de la même façon à une méthode naïve : aucun écart sur 168 673 trajets le matin et 184 774 le soir. Le choix du trajet le moins pénible aussi : aucun écart sur 111 trajets le matin et 189 le soir. Les durées « 1 fois sur 2 » et « 9 fois sur 10 » sont égales à celles d’une recherche complète refaite à chaque heure, pour tous les carrés proposables de deux recherches, dont une avec le retour : 224 304 durées. Le tri sur ces durées a été comparé de la même façon à toutes les paires de lieux. Les jours rejoués ont été refaits par des méthodes naïves : aucun écart sur 5 jours et 66 trajets suivis.</p>
+<details id="coller">
+<summary><h2>Vos annonces</h2><p>Le loyer face à notre estimation, et les deux trajets depuis l’adresse.</p></summary>
+<ul>
+<li><strong>Le loyer</strong> est « dans la norme » à moins de 20 € ou de 3 % de notre estimation. « Méfiez-vous » apparaît quand moins de 2,5 % des annonces comparables devraient être aussi peu chères, et « très cher pour ici » au-dessus de 97,5 %. L’état du logement ou l’étage expliquent souvent un écart.</li>
+<li><strong>Les trajets</strong> partent de l’adresse exacte. Sur 496 trajets, la moitié sont à moins de 0,5 minute d’OpenTripPlanner et neuf sur dix à moins de 5,7 minutes, avec 30 minutes de marche au plus.</li>
+<li><strong>« Loyer et trajets devraient être meilleurs à… »</strong> nomme deux communes au plus. Rien n’est dit si le gain est à la fois sous 5 minutes au total et sous 50 €, car nos chiffres ne sont pas si précis.</li>
+</ul>
+<h3>Quand vous collez un texte</h3>
+<p>Le site y lit le loyer, la surface, l’adresse, la commune et les gares à 10 minutes à pied au plus. Sur des textes que nous avons écrits, il a trouvé 838 informations sur 930. Il s’est trompé sans le signaler sur 21 d’entre elles : relisez ce qu’il a compris. Aucune vraie annonce n’a servi au test.</p>
+<h3>Quand l’adresse manque</h3>
+<p>« 34 à 41 min » va du plus court au plus long des trajets possibles, depuis tous les carrés habités proches des gares et dans la commune citées. Sur 3 341 adresses tirées au hasard, 95 % donnaient des trajets dans la fourchette.</p>
+<h3>Quand l’annonce embellit la marche</h3>
+<p>Si le texte dit « à 5 min à pied du RER A » et donne une adresse avec son numéro, le site compare à sa propre marche. Il alerte au-delà d’une fois et demie le temps annoncé, plus 3 minutes. Ce seuil a été réglé sur la moitié de 399 itinéraires à pied de l’IGN. Sur l’autre moitié, 9 annonces simulées sur 775 ont été signalées à tort.</p>
 </details>
 
-<details>
-<summary><h2>Juger une annonce</h2><p>L’adresse exacte, une annonce collée, plusieurs annonces, deux avis, le vélo jusqu’à la gare.</p></summary>
-<p>« Et ici ? » part de l’adresse exacte du logement, pas du centre d’un carré. Avec la limite de 30 minutes de marche du site, sur les mêmes 496 trajets, l’écart médian avec OpenTripPlanner est de 0,5 minute et neuf trajets sur dix sont à moins de 6,5 minutes. Le tableau ci-dessus autorise 45 minutes de marche, comme OpenTripPlanner : un des 496 trajets devient impossible avec 30.</p>
-<ul>
-<li>Un lieu « fait mieux » s’il tient dans vos limites, avec un loyer et deux trajets au moins aussi bons, et l’un des trois meilleur. Le nombre affiché compte tous ces lieux. Les trois montrés au plus sont le moins cher, le plus court et celui qui gagne le plus en comptant 10 € par minute.</li>
-<li>« Au niveau des meilleurs » : des lieux font mieux, mais ceux que nous montrons gagnent moins de 5 minutes au total et moins de 50 €. C’est plus fin que la précision de nos chiffres.</li>
-<li>Le loyer demandé est celui d’un vrai logement, les autres sont des estimations par commune, ou par zone dans Paris. L’état du logement ou l’étage expliquent souvent l’écart. Entrez un loyer charges comprises.</li>
-<li>Vous pouvez donner la surface de l’annonce, et dire si elle est vide ou meublée, quand cela diffère de la recherche. Tous les loyers estimés, et donc les lieux qui font mieux, sont alors recalculés pour ce logement. La carte et la liste gardent les choix de la recherche.</li>
-<li>La commune est celle qu’indique l’adresse. Pour une gare ou un lieu sans commune, c’est celle du carré habité le plus proche.</li>
-</ul>
-<h3 id="coller">Une annonce collée</h3>
-<ul>
-<li>Des règles écrites à la main lisent le loyer, la surface, l’adresse, les gares à 10 minutes à pied au plus et la commune. Sur cinq lots de textes que nous avons écrits, chacun lu avant que les règles ne soient corrigées, elles ont trouvé 838 champs sur 930 : 175 sur 180, 144 sur 150, 92 sur 100 (des pièges), 218 sur 250 et 209 sur 250. En tout, 21 valeurs, soit une pour 44 champs, étaient fausses sans que rien ne le signale : la page montre donc le passage d’où vient chaque valeur. Les autres manques étaient laissés vides ou accompagnés d’une alerte. Aucune vraie annonce n’a servi au test.</li>
-<li>Elles lisent aussi si le logement est vide ou meublé, sauf quand le texte laisse le choix. Cette lecture, ajoutée après, n’a pas eu de test sur des textes neufs.</li>
-<li>Sans adresse, le site prend tous les carrés habités à la fois à pied des gares citées et dans la commune citée. « Où que ce soit » n’apparaît que si le verdict est le même dans tous ces carrés.</li>
-<li>Les durées vont de la plus courte à la plus longue de ces carrés. Sur 3 341 adresses tirées au hasard, 95 % donnaient des trajets dans la fourchette, et 98 % à une minute près. Quand le verdict était le même partout, l’adresse exacte l’a contredit 9 fois sur 2 445.</li>
-<li>Quand le texte dit une marche, comme « à 5 min à pied du RER A », la page la compare à la nôtre depuis l’adresse. Elle alerte au-delà d’une fois et demie le temps annoncé, plus 3 minutes : pour 5 minutes annoncées, à partir de 10 minutes et demie. Une distance compte 1 minute pour 75 m, avec un seuil un peu plus large. Sans numéro de rue, les deux temps s’affichent sans alerte.</li>
-<li>Ce seuil vient de 399 adresses réelles, dont nous avons comparé la marche jusqu’à une gare aux itinéraires à pied de l’IGN. Il a été choisi sur la moitié d’entre elles. Sur l’autre moitié, des annonces simulées, au temps de l’IGN pour un marcheur de 4,5 à 6 km/h, ont été signalées à tort 9 fois sur 775. Avec une distance à vol d’oiseau, 1 fois sur 194.</li>
-<li>Sans adresse, le temps annoncé resserre la zone, avec une marge : 9 minutes pour 5 annoncées. Un bouton revient à 10 minutes. Sur ces annonces simulées, la zone passe de 29 à 16 carrés en médiane et 91 % des trajets restent dans la fourchette, au lieu de 92 %. Si l’annonce embellit ce temps, la zone est trop petite.</li>
-<li>Les retards et le trajet à vélo demandent l’adresse. Pour la comparer à d’autres annonces, voir plus bas.</li>
-</ul>
-<h3>Plusieurs annonces</h3>
-<p>Vous pouvez en comparer jusqu’à douze. Chacune est jugée exactement comme si elle était seule, puis elles sont départagées entre elles.</p>
-<ul>
-<li>« À choisir si gagner 1 min vaut de 9 € à 38 € par mois » : si une minute de trajet en moins, pour l’un ou pour l’autre, vaut pour vous entre 9 € et 38 € de loyer par mois, c’est cette annonce qui a le plus petit total, loyer et trajets réunis. Les minutes de A et de B comptent autant.</li>
-<li>« Fait mieux sans rien perdre » : une autre annonce est au moins aussi bonne sur le loyer, la surface et les deux trajets, et meilleure sur l’un des quatre.</li>
-<li>La surface sert à cela, mais pas au prix de la minute. Les retards sont affichés à côté, sans changer le choix.</li>
-<li>Une annonce sans adresse est comparée à toutes les autres depuis chacun de ses endroits possibles. « En tête où que soit ce logement » ou « Derrière » n’apparaît que si c’est vrai partout, quelle que soit aussi l’adresse des autres ; l’écart affiché est alors le plus petit possible. Sinon, « en tête dans 4 cas sur 10 » compte toutes les façons de placer les annonces, un carré chacune, à parts égales : ce n’est pas une probabilité mesurée. Une minute vaut ce que vous avez dit, ou 10 € par mois. Nous avons comparé ces réponses à un examen de tous les placements, sur 6 000 petits cas et sur de vrais quartiers pris deux à deux : aucune différence.</li>
-<li>« Jamais en tête à plus de 3 min à pied environ de Vincennes » : c’est vrai de tous les carrés possibles plus loin de cette gare, mesurés depuis leur centre. Cette phrase n’apparaît que si la marche suffit à trancher pour au moins la moitié des carrés.</li>
-<li>Une annonce hors de vos limites reste dans le tableau, sans être départagée. Une annonce que vous marquez « Écartée » aussi : les autres sont alors départagées sans elle.</li>
-<li>Le nom, le lien web, l’état et vos avis (oui, peut-être, non) ne changent rien aux chiffres. Les avis servent à voir sur quelles annonces vous êtes d’accord ou non.</li>
-<li>« Est-ce la même annonce ? » apparaît quand deux annonces ont le même lien web, ou la même adresse et la même surface ; sans adresse, le même quartier, la même surface et le même loyer. Rien n’est retiré sans vous.</li>
-<li>Ajouter à votre recherche les annonces d’un lien reçu complète les champs que vous aviez laissés vides. Si les deux versions se contredisent, la vôtre reste et la différence est affichée.</li>
-</ul>
-<p>Ce choix a été comparé à un examen de toutes les valeurs de la minute : aucun écart sur 3 000 listes tirées au hasard.</p>
-<h3 id="calage">Nos loyers face à vos annonces</h3>
-<p>Dès trois annonces différentes, avec leur loyer et leur surface, le site montre leur écart moyen avec nos estimations. Il peut ensuite proposer de relever ou de baisser tous nos loyers d’un même pourcentage. Rien ne change sans votre accord, un bandeau rappelle l’ajustement au-dessus des lieux, et « Annuler » rend les loyers de départ.</p>
-<ul>
-<li><strong>Seule une part de l’écart est reprise</strong>, plus grande quand les annonces sont nombreuses et dans des communes différentes. Le calcul (une moyenne bayésienne) tient compte de quatre choses : à surface égale, les loyers d’une même commune varient d’environ 10 % ; nos estimations se trompent d’environ 8 % sur le niveau général et 6,5 % d’une ville à l’autre, d’après la comparaison avec deux sites de location ; enfin, on colle surtout les annonces qui plaisent ou qui tiennent dans le budget. Pour ce dernier point, nous supposons un biais de 6 % : c’est notre choix, pas une mesure.</li>
-<li><strong>Essai simulé.</strong> Avec des annonces tirées au hasard et des erreurs de cette taille, l’écart moyen au vrai niveau passe de 6,4 à 4,7 % avec trois annonces, et de 6,5 à 3,5 % avec douze. Si nos loyers étaient déjà justes, l’ajustement ajouterait 2 % d’erreur en moyenne avec trois annonces. Si vous ne collez que les moins chères, il n’aide presque plus.</li>
-<li><strong>Essai sur les loyers publiés par deux sites</strong>, ville par ville, avec trois annonces simulées autour de ces loyers : l’erreur moyenne sur les autres villes baisse là où nous étions loin (16 à 11 % pour les T2 de Paris chez 123 Loger) et monte un peu là où nous étions proches (3,8 à 4,5 % chez LocService). Aucune vraie annonce n’a servi à ces essais.</li>
-<li>Une annonce très loin de nos estimations ne compte pas, ni un doublon. Sous 2 %, nous ne proposons rien ; l’ajustement ne dépasse jamais 25 %.</li>
-<li>L’ajustement est le même partout et à toutes les surfaces. Il ne corrige pas une commune en particulier.</li>
-</ul>
-<h3 id="avis">Deux avis</h3>
-<p>Une minute ne vaut pas la même chose pour chacun. A et B peuvent dire ce qu’ils paieraient, de leur poche et par mois, pour une minute de moins sur leur propre trajet et pour un m² de plus. Le tableau donne alors trois choix.</p>
-<ul>
-<li>« De son côté, A choisirait » : l’annonce au plus petit coût pour A. Ce coût est la moitié du loyer, plus ses minutes à son prix, moins la surface à son prix. Le trajet de B n’y compte pas. C’est l’inverse pour B.</li>
-<li>« À deux » : l’annonce au plus petit total des deux coûts. Si la même annonce est en tête pour A et pour B, c’est elle.</li>
-<li>« A y perd l’équivalent de 50 € par mois » : l’écart, pour A, entre le choix à deux et le sien.</li>
-<li>« Choix serré » : 5 minutes d’erreur sur un seul trajet suffiraient à mettre la deuxième annonce devant.</li>
-<li>« Soit 18 € l’heure » : la valeur de la minute rapportée à 20 jours de travail par mois, aller et retour, soit 40 trajets.</li>
-<li>Le loyer est partagé par moitié : c’est une hypothèse. Un autre partage peut changer le choix de chacun, mais pas le choix à deux, qui compte le loyer entier.</li>
-<li>Une surface laissée vide compte pour 0. Vos réponses décident du résultat : essayez-en plusieurs.</li>
-</ul>
-<p>Ces choix ont été comparés à un examen de tous les logements, en nombres entiers : aucun écart sur 8 000 listes tirées au hasard, dont 3 059 où A et B n’ont pas de premier choix commun.</p>
-
-<h3 id="velo">À vélo jusqu’à la gare</h3>
-<p>Dans « Et ici ? », vous pouvez cocher « À vélo jusqu’à la gare » pour A, pour B ou pour les deux. Le site cherche alors la meilleure gare de train à 15 minutes de vélo au plus, puis la suite en transports.</p>
-<ul>
-<li>Vitesse de 15 km/h, avec 15 secondes par feu, les sens uniques et leurs contresens cyclables. Il faut 3 minutes pour attacher ou reprendre le vélo : c’est une hypothèse.</li>
-<li>Avec le retour, le vélo est repris là où il est resté : la même gare matin et soir, choisie pour la meilleure moyenne.</li>
-<li>Le relief, les places de stationnement, le vélo dans le train et les retards ne sont pas comptés.</li>
-<li>Le verdict, la liste et la carte restent sans vélo. Sur 15 couples d’adresses de travail essayés, le vélo ne faisait presque jamais baisser le loyer des lieux proposés. Il fait surtout gagner des minutes à des adresses loin d’une gare.</li>
-</ul>
-<p>Sur deux tirages de 100 trajets à vélo, l’écart médian avec OpenTripPlanner est de 0,7 minute chaque fois, et de 5,8 minutes au pire. Les vitesses sont les mêmes des deux côtés : cela contrôle le calcul, pas votre allure. Les temps sont préparés depuis le centre des carrés habités, puis corrigés pour l’adresse. Le matin, sur 2 402 trajets jusqu’à une gare, cette correction s’écarte de 22 secondes en médiane d’un calcul fait depuis l’adresse, de 61 secondes au plus neuf fois sur dix, et de 3 min 35 au pire. Le choix de la gare a été comparé à une méthode naïve sur 100 adresses, avec et sans retour : aucun écart.</p>
+<details id="velo">
+<summary><h2>Le vélo jusqu’à la gare</h2><p>Indiqué quand il fait gagner au moins 4 minutes.</p></summary>
+<p>Le site cherche la meilleure gare à 15 minutes de vélo au plus, puis la suite en transports. Il compte 15 km/h, 15 secondes par feu, et 3 minutes pour attacher ou reprendre le vélo : ce dernier chiffre est une supposition. Le relief, les places pour se garer et le vélo dans le train ne sont pas comptés. L’ordre de la liste ne tient pas compte du vélo.</p>
+<p>Sur deux tirages de 100 trajets à vélo, l’écart médian avec OpenTripPlanner est de 0,7 minute, et de 5,8 minutes au pire. Les vitesses sont les mêmes des deux côtés : cela contrôle le calcul, pas votre allure.</p>
 </details>
 
-<h2>Ce que le site ne fait pas</h2>
+<details id="adresses">
+<summary><h2>Vos adresses</h2><p>Le calcul se fait sur votre appareil. Les adresses que vous tapez partent à l’IGN.</p></summary>
 <ul>
-<li>Il ne montre pas d’annonces et ne sait pas si un logement est libre.</li>
-<li>Il ignore la voiture et le transport à la demande. Le vélo ne compte que jusqu’à la gare, et seulement pour <a href="#velo">une annonce que vous jugez</a>.</li>
-<li>Il ne connaît que les horaires d’un mardi, et les durées « 1 fois sur 2 » et « 9 fois sur 10 » ne couvrent qu’une heure avant votre arrivée et une heure après votre départ.</li>
-<li>Il ne compte pas les lignes absentes de ses horaires, comme celles du Grand Paris Express qui restent à ouvrir. Près d’une future gare, les trajets peuvent changer nettement.</li>
-<li>Il ne connaît ni les retards du métro, du tram et du bus, ni l’affluence, ni les travaux annoncés après le <time data-telecharge>26 décembre 2026</time>.</li>
+<li>L’IGN, l’institut géographique national, trouve le lieu qui correspond à l’adresse. Il fournit aussi le fond de carte.</li>
+<li>Le texte d’une annonce est lu sur votre appareil. Seule l’adresse qui y est trouvée part à l’IGN, avec sa commune.</li>
+<li>Votre dernière recherche et vos annonces restent dans votre navigateur, pour la fois suivante. Pour les effacer, effacez les données de ce site dans les réglages du navigateur.</li>
+<li>Le lien de la page contient vos deux adresses et vos annonces. La personne à qui vous l’envoyez les voit.</li>
 </ul>
-
-<details>
-<summary><h2>Vos adresses</h2><p>Le calcul se fait dans votre navigateur. Les adresses que vous tapez partent chez l’IGN.</p></summary>
-<p>Le calcul se fait dans votre navigateur. Ce que vous tapez dans les champs d’adresse part chez l’IGN, qui trouve le lieu. Une annonce collée est lue sur votre appareil : seule l’adresse qui y est trouvée, avec sa commune, part aussi chez l’IGN. Le fond de carte vient aussi de l’IGN, et les rues autour de l’adresse sont chargées depuis ce site, par carrés de 1 km. Le lien partageable contient vos deux adresses de travail et les annonces jugées, s’il y en a, avec leur nom, leur lien web, leur état, vos avis, ce que valent pour vous une minute et un m², et l’ajustement des loyers si vous l’avez accepté : la personne qui le reçoit les voit.</p>
-<p>Dès que vous modifiez une recherche, ces mêmes informations sont aussi gardées dans votre navigateur, sur cet appareil, pour la retrouver à la visite suivante. Elles ne sont envoyées nulle part. « Repartir de zéro » les efface. Un lien reçu ne remplace jamais votre recherche gardée sans que vous le demandiez.</p>
 </details>
 
-<details>
+<details id="sources">
 <summary><h2>Sources et licences</h2><p>Île-de-France Mobilités, OpenStreetMap, ANIL, OLAP, ART, Insee et IGN.</p></summary>
 <ul>
-<li>Contient des informations de <a href="https://transport.data.gouv.fr/datasets/reseau-urbain-et-interurbain-dile-de-france-mobilites">Réseau urbain et interurbain d’Île-de-France Mobilités</a>, présentement mises à disposition aux conditions de la <a href="https://cloud.fabmob.io/s/CJCEzKosfqqNBEx">« Licence Mobilités »</a>. Le réseau d’un matin et d’un soir publié ici reste sous cette licence.</li>
-<li>Rues et temps de marche : © les contributeurs d’<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, sous <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>.</li>
-<li>Loyers : Estimations ANIL, à partir des données du Groupe SeLoger et de leboncoin. Hausse depuis 2025 : Source : Insee, <a href="https://bdm.insee.fr/series/sdmx/data/INDICES_LOYERS?startPeriod=2025-01">indice des loyers</a>, série 010600352. Écart et part des meublés : ANIL, <a href="https://www.anil.org/fileadmin/ANIL/Etudes/2026/essor_location_meublee_longue_duree.pdf">L’essor de la location meublée de longue durée</a>, octobre 2026. Écarts entre quartiers de Paris : <a href="https://www.data.gouv.fr/datasets/56fd90e8c751df174ac485cb/">OLAP, résultats 2025</a> (Licence Ouverte 2.0).</li>
-<li>Commune de chaque gare : <a href="https://geo.api.gouv.fr/decoupage-administratif">API Découpage administratif</a> (Licence Ouverte 2.0).</li>
-<li>Retards et suppressions de trains : Source : Autorité de régulation des transports, <a href="https://www.autorite-transports.fr/observatoire-et-numerique/jeux-de-donnees-en-open-data/">circulations ferroviaires 2025</a> (Licence Ouverte 2.0), mises à jour en 2026.</li>
-<li>Population et locataires : Source : Insee, Filosofi 2021, carrés de 200 m.</li>
-<li>Locations par mois : Source : Insee, recensement de la population 2023, <a href="https://www.insee.fr/fr/statistiques/9070285">fichier détail Logements ordinaires</a>, regroupé par commune (<a href="mesures/locations.csv">notre tableau</a>).</li>
-<li>Fond de carte et recherche d’adresses : IGN, Géoplateforme.</li>
+<li><strong>Horaires.</strong> Contient des informations de <a href="https://transport.data.gouv.fr/datasets/reseau-urbain-et-interurbain-dile-de-france-mobilites">Réseau urbain et interurbain d’Île-de-France Mobilités</a>, présentement mises à disposition aux conditions de la <a href="https://cloud.fabmob.io/s/CJCEzKosfqqNBEx">« Licence Mobilités »</a>. Le réseau d’un matin et d’un soir publié ici reste sous cette licence.</li>
+<li><strong>Rues et temps de marche.</strong> © les contributeurs d’<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, sous <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>.</li>
+<li><strong>Loyers.</strong> Estimations ANIL, à partir des données du Groupe SeLoger et de leboncoin. Hausse depuis 2025 : Source : Insee, <a href="https://bdm.insee.fr/series/sdmx/data/INDICES_LOYERS?startPeriod=2025-01">indice des loyers</a>, série 010600352. Meublés : ANIL, <a href="https://www.anil.org/fileadmin/ANIL/Etudes/2026/essor_location_meublee_longue_duree.pdf">L’essor de la location meublée de longue durée</a>, octobre 2026. Zones de Paris : <a href="https://www.data.gouv.fr/datasets/56fd90e8c751df174ac485cb/">OLAP, résultats 2025</a> (Licence Ouverte 2.0).</li>
+<li><strong>Limites légales.</strong> <a href="https://www.data.gouv.fr/datasets/encadrement-des-loyers-loyers-de-reference-de-toutes-les-villes-encadrees-depuis-2019">Loyer Conforme</a> (ODbL).</li>
+<li><strong>Retards et trains supprimés.</strong> Source : Autorité de régulation des transports, <a href="https://www.autorite-transports.fr/observatoire-et-numerique/jeux-de-donnees-en-open-data/">circulations ferroviaires 2025</a> (Licence Ouverte 2.0), mises à jour en 2026.</li>
+<li><strong>Population et locataires.</strong> Source : Insee, Filosofi 2021, carrés de 200 m, et recensement de la population 2023, <a href="https://www.insee.fr/fr/statistiques/9070285">fichier détail Logements ordinaires</a>.</li>
+<li><strong>Commune de chaque gare.</strong> <a href="https://geo.api.gouv.fr/decoupage-administratif">API Découpage administratif</a> (Licence Ouverte 2.0).</li>
+<li><strong>Fond de carte et recherche d’adresses.</strong> IGN, Géoplateforme.</li>
 </ul>
 <p>Le <a href="https://github.com/akh041/deux-trajets-un-loyer">code</a> est libre, sous licence MIT.</p>
 </details>
-
 </main>
 <script>
 // Un lien vers une partie repliée l'ouvre, dans la page comme à l'arrivée.
