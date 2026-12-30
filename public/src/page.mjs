@@ -172,9 +172,9 @@ function communes(E, r, tri) {
   const par = new Map(), pire = r.pire ?? r, [ma, mb] = ['maxA', 'maxB'].map(c => Math.min(limite(E, c), 65534)), budget = limite(E, 'budget'), avant = ordre(tri)
   r.loyer.forEach((loyer, k) => {
     if (loyer > budget || pire.a[k] > ma || pire.b[k] > mb || r.rares?.[k]) return
-    const c = donnees.commune[k], p = { i: donnees.lieux[k], a: r.a[k], b: r.b[k], loyer }, v = par.get(c); if (!v || avant(p, v) < 0) par.set(c, p)
+    const c = donnees.commune[k], code = donnees.codes[c], p = { i: donnees.lieux[k], a: r.a[k], b: r.b[k], loyer, code, commune: donnees.communes[c] }, v = par.get(code); if (!v || avant(p, v) < 0) par.set(code, p) // un arrondissement compte plusieurs secteurs de loyer
   })
-  return [...par].map(([c, p]) => ({ ...p, code: donnees.codes[c], commune: donnees.communes[c] })).sort(avant)
+  return [...par.values()].sort(avant)
 }
 function direAttente() { if (surListe() && !resultat) remplir($('etat'), h('p', {}, suivi.part < 1 ? `Chargement des horaires, ${Math.round(suivi.part * 100)}\u00a0%` : 'Calcul de vos trajets…')) }
 suivi.change = direAttente
@@ -230,7 +230,9 @@ for (const e of document.querySelectorAll('.ouvre-reglages')) e.addEventListener
 // --- Mes annonces
 const TITRE = document.title
 let hautAnnonces = 0 // où l'on en était, quand on revient d'un lieu
-$('coller').addEventListener('submit', e => e.preventDefault()) // même avant que son module arrive
+let lisible = false // le module qui lit les textes est là ; d'ici là, on retient qu'un texte attend
+const retenir = () => { if (!lisible) { $('coller').dataset.attend = ''; remplir($('lu'), h('p', {}, 'Lecture de l’annonce…')) } }
+$('coller').addEventListener('submit', e => { e.preventDefault(); retenir() }); $('coller').addEventListener('paste', retenir)
 async function annonces(avant) {
   const moi = ++tour, moment = E, actuel = () => moi === tour, place = $('suivies'); ecran('annonces'); onglets(); document.title = `Mes annonces, ${TITRE}`
   if (avant !== 'annonces') scrollTo(0, avant === 'lieu' ? hautAnnonces : 0)
@@ -238,8 +240,8 @@ async function annonces(avant) {
   try {
     const [M, fiches] = await Promise.all([import('./mesannonces.mjs'), credits, pret]); if (!actuel()) return
     const g = gardee(), { ajoutees, annonces: tout, enTrop } = g ? carnet.manquantes(E, g) : { ajoutees: [], annonces: [], enTrop: [] }
-    await M.montrer({ E, donnees, fiches, actuel, ailleurs: { n: ajoutees.length, tout, trop: enTrop.length }, demander: (type, d) => demanderLieu(moment, type, d), lien: change => '#' + ecrire({ ...moment, ...change }), changer: (annonces, retirees) => { garder({ ...E, annonces }, retirees); aller({ annonces }, true) } })
-  } catch (e) { console.warn(e); if (actuel()) remplir(place, h('li', { class: 'dits' }, h('p', {}, PANNE))) }
+    lisible = true; await M.montrer({ E, donnees, fiches, actuel, ailleurs: { n: ajoutees.length, tout, trop: enTrop.length }, demander: (type, d) => demanderLieu(moment, type, d), lien: change => '#' + ecrire({ ...moment, ...change }), changer: (annonces, retirees) => { garder({ ...E, annonces }, retirees); aller({ annonces }, true) } })
+  } catch (e) { console.warn(e); if (actuel()) { if (!lisible) remplir($('lu')); remplir(place, h('li', { class: 'dits' }, h('p', {}, PANNE))) } }
 }
 
 // --- Un lieu

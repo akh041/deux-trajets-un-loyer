@@ -84,9 +84,12 @@ function retirer(x) {
   const L = C.E.annonces; dire(phrase('Annonce retirée.'), bouton('Annuler', () => { dire(); C.changer(L) }))
   C.changer(L.filter(y => y !== x), [x]); $('lu').scrollIntoView({ block: 'nearest' })
 }
-$('coller').addEventListener('submit', e => { e.preventDefault(); lire() })
-$('texte').addEventListener('paste', () => setTimeout(() => lire()))
-$('a-la-main').addEventListener('click', () => ouvrir(vierge()))
+function ecouter() { // une fois la recherche connue ; un texte collé plus tôt est lu maintenant
+  $('coller').addEventListener('submit', () => lire())
+  $('texte').addEventListener('paste', () => setTimeout(() => lire()))
+  $('a-la-main').addEventListener('click', () => ouvrir(vierge()))
+  if ('attend' in $('coller').dataset) lire()
+}
 
 // --- Remplir ou corriger, dans une boîte
 const boite = document.body.appendChild(h('dialog', { id: 'fiche', 'aria-labelledby': 'fiche-titre' }))
@@ -138,7 +141,7 @@ function plafond(x, r) {
     const { secteurs, dehors } = M.secteursDe(P, points), S = precise ? secteurs : P.secteurs.filter(s => zone && !zone.commune ? secteurs.some(v => v.commune === s.commune) : s.commune === (zone?.commune ?? r.code) || secteurs.includes(s)) // une rue ou un quartier peut déborder : tous les secteurs de la commune comptent
     if (!S.length || M.perime(P, S, new Date().toISOString().slice(0, 10))) return
     const nu = x.charges !== null && x.prix > x.charges, sur = !(dehors && !zone?.commune) && (zone || /\b\d{5}\b/.test(x.ici.nom))
-    const j = M.juger(M.bornes(P, S, { pieces: x.pieces ? [x.pieces] : undefined, location: x.location, epoque: x.epoque, appart: x.type === 'appartement' }), nu ? x.prix - x.charges : x.prix, x.m2, sur); if (j.cas !== 'dessus') return
+    const j = M.juger(M.bornes(P, S, { pieces: x.pieces ? [x.pieces] : undefined, location: x.location, epoque: x.epoque, appart: x.type === 'appartement' }), nu ? x.prix - x.charges : x.prix, x.m2, sur); if (j.cas !== 'dessus' || j.ecart < (nu ? 10 : 2 * x.m2)) return // quelques euros, ou ce que des charges ordinaires expliquent
     remplir(e, h('b', {}, `${euros(j.ecart)} au-dessus du plafond légal${nu ? '' : ', sauf si les charges l’expliquent'}.`), ' ', h('a', { href: 'https://www.service-public.gouv.fr/particuliers/vosdroits/F1314', target: '_blank', rel: 'noopener noreferrer' }, 'Vos droits')); e.hidden = false
   }).catch(q => console.warn(q))
   return e
@@ -166,8 +169,8 @@ function note({ nom, etat, avisA, avisB }) {
 /** La carte d'une annonce ; `r` : ce qu'en dit le moteur (voir `evaluer`, ouvrier.mjs), `max` : l'échelle commune des tracés. */
 function carte(x, r, max) {
   const { E, donnees, fiches } = C, zone = x.ici.zone, noms = [court(E.a), court(E.b)], ensemble = E.a.la === E.b.la && E.a.lo === E.b.lo, bon = r && !r.probleme
-  const codes = !bon ? [] : zone ? [...new Set(r.lieux.map(i => donnees.commune[donnees.lieux.indexOf(i)]))].map(k => donnees.codes[k]) : [r.code], code = codes.length === 1 ? codes[0] : null, commune = code && donnees.communes[donnees.codes.indexOf(code)]
-  const taille = x.m2 ? `${x.m2}\u00a0m²` : 'surface inconnue', loue = x.location ? ` ${LOCATION[x.location]}` : '', adresse = zone && !zone.gares.length ? 'Adresse inconnue' : x.ici.nom
+  const codes = !bon ? [] : zone ? [...new Set(r.lieux.map(i => donnees.codes[donnees.commune[donnees.lieux.indexOf(i)]]))] : [r.code], code = codes.length === 1 ? codes[0] : null, commune = code && donnees.communes[donnees.codes.indexOf(code)]
+  const taille = x.m2 ? `${x.m2}\u00a0m²` : 'surface inconnue', loue = x.location ? ` ${LOCATION[x.location]}` : '', adresse = zone && !zone.gares.length ? 'Adresse exacte inconnue' : x.ici.nom
   const estime = bon && (zone ? r.estime : { min: r.estime, max: r.estime }), portee = bon && (zone || r.portee === null ? r.portee : { min: r.portee, max: r.portee })
   const budget = limite(E, 'budget'), trop = !bon ? [] : zone ? [r.hors.budget === r.carres && 'votre budget', (r.hors.a === r.carres || r.hors.b === r.carres) && 'votre temps de trajet'].filter(Boolean) : [x.prix > budget && 'votre budget', (r.a > limite(E, 'maxA') || r.b > limite(E, 'maxB')) && 'votre temps de trajet'].filter(Boolean)
   const trace = bon && !zone && tracer(r, noms); if (trace) trace.querySelectorAll('.bras').forEach((e, k) => dessiner(e, r.trajets[k], k ? r.b : r.a, max))
@@ -192,7 +195,8 @@ function carte(x, r, max) {
  * `lien(change)` : un lien vers la recherche changée ; `ailleurs` : { n, tout, trop }, le nombre d'annonces gardées sur l'appareil que ce lien n'a pas, la liste réunie, et combien n'y tiennent pas ; `actuel()` : cet écran est-il encore celui qu'on regarde ?
  */
 export async function montrer(contexte) {
-  C = contexte; const { E, ailleurs, demander, changer, actuel } = C, L = E.annonces, place = $('suivies')
+  const premiere = !C; C = contexte; const { E, ailleurs, demander, changer, actuel } = C, L = E.annonces, place = $('suivies')
+  if (premiere) ecouter()
   remplir($('ailleurs'), ailleurs.trop > 0 && phrase(`Cet appareil garde déjà d’autres annonces, et ${ANNONCES_MAX} au plus. Cette liste n’est donc pas enregistrée, gardez son lien.`), ...ailleurs.n > 0 ? [phrase(ailleurs.n > 1 ? `Vous aviez aussi enregistré ${ailleurs.n} autres annonces.` : 'Vous aviez aussi enregistré une autre annonce.'), bouton(ailleurs.n > 1 ? 'Les ajouter ici' : 'L’ajouter ici', () => changer(ailleurs.tout))] : [])
   if (!L.length) return remplir(place, h('li', { class: 'dits' }, phrase('Vous saurez si le loyer est normal, et combien de temps mettrait chacun de vous.')))
   if (!place.querySelector('article')) remplir(place, h('li', { class: 'dits', role: 'status' }, 'Calcul de vos trajets…'))
