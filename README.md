@@ -76,4 +76,4 @@ Un échec laisse le site tel quel, et l'essai recommence la semaine suivante. Un
 
 ## Licences
 
-Le code est sous licence MIT. Les données gardent les conditions de leurs sources (Licence Mobilités, ODbL, Licence Ouverte) : voir [public/donnees/LICENCE.md](public/donnees/LICENCE.md). MapLibre GL, dans `public/externe/`, est sous licence BSD.
+Le code est sous licence MIT. Les données gardent les conditions de leurs sources (Licence Mobilités, ODbL, Licence Ouverte) : voir [public/donnees/LICENCE.md](public/donnees/LICENCE.md). MapLibre GL, dans `public/externe/`, est sous licence BSD. Chaque photo de `public/photos/` garde la licence choisie par son auteur : voir la page [Crédits photo](public/credits.html).

@@ -49,3 +49,13 @@ th:first-child{text-align:left;padding-left:0}
 small{display:block;font-size:14px;font-weight:400;color:var(--gris)}
 @media (max-width:480px){table{font-size:14px}th,td{padding-left:7px}}
 @media (min-width:900px){:root{--marge:56px}main{padding-top:12px}.marque{font-size:26px}h2{font-size:44px}main>h2{margin-top:72px}.chapo{font-size:22px}summary{padding:22px 56px 22px 0}summary::before,summary::after{top:44px}.barres{height:300px}}
+
+/* Les crédits : une ligne par photo sur téléphone, une planche sur ordinateur. */
+main>.photos{max-width:none;margin-top:40px;display:grid;gap:22px 32px}
+.photos li{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:start;margin:0;padding:0;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.photos li::before{display:none}
+.photos img{width:100%;height:auto;background:var(--zinc)}
+.photos h2{font-size:26px;line-height:.95;margin-bottom:6px;overflow-wrap:normal}
+.photos p{margin:0 0 4px}
+@media (min-width:700px){.photos{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}main>.photos{row-gap:44px}.photos li{display:block}.photos h2{font-size:32px;margin-top:12px}}
+.photos p:last-child a{white-space:nowrap}

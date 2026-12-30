@@ -139,7 +139,7 @@ dialog .crans{margin-top:14px}dialog .crans:last-of-type{grid-template-columns:4
 .plus{margin-top:40px;border-top:3px solid var(--encre)}.plus summary{display:flex;justify-content:space-between;align-items:center;min-height:62px;font-weight:700;font-size:19px;cursor:pointer;list-style:none}.plus summary::-webkit-details-marker{display:none}
 .plus summary::after{content:"";width:18px;height:18px;background:linear-gradient(var(--encre),var(--encre)) 50%/100% 3px no-repeat,linear-gradient(var(--encre),var(--encre)) 50%/3px 100% no-repeat}.plus[open] summary::after{background-size:100% 3px,0 0}
 .plus div{padding:4px 0 20px}.plus h3{font-size:17px}.plus p{max-width:62ch}
-footer{padding:28px var(--marge) 48px;font-size:15px;color:var(--gris)}footer p{max-width:72ch;margin-bottom:12px}footer p:first-child{font-size:17px;font-weight:600;color:var(--encre)}
+footer{padding:28px var(--marge) 48px;font-size:15px;color:var(--gris)}footer p{max-width:72ch;margin-bottom:12px}footer p:first-child a+a{margin-left:20px}footer p:first-child{font-size:17px;font-weight:600;color:var(--encre)}
 
 @media(max-width:899px){
  [data-ecran=liste] .bas,[data-ecran=carte] .bas,[data-ecran=annonces] .bas{display:grid}[data-ecran=liste] footer,[data-ecran=annonces] footer{padding-bottom:120px}
