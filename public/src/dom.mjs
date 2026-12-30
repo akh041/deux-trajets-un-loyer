@@ -11,3 +11,15 @@ export function remplir(e, ...enfants) {
 }
 /** La part verte d'un curseur, jusqu'à sa poignée. */
 export const remplirCurseur = c => c.style.setProperty('--part', `${100 * (Math.min(c.value, c.max) - c.min) / (c.max - c.min)}%`)
+
+let boites = 0, entree = null // l'entrée d'historique de la boîte ouverte
+/** Ouvre une boîte de dialogue ; le bouton retour du navigateur la ferme, sans changer la page dessous. */
+export function ouvrirBoite(boite) {
+  if (boite.open) return
+  const moi = entree = ++boites + Date.now(), retour = () => { if (boite.open) boite.close() }
+  boite.showModal(); history.pushState({ boite: moi }, '')
+  addEventListener('popstate', retour, { once: true })
+  boite.addEventListener('close', () => { if (history.state?.boite === moi) history.back() }, { once: true })
+}
+/** Fait `suite` une fois la boîte refermée et son entrée d'historique quittée, pour que « retour » revienne ensuite à la page d'avant. */
+export const apresBoite = suite => history.state?.boite === entree && entree ? addEventListener('popstate', suite, { once: true }) : suite()

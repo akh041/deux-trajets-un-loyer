@@ -1,6 +1,6 @@
 // « Mes annonces » : on colle le texte d'une annonce, ou on la remplit à la main ; son loyer et ses deux trajets sont aussitôt jugés. Chargé au premier besoin.
 import { situer } from './moteur.mjs'
-import { h, remplir } from './dom.mjs'
+import { apresBoite, h, ouvrirBoite, remplir } from './dom.mjs'
 import { ANNONCES_MAX, AVIS, ETATS, LOCATION, doublon, lireM2, lirePrix, lireUrl, nommerZone, vierge } from './annonces.mjs'
 import { brancher, localiser } from './adresse.mjs'
 import { auNiveau } from './compromis.mjs'
@@ -19,6 +19,8 @@ const numerotee = nom => /^\d+ ?(?:bis|ter|quater|[a-z])? .*\b\d{5}\b/i.test(nom
 let C = null // la recherche affichée, et de quoi la changer : voir `montrer`
 let viser = false // l'annonce du haut vient d'être ajoutée : l'amener sous les yeux
 const marches = new Map() // temps à pied dits par les textes collés, par adresse ; perdus si la page est fermée
+const suspectes = new Set() // annonces dont le texte demande de payer avant de visiter ; perdues si la page est fermée
+const cle = x => [x.ici.nom, x.prix, x.m2].join('|')
 const point = ({ la, lo }) => `${la},${lo}`
 
 // --- Lire le texte collé
@@ -49,9 +51,12 @@ async function comprendre(texte, malgre) {
   if (!ici && !commune.hors && (gares.valeur.length || commune.valeur)) ici = { zone: { gares: gares.valeur, commune: commune.valeur?.code ?? null, ...piedDe(gares.valeur, gares.deduite, r.marches) }, nom: nommerZone(gares.valeur, commune.valeur && donnees.communes[donnees.codes.indexOf(commune.valeur.code)]) }
   for (const d of [r.loyer.dit, r.m2.dit]) if (d) doutes.push(d)
   const lu = (v, lire) => v ? lire(`${v}`.replace('.', ',')) : null, prix = lu(r.loyer.valeur, lirePrix)
-  return { hors: !!commune.hors, doutes, x: { ...vierge(), ici, prix, charges: prix && r.loyer.charges === 'hc' ? 0 : prix && r.loyer.part != null ? Math.round(r.loyer.part) : null, m2: lu(r.m2.valeur, lireM2), pieces: r.pieces.valeur, epoque: r.epoque.valeur, type: r.type, location: r.location.valeur, url: /https?:/i.test(texte) ? lireUrl(texte) : null } }
+  const x = { ...vierge(), ici, prix, charges: prix && r.loyer.charges === 'hc' ? 0 : prix && r.loyer.part != null ? Math.round(r.loyer.part) : null, m2: lu(r.m2.valeur, lireM2), pieces: r.pieces.valeur, epoque: r.epoque.valeur, type: r.type, location: r.location.valeur, url: /https?:/i.test(texte) ? lireUrl(texte) : null }
+  if (r.arnaque) ici ? suspectes.add(cle(x)) : doutes.unshift(ARNAQUE)
+  return { hors: !!commune.hors, doutes, x }
 }
 
+const ARNAQUE = 'On vous demande de l’argent avant la visite. C’est souvent une arnaque, ne payez rien.'
 const dire = (...x) => remplir($('lu'), ...x), phrase = (...x) => h('p', {}, ...x)
 let lecture = 0, lienSeul = null // seule la dernière lecture compte ; l'adresse web collée seule, rendue au texte qui suit, et à lui seul
 async function lire(malgre = false, sonLien = lienSeul) {
@@ -95,20 +100,19 @@ function ouvrir(x) {
   const prix = champ('prix', 'Loyer par mois, charges comprises', { inputmode: 'decimal', value: x.prix ?? '' }, x.charges === 0 && 'L’annonce le donne hors charges, ajoutez-les ici.'), m2 = champ('m2', 'Surface en m²', { inputmode: 'decimal', value: x.m2 ?? '' }), url = champ('url', 'Lien de l’annonce', { inputmode: 'url', value: x.url ?? '' })
   let location = x.location; const crans = h('fieldset', { class: 'crans' }, h('legend', {}, 'Logement'), [[null, 'Non précisé'], ['vide', 'Vide'], ['meuble', 'Meublé']].map(([v, t]) => { const e = h('input', { type: 'radio', name: 'loue' }); e.checked = v === location; e.addEventListener('change', () => { location = v }); return h('label', {}, e, h('span', {}, t)) }))
   const enregistrer = () => {
-    const faux = [[prix, lirePrix, 'Un montant en euros, par exemple 1\u00a0250.'], [m2, lireM2, 'Une surface de 10 à 200\u00a0m².'], [url, lireUrl, 'Une adresse qui commence par https.']].filter(([c, lire, dit]) => { const f = !!c.e.value.trim() && lire(c.e.value) === null; c.dit.textContent = f ? dit : ''; c.e.setAttribute('aria-invalid', f); return f })
+    const faux = [[prix, lirePrix, 'Un montant en euros, par exemple 1\u00a0250.'], [m2, lireM2, 'Une surface de 8 à 200\u00a0m².'], [url, lireUrl, 'Une adresse qui commence par https.']].filter(([c, lire, dit]) => { const f = !!c.e.value.trim() && lire(c.e.value) === null; c.dit.textContent = f ? dit : ''; c.e.setAttribute('aria-invalid', f); return f })
     if (faux.length) return faux[0][0].e.focus()
     if (!ici && !lieu.value.trim()) { lieu.focus(); $('lieu-annonce-note').textContent = 'Il manque l’adresse, ou la gare la plus proche.'; return }
     if (lieu.value.trim() && lieu.value.trim() !== ici?.nom) { attend = true; return } // l'adresse se cherche encore, ou reste à choisir dans la liste
     const p = lirePrix(prix.e.value), y = { ...x, ici, prix: p, charges: p === x.prix ? x.charges : null, m2: lireM2(m2.e.value), url: lireUrl(url.e.value), location }
-    boite.close(); if (!suivie) return ajouter(y)
-    dire(); C.changer(C.E.annonces.map(z => z === x ? y : z), [x])
+    apresBoite(() => { if (!suivie) return ajouter(y); dire(); C.changer(C.E.annonces.map(z => z === x ? y : z), [x]) }); boite.close()
   }
   remplir(boite, h('form', { novalidate: true, onsubmit: e => { e.preventDefault(); enregistrer() } },
     h('header', {}, h('h2', { id: 'fiche-titre', class: 'nom' }, suivie ? 'Corriger' : 'Une annonce'), h('button', { type: 'button', class: 'lien', onclick: () => boite.close() }, 'Fermer')),
     h('div', { class: 'corps-reglages champs' }, h('div', { class: 'champ' }, h('label', { for: 'lieu-annonce' }, 'Adresse'), lieu, liste, zone && h('p', { class: 'a-choisir' }, `L’annonce dit seulement « ${x.ici.nom} ».`)), prix.bloc, m2.bloc, crans, url.bloc),
     h('footer', {}, h('button', { class: 'bouton' }, suivie ? 'Enregistrer' : 'Ajouter'))))
   brancher(lieu, liste, () => C.donnees.gares, l => { ici = l; if (attend) enregistrer() })(zone ? '' : ici?.nom ?? ''); lieu.addEventListener('input', () => { attend = false })
-  boite.showModal()
+  ouvrirBoite(boite)
 }
 
 // --- Ce qu'on dit d'une annonce
@@ -172,8 +176,9 @@ function carte(x, r, max) {
     h('h2', { class: 'nom' }, commune ?? (zone ? 'Lieu à préciser' : court(x.ici))), h('p', { class: 'adresse' }, adresse),
     h('p', { class: 'loyer' }, x.prix ? [h('b', {}, euros(x.prix)), ` ${x.charges === 0 ? 'hors charges' : 'par mois'}, ${taille}${loue}`] : [h('b', {}, 'Loyer inconnu'), `, ${taille}${loue}`]),
     h('div', { class: 'dits' },
+      suspectes.has(cle(x)) && h('p', { class: 'alerte' }, h('b', {}, ARNAQUE)),
       !r ? phrase('Cette adresse est hors d’Île-de-France.') : r.probleme && phrase(`${PROBLEMES[r.probleme] ?? 'Le lieu est inconnu.'} Ajoutez l’adresse avec « Corriger ».`),
-      bon && phrase(h('b', {}, x.prix ? direLoyer(x.prix, estime, portee, x.m2 !== null) : `Loyer estimé ici${estime.min === estime.max ? ` : ${euros(dizaine(estime.min))}` : `, de ${euros(dizaine(estime.min))} à ${euros(dizaine(estime.max))}`}.`), !x.m2 && ` Pour ${E.surface}\u00a0m², faute de mieux.`, x.charges === 0 && ' Nos loyers comptent les charges, ajoutez-les.'),
+      bon && phrase(h('b', {}, x.prix ? direLoyer(x.prix, estime, portee, x.m2 !== null) : `Loyer estimé ici${estime.min === estime.max ? ` : ${euros(dizaine(estime.min))}` : `, de ${euros(dizaine(estime.min))} à ${euros(dizaine(estime.max))}`}.`), !x.m2 && ` Pour ${E.surface}\u00a0m², car l’annonce ne donne pas la surface.`, x.charges === 0 && ' Nos loyers comptent les charges, ajoutez-les.'),
       trop.length > 0 && phrase(`Au-dessus de ${trop.join(' et de ')}.`), bon && plafond(x, r), bon && marche(x), note(x)),
     trace, bon && zone && h('div', { class: 'trace floue' }, [r.a, r.b].map((d, k) => h('p', {}, h('b', {}, etendue(d)), ' ', noms[k]))),
     h('div', { class: 'dits' }, bon && (zone ? phrase('Demandez l’adresse pour avoir les trajets exacts.') : !numerotee(x.ici.nom) && phrase('Sans numéro de rue, les trajets sont approchés.')),
@@ -188,7 +193,7 @@ function carte(x, r, max) {
  */
 export async function montrer(contexte) {
   C = contexte; const { E, ailleurs, demander, changer, actuel } = C, L = E.annonces, place = $('suivies')
-  remplir($('ailleurs'), ailleurs.trop > 0 && phrase(`Cet appareil garde déjà d’autres annonces, et ${ANNONCES_MAX} au plus. Cette liste n’est donc pas enregistrée, gardez son lien.`), ...ailleurs.n > 0 ? [phrase(ailleurs.n > 1 ? `${ailleurs.n} autres annonces sont gardées sur cet appareil.` : 'Une autre annonce est gardée sur cet appareil.'), bouton(ailleurs.n > 1 ? 'Les ajouter ici' : 'L’ajouter ici', () => changer(ailleurs.tout))] : [])
+  remplir($('ailleurs'), ailleurs.trop > 0 && phrase(`Cet appareil garde déjà d’autres annonces, et ${ANNONCES_MAX} au plus. Cette liste n’est donc pas enregistrée, gardez son lien.`), ...ailleurs.n > 0 ? [phrase(ailleurs.n > 1 ? `Vous aviez aussi enregistré ${ailleurs.n} autres annonces.` : 'Vous aviez aussi enregistré une autre annonce.'), bouton(ailleurs.n > 1 ? 'Les ajouter ici' : 'L’ajouter ici', () => changer(ailleurs.tout))] : [])
   if (!L.length) return remplir(place, h('li', { class: 'dits' }, phrase('Vous saurez si le loyer est normal, et combien de temps mettrait chacun de vous.')))
   if (!place.querySelector('article')) remplir(place, h('li', { class: 'dits', role: 'status' }, 'Calcul de vos trajets…'))
   try {

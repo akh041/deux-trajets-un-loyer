@@ -14,8 +14,8 @@ export const AVIS = { oui: 'Oui', bof: 'Peut-être', non: 'Non' }
 export const vierge = () => ({ ici: null, prix: null, charges: null, m2: null, pieces: null, epoque: null, type: null, location: null, nom: null, url: null, etat: null, avisA: null, avisB: null })
 /** Loyer tapé à la main (« 1 050 », « 1050,50 € ») en euros par mois ; null si vide ou invraisemblable. */
 export function lirePrix(t) { const v = /^[\d\s.,€]+$/.test(t) ? Math.round(parseFloat(t.replace(/[\s€]/g, '').replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.'))) : NaN; return v >= 100 && v <= 20000 ? v : null }
-/** Surface tapée à la main (« 38 », « 38,5 m² ») en m² ; null si vide ou hors de 10 à 200. */
-export function lireM2(t) { const v = /^\s*\d+([.,]\d+)?\s*(m²|m2)?\s*$/i.test(t) ? Math.round(parseFloat(t.replace(',', '.'))) : NaN; return v >= 10 && v <= 200 ? v : null }
+/** Surface tapée à la main (« 38 », « 38,5 m² ») en m² ; null si vide ou hors de 8 à 200. */
+export function lireM2(t) { const v = /^\s*\d+([.,]\d+)?\s*(m²|m2)?\s*$/i.test(t) ? Math.round(parseFloat(t.replace(',', '.'))) : NaN; return v >= 8 && v <= 200 ? v : null }
 export const lireNom = t => t.replace(/\s+/g, ' ').trim().slice(0, NOM_MAX).trim() || null
 /** Adresse web de l'annonce, même entourée du texte qu'ajoute le partage d'une application ; null si ce n'en est pas une. Le lien vient parfois d'un inconnu : http et https seulement. */
 export function lireUrl(t) {

@@ -11,7 +11,7 @@ export const photo = (code, sizes, tot = false) => h('img', { src: `photos/${cod
 export const credit = ({ auteur, licence, page }) => h('p', { class: 'credit' }, h('a', { href: page, title: licence === 'Public domain' ? 'domaine public' : licence }, `Photo ${auteur}`))
 
 /** Dit ce que montre le dessin, là où une photo a son crédit. */
-export const legende = () => h('p', { class: 'credit' }, 'Les quartiers habités')
+export const legende = () => h('p', { class: 'credit' }, 'Pas de photo, voici les quartiers habités')
 
 const TERRE = '#eaf0e0', FORET = '#8fc487'
 /** Les carrés de 200 m où l'on loue dans la commune `code` (`D` : données prêtes du moteur, voir ouvrier.mjs), dessinés à l'échelle. */

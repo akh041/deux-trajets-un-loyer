@@ -65,18 +65,20 @@ function lireLoyer(T, ignores, ou) {
     if (k && m.v < M[k - 1].v * .4 && /\bcharges? (?:comprises?|incluses?) ?\((?:dont )?$/.test(T.slice(M[k - 1].f, m.d))) { vus.ch.push(m.v); dont = true; continue }
     // « 890 € + 60 € » : une petite somme ajoutée sans être nommée
     if (/^ *\+ ?$/.test(avantT) && k && m.v < M[k - 1].v * .4 && !/^ ?(?:de |d'|pour )?[a-z]/.test(apres.replace(/^ ?(?:\/ ?mois|par mois|(?:de )?ch(?:arges?)?\b|cc\b)/, ''))) { vus.ch.push(m.v); plus = true; muette = !/^ ?(?:de )?ch/.test(apres); continue }
-    if (!somme && (/^ ?de (?:provisions?|charges?) ?:/.test(apres) || /^ ?(?:\/ ?mois |par mois |mensuels? )?(?:de |d'|for )?(?:provisions?|charges?|ch|bills|utilities)\b(?!\.? ?(?:are )?(?:locatives )?(?:comp\b|comprises?|incluses?|inclus|included|excluded|extra|not|non|en sus|:))/.test(apres) || /(?:charges?|provisions?)[^,]{0,50}$/.test(pres) && !/loyer[^;\d]*charges?|total|soit/.test(pres))) {
+    // « Charges comprises 690 € » en tête : c'est le loyer entier, pas la part des charges
+    const tout = !k && m.v >= 250 && /\bch(?:\.|arges?) ?(?:comprises?|incluses?|inclus) ?:? ?$/.test(pres)
+    if (!somme && (/^ ?de (?:provisions?|charges?) ?:/.test(apres) || /^ ?(?:\/ ?mois |par mois |mensuels? )?(?:de |d'|for )?(?:provisions?|charges?|ch|bills|utilities)\b(?!\.? ?(?:are )?(?:locatives )?(?:comp\b|comprises?|incluses?|inclus|included|excluded|extra|not|non|en sus|:))/.test(apres) || /(?:charges?|provisions?)[^,]{0,50}$/.test(pres) && !/loyer[^;\d]*charges?|total|soit/.test(pres) && !tout)) {
       const parMois = /^ ?(?:(?:de |d'|pour )?(?:les )?(?:charges?|provisions?) ?)?\(?(?:\/ ?|par |chaque )?(?:mois|mensuel)/.test(apres), dites = apres.replace(/regularis[a-z]*(?: (?:des charges|est|sera))? ?(?:une fois )?(?:annuel\w*|(?:par|\/|l') ?an\b|trimestriel\w*)/g, ''), mois = parMois ? 1 : /^[^,;+]{0,30}\b(?:trimestre|trimestriel|trimestrielles?)\b/.test(dites) || /\btrimestriel/.test(pres) ? 3 : /^[^,;+]{0,30}(?:\bannuel|\bannuelles?|\bpar an|\/ ?an)\b/.test(dites) || /charges? annuel/.test(pres) ? 12 : 1
       vus.ch.push(Math.round(m.v / mois)); if (mois > 1) ramenees = `Charges ${mois === 3 ? 'au trimestre' : 'à l’année'} ramenées au mois : ${euros(m.v)} ÷ ${mois}.`; if (/\b(?:dont|comprises|incluses|inclus)\b/.test(pres) || /^ ?(?:de |d')?[^.,]*\bcomprises/.test(apres)) dont = true; if (/\+|plus/.test(avantT) || /^ ?(?:\/ ?mois |par mois )?en (?:plus|sus)\b/.test(apres)) plus = true; continue
     }
     const inclus = INCLUS.test(pres) || INCLUS.test(apres.split(/ dont /)[0]), exclus = EXCLUS.test(pres) || /^[^,.;\n(]*\+ ?(?:les )?charges\b/.test(entier) || !INCLUS.test(pres) && EXCLUS.test(apres.replace(/^ ?(?:\/ ?mois|par mois|mensuels?)?,/, '').split(/[,(]/)[0])
     const total = somme || /\b(?:total|soit)\b[^,]*$/.test(pres)
-    vus[exclus ? 'hc' : inclus || total ? 'cc' : 'seul'].push(m.v)
+    vus[exclus ? 'hc' : inclus || total || tout ? 'cc' : 'seul'].push(m.v)
   }
   for (const k in vus) vus[k] = distincts(vus[k])
-  const { cc, hc, ch, seul } = vus, somme = ch.length === 1 && hc.length === 1 ? hc[0] + ch[0] : null, plusieurs = () => { const L = distincts([...cc, ...hc, ...seul]); return douteux(L.length > 1 ? `Plusieurs loyers possibles : ${L.map(euros).join(', ')}.` : `Loyer et charges mal distingués : ${distincts([...L, ...ch]).map(euros).join(', ')}.`) }
+  const { cc, hc, ch, seul } = vus, somme = ch.length === 1 && hc.length === 1 ? hc[0] + ch[0] : null, plusieurs = () => { const L = distincts([...cc, ...hc, ...seul]); return douteux(L.length > 1 ? `Plusieurs loyers possibles : ${L.map(euros).join(', ')}.` : `Le texte ne dit pas clairement lequel est le loyer : ${distincts([...L, ...ch]).map(euros).join(', ')}.`) }
   // des charges au trimestre ou à l'année sont ramenées au mois ; plus de la moitié du loyer : l'une des deux sommes n'est pas ce qu'on croit
-  if (ch.length === 1 && Math.max(...hc, ...seul, ...cc) <= ch[0] * 2) return douteux(`Loyer et charges mal distingués : ${distincts([...cc, ...hc, ...seul, ...ch]).map(euros).join(', ')}.`)
+  if (ch.length === 1 && Math.max(...hc, ...seul, ...cc) <= ch[0] * 2) return douteux(`Le texte ne dit pas clairement lequel est le loyer : ${distincts([...cc, ...hc, ...seul, ...ch]).map(euros).join(', ')}.`)
   const borner = r => r.valeur < 200 || r.valeur > 12000 ? douteux(`${euros(r.valeur)} : montant inhabituel pour un loyer mensuel.`) : annuel ? { ...r, dit: 'Loyer annuel divisé par 12.' } : r
   if (cc.length > 1 || hc.length > 1 || ch.length > 1) return plusieurs()
   // « Loyer de base 1 180 €, complément 150 €, charges 95 €. Total 1 425 € » : le total est la somme exacte de tout le reste
@@ -419,7 +421,14 @@ function extrait(texte, { d, f }) {
   const net = t => t.replace(/\s+/g, ' '), avant = net(texte.slice(Math.max(0, d - 28), d)), apres = net(texte.slice(f, f + 28))
   return [d > 28 ? '…' + avant.replace(/^\S*(?= )/, '') : avant.trimStart(), net(texte.slice(d, f)), f + 28 < texte.length ? apres.replace(/(?<= )\S*$/, '').trimEnd() + ' …' : apres.trimEnd()]
 }
-/** Lit le texte d'une annonce. `noms` vient de `preparerNoms`. Rend { loyer: { valeur, charges: 'cc' | 'hc' | '?', part (charges comprises dans `valeur`, si elles sont dites), detail, refus (vrai : ce n'est pas la location d'un logement entier, au mois) }, m2, pieces: 1 à 4, epoque: 1 à 4, type: 'appartement' ou null, location: 'vide' | 'meuble', adresse: { texte, numero }, gares: { valeur, deduite }, commune: { valeur: { code, nom } } ; `dit` : alerte du champ, `extraits` : passages d'où vient la valeur (voir `extrait`), pour chaque gare dans `gares` }, `marches` (temps ou distances à pied dits par le texte, voir `lireMarches`), et `ignores`. */
+/** Un paiement demandé avant la visite, ou par un moyen qu'on ne retrouve pas : le signe habituel d'une fausse annonce. « Ne versez rien avant la visite » est un conseil, pas une demande. */
+function demandeArgent(T) {
+  const L = T.split(/[.;!\n]/).filter(p => !/\b(?:ne|n'|jamais|aucun|aucune|pas de|sans|refus\w*|attention|mefiez)\b[^,]*\b(?:verse[rz]?|versement|virement|envoye[rz]|paye[rz]|paiement|mandat|argent|depot|acompte|somme|demande\w*)/.test(p))
+  const paye = /\b(?:verse[rz]|versement|virement|vire[rz]|paye[rz]|paiement|regle[rz]|reglement|mandat|acompte|arrhes)\b|\bdepot\b(?! (?:de |du |d')?(?:dossier|candidature))|\b(?:envoye[rz]|envoi)\b[^,]*\b(?:argent|caution|garantie|euros|€)/
+  return L.some(p => /\bmandats? (?:cash|compte|postal|postaux)|western ?union|money ?gram|\b(?:pcs|transcash|neosurf|paysafecard)\b|(?:coupons?|tickets?|cartes?) (?:de )?recharge/.test(p) || paye.test(p) && /\bavant (?:la |toute |une |de )?(?:visite|visiter)/.test(p))
+    || L.some(p => /\bvisites? (?:est |sont )?(?:impossibles?|non possibles?)|\bpas (?:de visite|possible de visiter)|\bcles? (?:envoyees?|par (?:la poste|courrier|colis))/.test(p)) && L.some(p => paye.test(p) && /\b(?:verse[rz]|vire[rz]|envoye[rz]|virement|paye[rz]|regle[rz])\b/.test(p))
+}
+/** Lit le texte d'une annonce. `noms` vient de `preparerNoms`. Rend { loyer: { valeur, charges: 'cc' | 'hc' | '?', part (charges comprises dans `valeur`, si elles sont dites), detail, refus (vrai : ce n'est pas la location d'un logement entier, au mois) }, m2, pieces: 1 à 4, epoque: 1 à 4, type: 'appartement' ou null, location: 'vide' | 'meuble', adresse: { texte, numero }, gares: { valeur, deduite }, commune: { valeur: { code, nom } } ; `dit` : alerte du champ, `extraits` : passages d'où vient la valeur (voir `extrait`), pour chaque gare dans `gares` }, `marches` (temps ou distances à pied dits par le texte, voir `lireMarches`), `arnaque` (vrai : on demande de payer avant de visiter), et `ignores`. */
 export function lireAnnonce(brut, noms) {
   const texte = preparer(brut.slice(0, 20000)), T = plat(texte), W = mots(T), ignores = [], ouL = [], ouS = [], ouC = [], ouV = [], ouP = [], ouE = [], montrer = (r, ou) => { r.extraits = r.valeur === null ? [] : ou.map(x => extrait(texte, x)); return r }
   const loyer = lireLoyer(T, ignores, ouL), m2 = lireSurface(T, ignores, ouS), location = lireLocation(T, ouV), pieces = lirePieces(T, ouP), epoque = lireEpoque(T, ouE), G = lireGares(texte, T, W, noms, ignores), A = lireAdresses(texte, T, noms, ignores, G.vues)
@@ -435,5 +444,5 @@ export function lireAnnonce(brut, noms) {
   const gares = { valeur: trouvees.map(g => g.x), deduite, extraits: trouvees.map(g => extrait(texte, g)) }
   // un montant répété n'est montré qu'une fois ; « 850 € + 60 € » l'est en deux passages
   montrer(loyer, ouL.filter((x, i) => (loyer.detail || x.v === loyer.valeur) && ouL.findIndex(y => y.v === x.v) === i)); montrer(m2, ouS.filter(x => Math.abs(x.v - m2.valeur) < 1).slice(0, 1)); montrer(location, ouV.slice(0, 1)); montrer(pieces, ouP.slice(0, 1)); montrer(epoque, ouE.slice(0, 1)); montrer(adresse, une ? [une] : []); montrer(commune, ouC.filter(x => x.v === commune.valeur?.code).slice(0, 1))
-  return { loyer, m2, pieces, epoque, type: estAppart(T) ? 'appartement' : null, location, adresse, gares, commune, marches: G.marches.map(({ d, f, ...x }) => ({ ...x, extrait: extrait(texte, { d, f }) })), ignores }
+  return { loyer, m2, pieces, epoque, type: estAppart(T) ? 'appartement' : null, location, adresse, gares, commune, marches: G.marches.map(({ d, f, ...x }) => ({ ...x, extrait: extrait(texte, { d, f }) })), arnaque: demandeArgent(T), ignores }
 }

@@ -19,8 +19,8 @@ function prend({ ligne, type, minutes }) {
   const c = couleur({ ligne, type }), rer = type === 2 && /^[A-E]$/.test(ligne)
   return h('p', { class: 'prend' }, `${rer ? 'RER' : MODES[type] ?? 'Ligne'} `, h('span', { class: `ligne${type === 1 ? ' rond' : ''}`, style: `background:${c};color:${encre(c)}` }, ligne), ` ${duree(minutes)}`)
 }
-/** « À pied, 5 min, puis 3 min d’avance » ; entre deux gares, la marche compte aussi l'attente. */
-const marche = (x, k, n) => h('p', {}, [x.pied > 0 && `${k && k < n - 2 ? 'À pied et attente' : 'À pied'}, ${duree(x.pied)}`, x.avance > 0 && `${duree(x.avance)} d’avance`].filter(Boolean).join(', puis ') || 'Juste à côté')
+/** « À pied, 5 min, arrivée 3 min avant l’heure » ; entre deux gares, la marche compte aussi l'attente. */
+const marche = (x, k, n) => h('p', {}, [x.pied > 0 && `${k && k < n - 2 ? 'À pied et attente' : 'À pied'}, ${duree(x.pied)}`, x.avance > 0 && `arrivée ${duree(x.avance)} avant l’heure`].filter(Boolean).join(', ') || 'Juste à côté')
 const etape = (x, k, L) => h('li', { class: !x.ligne && 'w', style: x.ligne && `--c:${couleur(x)}` }, x.nom, x.change > 0 && h('p', {}, `${k ? 'Changement' : 'À pied'}, ${duree(x.change)}`), x.ligne ? prend(x) : k < L.length - 1 && marche(x, k, L.length))
 
 /** Un trajet : pour qui, en combien de temps, et par où. `v` : la durée comparée dans la liste, `jours` : [aller, retour] si le retour compte. */

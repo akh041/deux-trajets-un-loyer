@@ -15,6 +15,12 @@ for (const [part, manques] of [['neuf', ['39 loyer', '41 loyer']], ['dernier', [
   assert.equal(r.faux, 0, r.erreurs.join('\n')); assert.deepEqual(r.erreurs.map(e => e.split(' :')[0]), manques, r.erreurs.join('\n'))
 })
 
+test('annonce collée : payer avant de visiter se signale, un conseil de prudence non', () => {
+  const arnaque = t => lireAnnonce(`T2 45 m² à Bagnolet, 690 € cc. ${t}`, noms).arnaque
+  for (const t of ['Dépôt par mandat cash avant visite.', 'Visite impossible, envoyez le dépôt par virement.', 'Je suis à l’étranger, caution à verser avant la visite.', 'Paiement par Western Union.']) assert.equal(arnaque(t), true, t)
+  for (const t of ['', 'Ne versez jamais d’argent avant la visite.', 'Aucun versement ne sera demandé avant la visite.', 'Dépôt de garantie 690 €, à verser à la signature.', 'Dépôt du dossier avant la visite.', 'Visites samedi, dossier à envoyer avant la visite.', 'Méfiez-vous des demandes de mandat cash.']) assert.equal(arnaque(t), false, t)
+})
+
 test('annonce collée : tournures relevées en revue', () => {
   const lire = t => { const r = lireAnnonce(t, noms); return [r.loyer.valeur, r.loyer.charges, r.m2.valeur, r.commune.valeur?.nom ?? null] }
   assert.deepEqual(lire('T2 40 m² Massy 950 hc + 60 ch'), [1010, 'cc', 40, 'Massy'])
@@ -22,6 +28,10 @@ test('annonce collée : tournures relevées en revue', () => {
   assert.deepEqual(lire('Rent 1450 € charges included, deposit 2700 €. 45 m², Courbevoie'), [1450, 'cc', 45, 'Courbevoie'])
   assert.deepEqual(lire('T3 Massy 1190 € cc, séjour 24 m², chambres 11 m² et 10 m²'), [1190, 'cc', null, 'Massy'])
   assert.equal(lireAnnonce('T2 40 m² 12 rue de la République 69003 Lyon 900 € cc', noms).commune.hors, true)
+  assert.deepEqual(lire('Charges comprises 690€/mois'), [690, 'cc', null, null])
+  assert.deepEqual(lire('Charges comprises 990€/mois, T2 45 m² à Bagnolet'), [990, 'cc', 45, 'Bagnolet'])
+  assert.deepEqual(lire('Charges comprises : 90 €. Loyer 890 €. T2 45 m² à Bagnolet').slice(0, 1), [890])
+  assert.equal(lire('Studio 9 m² rue de Rivoli 75004, 850 € cc')[2], 9)
   // « budget » dans une offre n'en fait pas une recherche
   assert.deepEqual(lire('T2 45 m² à Vincennes, non meublé, 1 520 € cc. Budget travaux: refait en 2024. Cave.'), [1520, 'cc', 45, 'Vincennes'])
   assert.deepEqual(lire('Idéal petit budget ! T2 45 m² à Vincennes, 1 200 € cc'), [1200, 'cc', 45, 'Vincennes'])

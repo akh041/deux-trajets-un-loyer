@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { autreVoie, complet, chercherGares, desservie, developper, evident, numeroPerdu, premierSur, proche, reconnaitre, reunir, trier } from '../public/src/adresse.mjs'
+import { aProposer, autreVoie, complet, chercherGares, desservie, developper, evident, numeroPerdu, premierSur, proche, reconnaitre, reunir, trier } from '../public/src/adresse.mjs'
 
 test('résultats d’adresse : ni lieu sans rapport avec le texte, ni doublon d’une gare', () => {
   const lieu = (nom, la, lo) => ({ nom, la, lo, genre: 'lieu' }), rue = { nom: 'Rue de la Gare, 77167 Bagneaux-sur-Loing', la: 48.23, lo: 2.7, genre: 'adresse' }
@@ -30,6 +30,18 @@ test('un texte quitté sans choix n’est pris que s’il ne désigne qu’un li
   const f = n('Poste de Paris - Station F, 75013 Paris', 'Station F, 75013 Paris'); assert.equal(evident(f, 'station f'), f[1])
   assert.equal(evident([gare, ...n('Saint-Denis, 93200 Saint-Denis')], 'saint denis'), gare)
   assert.equal(evident(n('Ensae Paris Tech, 91120 Palaiseau'), 'HEC Paris'), undefined)
+})
+
+test('« paris » n’est pas Cormeilles-en-Parisis quand le texte donne une voie', () => {
+  const a = nom => ({ nom, genre: 'adresse' }), L = [a('10 Rue de la Paix, 75002 Paris'), a('10 Rue de la Paix, 95240 Cormeilles-en-Parisis')]
+  for (const t of ['10 rue de la paix paris', '10 rue de la Paix, Paris']) { assert.equal(evident(L, t), L[0], t); assert.equal(premierSur(L, t), L[0], t) }
+  assert.equal(evident(L, '10 rue de la paix'), undefined); assert.equal(evident(L, '10 rue de la paix pari'), undefined)
+  assert.equal(evident([...L, a('10 Rue de la Paix, 75020 Paris')], '10 rue de la paix paris'), undefined)
+})
+
+test('un texte ambigu propose la ville avant ses stations, et rien qui ne commence autrement', () => {
+  const g = nom => ({ nom, commune: 'Boulogne-Billancourt', lignes: [['10', 1]] }), L = [g('Boulogne Jean Jaurès'), g('Boulogne Pont de Saint-Cloud'), { nom: 'Rue de Boulogne, 78500 Sartrouville', genre: 'adresse' }, { nom: 'Boulogne-Billancourt, 92100 Boulogne-Billancourt', genre: 'commune' }]
+  assert.deepEqual(aProposer(L, 'Boulogne'), [L[3], L[0], L[1]]); assert.deepEqual(aProposer([L[2]], 'Boulogne'), [L[2]])
 })
 
 test('à nom égal, Paris puis la petite couronne ; « CHU » cherche un hôpital ; « Provins gare » trouve la gare', () => {
