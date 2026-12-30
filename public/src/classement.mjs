@@ -1,13 +1,20 @@
 // De la réponse du moteur aux cartes de la liste : une par commune, dans l'ordre choisi, avec au plus une étiquette chacune.
-import { MINUTE, reunis } from './compromis.mjs'
+import { MINUTE, cout } from './compromis.mjs'
 
-const total = p => p.a + p.b, melange = p => reunis({ a: p.a, b: p.b, l: p.loyer }, { a: MINUTE, b: MINUTE })
+const total = p => p.a + p.b, melange = p => cout({ a: p.a, b: p.b, l: p.loyer }, { va: MINUTE, vb: MINUTE, forme: 'equite' }) // le loyer, les deux trajets, et en plus le plus long des deux : l'équilibre est aussi entre les deux personnes
 const ORDRES = { moins: [p => p.loyer, total], equilibre: [melange, total], pres: [total, p => p.loyer] }
 const MOTS = { moins: 'Le moins cher', equilibre: 'Le plus équilibré', pres: 'Le plus près' }
 export const ordre = tri => (p, q) => { const [f, g] = ORDRES[tri]; return f(p) - f(q) || g(p) - g(q) }
 
+/** Rangs dans le front `F` du meilleur lieu de chaque commune, pour chacun des ordres. */
+export function parCommune(F, code) {
+  const L = F.map((p, j) => ({ j, c: code(p), a: p.a, b: p.b, loyer: p.l })), R = new Set()
+  for (const tri in ORDRES) { const vues = new Set(); for (const p of [...L].sort(ordre(tri))) if (!vues.has(p.c)) { vues.add(p.c); R.add(p.j) } }
+  return [...R]
+}
+
 /**
- * `P` : propositions du moteur { i, code, a, b, loyer }, qui contiennent toujours le moins cher, le plus équilibré et le plus près de tous les lieux possibles.
+ * `P` : propositions du moteur { i, code, a, b, loyer }, qui contiennent, pour chaque commune que rien ne bat, son meilleur lieu dans chacun des ordres.
  * Une commune n'a qu'une carte, celle de son meilleur lieu pour ce `tri`. Une étiquette n'est posée que si elle est vraie de tous les lieux, pas seulement des cartes ; celle du tri choisi passe d'abord.
  */
 export function cartes(P, tri) {

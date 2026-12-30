@@ -47,7 +47,7 @@ export class Carte {
     })
     if (!fixe) { m.touchZoomRotate.disableRotation(); m.keyboard.disableRotation(); if (!matchMedia('(pointer:coarse)').matches) m.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right') }
     m.addControl(new ml.AttributionControl({ compact: false, customAttribution: '© IGN, arrêts Île-de-France Mobilités' }), 'top-left')
-    m.on('zoom', () => this.degager()); m.on('resize', () => this.degager())
+    m.on('zoom', () => this.degager()); m.on('moveend', () => this.degager()); m.on('resize', () => this.degager())
     m.on('idle', () => { element.dataset.dessinee = '' })
     await new Promise(r => m.isStyleLoaded() ? r() : m.once('style.load', r))
     m.addSource('trajets', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: '' })
@@ -71,14 +71,14 @@ export class Carte {
   choisir(i) {
     if (this.choisi === i) return
     this.choisi = i; const x = this.pins.find(x => x.p.i === i), T = x && this.trajets.get(i)
-    for (const y of this.pins) { y.e.classList.toggle('oui', y === x); remplir(y.mot, y === x && h('b', {}, y.p.commune), euros(y.p.loyer)) }
+    for (const y of this.pins) { y.e.classList.toggle('oui', y === x); remplir(y.mot, h('b', {}, y.p.commune), h('span', {}, euros(y.p.loyer))) }
     this.m.getSource('trajets').setData({ type: 'FeatureCollection', features: T ? T.flatMap((t, k) => traits([x.p.lo, x.p.la], [this.travail[k].lo, this.travail[k].la], t)) : [] })
     this.degager()
     const b = this.m.getBounds(), dehors = x && !b.contains([x.p.lo, x.p.la]); if (dehors) this.cadrer(this.marges)
   }
   degager() {
     const oui = this.pins.find(x => x.p.i === this.choisi), L = [...oui ? [oui] : [], ...this.buts, ...this.pins.filter(x => x !== oui)], e = this.m.getContainer(), cadre = { l: e.clientWidth, t: e.clientHeight }
-    const P = L.map(x => { const { x: a, y: b } = this.m.project([x.p.lo, x.p.la]), reste = x === oui || this.buts.includes(x); return { x: a, y: b, ...this.taille(x), reste, cotes: reste ? ['haut', 'bas', 'droite', 'gauche'] : ['sur'] } }), cotes = ranger(P, cadre)
+    const P = L.map(x => { const { x: a, y: b } = this.m.project([x.p.lo, x.p.la]), reste = x === oui || this.buts.includes(x); return { x: a, y: b, ...this.taille(x), reste, cotes: ['haut', 'bas', 'droite', 'gauche'] } }), cotes = ranger(P, cadre)
     L.forEach((x, k) => { x.e.dataset.cote = cotes[k] ?? 'point'; x.e.style.setProperty('--glisse', `${glisse(P[k], cotes[k], cadre)}px`) })
   }
   /** Taille de l'étiquette, mesurée une fois par texte. */

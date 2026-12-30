@@ -5,12 +5,12 @@ import { ANNONCE, PARIS, petite } from './compromis.mjs'
 import { ecrire, limite } from './lien.mjs'
 import { a_ } from './mots.mjs'
 import { ACCUEILS, bienici } from './offres.mjs'
-import { credit, dessin, photo } from './photos.mjs'
+import { credit, dessin, legende, photo } from './photos.mjs'
 import { couleur, dessiner, duree, echelle, pas, tracer } from './trace.mjs'
 
 const nombre = new Intl.NumberFormat('fr-FR'), milliers = v => nombre.format(v).replace(/\s/g, '\u00a0'), euros = v => `${milliers(v)}\u00a0€`, dizaine = v => Math.round(v / 10) * 10
 const heure = s => `${Math.floor(s / 3600)}\u00a0h${s % 3600 ? `\u00a0${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}` : ''}`
-const court = l => l.nom.split(',')[0], dehors = (href, attributs, texte) => h('a', { href, target: '_blank', rel: 'noopener noreferrer', ...attributs }, texte)
+const court = l => l.nom.split(',')[0].replaceAll(' - ', '\u00a0- '), dehors = (href, attributs, texte) => h('a', { href, target: '_blank', rel: 'noopener noreferrer', ...attributs }, texte)
 
 const MODES = ['Tram', 'Métro', 'Train', 'Bus']
 /** Encre noire ou blanche, la plus lisible des deux sur la couleur `c`. */
@@ -70,7 +70,7 @@ function loyerEnDetail(p, E) {
 
 /** `lieu`, `trajets` : réponses du moteur pour l'aller ; `fiche` : crédit de la photo s'il y en a une ; `retour` : le lien vers la liste. Rend { contenu, retards(bilan) }, à appeler quand le bilan des jours rejoués arrive. */
 export function page({ E, lieu: p, trajets: T, fiche, donnees, retour }) {
-  const noms = [court(E.a), court(E.b)], ensemble = E.a.la === E.b.la && E.a.lo === E.b.lo, budget = limite(E, 'budget'), max = echelle([p.a, p.b].filter(v => v < Infinity)), trace = tracer(p, noms)
+  const noms = [court(E.a), court(E.b)], ensemble = E.a.la === E.b.la && E.a.lo === E.b.lo, budget = limite(E, 'budget'), max = echelle([p.a, p.b].filter(v => v < Infinity)), trace = tracer(p, ensemble ? ['pour l’un', 'pour l’autre'] : noms)
   trace.querySelectorAll('.bras').forEach((e, k) => dessiner(e, T[k], k ? p.b : p.a, max))
   const trop = [p.loyer > budget && 'votre budget', (p.a > limite(E, 'maxA') || p.b > limite(E, 'maxB')) && 'votre temps de trajet'].filter(Boolean)
   const [titre, phrase] = choix(p.reloues.budget, { ...E, budget, commune: p.commune }), retards = h('p', {}, 'Calcul en cours…'), chemin = h('div', { class: 'chemin', 'aria-hidden': 'true' }), regle = plafond(p, E, donnees)
@@ -90,9 +90,10 @@ export function page({ E, lieu: p, trajets: T, fiche, donnees, retour }) {
       for (const [k, q] of (ensemble ? ['a'] : ['a', 'b']).entries()) { const e = S[k].querySelector('.avelo'), v = V[q]; if (e && v?.gare && p[q] - v.duree >= 4) { e.hidden = false; remplir(e, h('b', {}, `${duree(v.duree)} avec un vélo`), `, laissé à ${v.gare}.`) } }
     },
     contenu: [
-      h('div', { class: 'grande' }, fiche ? photo(p.code, '100vw', true) : dessin(p.code, donnees), retour, fiche && credit(fiche)),
+      h('div', { class: 'grande' }, fiche ? photo(p.code, '100vw', true) : dessin(p.code, donnees), retour, fiche ? credit(fiche) : legende()),
       article = h('article', { class: 'corps' }, h('h1', { class: 'nom', tabindex: -1 }, p.commune),
         h('div', { class: 'essentiel' }, h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ` par mois, estimé entre ${euros(dizaine(p.bas))} et ${euros(dizaine(p.haut))}`),
+          p.repere && h('p', { class: 'depart' }, `Trajets comptés depuis ${p.repere.lignes.length ? 'le quartier de la station' : 'le quartier de l’arrêt'} ${p.repere.nom}, à ${duree(Math.max(1, p.repere.minutes))} à pied.`),
           trop.length > 0 && h('p', { class: 'hors' }, `Au-dessus de ${trop.join(' et de ')}.`), trace,
           dehors(bienici(p, { surface: E.surface, budget, location: E.location }), { class: 'bouton' }, 'Voir les offres'),
           h('p', { class: 'ailleurs' }, `Sur Bien’ici, déjà filtrées ${a_(p.commune)}. Aussi\u00a0: `, ACCUEILS.flatMap(([nom, url], k) => [k ? ', ' : '', dehors(url, {}, nom)])),

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { recherche } from '../outils/publie.mjs'
 import { journee } from '../public/src/recherche.mjs'
 import { resumer } from '../public/src/trajets.mjs'
-import { choisir } from '../public/src/compromis.mjs'
+import { cartes, ordre, parCommune } from '../public/src/classement.mjs'
 
 const R = recherche()
 
@@ -46,10 +46,16 @@ test('propositions : jamais deux fiches de même commune, même gare et même lo
   for (const surface of [30, 45, 60]) {
     const { mois, rares } = R.loyers(surface), limites = { maxA: 60, maxB: 60, budget: 1700 }
     for (let x = 0; x < L.length; x++) for (let y = x + 1; y < L.length; y++) {
-      const c = R.comparer(T[x], T[y], mois, limites, undefined, rares), titres = [...Object.values(c.etiquettes), c.visite.premier.i], vus = new Map(), P = c.propositions
-      const temoin = choisir(c.front, p => R.lieux.communes[R.lieux.commune[p.i]].code, undefined, undefined, [c.visite.premier, c.visite.second].filter(Boolean).map(p => c.front.indexOf(p))).choix.map(p => p.i).sort()
-      assert.deepEqual(P.flatMap(p => [p.i, ...(p.jumeaux ?? []).map(q => q.i)]).sort(), temoin) // rien n'est perdu
+      const c = R.comparer(T[x], T[y], mois, limites, undefined, rares), commune = p => R.lieux.communes[R.lieux.commune[p.i]].code, titres = [...Object.values(c.etiquettes), c.visite.premier.i, ...parCommune(c.front, commune).map(j => c.front[j].i)], vus = new Map(), P = c.propositions
       for (const i of titres) assert.ok(P.some(p => p.i === i))
+      // chaque commune que rien ne bat a sa carte, à son meilleur lieu ; toute autre commune est battue ou égalée partout par un lieu montré
+      const F = c.front.map(p => ({ ...p, code: commune(p), loyer: p.l })), possibles = c.lieux.map(i => ({ i, code: commune({ i }), a: T[x][i], b: T[y][i], l: mois[i] }))
+      for (const tri of ['moins', 'equilibre', 'pres']) {
+        const C = cartes(P.map(p => ({ ...p, code: commune(p), loyer: p.l })), tri), montrees = new Set(C.map(p => p.code))
+        assert.deepEqual(montrees, new Set(F.map(p => p.code)))
+        for (const p of C) assert.equal(F.filter(q => q.code === p.code).filter(q => ordre(tri)(q, p) < 0).length, 0)
+        for (const q of possibles) if (!montrees.has(q.code)) assert.ok(F.some(p => p.a <= q.a && p.b <= q.b && p.l <= q.l))
+      }
       for (const p of P) {
         const cle = q => [R.lieux.communes[R.lieux.commune[q.i]].code, R.repere(R.lieu(q.i)).nom, q.l].join('|'), autre = vus.get(cle(p)); vus.set(cle(p), p)
         assert.ok(!autre || titres.includes(p.i) && titres.includes(autre.i)); for (const q of p.jumeaux ?? []) { reunis++; assert.equal(cle(q), cle(p)) }

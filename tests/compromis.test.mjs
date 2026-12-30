@@ -80,7 +80,7 @@ test('sur les vraies données : front exact, propositions non dominées, perte a
     const I = R.louables.filter(i => T[x][i] < 1e9 && T[y][i] < 1e9), vrai = naif(T[x], T[y], mois, I)
     // un plafond retire des lieux mais ne fait entrer personne dans le front
     assert.deepEqual(lieuxDe(r.front), new Set([...vrai].filter(i => T[x][i] <= maxA && T[y][i] <= maxB && mois[i] <= budget)))
-    assert.ok(r.propositions.length > 3 && r.propositions.length <= 15)
+    assert.ok(r.propositions.length > 3)
     for (const p of r.propositions) {
       assert.ok(vrai.has(p.i))
       for (const m of [p.minuteA, p.minuteB]) if (m) assert.ok(m.prix > 0 && m.vers.l > p.l)

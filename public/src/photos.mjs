@@ -7,8 +7,11 @@ export const credits = fetch(new URL('../photos/credits.json', import.meta.url))
 /** `sizes` : largeur affichée ; annoncée plus petite sur téléphone, pour y rester à la version de 40 Ko. */
 export const photo = (code, sizes, tot = false) => h('img', { src: `photos/${code}-m.webp`, srcset: `photos/${code}-m.webp 600w, photos/${code}.webp 1200w`, sizes, width: 600, height: 400, alt: '', loading: tot ? 'eager' : 'lazy', decoding: 'async', fetchpriority: tot && 'high' })
 
-/** Le crédit d'une photo : son auteur mène à la page d'origine, sa licence à son texte. */
-export const credit = ({ auteur, licence, lien, page }) => h('p', { class: 'credit' }, h('a', { href: page }, `Photo ${auteur}`), ', ', licence === 'Public domain' ? 'domaine public' : lien ? h('a', { href: lien }, licence) : licence)
+/** Le crédit d'une photo : son auteur mène à la page d'origine ; la licence est au survol, et liée dans credits.html. */
+export const credit = ({ auteur, licence, page }) => h('p', { class: 'credit' }, h('a', { href: page, title: licence === 'Public domain' ? 'domaine public' : licence }, `Photo ${auteur}`))
+
+/** Dit ce que montre le dessin, là où une photo a son crédit. */
+export const legende = () => h('p', { class: 'credit' }, 'Les quartiers habités')
 
 const TERRE = '#eaf0e0', FORET = '#8fc487'
 /** Les carrés de 200 m où l'on loue dans la commune `code` (`D` : données prêtes du moteur, voir ouvrier.mjs), dessinés à l'échelle. */

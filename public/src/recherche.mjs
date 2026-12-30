@@ -3,6 +3,7 @@ import { MARCHE_MAX, Trajets } from './trajets.mjs'
 import { tuilesDe } from './rues.mjs'
 import { plan } from './marche.mjs'
 import { simple } from './adresse.mjs'
+import { parCommune } from './classement.mjs'
 import { MINUTE, PARIS, PAS_LOYER, ajuster, aubaine, battants, choisir, extremes, front, locations, loyer, meilleurs, offres, moinsCher, prixMinute, reunis, visiter } from './compromis.mjs'
 
 export const LOCATAIRES_MIN = 10 // ménages locataires du privé dans un carreau pour qu'il soit proposé
@@ -27,15 +28,16 @@ export class Recherche extends Trajets {
   /**
    * Compromis entre deux tableaux de trajets et le loyer, sous des plafonds facultatifs (minutes, €/mois). `pire` : durées soumises aux plafonds, si ce ne sont pas celles que l'on compare (voir `journee`).
    * Les lieux `rares` ne sont comparés que s'il n'y en a pas d'autres : sinon, un lieu où presque rien ne se loue en battrait d'autres où l'on peut vraiment s'installer. `ecartes` : leur nombre ; `aussi` : ceux que rien ne bat, à montrer à part.
+   * Chaque commune du front est proposée, avec son meilleur lieu pour chacun des ordres de la liste : aucune commune que rien ne bat ne manque.
    * `minute` : ce que vaut une minute pour A et pour B, en €/mois. `visite` : le lieu à visiter d'abord et le suivant (voir `visiter`), lieux du front au lieu de rangs ; tous deux sont proposés, le suivant parfois dans les `jumeaux` d'une autre fiche.
    * `hauts` : voir `loyers`. Si le premier dépasse ainsi le budget, `visite.risque` vaut { loyer, sur } : ce loyer plus haut, et le meilleur des lieux possibles qui resterait dans le budget (null s'il n'y en a pas). Il peut manquer au front, battu par un lieu qui n'est peut-être pas dans le budget.
    */
   comparer(a, b, mois, { maxA = Infinity, maxB = Infinity, budget = Infinity } = {}, pire = { a, b }, rares = null, minute = { a: MINUTE, b: MINUTE }, hauts = mois) {
     const tous = this.louables.filter(i => pire.a[i] <= maxA && pire.b[i] <= maxB && mois[i] <= budget && a[i] < Infinity && b[i] < Infinity), courants = rares ? tous.filter(i => !rares[i]) : tous, ok = courants.length ? courants : tous
     const F = front(a, b, mois, this.lieux.locataires, ok), aussi = ok.length < tous.length ? front(a, b, mois, this.lieux.locataires, tous.filter(i => rares[i])).filter(p => !battants(F, p).length) : [], code = p => this.lieux.communes[this.lieux.commune[p.i]].code, endroit = p => `${code(p)}|${this.repere(this.lieu(p.i))?.nom}`
-    const V = visiter(F, minute, endroit), choisis = choisir(F, code, undefined, undefined, V ? [V.premier, V.second].filter(j => j !== null) : []), { regret } = choisis
+    const V = visiter(F, minute, endroit), tetes = parCommune(F, code), choisis = choisir(F, code, 15 + tetes.length, undefined, V ? [...tetes, V.premier, V.second].filter(j => j !== null) : []), { regret } = choisis
     const etiquettes = F.length ? Object.fromEntries(Object.entries(extremes(F)).map(([nom, j]) => [nom, F[j].i])) : {}
-    const choix = regrouper(choisis.choix, p => `${endroit(p)}|${p.l}`, V ? [...Object.values(etiquettes), F[V.premier].i] : [])
+    const choix = regrouper(choisis.choix, p => `${endroit(p)}|${p.l}`, V ? [...Object.values(etiquettes), F[V.premier].i, ...tetes.map(j => F[j].i)] : [])
     const lieu = j => j === null ? null : F[j], visite = V && { ...V, premier: lieu(V.premier), second: lieu(V.second), seuils: Object.fromEntries(Object.entries(V.seuils).map(([q, s]) => [q, { ...s, avant: lieu(s.avant), apres: lieu(s.apres) }])) }
     if (V && hauts[visite.premier.i] > budget) {
       const S = front(a, b, mois, this.lieux.locataires, ok.filter(i => hauts[i] <= budget)), v = p => reunis(p, minute)

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { autreVoie, complet, chercherGares, desservie, developper, evident, numeroPerdu, premierSur, proche, reconnaitre, trier } from '../public/src/adresse.mjs'
+import { autreVoie, complet, chercherGares, desservie, developper, evident, numeroPerdu, premierSur, proche, reconnaitre, reunir, trier } from '../public/src/adresse.mjs'
 
 test('résultats d’adresse : ni lieu sans rapport avec le texte, ni doublon d’une gare', () => {
   const lieu = (nom, la, lo) => ({ nom, la, lo, genre: 'lieu' }), rue = { nom: 'Rue de la Gare, 77167 Bagneaux-sur-Loing', la: 48.23, lo: 2.7, genre: 'adresse' }
@@ -50,7 +50,7 @@ test('une ville hors d’Île-de-France n’est pas remplacée par une rue ou un
 
 test('« Roissy » et « CDG » trouvent les gares de l’aéroport, sans choisir à la place de l’utilisateur', () => {
   const g = (nom, ...lignes) => ({ nom, lignes }), brie = g('Roissy-en-Brie', ['E', 2]), un = g('Aéroport CDG 1 (Terminal 3) - RER', ['B', 2]), deux = g('Aéroport Charles de Gaulle 2 (Terminal 2)', ['B', 2]), etoile = g('Charles de Gaulle - Étoile', ['A', 2]), L = [brie, etoile, deux, un]
-  assert.deepEqual(chercherGares(L, 'Roissy'), [brie, un, deux]); assert.deepEqual(chercherGares(L, 'Roissy Charles de Gaulle'), [un, deux]); assert.deepEqual(chercherGares(L, 'cdg'), [un, deux])
+  assert.deepEqual(chercherGares(L, 'Roissy'), [un, deux, brie]); assert.deepEqual(chercherGares(L, 'Roissy Charles de Gaulle'), [un, deux]); assert.deepEqual(chercherGares(L, 'cdg'), [un, deux])
   assert.equal(premierSur([brie, un, deux], 'Roissy'), undefined)
   assert.equal(evident([etoile, deux, { nom: 'Charles de Gaulle, 94320 Thiais' }], 'charles de gaulle'), undefined)
 })
@@ -101,4 +101,16 @@ test('une voie d’un autre type n’est jamais prise à la place de celle deman
 test('lignes d’une gare : chaque mode, sans les bus s’il y a mieux', () => {
   assert.equal(desservie([['A', 2], ['D', 2], ['R', 2], ['TER', 2], ['1', 1], ['14', 1], ['24', 3]]), 'train A, D, R, TER · métro 1, 14')
   assert.equal(desservie([['24', 3]]), 'bus 24')
+})
+
+test('la ville nommée passe avant l’arrêt d’une autre ville qui porte son nom, Paris avant une rue au nom plus exact', () => {
+  const g = (nom, commune, ...lignes) => ({ nom, commune, lignes, la: 48.8, lo: 2.14 }), c = { nom: 'Montreuil, 93100 Montreuil', la: 48.86, lo: 2.44, genre: 'commune' }, x = (nom, la) => ({ nom, la, lo: 2.3, genre: 'adresse' })
+  const versailles = g('Montreuil', 'Versailles', ['L', 2]), mairie = g('Mairie de Montreuil', 'Montreuil', ['9', 1]), G = [versailles, mairie]
+  assert.deepEqual(chercherGares(G, 'Montreuil'), [mairie, versailles])
+  const L = reunir(chercherGares(G, 'Montreuil'), [c, { nom: 'Montreuil, 93100', la: 48.88, lo: 2.46, genre: 'lieu' }], 'Montreuil')
+  assert.deepEqual(L, [c, mairie, versailles])
+  assert.equal(premierSur(L, 'Montreuil'), c); assert.notEqual(evident(G, 'Montreuil'), versailles)
+  assert.equal(evident([versailles, mairie], 'Montreuil, Versailles'), versailles)
+  const mennecy = x('12 Rue de la Boétie, 91540 Mennecy', 48.5), paris = x('12 Rue La Boëtie, 75008 Paris', 48.87), R = reunir([], [mennecy, paris], '12 rue de la Boétie')
+  assert.deepEqual(R, [paris, mennecy]); assert.equal(premierSur(R, '12 rue de la Boétie'), paris); assert.equal(evident(R, '12 rue de la Boétie'), undefined)
 })

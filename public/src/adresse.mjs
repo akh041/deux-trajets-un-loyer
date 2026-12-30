@@ -10,17 +10,20 @@ async function geocoder(texte, signal) {
   const r = await fetch(GEOCODEUR + encodeURIComponent(texte.replace(/[<>"`={}]+/g, ' ')), { signal })
   if (r.status === 400) return [] // texte que l'IGN refuse : rien à trouver, le service marche
   if (!r.ok) throw new Error(r.status)
-  return (await r.json()).results.filter(x => /^(75|77|78|91|92|93|94|95)/.test(x.zipcode ?? '')).map(x => ({ nom: x.fulltext, la: x.y, lo: x.x, genre: x.country === 'PositionOfInterest' ? 'lieu' : 'adresse' }))
+  return (await r.json()).results.filter(x => /^(75|77|78|91|92|93|94|95)/.test(x.zipcode ?? '')).map(x => ({ nom: x.fulltext, la: x.y, lo: x.x, genre: x.country === 'PositionOfInterest' ? 'lieu' : x.kind === 'municipality' ? 'commune' : 'adresse' }))
 }
 /** « CHU Bicêtre » : l'IGN n'a que « Hôpital Bicêtre ». */
 export const developper = texte => texte.replace(/^\s*(chu|chru?)\b/i, 'Hôpital')
 const rang = x => { const d = x.nom.match(/\b(\d\d)\d{3}\b/)?.[1]; return d === '75' ? 0 : /^9[234]$/.test(d) ? 1 : 2 }
 /** Le nom à écrire : une gare porte sa commune, comme une adresse de l'IGN ; « République » seul ne dirait pas laquelle. */
-export const complet = c => c.commune ? `${c.nom}, ${c.commune}` : c.nom
+export const complet = c => c.commune && c.commune !== c.nom ? `${c.nom}, ${c.commune}` : c.nom
 /** Le texte reprend-il le nom entier de la gare, puis tout ou partie de sa commune ? « Lyon Paris » ne suffit pas : ce peut être une rue. */
 const redit = (g, texte) => !!g.commune && simple(texte).startsWith(simple(g.nom)) && simple(complet(g)).startsWith(simple(texte))
 /** Le nom, avec ou sans sa commune, est exactement le texte. */
 const nomme = (nom, texte) => [nom, nom.split(',')[0]].some(n => simple(n) === simple(texte))
+/** Le nom est-il le texte, aux petits mots près ? « 12 rue de la Boétie » est au 12, rue La Boétie. */
+const plein = t => simple(t).split(' ').filter(m => !/^(de|du|des|d|la|le|les|l)$/.test(m)).join(' ')
+const pareil = (nom, texte) => [nom, nom.split(',')[0]].some(n => plein(n) === plein(texte))
 /** Écarte les lieux dont le nom n'a aucun mot du texte (« Pont, Guyancourt » pour « technocentre Guyancourt ») et ceux qui répètent une gare déjà proposée ou un autre résultat. Les noms exacts passent devant, Paris puis la petite couronne d'abord ; ensuite ceux qui reprennent le plus de mots du texte. */
 export function trier(trouves, locales, texte) {
   const mots = simple(texte).split(' ').filter(m => m.length > 2), gardes = []
@@ -30,11 +33,12 @@ export function trier(trouves, locales, texte) {
     if (x.genre === 'lieu' && mots.length && !mots.some(m => nom.includes(m))) continue
     if (x.genre === 'lieu' && locales.some(g => simple(g.nom) === nom && pres(g, x)) || gardes.some(g => simple(g.nom.split(',')[0]) === nom && pres(g, x))) continue
     if (x.genre === 'lieu' && gardes.some(g => g.nom === x.nom)) continue // rien ne les distinguerait dans la liste
+    if (x.genre === 'lieu' && gardes.some(g => g.genre === 'commune' && simple(g.nom.split(',')[0]) === nom && g.nom.match(/\d{5}/)?.[0] === x.nom.match(/\d{5}/)?.[0])) continue // la commune, une seconde fois
     gardes.push(x)
   }
   const communs = nom => { const M = simple(nom).split(' '); return mots.filter(m => M.some(n => n.startsWith(m))).length }
   const reprend = new Map(gardes.map(x => [x, communs(x.nom) * 10 + communs(x.nom.split(',')[0])]))
-  const exacts = gardes.filter(x => nomme(x.nom, texte)).sort((p, q) => rang(p) - rang(q))
+  const commune = x => x.genre === 'commune', exacts = gardes.filter(x => pareil(x.nom, texte)).sort((p, q) => commune(q) - commune(p) || rang(p) - rang(q))
   return [...exacts, ...gardes.filter(x => !exacts.includes(x)).sort((p, q) => reprend.get(q) - reprend.get(p))]
 }
 
@@ -73,19 +77,23 @@ const sansArticle = t => sansGare(t).replace(/^((la|le|les|l|saint|sainte) )+/, 
 export function sur(c, texte) {
   if (autreVoie(c.nom, texte)) return false
   const court = sansGare(texte), mots = court.split(' ').filter(m => m.length > 2 && !ABREGES.has(m))
-  if (nomme(complet(c), texte) || nomme(c.nom, court)) return true
+  if (nomme(complet(c), texte) || nomme(c.nom, court) || c.genre === 'adresse' && pareil(c.nom, texte)) return true
   if (!mots.length || !proche(c.lignes ? alias(c.nom) : c.nom, court)) return false
   return mots.length > 1 || (c.lignes ? sansArticle(c.nom).startsWith(sansArticle(court)) : sansArticle(c.nom.split(',')[0]) === sansArticle(court))
 }
 /** Le résultat à présélectionner, que la touche Entrée prendra ; undefined s'il faut choisir. « Roissy » peut être Roissy-en-Brie ou l'aéroport. */
 export function premierSur(choix, texte) {
-  const c = evident(choix, texte) ?? choix.find(c => sur(c, texte)), court = sansArticle(texte)
+  const c = evident(choix, texte) ?? choix.find(c => sur(c, texte) && !(c.lignes && ailleurs(c, choix, texte))), court = sansArticle(texte)
   return c?.lignes && !court.includes(' ') && sansArticle(c.nom).startsWith(court + ' ') && choix.some(x => x !== c && x.lignes && proche(alias(x.nom), court)) ? undefined : c
 }
+/** La gare a le nom d'une ville où elle n'est pas : « Montreuil » est aussi un arrêt de Versailles. */
+const ailleurs = (g, choix, texte) => { const t = sansGare(texte), a = c => simple(c.commune ?? (c.genre === 'commune' ? c.nom.split(',')[0] : '')) === t; return !!g.commune && !a(g) && choix.some(a) }
 /** Le seul résultat que le texte peut désigner, à prendre sans demander ; undefined s'il y en a plusieurs (« 22 avenue Montaigne » existe dans huit communes) ou aucun. */
 export function evident(choix, texte) {
   const seul = L => L.length === 1 ? L[0] : undefined
-  const gares = choix.filter(c => c.lignes && (nomme(complet(c), texte) || nomme(c.nom, sansGare(texte)))), exacts = choix.filter(c => nomme(complet(c), texte))
+  const dit = c => simple(complet(c)) === simple(texte) || (nomme(c.nom, texte) || !!c.lignes && nomme(c.nom, sansGare(texte))) && !(c.lignes && ailleurs(c, choix, texte))
+  const gares = choix.filter(c => c.lignes && dit(c)), ville = choix.find(c => c.genre === 'commune' && nomme(c.nom, sansGare(texte))), exacts = choix.filter(c => dit(c) || c.genre === 'adresse' && pareil(c.nom, texte))
+  if (!gares.length && ville) return ville
   if (!gares.length && choix.some(c => c.lignes && simple(c.nom).startsWith(simple(texte)))) return // « Charles de Gaulle » : l'Étoile, ou un lieu de ce nom à Thiais ?
   return seul(gares.length ? gares : exacts.length ? exacts : choix.filter(c => proche(c.nom, texte)).length > 1 ? [] : choix.filter(c => sur(c, texte)))
 }
@@ -95,9 +103,26 @@ const alias = nom => simple(nom).replace(/^aeroport (cdg|charles de gaulle)/, 'a
 export function chercherGares(gares, texte) {
   const t = simple(texte), court = sansGare(t), textes = court.length > 1 && court !== t ? [t, court] : [t]
   const train = g => textes.length > 1 && g.lignes.some(l => l[1] === 2), contient = g => textes.some(x => (' ' + simple(g.nom)).includes(' ' + x)), exact = g => textes.includes(simple(g.nom)), debut = g => textes.some(x => simple(g.nom).startsWith(x))
+  const chez = g => !!g.commune && textes.includes(simple(g.commune)), usage = g => alias(g.nom) !== simple(g.nom) && proche(alias(g.nom), court) // la ville du texte ; « Roissy », c'est d'abord l'aéroport
   return gares.filter(g => contient(g) || redit(g, texte) || court.length > 2 && proche(alias(g.nom), court))
-    .sort((a, b) => contient(b) - contient(a) || train(b) - train(a) || exact(b) - exact(a) || debut(b) - debut(a) || b.lignes.length - a.lignes.length || a.nom.length - b.nom.length).slice(0, 3)
+    .sort((a, b) => (court.length > 2 && usage(b)) - (court.length > 2 && usage(a)) || contient(b) - contient(a) || chez(b) - chez(a) || train(b) - train(a) || exact(b) - exact(a) || debut(b) - debut(a) || b.lignes.length - a.lignes.length || a.nom.length - b.nom.length).slice(0, 3)
 }
+
+/** Les huit propositions pour un texte : gares du réseau, puis IGN ; la commune que le texte nomme passe devant ses gares, sauf si l'une porte son nom. */
+export function reunir(locales, trouves, texte) {
+  const L = trier(trouves, locales, texte), k = L.findIndex(x => x.genre === 'commune' && nomme(x.nom, sansGare(texte)))
+  return (k < 0 || locales.some(g => nomme(g.nom, sansGare(texte)) && !ailleurs(g, [L[k]], texte)) ? [...locales, ...L] : [L[k], ...locales, ...L.toSpliced(k, 1)]).slice(0, 8)
+}
+/** Les propositions, l'IGN interrogé. */
+export async function proposer(gares, texte, signal) {
+  const L = await geocoder(texte, signal), rues = L.filter(x => x.genre === 'adresse' && pareil(x.nom, texte))
+  // une rue présente dans plus de communes que l'IGN n'en rend : « 5 rue de la Paix » oublierait celle de Paris
+  if (rues.length > 5 && rues.every(x => rang(x))) L.push(...(await geocoder(texte + ' Paris', signal)).filter(x => !rang(x) && pareil(x.nom, texte)))
+  return reunir(locales(gares, texte), L, texte)
+}
+const locales = (gares, texte) => chercherGares(gares, texte).map(g => ({ ...g, genre: desservie(g.lignes) }))
+/** Une proposition sur deux lignes : le nom, puis la commune et ce que c'est. */
+const lignes = c => { const [nom, ...reste] = c.nom.split(', '); return c.lignes ? [c.nom, [c.commune, c.genre].filter(Boolean).join(' · ')] : [nom, c.genre === 'commune' ? `${reste.join(', ').slice(0, 5)} · commune` : reste.join(', ')] }
 
 /** Le texte porte un numéro que le résultat choisi n'a pas : l'IGN ne le connaît pas, le calcul part de la rue. Rend ce numéro. */
 export const numeroPerdu = (c, texte) => { const n = c.genre === 'adresse' && texte.match(/^\s*(\d{1,4})(?!\d)/)?.[1]; const mots = simple(c.nom).split(' '); return n && !mots[0].startsWith(n) && !mots.includes(n) ? n : null }
@@ -127,7 +152,7 @@ export function brancher(champ, liste, gares, choisir) {
     liste.querySelectorAll('[role=option]').forEach((e, j) => { e.setAttribute('aria-selected', j === k); if (j === k) { champ.setAttribute('aria-activedescendant', e.id); e.scrollIntoView({ block: 'nearest' }) } })
   }
   const montrer = () => {
-    liste.replaceChildren(...choix.map((c, k) => h('li', { role: 'option', id: `${liste.id}-${k}`, 'aria-selected': 'false', onpointerdown: e => { e.preventDefault(); prendre(c) } }, h('span', {}, complet(c)), h('small', {}, c.genre))))
+    liste.replaceChildren(...choix.map((c, k) => h('li', { role: 'option', id: `${liste.id}-${k}`, 'aria-selected': 'false', onpointerdown: e => { e.preventDefault(); prendre(c) } }, ...lignes(c).map((t, i) => h(i ? 'small' : 'span', {}, t)))))
     if (!choix.length) liste.append(h('li', { class: 'vide' }, enCours ? 'Recherche…' : enPanne ? 'Le service d’adresses ne répond pas. Essayez le nom d’une gare ou d’une station.' : `Aucun lieu trouvé en Île-de-France.${valide ? ` La recherche garde « ${valide} ».` : ''}`))
     else if (enPanne) liste.append(h('li', { class: 'vide' }, 'Service d’adresses indisponible : gares et stations seulement.'))
     liste.hidden = false; champ.setAttribute('aria-expanded', 'true')
@@ -148,13 +173,11 @@ export function brancher(champ, liste, gares, choisir) {
     annuler(); clearTimeout(retard); designe = false
     const texte = developper(champ.value.trim()), t = simple(texte)
     if (t.length < 2) { choix = []; return fermer() }
-    const locales = chercherGares(gares(), texte)
-      .map(g => ({ ...g, genre: desservie(g.lignes) }))
-    choix = locales; enPanne = false; enCours = texte.length > 2; montrer()
+    choix = locales(gares(), texte); enPanne = false; enCours = texte.length > 2; montrer()
     if (!enCours) return
     attente = setTimeout(async () => {
       const r = requete = new AbortController(), limite = setTimeout(() => r.abort('lent'), 6000)
-      try { const trouves = await geocoder(texte, r.signal); if (requete === r) choix = [...locales, ...trier(trouves, locales, texte)].slice(0, 8) } catch { enPanne = requete === r }
+      try { const L = await proposer(gares(), texte, r.signal); if (requete === r) choix = L } catch { enPanne = requete === r }
       clearTimeout(limite)
       if (requete !== r) return
       const vise = choix[actif], presse = conclure; enCours = conclure = false

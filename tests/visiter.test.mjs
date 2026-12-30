@@ -55,7 +55,7 @@ test('lieu à visiter d’abord : au moins 200 recherches réelles, face à tous
       const possibles = c.lieux.map(i => ({ a: T[x][i], b: T[y][i], l: mois[i], i })), cout = Math.min(...possibles.map(p => reunis(p, prix))); n++
       assert.ok(Math.abs(reunis(c.visite.premier, prix) - cout) < 1e-6)
       seuils += verifier(c.front.map(p => ({ ...p, nom: nom(p) })), c.visite, prix, nom)
-      const P = c.propositions, vues = new Set(P.flatMap(p => [p.i, ...(p.jumeaux ?? []).map(q => q.i)])); assert.ok(P.some(p => p.i === c.visite.premier.i)); if (c.visite.second) assert.ok(vues.has(c.visite.second.i)); assert.ok(P.length <= 15)
+      const P = c.propositions, vues = new Set(P.flatMap(p => [p.i, ...(p.jumeaux ?? []).map(q => q.i)])); assert.ok(P.some(p => p.i === c.visite.premier.i)); if (c.visite.second) assert.ok(vues.has(c.visite.second.i))
       // la fiche du premier lieu ne montre rien de mieux que lui, à ces valeurs
       const p = P.find(p => p.i === c.visite.premier.i); for (const m of [p.aubaine, p.moinsCher, p.minuteA, p.minuteB, p.minuteTotal]) if (m) { fiches++; assert.ok(reunis(m.vers, prix) >= cout - 1e-6) }
     }

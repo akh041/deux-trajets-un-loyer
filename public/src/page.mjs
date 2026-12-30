@@ -3,21 +3,24 @@ import { h, remplir, remplirCurseur } from './dom.mjs'
 import { brancher } from './adresse.mjs'
 import * as carnet from './carnet.mjs'
 import { ECHELLES, cle, ecrire, limite, lire, neuve } from './lien.mjs'
-import { cartes } from './classement.mjs'
-import { credits, dessin, photo } from './photos.mjs'
-import { demander, preparerSoir, pret, prevenir, suivi } from './moteur.mjs'
+import { cartes, ordre } from './classement.mjs'
+import { credits, dessin, legende, photo } from './photos.mjs'
+import { demander, preparerSoir, pret, prevenir, situer, suivi } from './moteur.mjs'
 import { dessiner, duree, echelle, tracer } from './trace.mjs'
 
 const $ = id => document.getElementById(id), ecran = nom => { document.documentElement.dataset.ecran = nom }
 const nombre = new Intl.NumberFormat('fr-FR'), euros = v => `${nombre.format(v).replace(/\s/g, '\u00a0')}\u00a0€` // l'espace fine des milliers manque à la police
-const court = l => l.nom.split(',')[0]
+const court = l => l.nom.split(',')[0].replaceAll(' - ', '\u00a0- ') // « Massy - Palaiseau » se coupe après le tiret
+const meme = ({ a, b }) => a.la === b.la && a.lo === b.lo
+/** Le nom court des deux lieux de travail. Le même pour les deux ne dirait plus rien ; deux homonymes gardent leur adresse entière. */
+const nomsDe = ({ a, b }) => meme({ a, b }) ? ['pour l’un', 'pour l’autre'] : court(a) === court(b) ? [a.nom, b.nom] : [court(a), court(b)]
 
 // --- État : ce que dit le lien ; à l'accueil, la dernière recherche faite sur cet appareil
 const coffre = () => localStorage // le nom seul de `localStorage` peut lever une erreur
 const gardee = () => { const g = carnet.lire(coffre), E = g && lire(g.lien); return E?.a && E.b ? { ...E, i: null, ecran: null } : null }
 let E, resultat = null, donnees = null, tour = 0
 const aller = (change, remplacer = false) => { const t = '#' + ecrire({ ...E, ...change }); if (t === location.hash) return afficher(); remplacer ? location.replace(t) : location.hash = t }
-pret.then(d => { donnees = d })
+pret.then(d => { donnees = d; situer(d.gares).catch(() => {}) })
 
 /** Le moteur ne connaît que la dernière recherche faite, de clé `connue`. */
 let connue = null
@@ -75,12 +78,10 @@ async function ouvrirMur() {
   try {
     const r = await calculer({ ...saisie, budget: TOUT }), fiches = await credits; if (moi !== tour) return
     // pour chaque commune, le loyer le plus bas parmi les lieux à portée
-    const par = new Map(), { a, b } = r.pire ?? r, [ma, mb] = ['maxA', 'maxB'].map(c => Math.min(limite(saisie, c), 65534))
-    r.loyer.forEach((l, k) => { if (a[k] > ma || b[k] > mb || r.rares?.[k]) return; const c = donnees.commune[k], v = par.get(c); if (!v || l < v.loyer) par.set(c, { code: donnees.codes[c], nom: donnees.communes[c], loyer: l }) })
-    large = { L: [...par.values()].sort((x, y) => x.loyer - y.loyer), joignables: r.joignables }
+    large = { L: communes({ ...saisie, budget: TOUT }, r, 'moins'), joignables: r.joignables }
     const avec = large.L.filter(c => fiches[c.code] && c.loyer <= TOUT), n = Math.min(6, avec.length)
     mur = Array.from({ length: n }, (_, k) => avec[Math.round(k * (avec.length - 1) / Math.max(1, n - 1))])
-    remplir($('mur'), mur.map(c => c.e = h('div', {}, photo(c.code, '(max-width:899px) 130px, 360px', true), h('p', {}, h('span', { class: 'nom' }, c.nom), h('b', {}, euros(c.loyer))))))
+    remplir($('mur'), mur.map(c => c.e = h('div', {}, photo(c.code, '(max-width:899px) 130px, 360px', true), h('p', {}, h('span', { class: 'nom' }, c.commune), h('b', {}, euros(c.loyer))))))
     regler()
   } catch (e) { if (moi === tour) { console.warn(e); $('compte').textContent = PANNE } }
 }
@@ -96,6 +97,7 @@ function compter() {
   $('compte').textContent = !large ? 'Calcul de vos trajets…'
     : n ? `${n} ${n > 1 ? 'endroits' : 'endroit'} ${une ? 'à moins d’une heure de vos deux boulots' : n > 1 ? 'possibles' : 'possible'}`
     : large.L.length ? `Rien à ce prix, il faut compter ${euros(large.L[0].loyer)} au moins` : 'Aucun endroit n’est assez près de vos deux boulots'
+  $('combien').querySelector('.bouton').textContent = large && !n ? 'Voir comment faire' : 'Voir les endroits'
 }
 $('curseur').addEventListener('input', () => { saisie.budget = +$('curseur').value; regler() })
 $('pieces').addEventListener('change', e => { saisie.surface = +e.target.value; ouvrirMur() })
@@ -107,7 +109,7 @@ function garder(F, retirees) { const annonces = carnet.joindre(F, gardee(), reti
 
 // --- Liste, et sa carte : à côté sur ordinateur, à sa place sur téléphone
 const ordi = matchMedia('(min-width:900px)'), calme = matchMedia('(prefers-reduced-motion:reduce)'), surListe = () => ['liste', 'carte'].includes(document.documentElement.dataset.ecran)
-const SENS = { moins: 'Du loyer le plus bas au plus haut.', equilibre: 'Plus cher seulement si c’est bien plus près.', pres: 'Des trajets les plus courts aux plus longs.' }
+const SENS = { moins: 'Du loyer le plus bas au plus haut.', equilibre: 'Le loyer et les deux trajets, sans trop d’écart entre vous.', pres: 'Des trajets les plus courts aux plus longs.' }
 const PANNE = 'Les horaires et les loyers ne se chargent pas. Vérifiez votre connexion, puis rechargez la page.'
 for (const b of document.querySelectorAll('[data-tri]')) b.addEventListener('click', () => aller({ tri: b.dataset.tri }, true))
 const lien = (change, texte) => h('a', { href: '#' + ecrire({ ...E, i: null, ecran: null, ...change }) }, texte)
@@ -134,30 +136,48 @@ async function liste() {
     return glisser(revient && enListe ? li : null, () => { ecran(ou); if (enListe) scrollTo(0, hauteur); if (revient) li?.querySelector('a').focus({ preventScroll: true }); montrerPlan() })
   }
   const change = !surListe(); montree = null; ecran(ou); if (change) scrollTo(0, 0)
-  remplir($('resume'), h('span', {}, lien({ ecran: 'ou' }, E.a.la === E.b.la && E.a.lo === E.b.lo ? court(E.a) : [court(E.a), ' et ', court(E.b)].join(''))), h('span', {}, 'Loyers estimés pour ', lien({ ecran: 'budget' }, `${E.surface}\u00a0m²${E.budget === TOUT ? '' : `,\u00a0${euros(E.budget)}\u00a0au\u00a0plus`}`)))
+  remplir($('resume'), h('span', {}, lien({ ecran: 'ou' }, meme(E) ? court(E.a) : nomsDe(E).join(' et '))), h('span', {}, 'Loyers estimés pour ', lien({ ecran: 'budget' }, `${E.surface}\u00a0m²${E.budget === TOUT ? '' : `,\u00a0${euros(E.budget)}\u00a0au\u00a0plus`}`)))
   for (const b of document.querySelectorAll('[data-tri]')) b.setAttribute('aria-pressed', b.dataset.tri === E.tri)
   $('sens').textContent = SENS[E.tri]
   $('liste').classList.add('vide'); const deja = resultat?.cle === cle(E) ? resultat : null
   if (!deja) { resultat = null; remplir($('cartes'), [0, 1, 2].map(() => h('li', { class: 'attente' }))); direAttente() }
   try {
     const r = deja ?? { ...await calculer(E), cle: cle(E) }, fiches = await credits; if (moi !== tour) return
-    resultat = r; remplir($('etat')); if (!r.propositions.length) { remplir($('cartes')); return rien(r) }
-    const C = cartes(r.propositions, moment.tri), max = echelle(C.flatMap(p => [p.a, p.b])), noms = [court(E.a), court(E.b)]
+    resultat = r; remplir($('etat')); remplir($('suite')); if (!r.propositions.length) { remplir($('cartes')); vue = { C: [], T: new Map(), buts: [E.a, E.b], fiches, noms: nomsDe(E) }; montrerPlan(); return rien(r) }
+    const toutes = cartes(r.propositions, moment.tri), C = toutes.length > PREMIERS + 3 && deplie !== r.cle ? toutes.slice(0, PREMIERS) : toutes, max = echelle(toutes.flatMap(p => [p.a, p.b])), noms = nomsDe(E)
     const montrer = () => remplir($('cartes'), C.map((p, k) => carte(p, noms, fiches, k)))
     if (deja && !change && document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
       $('cartes').classList.add('trie'); const v = document.startViewTransition(montrer); v.finished.finally(() => $('cartes').classList.remove('trie')); await v.updateCallbackDone
     } else montrer()
-    montree = moi_; $('liste').classList.remove('vide')
+    montree = moi_; $('liste').classList.remove('vide'); suite(r, toutes, C.length)
     performance.mark('resultat'); document.documentElement.dataset.duree = r.duree.toFixed(0)
     const T = await r.trajets; if (moi !== tour) return
     C.forEach((p, k) => $('cartes').children[k].querySelectorAll('.bras').forEach((e, j) => dessiner(e, T.get(p.i)[j], j ? p.b : p.a, max)))
     performance.mark('traces'); vue = { C, T, buts: [E.a, E.b], fiches, noms }; montrerPlan(); import('./lieu.mjs'); import('./reglages.mjs')
   } catch (e) { if (moi === tour) { console.warn(e); remplir($('cartes')); remplir($('etat'), h('p', { class: 'grand' }, PANNE)) } }
 }
+const PREMIERS = 12 // cartes montrées d'abord
+let deplie = null // la recherche dont on a demandé toutes les cartes
+/** Sous les cartes : les autres communes que rien ne bat, puis celles qu'un lieu de la liste bat ou égale partout. Rien n'est caché sans le dire. */
+function suite(r, toutes, n) {
+  const reste = toutes.length - n, vues = new Set(toutes.map(p => p.code)), L = communes(E, r, E.tri).filter(p => !vues.has(p.code)), s = L.length > 1 ? 's' : ''
+  remplir($('suite'), reste > 0 && h('button', { type: 'button', class: 'bouton', onclick: () => { deplie = r.cle; montree = null; liste().then(() => $('cartes').children[n]?.querySelector('a').focus({ preventScroll: true })) } }, `Voir ${reste} autres endroits`),
+    !reste && L.length > 0 && h('details', { class: 'plus' }, h('summary', {}, `${L.length} autre${s} endroit${s}, plus cher${s} ou plus loin`),
+      h('ul', {}, L.map(p => h('li', {}, h('a', { href: '#' + ecrire({ ...E, i: p.i }) }, h('b', {}, p.commune), h('span', {}, `${euros(p.loyer)}, ${duree(p.a)} et ${duree(p.b)}`)))))))
+}
+/** Les communes où un lieu tient dans les limites de `E` : le meilleur de chacune selon `tri`, dans cet ordre. Celles où presque rien ne se loue ne comptent pas. */
+function communes(E, r, tri) {
+  const par = new Map(), pire = r.pire ?? r, [ma, mb] = ['maxA', 'maxB'].map(c => Math.min(limite(E, c), 65534)), budget = limite(E, 'budget'), avant = ordre(tri)
+  r.loyer.forEach((loyer, k) => {
+    if (loyer > budget || pire.a[k] > ma || pire.b[k] > mb || r.rares?.[k]) return
+    const c = donnees.commune[k], p = { i: donnees.lieux[k], a: r.a[k], b: r.b[k], loyer }, v = par.get(c); if (!v || avant(p, v) < 0) par.set(c, p)
+  })
+  return [...par].map(([c, p]) => ({ ...p, code: donnees.codes[c], commune: donnees.communes[c] })).sort(avant)
+}
 function direAttente() { if (surListe() && !resultat) remplir($('etat'), h('p', {}, suivi.part < 1 ? `Chargement des horaires, ${Math.round(suivi.part * 100)}\u00a0%` : 'Calcul de vos trajets…')) }
 suivi.change = direAttente
 const carte = (p, noms, fiches, k) => h('li', { 'data-i': p.i, style: `--n:c${p.code}` }, h('a', { class: 'carte', href: '#' + ecrire({ ...E, i: p.i }) },
-  h('div', { class: 'im' }, fiches[p.code] ? photo(p.code, '(max-width:899px) 200px, (min-width:1200px) 760px, 60vw', k < 2) : dessin(p.code, donnees), p.mot && h('span', { class: 'mot' }, p.mot)),
+  h('div', { class: 'im' }, fiches[p.code] ? photo(p.code, '(max-width:899px) 200px, (min-width:1200px) 760px, 60vw', k < 2) : [dessin(p.code, donnees), legende()], p.mot && h('span', { class: 'mot' }, p.mot)),
   h('h2', { class: 'nom' }, p.commune), h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ' par mois'), tracer(p, noms)))
 
 /** Aucun lieu ne tient dans les limites : dire laquelle desserrer, et de combien. */
@@ -167,7 +187,7 @@ function rien(r) {
   const d = r.debloquer, monter = (c, v) => { const { pas, sans } = ECHELLES[c], x = Math.ceil(v / pas) * pas; return x === sans ? x + pas : x }
   const pistes = d.budget ? [[`Monter à ${euros(monter('budget', d.budget))}`, { budget: monter('budget', d.budget) }]] : []
   const long = Math.min(...[d.maxA, d.maxB].filter(Boolean)), e = d.ensemble
-  if (long < Infinity) { const c = d.maxA === long ? 'maxA' : 'maxB', v = monter(c, long); pistes.push([`Accepter un trajet de ${duree(v)}`, { [c]: v }]) }
+  if (long < Infinity) { const c = d.maxA === long ? 'maxA' : 'maxB', v = monter(c, long); pistes.push([`Accepter ${duree(v)} de trajet${meme(E) ? '' : ` vers ${nomsDe(E)[c === 'maxA' ? 0 : 1]}`}`, { [c]: v }]) }
   if (!pistes.length && e) { const c = { budget: Math.max(E.budget, monter('budget', e.budget)), maxA: Math.max(E.maxA, monter('maxA', e.maxA)), maxB: Math.max(E.maxB, monter('maxB', e.maxB)) }; pistes.push([`Essayer ${c.budget > E.budget ? `${euros(c.budget)} et ` : ''}${duree(Math.max(c.maxA, c.maxB))} de trajet`, c]) }
   remplir($('etat'), h('p', { class: 'grand' }, 'Rien ne tient dans ces limites.'), h('div', { class: 'pistes' }, pistes.map(([t, c]) => h('a', { class: 'bouton', href: '#' + ecrire({ ...E, i: null, ...c }) }, t))))
 }
@@ -179,7 +199,7 @@ async function montrerPlan() {
   posee = v; $('plan').classList.remove('panne')
   remplir($('fil'), v.C.map(p => h('li', { 'data-i': p.i }, h('a', { href: '#' + ecrire({ ...E, ecran: 'carte', i: p.i }) }, v.fiches[p.code] ? photo(p.code, '110px') : dessin(p.code, donnees),
     h('div', {}, h('h2', { class: p.commune.length > 14 ? 'nom long' : 'nom' }, p.commune), h('p', {}, h('b', {}, euros(p.loyer)), ' par mois'), [p.a, p.b].map((d, k) => h('p', { class: 'vers' }, h('b', {}, duree(d)), ' ', v.noms[k])))))))
-  $('fil').scrollLeft = 0; suivre(v.C[0].i)
+  $('fil').scrollLeft = 0; if (v.C.length) suivre(v.C[0].i); else suivie = null
   try {
     const { Carte } = await import('./carte.mjs'), c = await (plan ??= Carte.creer($('carte'), { auClic: i => suivre(i, true) })); if (posee !== v) return
     c.poser(v.buts, v.C, v.T); c.cadrer(ordi.matches ? { top: 80, bottom: 60, left: 70, right: 70 } : { top: 70, bottom: 190, left: 45, right: 45 }); c.choisir(suivie)

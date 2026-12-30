@@ -16,6 +16,11 @@ ouvrier.onmessage = ({ data }) => {
 export const demander = (type, d) => new Promise((ok, non) => { attentes.set(++numero, { ok, non }); ouvrier.postMessage({ type, id: numero, ...d }) })
 /** À appeler une fois : les rues autour de ces adresses arrivent avec le reste. */
 export const prevenir = points => ouvrier.postMessage({ type: 'adresses', points })
+let situees = null
+/** Écrit sur chaque gare sa `commune`, au premier besoin : « Montreuil » est aussi un arrêt de Versailles. Un échec n'est pas retenu. */
+export const situer = gares => situees ??= fetch('donnees/communes-gares.json', { priority: 'low' }).then(r => r.json())
+  .then(T => { for (const g of gares) g.commune = T[g.nom]?.find(([, la, lo]) => Math.abs(la - g.la) < .02 && Math.abs(lo - g.lo) < .03)?.[0] })
+  .catch(e => { situees = null; throw e })
 let soir = null
 /** Horaires du soir, chargés au premier besoin ; un échec n'est pas retenu. */
 export const preparerSoir = () => soir ??= demander('soir', {}).catch(e => { soir = null; throw e })

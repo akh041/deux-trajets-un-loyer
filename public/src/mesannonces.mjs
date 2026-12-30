@@ -1,4 +1,5 @@
 // « Mes annonces » : on colle le texte d'une annonce, ou on la remplit à la main ; son loyer et ses deux trajets sont aussitôt jugés. Chargé au premier besoin.
+import { situer } from './moteur.mjs'
 import { h, remplir } from './dom.mjs'
 import { ANNONCES_MAX, AVIS, ETATS, LOCATION, doublon, lireM2, lirePrix, lireUrl, nommerZone, vierge } from './annonces.mjs'
 import { brancher, localiser } from './adresse.mjs'
@@ -23,9 +24,9 @@ const point = ({ la, lo }) => `${la},${lo}`
 // --- Lire le texte collé
 let outils = null
 /** Le lecteur de texte et les noms qu'il doit reconnaître ; un échec n'est pas retenu. */
-const lecteur = () => outils ??= Promise.all([import('./coller.mjs'), fetch('donnees/communes-gares.json').then(r => r.json())]).then(([M, T]) => {
-  const { communes, codes, gares } = C.donnees, commune = g => T[g.nom]?.find(([, la, lo]) => Math.abs(la - g.la) < .02 && Math.abs(lo - g.lo) < .03)?.[0]
-  return { lireAnnonce: M.lireAnnonce, noms: M.preparerNoms(communes.map((nom, k) => ({ code: codes[k], nom })), gares.map(g => ({ ...g, commune: commune(g) }))) }
+const lecteur = () => outils ??= Promise.all([import('./coller.mjs'), situer(C.donnees.gares)]).then(([M]) => {
+  const { communes, codes, gares } = C.donnees
+  return { lireAnnonce: M.lireAnnonce, noms: M.preparerNoms(communes.map((nom, k) => ({ code: codes[k], nom })), gares) }
 }).catch(e => { outils = null; throw e })
 /** La marche que dit l'annonce pour chaque gare, là où elle resserre la recherche ; deux temps pour une même gare : le plus long. */
 function piedDe(gares, deduite, dites) {
@@ -143,7 +144,7 @@ function marche(x) {
   const e = h('p', { class: 'alerte', hidden: true }), dites = !x.ici.zone && numerotee(x.ici.nom) && marches.get(point(x.ici))
   if (dites) C.demander('marches', { ici: x.ici, dites }).then(L => {
     const T = L.map((m, k) => ({ ...m, dite: dites[k] })).filter(m => m.trop); if (!T.length) return
-    remplir(e, T.map(m => `${m.nom} est à ${m.secondes === Infinity ? 'plus de 30\u00a0min' : duree(Math.round(m.secondes / 60))} à pied, pas à ${MARCHE(m.dite)} comme le dit l’annonce.`).join(' ')); e.hidden = false
+    remplir(e, T.map(m => `${/^(gare|aéroport)/i.test(m.nom) ? m.nom : `La station ${m.nom}`} est à ${m.secondes === Infinity ? 'plus de 30\u00a0min' : duree(Math.round(m.secondes / 60))} à pied, pas à ${MARCHE(m.dite)} comme le dit l’annonce.`).join(' ')); e.hidden = false
   }).catch(q => console.warn(q))
   return e
 }
