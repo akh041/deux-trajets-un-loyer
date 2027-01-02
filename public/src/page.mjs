@@ -143,6 +143,7 @@ for (const q of ['a', 'b']) $(q).addEventListener('input', () => { attend = fals
 /** À deux ou en solo : le second champ et les textes suivent (style.css). */
 function choisirQui(v) { seul = v; attend = false; document.documentElement.toggleAttribute('data-seul', v); $('a').enterKeyHint = v ? 'go' : 'next'; for (const r of $('qui').querySelectorAll('input')) r.checked = (r.value === 'solo') === v }
 $('qui').addEventListener('change', e => choisirQui(e.target.value === 'solo'))
+for (const b of document.querySelectorAll('.vers-ou')) b.addEventListener('click', () => { scrollTo({ top: 0, behavior: calme.matches ? 'auto' : 'smooth' }); $('a').focus({ preventScroll: true }) })
 function accueil() {
   ecran('accueil'); choisirQui(E.seul)
   const n = gardes.tous().length, r = $('reprendre'); r.hidden = !n || !E.a || !E.b && !E.seul; r.textContent = `Mes favoris (${n})`; r.href = '#' + ecrire({ ...E, i: null, favoris: [], ecran: 'favoris' })
@@ -513,7 +514,7 @@ async function lieu() {
 
 history.scrollRestoration = 'manual' // la liste garde sa place elle-même, quand on revient d'un lieu
 function afficher() {
-  const vide = location.hash.length < 2, avant = document.documentElement.dataset.ecran, defaut = neuve()
+  const vide = location.hash.length < 2, avant = document.documentElement.dataset.ecran, defaut = neuve(seul)
   if (montree && (avant === 'liste' || surListe() && ordi.matches)) hauteur = scrollY
   if (avant === 'annonces') hautAnnonces = scrollY
   if (avant === 'favoris') hautFavoris = scrollY

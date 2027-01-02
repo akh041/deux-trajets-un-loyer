@@ -22,5 +22,6 @@ for p in matin soir; do echo "PERIODE=$p node outils/acces.mjs assembler"; echo 
 for p in matin soir; do echo "PERIODE=$p node outils/velo.mjs coder"; done | ensemble
 node outils/ebauche.mjs
 python -I outils/retards.py $C/entrees/passages.npz $C $D public/mesures/retards-2025.csv > $C/retards.log; grep -E 'jours|écart maximal' $C/retards.log
+node outils/exemple.mjs
 node outils/derive.mjs $C/avant
 python -I outils/horaire.py dater "$jour" "$courses"

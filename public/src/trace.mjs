@@ -38,10 +38,11 @@ export function pas(t) {
 export const echelle = durees => Math.max(60, Math.ceil(Math.max(0, ...durees) / 15) * 15)
 
 const SVG = 'http://www.w3.org/2000/svg'
+export const MAISON = 'M12 2 1.5 11.500H5V22h5v-6h4v6h5V11.500h3.500z'
 export function maison() {
   const s = document.createElementNS(SVG, 'svg'), p = document.createElementNS(SVG, 'path')
   for (const [k, v] of [['viewBox', '0 0 24 24'], ['width', 17], ['height', 17], ['fill', 'currentColor']]) s.setAttribute(k, v)
-  p.setAttribute('d', 'M12 2 1.5 11.500H5V22h5v-6h4v6h5V11.500h3.500z'); s.append(p); return s
+  p.setAttribute('d', MAISON); s.append(p); return s
 }
 /** Dessine le trajet `t` dans le bras `e` ; `duree` est celle qu'on affiche (une moyenne si le retour compte), et la longueur du trait. */
 export function dessiner(e, t, duree, max) {
