@@ -1,5 +1,5 @@
 // Grands sites de travail et campus que le service d'adresses de l'IGN ignore ou range ailleurs. Positions : © contributeurs OpenStreetMap, communes vérifiées auprès de l'IGN.
-// [nom, commune, latitude, longitude, autres noms]. Un autre nom ne figure ici que s'il désigne ce seul lieu.
+// [nom, commune, latitude, longitude, autres noms, gare]. Un autre nom ne figure ici que s'il désigne ce seul lieu ; `gare` : une gare du réseau, proposée d'ici tant que les horaires ne sont pas chargés.
 import { simple } from './adresse.mjs'
 export const SITES = [
   ['HEC Paris', '78350 Jouy-en-Josas', 48.75855, 2.1668, ['HEC', 'Hautes études commerciales']],
@@ -47,17 +47,19 @@ export const SITES = [
   ['Google France', '75009 Paris', 48.87754, 2.329, ['Google']],
   ['Criteo', '75009 Paris', 48.87917, 2.33196, []],
   ['Doctolib', '92300 Levallois-Perret', 48.90075, 2.28478, []],
+  ['Aéroport Charles de Gaulle 2 (Terminal 2)', '93290 Tremblay-en-France', 49.004, 2.57103, ['Aéroport de Roissy Charles de Gaulle 2', 'CDG 2', 'Roissy Terminal 2'], true],
+  ['Aéroport Charles de Gaulle 1 (Terminal 3)', '93290 Tremblay-en-France', 49.0098, 2.56135, ['Aéroport de Roissy Charles de Gaulle 1', 'CDG 1', 'Roissy Terminal 3'], true],
 ]
 /** Mots trop courants pour désigner un site à eux seuls. */
-const VAGUES = new Set(['ecole', 'hopital', 'institut', 'campus', 'maison', 'de', 'la', 'le', 'les', 'l', 'siege', 'societe', 'normale', 'hautes', 'centre'])
+const VAGUES = new Set(['ecole', 'hopital', 'institut', 'campus', 'maison', 'de', 'la', 'le', 'les', 'l', 'siege', 'societe', 'normale', 'hautes', 'centre', 'aeroport'])
 /** Les sites que le texte désigne, trois au plus : tous ses mots s'y retrouvent, dont le premier mot propre d'un de ses noms. `exact` : c'est l'un de ses noms, seul ou avec sa commune. */
 export function chercherSites(texte) {
   const t = simple(texte), mots = t.split(' '); if (t.length < 3) return []
   const debute = (L, m) => L.some(n => n.startsWith(m))
-  return SITES.flatMap(([nom, commune, la, lo, autres]) => {
+  return SITES.flatMap(([nom, commune, la, lo, autres, gare = false]) => {
     const noms = [nom, ...autres].map(simple), ville = simple(commune).split(' ')
     const exact = noms.some(n => n === t || mots.length > 1 && t.startsWith(n + ' ') && t.slice(n.length + 1).split(' ').every(m => ville.includes(m)))
     const vu = exact || noms.some(n => { const M = n.split(' '), tete = M.find(m => !VAGUES.has(m)); return tete && mots.some(m => m.length > 2 && tete.startsWith(m)) && mots.every(m => debute([...M, ...ville], m)) })
-    return vu ? [{ nom: `${nom.replace(', ', ' ')}, ${commune}`, la, lo, genre: 'lieu', site: true, exact }] : []
+    return vu ? [{ nom: `${nom.replace(', ', ' ')}, ${commune}`, la, lo, genre: 'lieu', site: true, gare, exact }] : []
   }).sort((a, b) => b.exact - a.exact).slice(0, 3)
 }

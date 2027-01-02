@@ -212,7 +212,7 @@ export function page(v, V) {
       <p class="situation">${v.ou}</p>
       ${desservie(v.lignes)}
       <h2>Loyers estimés, charges comprises</h2>
-      ${new Set(departs.map(d => tarifs(d.loyers))).size > 1 ? departs.map((d, k) => `<div class="tarif depuis d${k}">${tarifs(d.loyers)}</div>`).join('\n      ') : tarifs(loyers)}${v.zones.length > 1 ? `\n      <p class="zones">Un 45\u00a0m² selon le quartier\u00a0: ${v.zones.map(z => `<span><b>${euros(z.loyer)}</b> vers ${sur(z.gare)}</span>`).join(', ')}.</p>` : ''}${parisien(nom, 45) ? '\n      <p class="prudence">À Paris, ces loyers sont peut-être trop bas.</p>' : ''}
+      ${new Set(departs.map(d => tarifs(d.loyers))).size > 1 ? departs.map((d, k) => `<div class="tarif depuis d${k}">${tarifs(d.loyers)}</div>`).join('\n      ') : tarifs(loyers)}${v.zones.length > 1 ? `\n      <p class="zones">Un 45\u00a0m² selon le quartier\u00a0: ${v.zones.map(z => `<span><b>${euros(z.loyer)}</b> vers ${sur(z.gare)}</span>`).join(', ')}.</p>` : ''}${parisien(nom, 45) ? '\n      <p class="prudence">À Paris, c’est peut-être plus.</p>' : ''}
       <a class="second" href="${sur(bienici([{ commune: nom, postal: v.postal }], { surface: 45 }))}" target="_blank" rel="noopener noreferrer">Annonces de 45\u00a0m² et plus sur Bien’ici</a>
     </section>
     ${quartiers(v)}

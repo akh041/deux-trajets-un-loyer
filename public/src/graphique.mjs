@@ -92,7 +92,7 @@ export class Graphique {
     const tete = h('div', { class: 'tete' }, h(innerWidth < 900 ? 'h1' : 'h2', {}, g ? `${euros(g.euros)} de plus, ${g.minutes}\u00a0min de moins par\u00a0trajet` : 'Loyer et trajet'), g && h('p', {}, `De ${g.moins.commune} à ${g.pres.commune}`),
       h('p', { class: 'legende' }, h('span', {}, `${M.length}\u00a0meilleur${M.length > 1 ? 's' : ''}`), A.length > 0 && h('span', { class: 'autres' }, `${A.length}\u00a0autre${A.length > 1 ? 's' : ''}`)))
     const zone = this.zone = h('div', { class: 'zone' }); remplir(e, tete, zone)
-    const l = zone.clientWidth, t = zone.clientHeight, G = 66, B = 30, b = bornes(this.P, v.ici), X = x => G + (x - b.x0) / (b.x1 - b.x0) * (l - G - 12), Y = y => t - B - (y - b.y0) / (b.y1 - b.y0) * (t - B - 6)
+    const l = zone.clientWidth, t = zone.clientHeight, G = 66, B = v.seul ? 30 : 50, b = bornes(this.P, v.ici), X = x => G + (x - b.x0) / (b.x1 - b.x0) * (l - G - 12), Y = y => t - B - (y - b.y0) / (b.y1 - b.y0) * (t - B - 6)
     const fond = s('svg', { width: l, height: t, 'aria-hidden': 'true' }), cercle = (p, r, c) => s('circle', { cx: p.px, cy: p.py, r, fill: c, stroke: '#fff', 'stroke-width': 1.5 }), pris = []
     this.points = this.P.map(p => Object.assign(p, { px: X(p.x), py: Y(p.loyer) })); this.cadre = [G - 4, 2, l - 2, t - B - 2]
     if (b.ici) { // moins cher et plus près qu'aujourd'hui : tout ce qui est dans ce coin
@@ -100,7 +100,7 @@ export class Graphique {
     }
     for (const y of graduations(b.y0, b.y1, t - B, 38, [50, 100, 200, 500, 1000])) { fond.append(s('line', { x1: G - 4, x2: l, y1: Y(y), y2: Y(y), stroke: '#dfe6e8' })); if (Y(y) > 8) zone.append(h('span', { class: 'cran y', 'aria-hidden': 'true', style: `top:${Y(y)}px` }, euros(y))) }
     for (const x of graduations(b.x0, b.x1, l - G, 58, [5, 10, 15, 20, 30, 60])) if (X(x) > G + 14 && X(x) < l - 22) zone.append(h('span', { class: 'cran x', 'aria-hidden': 'true', style: `left:${X(x)}px` }, duree(x)))
-    zone.append(h('span', { class: 'cran x nom-axe', 'aria-hidden': 'true' }, 'Trajet'))
+    zone.append(h('span', { class: `cran x nom-axe${v.seul ? '' : ' moyen'}`, 'aria-hidden': 'true' }, v.seul ? 'Trajet' : 'Trajet moyen des deux'))
     for (const p of A) fond.append(cercle(p, 4.5, AUTRE)); for (const p of [...M].reverse()) fond.append(cercle(p, 7, ENCRE))
     this.fort = cercle({ px: -50, py: -50 }, 10, VERT); fond.append(this.fort); zone.prepend(fond)
     const obstacles = this.obstacles = this.points.map(p => ({ x: p.px, y: p.py, ...p.rang === 'autre' ? { r: 4 } : { r: 7, poids: 4 } })), L = []
@@ -130,10 +130,12 @@ export class Graphique {
     for (const a of this.zone.querySelectorAll('.points a')) if (p?.rang === 'meilleur') a.tabIndex = +a.dataset.i === p.i ? 0 : -1
     for (const n of this.noms) n.f.hidden = false
     fort.setAttribute('cx', p?.px ?? -50); fort.setAttribute('cy', p?.py ?? -50); if (!p) return
-    const e = this.dit = h('a', { class: 'dit', href: v.vers(p), tabindex: -1, 'aria-hidden': 'true' }, h('b', {}, p.commune), h('span', {}, `${euros(p.loyer)}, ${v.seul ? duree(p.a) : `${duree(p.a)} et ${duree(p.b)}`}`))
+    const e = this.dit = h('a', { class: 'dit', href: v.vers(p), tabindex: -1, 'aria-hidden': 'true' }, h('b', {}, p.commune), h('span', {}, h('span', {}, euros(p.loyer)), h('span', { class: 'virgule' }, ', '), h('span', {}, v.seul ? duree(p.a) : `${duree(p.a)} et ${duree(p.b)}`)))
     for (const n of this.noms) if (n.p === p) n.f.hidden = true
-    this.zone.append(e); const [r] = placer([{ x: p.px, y: p.py, tenu: true, tailles: [[e.offsetWidth, e.offsetHeight]] }], this.obstacles, this.cadre)
-    if (!r) return e.remove()
+    this.zone.append(e)
+    const tailles = [false, true].map(etroit => { e.classList.toggle('etroit', etroit); return [e.offsetWidth, e.offsetHeight] }), poser = (d, tenu) => placer([{ x: p.px, y: p.py, d, tenu, tailles }], this.obstacles, this.cadre)[0]
+    const r = poser(D) ?? poser(18) ?? poser(27) ?? poser(D, true); if (!r) return e.remove() // un peu plus loin, ou sur trois lignes, plutôt que sur un autre point
+    e.classList.toggle('etroit', r.taille === 1)
     e.style.left = `${r.boite[0]}px`; e.style.top = `${r.boite[1]}px`
     for (const n of this.noms) if (commun(n.b, r.boite) > 0) n.f.hidden = true
   }

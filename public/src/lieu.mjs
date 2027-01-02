@@ -108,7 +108,7 @@ export function page({ E, lieu: p, trajets: T, fiche, autour, change, donnees, r
     if (!vues.some(x => x.isIntersecting)) return; voir.disconnect()
     try {
       const { Carte } = await import('./carte.mjs'); if (fini) return; const c = await Carte.creer(chemin, { fixe: true }); if (fini) return c.fermer()
-      carte = c; c.poser(L, [p], new Map([[p.i, T]])); c.choisir(p.i); c.cadrer({ top: 60, bottom: 34, left: 60, right: 60 }, true)
+      carte = c; c.poser(L, [p], new Map([[p.i, T]])); c.choisir(p.i); c.cadrer({ top: 60, bottom: 52, left: 60, right: 60 }, true)
     } catch (e) { console.warn(e); chemin.remove() }
   }, { rootMargin: '200px' }); voir.observe(chemin)
   return {
@@ -127,10 +127,10 @@ export function page({ E, lieu: p, trajets: T, fiche, autour, change, donnees, r
       })
     },
     contenu: [
-      h('div', { class: 'grande' }, fiche ? bande(p.code, fiche, p.commune) : [dessin(p.code, donnees), legende()], retour),
+      h('div', { class: 'grande' }, fiche ? bande(p.code, fiche, p.commune) : [dessin(p.code, donnees), legende()], retour, h('a', { class: 'enseigne marque', href: '#' }, 'Deux trajets, un loyer')),
       article = h('article', { class: 'corps' }, h('h1', { class: 'nom', tabindex: -1, style: lettres(p.commune) }, p.commune),
         h('div', { class: 'essentiel' }, h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ` par mois, estimé entre ${euros(dizaine(p.bas))} et ${euros(dizaine(p.haut))}`),
-          parisien(p.commune, E.surface) && h('p', { class: 'prudence' }, `À Paris, ce loyer est peut-être trop bas. Par prudence, comptez ${euros(dizaine(p.loyer * PARIS.a))}.`),
+          parisien(p.commune, E.surface) && h('p', { class: 'prudence' }, `À Paris, c’est peut-être plus. Par prudence, comptez ${euros(dizaine(p.loyer * PARIS.a))}.`),
           trop.length > 0 && h('p', { class: 'hors' }, `Au-dessus de ${trop.join(' et de ')}.`), trace, change,
           principal(p, { surface: E.surface, budget, location: E.location }),
           h('div', { class: 'seconds' }, garder, h('button', { type: 'button', class: 'second', onclick: () => envoyer(dire) }, 'Envoyer')), dire,

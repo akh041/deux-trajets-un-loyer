@@ -41,8 +41,8 @@ export function comparer(place, P, suite) {
   const viser = () => place.querySelector('button')?.focus({ preventScroll: true })
   const basculer = () => { if (ouvert()) { addEventListener('popstate', viser, { once: true }); return history.back() } history.pushState({ ...history.state, cote: true }, ''); refaire(); viser() }
   const bouton = h('button', { type: 'button', class: 'second', disabled: !pret, 'aria-expanded': String(ouvert()), onclick: basculer }, ouvert() ? 'Fermer la comparaison' : 'Comparer côte à côte')
-  remplir(place, bouton, ouvert() && pret && h('div', { class: 'tableau', tabindex: 0, role: 'region', 'aria-label': 'Comparaison des favoris' }, h('table', {},
+  remplir(place, bouton, ouvert() && pret && h('div', { class: 'tableau', tabindex: 0, role: 'region', 'aria-label': 'Comparaison des favoris' }, h('table', { style: `--n:${P.length}` },
     h('thead', {}, h('tr', {}, h('td', {}), P.map(p => h('th', { scope: 'col' }, h('a', { href: vers(p) }, vignette(p), h('span', {}, p.commune)))))),
-    h('tbody', {}, lignes(P, E, voisins).map(l => h('tr', {}, h('th', { scope: 'row' }, l.nom), l.cases.map(c => h('td', {}, c.bon ? h('b', {}, c.texte) : c.texte))))))),
+    h('tbody', {}, lignes(P, E, voisins).map(l => h('tr', {}, h('th', { scope: 'row' }, h('span', {}, l.nom)), l.cases.map(c => h('td', {}, c.bon ? h('b', {}, c.texte) : c.texte))))))),
   ouvert() && pret && h('p', { class: 'ailleurs' }, 'En gras, le meilleur de chaque ligne. Commerces et parcs à pied, d’après OpenStreetMap.'))
 }

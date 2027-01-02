@@ -148,6 +148,7 @@ test('grands sites de travail : trouvés sans l’IGN, choisis seulement si le t
   assert.ok(noms('Safran').length > 1); assert.equal(pris('Safran'), undefined)
   const ign = { nom: 'Safran, 92230 Gennevilliers', la: 48.93, lo: 2.29, genre: 'lieu' }
   assert.equal(premierSur([...chercherSites('Safran'), ign], 'Safran'), undefined)
+  for (const t of ['Roissy', 'aéroport de Roissy', 'CDG']) assert.deepEqual(chercherSites(t).filter(s => s.gare).length, 2, t) // avant l'arrivée des horaires, puis les vraies gares les remplacent
   assert.equal(pris('Société Générale'), undefined) // ses tours sont à la Défense
   for (const t of ['Saint-Denis', 'Issy', 'Vélizy', 'Paris', 'école', 'campus', 'hôpital', 'Palaiseau', 'rue de Paris']) assert.deepEqual(noms(t), [], t)
   assert.equal(new Set(SITES.flatMap(([n, , , , a]) => [n, ...a]).map(simple)).size, SITES.reduce((s, x) => s + 1 + x[4].length, 0)) // aucun nom pour deux sites

@@ -20,6 +20,17 @@ export function etiqueter(P, E) {
   return P.map(p => ({ ...p, mot: p.loyer > limite(E, 'budget') ? 'Au-dessus du budget' : p.a > limite(E, 'maxA') || p.b > limite(E, 'maxB') ? 'Trajet trop long' : p === moins ? `Le moins cher des ${n}` : p === pres ? `${inegaux(J) ? 'Le moins de trajet' : 'Le plus près'} des ${n}` : null }))
 }
 
+let plan = null, montres = null // la carte, et ce qu'elle doit montrer
+/** Les favoris sur une carte, avec les trajets du premier ; toucher un loyer amène à sa fiche, et la fiche survolée montre ses trajets. */
+async function situer(P, T, buts) {
+  const e = $('plan-favoris'), moi = montres = {}, fiche = i => $('gardes').querySelector(`li[data-i="${i}"]`); e.hidden = false
+  try {
+    const { Carte } = await import('./carte.mjs'), c = await (plan ??= Carte.creer(e, { doux: true, auClic: i => { e.montrer(i); fiche(i)?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth' }) } })); if (montres !== moi) return
+    e.montrer = i => c.choisir(i); c.poser(buts, P, T); c.cadrer({ top: 60, bottom: 40, left: 60, right: 60 }); c.choisir(P[0].i)
+    $('gardes').onpointerover = x => { const i = x.pointerType === 'mouse' && x.target.closest('li[data-i]')?.dataset.i; if (i) c.choisir(+i) }
+  } catch (x) { console.warn(x); plan = null; if (montres === moi) e.hidden = true }
+}
+
 /**
  * `L` : les favoris à montrer, `recus` : ils viennent d'un lien ; `calculer()` : la recherche, `detailler(i)` : un lieu, `carte(p, k)` : sa carte ;
  * `vignette(p)`, `vers(p)` : sa petite photo et le lien de sa page ; `avis` : le carnet des avis (avis.mjs), null pour une seule personne ; `tenu(code)`, `garderTout()`, `envoyer(P, dire)`, `liens` : { liste, miens }. Rend une fonction à rappeler quand un cœur change.
@@ -38,13 +49,13 @@ export async function montrer({ E, donnees, L, recus, calculer, detailler, carte
       ? [accord, h('p', {}, `On vous a envoyé cette sélection. ${surface}`), demande, dits > 0 && h('button', { type: 'button', class: 'bouton', onclick: () => envoyer(P, dire) }, 'Renvoyer avec votre avis'), dits > 0 && dire, reste ? h('button', { type: 'button', class: dits ? 'second' : 'bouton', onclick: garderTout }, n === 1 ? 'Garder cet endroit' : reste < n ? 'Garder aussi les autres' : `Garder ces ${n} endroits`) : h('p', {}, h('b', {}, 'Tout est dans vos favoris. '), h('a', { href: liens.miens }, 'Les voir')), h('p', { class: 'ailleurs' }, h('a', { href: liens.liste }, 'Voir d’autres endroits'))]
       : [accord, h('p', {}, surface), demande, reste === n ? h('p', {}, 'Vous avez tout retiré. Touchez un cœur pour remettre un endroit.') : h('button', { type: 'button', class: 'bouton', onclick: () => envoyer(P.filter(p => tenu(p.code)), dire) }, n - reste === 1 ? 'Envoyer cet endroit' : `Envoyer ces ${n - reste} endroits`), dire, reste < n && h('p', { class: 'ailleurs' }, `Le lien contient aussi ${E.seul ? 'votre lieu de travail' : 'vos lieux de travail'}${dits ? ' et votre avis' : ''}.`)])
   }
-  comparatif(); entete(); if (!F.length) { remplir(place); return entete }
+  comparatif(); entete(); if (!F.length) { remplir(place); $('plan-favoris').hidden = true; return entete }; $('plan-favoris').hidden = false
   if (!place.children.length) remplir(place, F.map(() => h('li', { class: 'attente' })))
   await calculer(); const D = []; for (const f of F) { const d = await detailler(f.i); if (!actuel()) return entete; D.push(d) }
   P = etiqueter(D.map(d => d.lieu).sort(ordre(E.tri, E.seul, joursDe(E))), E); if (avis) P = parAvis(P, avis.de)
   const T = new Map(D.map(d => [d.lieu.i, d.trajets])), max = echelle(P.flatMap(p => [p.a, p.b]).filter(v => v < Infinity))
   remplir(place, P.map(carte)); [...place.children].forEach((li, k) => li.querySelectorAll('.bras').forEach((e, j) => dessiner(e, T.get(P[k].i)[j], j ? P[k].b : P[k].a, max)))
   if (avis) [...place.children].forEach((li, k) => li.append(donner(P[k], avis.de, (code, a) => { avis.noter(code, a); entete() })))
-  pret = true; entete(); comparatif(); quotidien().then(q => { if (actuel()) { voisins = q; comparatif() } })
+  pret = true; entete(); comparatif(); situer(P, T, [E.a, E.b].filter(Boolean)); quotidien().then(q => { if (actuel()) { voisins = q; comparatif() } })
   return () => { entete(); comparatif() }
 }

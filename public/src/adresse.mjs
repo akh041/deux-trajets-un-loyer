@@ -151,7 +151,7 @@ export async function proposer(gares, texte, signal) {
   return reunir(locales(gares, texte), L, texte)
 }
 /** Ce que la page connaît sans l'IGN : gares et grands sites de travail, celui que le texte nomme en tête. */
-const locales = (gares, texte) => { const S = chercherSites(texte), G = chercherGares(gares, texte).map(g => ({ ...g, genre: desservie(g.lignes) })); return [...S.filter(s => s.exact), ...G, ...S.filter(s => !s.exact)] }
+const locales = (gares, texte) => { const S = chercherSites(texte).filter(s => !s.gare || !gares.length), G = chercherGares(gares, texte).map(g => ({ ...g, genre: desservie(g.lignes) })); return [...S.filter(s => s.exact), ...G, ...S.filter(s => !s.exact)] }
 /** Une proposition sur deux lignes : le nom, puis la commune et ce que c'est. */
 const lignes = c => { const [nom, ...reste] = c.nom.split(', '); return c.lignes ? [c.nom, [c.commune, c.genre].filter(Boolean).join(' · ')] : [nom, c.genre === 'commune' ? `${reste.join(', ').slice(0, 5)} · commune` : reste.join(', ')] }
 
