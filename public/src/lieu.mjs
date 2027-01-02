@@ -128,7 +128,7 @@ export function page({ E, lieu: p, trajets: T, fiche, autour, donnees, retour, g
         h('div', { class: 'essentiel' }, h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ` par mois, estimé entre ${euros(dizaine(p.bas))} et ${euros(dizaine(p.haut))}`),
           parisien(p.commune, E.surface) && h('p', { class: 'prudence' }, `À Paris, ce loyer est peut-être trop bas. Par prudence, comptez ${euros(dizaine(p.loyer * PARIS.a))}.`),
           trop.length > 0 && h('p', { class: 'hors' }, `Au-dessus de ${trop.join(' et de ')}.`), trace,
-          dehors(bienici(p, { surface: E.surface, budget, location: E.location }), { class: 'bouton' }, 'Voir les offres'),
+          dehors(bienici([p], { surface: E.surface, budget, location: E.location }), { class: 'bouton' }, 'Voir les offres'),
           h('div', { class: 'seconds' }, garder, h('button', { type: 'button', class: 'second', onclick: () => envoyer(dire) }, 'Envoyer')), dire, ecart,
           h('p', { class: 'ailleurs' }, `Sur Bien’ici, déjà filtrées ${a_(p.commune)}. Recherche à remplir vous-même\u00a0: `, ACCUEILS.flatMap(([nom, url], k) => [k ? ', ' : '', dehors(url, {}, nom)])),
           h('p', { class: 'ailleurs' }, 'Une annonce vous plaît ? ', h('a', { href: '#' + ecrire({ ...E, i: null, ecran: 'annonces' }) }, E.b ? 'Vérifiez son loyer et vos deux trajets' : 'Vérifiez son loyer et votre trajet'))),

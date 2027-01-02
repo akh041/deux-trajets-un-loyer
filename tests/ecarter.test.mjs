@@ -3,10 +3,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { ECARTES_MAX, corbeille, ecrireEcartes, lireEcartes, resserrer } from '../public/src/ecarter.mjs'
 import { duree } from '../public/src/trace.mjs'
-import { raison, vie } from '../public/src/pourquoi.mjs'
+import { raison } from '../public/src/pourquoi.mjs'
 import { cartes } from '../public/src/classement.mjs'
-import { lireAlentours } from '../public/src/alentours.mjs'
-import { lireQuotidien } from '../public/src/quotidien.mjs'
 import { publie, recherche } from '../outils/publie.mjs'
 
 const coffre = () => { const M = new Map(); return { getItem: c => M.get(c) ?? null, setItem: (c, v) => M.set(c, v) } }, A = { la: 48.8918, lo: 2.2379 }, B = { la: 48.8443, lo: 2.3743 }, codes = L => L.map(x => x.code)
@@ -56,17 +54,4 @@ test('sur 20 recherches tirées au sort : la phrase est vraie, un lieu écarté 
     }
   }
   console.log(compte); assert.ok(compte.dites > 4 * compte.tues, JSON.stringify(compte))
-})
-test('ce qu’on aurait à pied, sur 20 lieux tirés au sort : chaque chose est dans les tables, à ces minutes', () => {
-  const autour = lireAlentours(publie('alentours.bin.gz')), q = lireQuotidien(publie('quotidien.bin.gz')); let dites = 0
-  for (let n = 0; n < 20; n++) {
-    const i = R.louables[hasard(R.louables.length)], O = autour(i), Q = q(i) ?? { tables: 0, proches: {} }, t = vie(O, q(i)); if (!t) continue; dites++
-    const D = t.match(/^À pied, vous auriez (.+)\.$/)[1].split(/(?<=min) et /); assert.ok(D.length <= 2, t)
-    for (const d of D) {
-      const cafes = d.match(/^au moins (\d+) cafés et restaurants à 10\u00a0min$/); if (cafes) { assert.ok(Q.tables >= +cafes[1], t); continue }
-      const [, nom, m] = d.match(/^(.+) à (\d+)\u00a0min$/); assert.ok(O.some(o => o.nom === nom && o.m === +m) || Q.proches[{ 'un marché': 'marche', 'un parc ou un jardin': 'vert', 'une boulangerie': 'pain' }[nom]] === +m, `${t} ${JSON.stringify([O, Q])}`)
-    }
-  }
-  assert.ok(dites >= 10, `${dites}`); assert.equal(vie([], null), null)
-  assert.equal(vie([{ nom: 'les bords de Marne', m: 6 }], { tables: 34, proches: { pain: 2 } }), 'À pied, vous auriez les bords de Marne à 6\u00a0min et au moins 30 cafés et restaurants à 10\u00a0min.')
 })

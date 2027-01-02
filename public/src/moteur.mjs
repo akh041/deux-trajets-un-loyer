@@ -3,7 +3,7 @@ const ouvrier = new Worker(new URL('./ouvrier.mjs', import.meta.url), { type: 'm
 let numero = 0, resoudre, refuser, ebaucher
 /** Sur un réseau lent, ce qu'il faut pour une première réponse (voir ebauche.mjs) : comme `pret`, sans les gares ; null si tout arrive d'un coup. */
 export const ebauche = new Promise(ok => { ebaucher = ok })
-/** Données prêtes : { date, gares, communes, codes, lieux, commune, coins } ; refusée si elles ne se chargent pas. */
+/** Données prêtes : { date, gares, communes, codes, postaux, lieux, commune, coins } ; refusée si elles ne se chargent pas. */
 export const pret = new Promise((ok, non) => { resoudre = ok; refuser = non })
 pret.catch(() => {})
 /** Part des données reçues, de 0 à 1. */

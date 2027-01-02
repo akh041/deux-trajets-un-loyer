@@ -24,7 +24,7 @@ let premieres; const adresses = new Promise(r => { premieres = r })
 function presenter(type, R, plus) {
   const { est, nord, commune, communes } = R.lieux, n = R.louables.length, coins = new Float64Array(n * 8)
   R.louables.forEach((i, k) => [[-100, -100], [100, -100], [100, 100], [-100, 100]].forEach(([x, y], c) => { const [la, lo] = versDegres(est[i] + x, nord[i] + y); coins[8 * k + 2 * c] = lo; coins[8 * k + 2 * c + 1] = la }))
-  postMessage({ type, date: R.reseau.meta.date, communes: communes.map(c => nomCommune(c.nom)), codes: communes.map(c => c.code), lieux: Int32Array.from(R.louables), commune: Uint16Array.from(R.louables, i => commune[i]), coins, ...plus }, [coins.buffer])
+  postMessage({ type, date: R.reseau.meta.date, communes: communes.map(c => nomCommune(c.nom)), codes: communes.map(c => c.code), postaux: communes.map(c => c.postal), lieux: Int32Array.from(R.louables), commune: Uint16Array.from(R.louables, i => commune[i]), coins, ...plus }, [coins.buffer])
   return R
 }
 /** Compte les chargements finis, sur `n`. */

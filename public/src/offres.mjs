@@ -5,9 +5,14 @@ import { simple } from './adresse.mjs'
 export const ACCUEILS = [['leboncoin', 'https://www.leboncoin.fr/'], ['SeLoger', 'https://www.seloger.com/'], ['PAP', 'https://www.pap.fr/']]
 // Nom inconnu de Bien’ici, qui ouvrirait une autre commune du même code postal : une des deux communes d'avant la fusion.
 const ANCIENS = { 'notre-dame-de-la-mer': 'jeufosse' }
-/** Recherche Bien’ici dans une commune (`postal` : un de ses codes postaux), de `surface` m² ou plus, à `budget` € par mois au plus s'il y a une limite. Le site ne sait pas écarter les meublés. */
-export function bienici({ commune, postal }, { surface, budget = Infinity, location = 'tous' }) {
-  const nom = commune.startsWith('Paris ') ? 'paris' : simple(commune).replace(/[^a-z0-9]+/g, '-')
+/** Un lien ouvert avec vingt communes les a toutes gardées, le 2 janvier 2027 ; c'est aussi le nombre de favoris au plus. */
+export const VILLES_MAX = 20
+const PROPOSEES = 5
+/** Les villes où chercher : les favoris s'il y en a, sinon les premières de la `liste`. */
+export const ouChercher = (favoris, liste) => favoris.length ? favoris.slice(0, VILLES_MAX) : liste.slice(0, PROPOSEES)
+const nommer = ({ commune, postal }) => { const nom = commune.startsWith('Paris ') ? 'paris' : simple(commune).replace(/[^a-z0-9]+/g, '-'); return `${ANCIENS[nom] ?? nom}-${postal}` }
+/** Recherche Bien’ici dans des `villes` { commune, postal } (`postal` : un de ses codes postaux), de `surface` m² ou plus, à `budget` € par mois au plus s'il y a une limite. Le site ne sait pas écarter les meublés. */
+export function bienici(villes, { surface, budget = Infinity, location = 'tous' }) {
   const q = new URLSearchParams({ ...budget < Infinity && { 'prix-max': Math.floor(budget) }, 'surface-min': surface, ...location === 'meuble' && { meuble: 'oui' } })
-  return `https://www.bienici.com/recherche/location/${ANCIENS[nom] ?? nom}-${postal}?${q}`
+  return `https://www.bienici.com/recherche/location/${villes.map(nommer).join(',')}?${q}`
 }
