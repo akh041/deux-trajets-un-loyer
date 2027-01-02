@@ -23,7 +23,7 @@
 // L'écran demandé par le lien, avant le premier affichage : l'accueil n'apparaît pas en passant.
 { let t = location.hash.slice(1); const vide = !t; if (vide) try { t = JSON.parse(localStorage.getItem('deux-trajets-un-loyer:carnet')).lien } catch {}
   const p = new URLSearchParams(t), seul = p.has('seul') && !p.get('b'); document.documentElement.toggleAttribute('data-seul', seul)
-  document.documentElement.dataset.ecran = vide || !p.get('a') || !p.get('b') && !seul || p.get('e') === 'ou' ? 'accueil' : p.get('e') === 'budget' ? 'budget' : p.has('v') ? 'lieu' : ['carte', 'annonces', 'favoris'].find(e => e === p.get('e')) ?? 'liste' }
+  document.documentElement.dataset.ecran = vide || !p.get('a') || !p.get('b') && !seul || p.get('e') === 'ou' ? 'accueil' : p.get('e') === 'budget' ? 'budget' : p.has('v') ? 'lieu' : ['carte', 'graphique', 'annonces', 'favoris'].find(e => e === p.get('e')) ?? 'liste' }
 // La photo d'accueil part tout de suite si on l'affiche. Un lien vers une liste ne la charge pas (`loading="lazy"`, plus bas).
 if (document.documentElement.dataset.ecran === 'accueil') document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', imageSrcset: 'photos/95257-m.webp 600w, photos/95257.webp 1200w, photos/95257-g.webp 1920w', imageSizes: '100vw', fetchPriority: 'high' }))
 </script>
@@ -117,7 +117,7 @@ if (document.documentElement.dataset.ecran === 'accueil') document.head.append(O
   <ol class="grille" id="cartes"></ol>
   <div id="suite"></div>
   <div id="ecartes"></div>
-  <section id="plan" aria-label="Carte"><div id="carte"></div><ol id="fil"></ol></section>
+  <section id="plan" aria-label="Carte et graphique"><div id="carte"></div><div id="graphe"></div><ol id="fil"></ol></section>
 </main>
 <main id="annonces">
   <header class="haut"><p class="marque"><a href="#">Deux trajets, un loyer</a></p><nav class="onglets" aria-label="Favoris"><a class="compte-endroits" data-vers="favoris">Endroits</a><a class="compte-annonces" data-vers="annonces">Annonces</a></nav><p class="retour-liste"><a data-vers="">Retour à la liste</a></p></header>
@@ -139,7 +139,7 @@ if (document.documentElement.dataset.ecran === 'accueil') document.head.append(O
   <p id="installer" hidden><button type="button" class="lien"></button></p>
 </main>
 <main id="lieu"></main>
-<nav class="bas" aria-label="Affichage"><a data-vers="">Liste</a><a data-vers="carte">Carte</a><a class="compte-favoris" data-vers="favoris">Favoris</a><button type="button" class="ouvre-reglages">Réglages</button></nav>
+<nav class="bas" aria-label="Affichage"><a data-vers="">Liste</a><a data-vers="carte">Carte</a><a data-vers="graphique">Graphique</a><a class="compte-favoris" data-vers="favoris">Favoris</a><button type="button" class="ouvre-reglages">Réglages</button></nav>
 <footer>
     <p><a href="methode.html">D’où viennent ces chiffres</a> <a href="credits.html">Crédits photo</a></p>
     <p>Données : Île-de-France Mobilités, <a href="https://www.openstreetmap.org/copyright">© contributeurs OpenStreetMap</a>, ANIL, Insee, IGN. <a href="methode.html#sources">Sources et licences</a>.</p>

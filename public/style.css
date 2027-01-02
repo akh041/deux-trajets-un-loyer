@@ -11,7 +11,7 @@ button,input,textarea{font:inherit;color:inherit;border:0;background:none;border
 ol,ul{list-style:none}fieldset{border:0;min-width:0}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--vert);outline-offset:3px}h1:focus{outline:0}
-main{display:none}[data-ecran=accueil] #accueil,[data-ecran=budget] #budget{display:flex}[data-ecran=liste] #liste,[data-ecran=lieu] #lieu,[data-ecran=annonces] #annonces,[data-ecran=favoris] #favoris{display:block}[data-ecran=carte] #liste{display:flex}[data-ecran=accueil] footer,[data-ecran=budget] footer{display:none}
+main{display:none}[data-ecran=accueil] #accueil,[data-ecran=budget] #budget{display:flex}[data-ecran=liste] #liste,[data-ecran=lieu] #lieu,[data-ecran=annonces] #annonces,[data-ecran=favoris] #favoris{display:block}[data-ecran=carte] #liste,[data-ecran=graphique] #liste{display:flex}[data-ecran=accueil] footer,[data-ecran=budget] footer{display:none}
 
 .nom{font-family:Archivo,sans-serif;font-weight:800;font-stretch:66%;line-height:.9;letter-spacing:-.01em}
 .marque{font-family:Archivo,sans-serif;font-weight:800;font-stretch:75%;font-size:21px;white-space:nowrap}.marque a{text-decoration:none}
@@ -104,7 +104,7 @@ main{display:none}[data-ecran=accueil] #accueil,[data-ecran=budget] #budget{disp
 
 .ouvre-reglages{cursor:pointer}.tri .ouvre-reglages,.tri .compte-favoris{display:none}
 /* Téléphone : liste, carte, annonces et réglages sous le pouce */
-.bas{position:fixed;z-index:6;left:0;right:0;bottom:0;display:none;grid-template-columns:2fr 2fr 4fr 3fr;background:#fff;border-top:2px solid var(--encre);padding-bottom:env(safe-area-inset-bottom)}
+.bas{position:fixed;z-index:6;left:0;right:0;bottom:0;display:none;grid-template-columns:repeat(5,auto);justify-content:stretch;background:#fff;border-top:2px solid var(--encre);padding-bottom:env(safe-area-inset-bottom)}
 .bas>*{display:grid;place-items:center;height:54px;text-decoration:none;color:var(--gris)}.bas [aria-current=true]{color:var(--encre);font-weight:700;box-shadow:inset 0 4px var(--vert)}
 /* Carte */
 #plan{display:none;position:relative}#carte{position:absolute;inset:0;background:#eaf0e0}
@@ -119,6 +119,15 @@ main{display:none}[data-ecran=accueil] #accueil,[data-ecran=budget] #budget{disp
 #fil{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 7vw 14px;scrollbar-width:none}#fil::-webkit-scrollbar{display:none}
 #fil li{flex:0 0 86vw;max-width:420px;scroll-snap-align:center}#fil a{display:grid;grid-template-columns:110px 1fr;height:146px;background:#fff;text-decoration:none}#fil img,#fil canvas{height:146px}
 #fil div{padding:11px 14px;min-width:0}#fil .nom small{font-size:15px;line-height:1}#fil .nom{font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fil .long{font-size:22px;line-height:1.05;white-space:normal}#fil p{color:var(--gris);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fil p b{color:var(--encre)}#fil .nom+p{margin-bottom:5px}#fil .nom+p b{font-size:20px}#fil .vers{font-size:16px}
+/* Le graphique : un point par commune, le loyer en hauteur, le trajet en largeur */
+#graphe{position:absolute;inset:0 0 166px;display:flex;flex-direction:column;background:#fff;padding:16px 8px 0 14px}.sans-graphe #graphe{display:none}
+.tete{display:flex;flex-wrap:wrap;gap:2px 16px;padding:0 6px 8px;align-items:baseline}.tete :is(h1,h2){flex-basis:100%;font-size:20px;line-height:1.2;text-wrap:balance}.tete p{font-size:16px;color:var(--gris)}.legende{display:flex;gap:14px}.legende span{white-space:nowrap}.legende span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--encre);margin-right:6px}.legende .autres::before{width:9px;height:9px;background:#9aa8a6}
+.zone{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:manipulation}.zone svg{display:block;position:absolute;left:0;top:0}.vise{cursor:pointer}
+.cran{position:absolute;font-size:14px;line-height:1;color:var(--gris);white-space:nowrap}.cran.y{left:0;width:54px;text-align:right;transform:translateY(-50%)}.cran.x{bottom:6px;transform:translateX(-50%)}.cran.nom-axe{left:54px;transform:translateX(-100%)}
+.nomme,.dit{position:absolute;left:0;top:0;white-space:nowrap;font-size:15px;line-height:1.15;padding:2px 4px;background:#ffffffe0;pointer-events:none}.nomme b{font-weight:600}.nomme b+span{display:block}.nomme.image{display:flex;align-items:center;gap:7px;padding:0 6px 0 0;background:#fff}.nomme.image img{width:58px;height:46px;flex:none}
+.dit{pointer-events:auto;background:var(--vert);color:#fff;padding:7px 10px;font-size:16px;text-decoration:none}.dit b{display:block}.dit::before{content:"";position:absolute;inset:-5px}
+.maison{position:absolute;width:30px;height:30px;margin:-15px;background:var(--encre);color:#fff;display:grid;place-items:center;border-radius:50%}.maison svg{position:static}
+.points a{position:absolute;width:24px;height:24px;margin:-12px;border-radius:50%;pointer-events:none}
 /* Réglages, et la fiche d’une annonce */
 dialog{border:0;width:100%;max-width:none;margin:auto 0 0;max-height:92dvh;color:inherit;background:#fff}dialog::backdrop{background:#0f1613b3}dialog[open]{animation:monter .22s ease-out}@keyframes monter{from{transform:translateY(60px)}}
 dialog header{display:flex;justify-content:space-between;align-items:baseline;padding:20px var(--marge) 6px}dialog h2{font-size:40px}
@@ -184,12 +193,12 @@ dialog .crans{margin-top:14px}dialog .crans:last-of-type{grid-template-columns:4
 footer{padding:28px var(--marge) 48px;font-size:15px;color:var(--gris)}footer p{max-width:72ch;margin-bottom:12px}footer p:first-child a+a{margin-left:20px}footer p:first-child{font-size:17px;font-weight:600;color:var(--encre)}
 
 @media(max-width:899px){
- [data-ecran=liste] .bas,[data-ecran=carte] .bas,[data-ecran=annonces] .bas,[data-ecran=favoris] .bas{display:grid}[data-ecran=liste] footer,[data-ecran=annonces] footer,[data-ecran=favoris] footer{padding-bottom:120px}
- [data-ecran=carte] body>footer,[data-ecran=carte] .haut,[data-ecran=carte] .sens,[data-ecran=carte] #cartes,[data-ecran=carte] #suite,[data-ecran=carte] #ecartes{display:none}
- [data-ecran=carte] #liste{flex-direction:column;height:calc(100dvh - 56px - env(safe-area-inset-bottom))}[data-ecran=carte] #plan{display:block;flex:1}[data-ecran=carte] #liste.vide #plan{display:none}[data-ecran=carte] #etat:not(:empty){padding-top:24px}
+ [data-ecran=liste] .bas,[data-ecran=carte] .bas,[data-ecran=graphique] .bas,[data-ecran=annonces] .bas,[data-ecran=favoris] .bas{display:grid}[data-ecran=liste] footer,[data-ecran=annonces] footer,[data-ecran=favoris] footer{padding-bottom:120px}
+ :is([data-ecran=carte],[data-ecran=graphique]) :is(body>footer,.haut,.sens,#cartes,#suite,#ecartes){display:none}[data-ecran=carte] #graphe,[data-ecran=graphique] #carte{display:none}[data-ecran=graphique] #offres{display:none}
+ :is([data-ecran=carte],[data-ecran=graphique]) #liste{flex-direction:column;height:calc(100dvh - 56px - env(safe-area-inset-bottom))}:is([data-ecran=carte],[data-ecran=graphique]) #plan{display:block;flex:1}:is([data-ecran=carte],[data-ecran=graphique]) #liste.vide #plan{display:none}:is([data-ecran=carte],[data-ecran=graphique]) #etat:not(:empty){padding-top:24px}
 }
 @media(max-width:899px) and (max-height:500px) and (orientation:landscape){
- #carte{left:310px}#fil{right:auto;width:310px;top:0;flex-direction:column;overflow:hidden auto;scroll-snap-type:y proximity;padding:0;gap:0;border-right:2px solid var(--encre);background:#fff}
+ #carte{left:310px}#graphe{left:310px;bottom:0;padding-top:8px}.tete :is(h1,h2){flex-basis:auto;font-size:17px}#fil{right:auto;width:310px;top:0;flex-direction:column;overflow:hidden auto;scroll-snap-type:y proximity;padding:0;gap:0;border-right:2px solid var(--encre);background:#fff}
  #fil li{position:relative;flex:0 0 auto;border-bottom:1px solid var(--zinc)}#fil li.suivie::after{content:'';position:absolute;inset:0;border:4px solid var(--vert);pointer-events:none}#fil a{grid-template-columns:84px 1fr;height:132px;background:none}#fil img,#fil canvas{height:132px}
 }
 @media(min-width:900px) and (min-height:501px){
@@ -207,8 +216,8 @@ footer{padding:28px var(--marge) 48px;font-size:15px;color:var(--gris)}footer p{
  .marque{font-size:26px}
  #budget{flex-direction:row;height:100dvh;min-height:640px}.mur{flex:7;height:100%}.mur{grid-template-columns:1fr 1fr}.mur p .nom{font-size:42px}.mur p b{font-size:19px}.mur p{padding:9px 14px 5px}
  #combien{flex:5;padding:26px var(--marge) 40px;display:flex;flex-direction:column}#combien .marque{margin-bottom:auto}#combien h1{font-size:20px}.somme{min-height:120px}.somme output{font-size:112px}#pieces{margin:14px 0 26px}#compte{font-size:20px}#combien .bouton{margin-bottom:auto;min-height:62px}
- [data-ecran=carte] #liste,[data-ecran=liste] #liste{display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);grid-template-rows:auto auto auto auto auto auto 1fr;--droite:36px}#liste>*{grid-column:1}#fil{display:none}
- #plan{display:block;grid-column:2!important;grid-row:1/8;position:sticky;top:0;height:100dvh}
+ [data-ecran=carte] #liste,[data-ecran=graphique] #liste,[data-ecran=liste] #liste{display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);grid-template-rows:auto auto auto auto auto auto 1fr;--droite:36px}#liste>*{grid-column:1}#fil{display:none}
+ #plan{display:block;grid-column:2!important;grid-row:1/8;position:sticky;top:0;height:100dvh;--haut:clamp(290px,43dvh,440px)}#carte{bottom:var(--haut)}.sans-graphe #carte{bottom:0}#graphe{inset:auto 0 0;height:var(--haut);padding:16px 16px 4px 16px}
  .haut{padding:26px var(--droite) 0 var(--marge)}.ou{margin-top:10px;font-size:18px}.ou span{display:inline-block;margin-right:28px}
  .tri{padding:16px var(--droite) 0 var(--marge);font-size:clamp(16px,1.4vw,19px);gap:clamp(16px,2.2vw,32px)}.tri .ouvre-reglages,.tri .compte-favoris{display:block;color:var(--encre);text-decoration:underline;text-underline-offset:4px}.tri .compte-favoris{margin-left:auto;padding:12px 0 9px}#offres{padding:16px var(--droite) 0 var(--marge);min-height:130px}#offres .bouton{min-height:54px;display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;gap:0 8px;padding:8px 20px}#offres .bouton span+span{font-size:17px}#offres ul{scrollbar-width:thin}#offres button{padding:0 10px}.sens{padding:14px var(--droite) 18px var(--marge);min-height:calc(2.8em + 32px)}
  dialog{width:520px;margin:auto}

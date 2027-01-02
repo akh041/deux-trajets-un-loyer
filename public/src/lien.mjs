@@ -10,7 +10,7 @@ export const ECHELLES = {
   jours: { min: 1, max: 5, pas: 1, defaut: 5 }
 }
 export const HEURES = [28800, 30600, 32400, 34200, 36000], SOIRS = [63000, 64800, 66600, 68400, 70200]
-export const TRIS = ['moins', 'equilibre', 'pres'], ECRANS = ['ou', 'budget', 'carte', 'annonces', 'favoris']
+export const TRIS = ['moins', 'equilibre', 'pres'], ECRANS = ['ou', 'budget', 'carte', 'graphique', 'annonces', 'favoris']
 /** Une recherche neuve : une heure de trajet au plus pour chacun ; `seul` : pour une seule personne, un logement plus petit et moins cher. */
 export const neuve = (seul = false) => ({ ...lire(seul ? 'seul=1&s=30' : ''), budget: seul ? 1000 : 1500, maxA: 60, ...!seul && { maxB: 60 } })
 /** Ce qui change dans la recherche `E` quand on cherche `seul`, ou de nouveau à deux : la surface et le loyer suivent, sauf si on les avait choisis. */
@@ -32,7 +32,7 @@ function cran(t, { min, max, pas, plafond = max, defaut }) {
 }
 const proche = (t, L, defaut) => { const x = parseFloat(t); return Number.isFinite(x) ? L.reduce((m, o) => Math.abs(o - x) < Math.abs(m - x) ? o : m) : defaut }
 
-/** `seul` : une seule personne, donc sans `b` ; un lien sans `b` qui ne le dit pas est une recherche à finir. `refus` : les adresses demandées mais illisibles ou hors d'Île-de-France. `i` : le lieu ouvert. `ecran` : la question ouverte, 'carte' sur téléphone, 'annonces' ou 'favoris' ; null pour la liste. `avis` : ce que pense des `favoris` la personne qui envoie le lien. */
+/** `seul` : une seule personne, donc sans `b` ; un lien sans `b` qui ne le dit pas est une recherche à finir. `refus` : les adresses demandées mais illisibles ou hors d'Île-de-France. `i` : le lieu ouvert. `ecran` : la question ouverte, 'carte' ou 'graphique' sur téléphone, 'annonces' ou 'favoris' ; null pour la liste. `avis` : ce que pense des `favoris` la personne qui envoie le lien. */
 export function lire(texte) {
   const p = new URLSearchParams(texte), a = lireLieu(p.get('a')), b = lireLieu(p.get('b')), v = parseInt(p.get('v')), seul = p.has('seul') && !p.get('b')
   return {

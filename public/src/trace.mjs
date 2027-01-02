@@ -38,7 +38,7 @@ export function pas(t) {
 export const echelle = durees => Math.max(60, Math.ceil(Math.max(0, ...durees) / 15) * 15)
 
 const SVG = 'http://www.w3.org/2000/svg'
-function maison() {
+export function maison() {
   const s = document.createElementNS(SVG, 'svg'), p = document.createElementNS(SVG, 'path')
   for (const [k, v] of [['viewBox', '0 0 24 24'], ['width', 17], ['height', 17], ['fill', 'currentColor']]) s.setAttribute(k, v)
   p.setAttribute('d', 'M12 2 1.5 11.500H5V22h5v-6h4v6h5V11.500h3.500z'); s.append(p); return s

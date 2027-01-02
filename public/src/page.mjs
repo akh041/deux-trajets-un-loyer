@@ -181,7 +181,7 @@ $('combien').addEventListener('submit', e => {
 function garder(F, retirees) { const annonces = carnet.joindre(F, gardee(), retirees); if (annonces) carnet.ecrire(coffre, { lien: ecrire({ ...F, annonces, i: null, ecran: null }), quand: Date.now() }) }
 
 // --- Liste, et sa carte : à côté sur ordinateur, à sa place sur téléphone
-const ordi = matchMedia('(min-width:900px)'), calme = matchMedia('(prefers-reduced-motion:reduce)'), surListe = () => ['liste', 'carte'].includes(document.documentElement.dataset.ecran)
+const ordi = matchMedia('(min-width:900px)'), calme = matchMedia('(prefers-reduced-motion:reduce)'), surListe = () => ['liste', 'carte', 'graphique'].includes(document.documentElement.dataset.ecran)
 const SENS_SEUL = { equilibre: 'Le meilleur compromis entre le loyer et votre trajet.', pres: 'Du trajet le plus court au plus long.' }
 const SENS = { moins: 'Du loyer le plus bas au plus haut.', equilibre: 'Le meilleur compromis entre le loyer et vos deux trajets.', pres: 'Des trajets les plus courts aux plus longs.' }
 const PANNE = 'Les horaires et les loyers ne se chargent pas. Vérifiez votre connexion, puis rechargez la page.'
@@ -293,7 +293,7 @@ async function liste() {
     const T = await r.trajets; if (moi !== tour || resultat !== r) return
     C.forEach((p, k) => $('cartes').children[k].querySelectorAll('.bras').forEach((e, j) => dessiner(e, T.get(p.i)[j], j ? p.b : p.a, max)))
     if (r.provisoire) return
-    performance.mark('traces'); vue = { C, toutes: C, T, buts: [E.a, E.b].filter(Boolean), fiches, noms }; montrerPlan(); import('./lieu.mjs'); import('./reglages.mjs')
+    performance.mark('traces'); vue = { r, C, toutes: C, meilleurs: toutes, T, buts: [E.a, E.b].filter(Boolean), fiches, noms }; montrerPlan(); import('./lieu.mjs'); import('./reglages.mjs')
     const [autour] = await Promise.all([alentours(), aujourdhui(E)]); if (moi === tour) C.forEach((p, k) => annoncer($('cartes').children[k], etiquette(autour(p.i))))
   }
   try {
@@ -361,28 +361,50 @@ function rien(r) {
     h('ul', { class: 'pistes' }, r.issues.map(x => h('li', {}, h('a', { href: '#' + ecrire({ ...E, i: null, ...x.change }) }, h('span', {}, dire(x)), ' ', h('b', {}, `${x.n}\u00a0endroit${x.n > 1 ? 's' : ''}`))))))
 }
 
+let remplie = null, tracee = null, graphe = null // ce que montrent les fiches à glisser, ce que montre le graphique, et lui
 let vue = null, posee = null, plan = null, suivie = null, verrou = 0 // ce que la carte doit montrer, ce qu'elle montre, la carte, le lieu suivi, et jusqu'à quand le défilement ne le change pas
 const couche = matchMedia('(max-width:899px) and (max-height:500px) and (orientation:landscape)') // téléphone couché : les fiches passent à gauche de la carte (style.css)
 const marges = () => ordi.matches ? { top: 80, bottom: 60, left: 70, right: 70 } : couche.matches ? { top: 75, bottom: 30, left: 60, right: 60 } : { top: 70, bottom: 190, left: 45, right: 45 }
 /** Dessine la carte si elle est visible et si la liste a changé. */
 async function montrerPlan() {
-  const v = vue; if (!v || posee === v || !(ordi.matches ? surListe() : document.documentElement.dataset.ecran === 'carte')) return
+  const v = vue, ou = document.documentElement.dataset.ecran; if (!v || !(ordi.matches ? surListe() : ['carte', 'graphique'].includes(ou))) return
+  if (remplie !== v) remplirFil(v)
+  for (const li of $('fil').children) li.firstElementChild.href = '#' + ecrire({ ...E, ecran: ou === 'liste' ? null : ou, i: +li.dataset.i })
+  if (ordi.matches || ou === 'graphique') montrerGraphe(v)
+  if (posee === v || !ordi.matches && ou !== 'carte') return
   posee = v; $('plan').classList.remove('panne')
-  remplir($('fil'), v.C.map(p => h('li', { 'data-i': p.i }, h('a', { href: '#' + ecrire({ ...E, ecran: 'carte', i: p.i }) }, v.fiches[p.code] ? photo(p.code, '110px') : dessin(p.code, donnees),
-    h('div', {}, h('h2', { class: p.commune.length > 14 ? 'nom long' : 'nom' }, p.commune.replace(/^(Paris) /, '$1\u00a0'), ...quartier(p)), h('p', {}, h('b', {}, euros(p.loyer)), parMois(p).replace(' par mois,', ',')), v.noms.map((nom, k) => h('p', { class: 'vers' }, h('b', {}, duree(k ? p.b : p.a)), ' ', nom)))))))
-  $('fil').scrollTo(0, 0); if (v.C.length) suivre(v.C[0].i); else suivie = null
   try {
     const { Carte } = await import('./carte.mjs'), c = await (plan ??= Carte.creer($('carte'), { auClic: i => suivre(i, true) })); if (posee !== v) return
     c.poser(v.buts, v.C, v.T); c.cadrer(marges()); c.choisir(suivie)
-    for (const e of [$('cartes'), $('fil')]) for (const li of e.children) guetteurs[e.id].observe(li)
     document.documentElement.dataset.carte = 'prete'
   } catch (e) { console.warn(e); plan = null; $('plan').classList.add('panne') }
 }
+/** Les fiches à glisser du téléphone, sous la carte comme sous le graphique. */
+function remplirFil(v) {
+  remplie = v
+  remplir($('fil'), v.C.map(p => h('li', { 'data-i': p.i }, h('a', {}, v.fiches[p.code] ? photo(p.code, '110px') : dessin(p.code, donnees),
+    h('div', {}, h('h2', { class: p.commune.length > 14 ? 'nom long' : 'nom' }, p.commune.replace(/^(Paris) /, '$1\u00a0'), ...quartier(p)), h('p', {}, h('b', {}, euros(p.loyer)), parMois(p).replace(' par mois,', ',')), v.noms.map((nom, k) => h('p', { class: 'vers' }, h('b', {}, duree(k ? p.b : p.a)), ' ', nom)))))))
+  $('fil').scrollTo(0, 0); if (v.C.length) suivre(v.C[0].i); else suivie = null
+  for (const e of [$('cartes'), $('fil')]) for (const li of e.children) guetteurs[e.id].observe(li)
+}
+/** Le graphique de toute la recherche : les communes que rien ne bat, et les autres en gris. */
+async function montrerGraphe(v) {
+  if (tracee === v) return
+  tracee = v; $('liste').classList.toggle('sans-graphe', !v.C.length); if (!v.C.length) return
+  const { Graphique } = await import('./graphique.mjs'); if (tracee !== v) return
+  const non = sauf(E), meilleurs = v.meilleurs.filter(p => !non.includes(p.code)), codes = new Set(v.meilleurs.map(p => p.code)), dansListe = new Set(v.C.map(p => p.i)), ici = E
+  graphe ??= new Graphique($('graphe'), { suivre: i => suivreSiListe(i), toucher: i => suivreSiListe(i, true) })
+  graphe.liste = dansListe
+  graphe.poser({ meilleurs, autres: communes(ici, v.r, ici.tri).filter(p => !codes.has(p.code)), J: joursDe(ici), seul: ici.seul, photo: p => v.fiches[p.code] ? photo(p.code, '60px') : null, vers: p => '#' + ecrire({ ...ici, i: p.i }), ici: aujourdhui(ici) })
+  graphe.choisir(suivie); document.documentElement.dataset.graphe = 'pret'
+}
+/** Un point du graphique, suivi aussi par la liste et la carte s'il y est déjà montré. */
+const suivreSiListe = (i, defiler) => { if (graphe.liste.has(i)) suivre(i, defiler) }
 /** Montre un lieu sur la carte ; `defiler` : amène aussi sa fiche à l'écran, quand on a touché son loyer. */
 function suivre(i, defiler = false) {
   suivie = i; for (const li of document.querySelectorAll('#cartes li, #fil li')) li.classList.toggle('suivie', +li.dataset.i === i)
   if (defiler) { verrou = Date.now() + 900; document.querySelector(`#${ordi.matches ? 'cartes' : 'fil'} li[data-i="${i}"]`)?.scrollIntoView({ block: ordi.matches ? 'center' : 'nearest', inline: 'center', behavior: ordi.matches && !calme.matches ? 'smooth' : 'instant' }) }
-  plan?.then(c => { if (suivie === i) c.choisir(i) }, () => {})
+  graphe?.choisir(i); plan?.then(c => { if (suivie === i) c.choisir(i) }, () => {})
 }
 /** Le lieu qu'on a sous les yeux est celui que la carte montre. */
 const guetter = options => new IntersectionObserver(L => { const x = L.find(x => x.isIntersecting); if (x && Date.now() > verrou && surListe()) suivre(+x.target.dataset.i) }, options)
@@ -453,12 +475,12 @@ async function lieu() {
 history.scrollRestoration = 'manual' // la liste garde sa place elle-même, quand on revient d'un lieu
 function afficher() {
   const vide = location.hash.length < 2, avant = document.documentElement.dataset.ecran, defaut = neuve()
-  if (montree && (avant === 'liste' || avant === 'carte' && ordi.matches)) hauteur = scrollY
+  if (montree && (avant === 'liste' || surListe() && ordi.matches)) hauteur = scrollY
   if (avant === 'annonces') hautAnnonces = scrollY
   if (avant === 'favoris') hautFavoris = scrollY
   fermerLieu?.(); fermerLieu = suivreFavoris = null
   E = vide ? gardee() ?? defaut : lire(location.hash.slice(1))
-  venu = ['annonces', 'favoris'].includes(avant) && E.ecran === avant || ['liste', 'carte'].includes(avant) && montree === nue(E); if (E.i !== null) { choisie = E.i; parPhoto = avant === 'liste' || avant === 'carte' && ordi.matches }
+  venu = ['annonces', 'favoris'].includes(avant) && E.ecran === avant || surListe() && montree === nue(E); if (E.i !== null) { choisie = E.i; parPhoto = avant === 'liste' || surListe() && ordi.matches }
   vide || E.ecran === 'ou' || !E.a || !E.b && !E.seul ? accueil() : E.ecran === 'budget' ? budget() : E.i !== null ? lieu() : E.ecran === 'annonces' ? annonces(avant) : E.ecran === 'favoris' ? mesFavoris(avant) : liste()
   if (['accueil', 'budget'].includes(document.documentElement.dataset.ecran) && avant !== document.documentElement.dataset.ecran) { scrollTo(0, 0); document.title = TITRE }
 }
