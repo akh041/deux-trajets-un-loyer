@@ -3,6 +3,7 @@ import { MARCHE_MAX, Trajets } from './trajets.mjs'
 import { tuilesDe } from './rues.mjs'
 import { plan } from './marche.mjs'
 import { simple } from './adresse.mjs'
+import { de_ } from './mots.mjs'
 import { parCommune } from './classement.mjs'
 import { MINUTE, PARIS, PAS_LOYER, ajuster, aubaine, battants, choisir, extremes, front, locations, loyer, meilleurs, offres, moinsCher, premieres, prixMinute, reunis, visiter } from './compromis.mjs'
 
@@ -12,7 +13,7 @@ export const LOCATAIRES_MIN = 10 // ménages locataires du privé dans un carrea
 export class Recherche extends Trajets {
   constructor({ reseau, lieux, acces, rues }) {
     super({ reseau, lieux, acces, rues })
-    this.rails = rails(reseau); this.soir = null
+    this.rails = rails(reseau); this.soir = null; this.habituelles = new Map()
     this.louables = [...lieux.locataires.keys()].filter(i => lieux.locataires[i] >= LOCATAIRES_MIN)
   }
   /** Ajoute le retour : réseau du soir, avec ses propres numéros d'arrêts, donc ses propres accès et portes. */
@@ -115,6 +116,20 @@ export class Recherche extends Trajets {
     }
     return r && { nom: this.reseau.meta.noms[r.s], lignes: r.rail ? this.lignes(r.s) : [], minutes: Math.round(r.t / 60) }
   }
+  /** La station près de laquelle on loue le plus dans la commune du lieu `i`. */
+  habituelle(i) {
+    const c = this.lieux.commune[i], N = new Map(); if (this.habituelles.has(c)) return this.habituelles.get(c)
+    for (const j of this.louables) if (this.lieux.commune[j] === c) { const nom = this.repere(this.lieu(j))?.nom; N.set(nom, (N.get(nom) ?? 0) + this.lieux.locataires[j]) }
+    const r = [...N].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null; this.habituelles.set(c, r); return r
+  }
+  /** Ce qu'on écrit à côté de la commune du lieu `i`, ou null : à Paris, toujours la station, un arrondissement a plusieurs loyers ; ailleurs, la station si ce n'est pas l'habituelle, et la marche si elle dépasse dix minutes. */
+  quartier(i, r = this.repere(this.lieu(i))) {
+    const { code, nom } = this.lieux.communes[this.lieux.commune[i]]; if (!r?.nom) return null
+    if (code.startsWith('751')) return r.nom
+    if (!r.lignes.length) return null
+    const meme = simple(r.nom) === simple(nom); if (r.minutes > 10) return `à ${r.minutes}\u00a0min ${meme ? 'de la station' : de_(r.nom)}`
+    return meme || r.nom === this.habituelle(i) ? null : r.nom
+  }
   /** Arrêts ferrés de même nom que l'arrêt `s`, à moins de 500 m : les quais d'une même gare. */
   quais(s) {
     const { la, lo, meta } = this.reseau
@@ -138,10 +153,10 @@ export class Recherche extends Trajets {
     }
     return r
   }
-  /** Quand rien n'est possible, ce qu'il suffirait d'accepter (voir issues.mjs). Arguments de `comparer` ; `pire` : { a, b }, les durées soumises aux plafonds. */
-  async issues(pire, surface, location, ajustement, limites) {
+  /** Quand rien n'est possible, ou seulement dans `deja` communes, ce qu'il suffirait d'accepter (voir issues.mjs). Arguments de `comparer` ; `pire` : { a, b }, les durées soumises aux plafonds. */
+  async issues(pire, surface, location, ajustement, limites, deja = 0) {
     const { communes, commune } = this.lieux, connus = new Map(), loyers = s => connus.get(s) ?? (connus.set(s, this.loyers(s, location, ajustement)), connus.get(s))
-    return (await import('./issues.mjs')).issues({ lieux: this.louables.filter(i => !this.ecarte(i, limites.sauf)), code: i => communes[commune[i]].code, ...pire, loyers, surface, limites })
+    return (await import('./issues.mjs')).issues({ lieux: this.louables.filter(i => !this.ecarte(i, limites.sauf)), code: i => communes[commune[i]].code, ...pire, loyers, surface, limites, deja })
   }
 }
 

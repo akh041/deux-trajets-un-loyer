@@ -1,6 +1,6 @@
 // « Et aujourd'hui, vous habitez où ? » : l'adresse et le loyer actuels, dans une boîte. Chargé au premier besoin.
 import { brancher, manque } from './adresse.mjs'
-import { lireLoyer, valider } from './aujourdhui.mjs'
+import { douteux, lireLoyer, valider } from './aujourdhui.mjs'
 import { apresBoite, fermerDehors, h, ouvrirBoite, remplir } from './dom.mjs'
 
 const boite = document.body.appendChild(h('dialog', { id: 'habiter', 'aria-labelledby': 'habiter-titre' }))
@@ -25,6 +25,7 @@ export function ouvrir(chez, { seul, gares, noter }) {
     for (const x of L) {
       const t = x.prix.value.trim(), v = lireLoyer(t), faux = !!t && v === null
       x.aide.textContent = faux ? 'Un montant en euros, ou 0 si vous n’en payez pas.' : ''; x.prix.setAttribute('aria-invalid', faux); if (faux) return x.prix.focus()
+      if (douteux(v) && x.sur !== v) { x.sur = v; x.aide.textContent = `${v}\u00a0€ par mois, c’est bien cela\u00a0? Si oui, touchez encore Comparer.`; return x.prix.focus() }
       S[x.cle] = v
       if (x.e.value.trim() !== (S[x.q]?.nom ?? '')) { attend = true; return } // l'adresse se cherche encore, ou reste à choisir dans la liste
     }

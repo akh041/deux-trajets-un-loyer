@@ -32,3 +32,10 @@ test('une commune écartée ne compte pas dans les issues', async () => {
   const { change } = await compte([]), ouverts = new Set(R.comparer(T.defense, T.champs, R.loyers(45).mois, { ...limites, ...change }).lieux.map(i => communes[commune[i]].code))
   const L = await R.issues(pire, 45, 'tous', 1, { ...limites, sauf: [...ouverts] }); assert.ok(!L.some(x => JSON.stringify(x.change) === JSON.stringify(change)))
 })
+
+test('presque rien : sous cinq endroits, chaque issue en ouvre davantage, comme annoncé', async t => {
+  const velizy = await R.trajets({ la: 48.78491, lo: 2.21999 }, H), limites = { maxA: 60, maxB: Infinity, budget: 750 }, n = compter(velizy, rien, 30, limites); assert.ok(n > 0 && n < 5, `${n}`)
+  const L = await R.issues({ a: velizy, b: rien }, 30, 'tous', 1, limites, n); assert.ok(L.some(x => x.metres))
+  for (const { n: m, change } of L) { assert.ok(m > n); assert.equal(compter(velizy, rien, change.surface ?? 30, { ...limites, ...change }), m) }
+  t.diagnostic(`${n} endroits, puis ${L.map(x => `${x.minutes} min ${x.euros} € ${x.metres} m² → ${x.n}`).join(' | ')}`)
+})

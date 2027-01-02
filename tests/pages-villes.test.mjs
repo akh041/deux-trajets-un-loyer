@@ -95,3 +95,13 @@ test('la petite carte : un carré par endroit où l’on loue, chaque gare à sa
     }
   }
 })
+
+test('chaque durée dit d’où elle part, et ce que l’on gagne plus près de la même station', async () => {
+  const { lieux } = R, defense = POLES.find(q => q.nom === 'La Défense'), T = await R.trajets(defense, HEURE); let n = 0
+  for (const v of V) for (const d of v.departs) {
+    assert.equal(d.repere.minutes, R.repere(R.lieu(d.i)).minutes); if (!d.pres) continue
+    n++; assert.ok(d.pres.pied < d.repere.minutes && d.pres.gain >= 5); assert.equal(lieux.commune[d.pres.i], lieux.commune[d.i]); assert.equal(R.repere(R.lieu(d.pres.i)).nom, R.repere(R.lieu(d.i)).nom)
+    if (d.pres.nom === defense.nom) { assert.equal(d.pres.minutes, T[d.pres.i]); assert.equal(d.pres.gain, T[d.i] - T[d.pres.i]) }
+  }
+  assert.ok(n > 10); const { pres } = V.find(v => v.commune === 'Meudon').departs.find(d => d.repere.nom === 'Meudon-sur-Seine'); assert.deepEqual([pres.nom, pres.minutes], ['La Défense', 25])
+})

@@ -144,7 +144,9 @@ for (const q of ['a', 'b']) $(q).addEventListener('input', () => { attend = fals
 function choisirQui(v) { seul = v; attend = false; document.documentElement.toggleAttribute('data-seul', v); $('a').enterKeyHint = v ? 'go' : 'next'; for (const r of $('qui').querySelectorAll('input')) r.checked = (r.value === 'solo') === v }
 $('qui').addEventListener('change', e => choisirQui(e.target.value === 'solo'))
 for (const b of document.querySelectorAll('.vers-ou')) b.addEventListener('click', () => { scrollTo({ top: 0, behavior: calme.matches ? 'auto' : 'smooth' }); $('a').focus({ preventScroll: true }) })
-function accueil() {
+function accueil(avant) {
+  // le loyer et la taille réglés juste après suivent, sauf si l'on est passé d'une recherche à deux à une recherche en solo
+  if (avant === 'budget' && saisie && location.hash.length > 1 && E.seul === saisie.seul) { E = { ...E, budget: saisie.budget, surface: saisie.surface }; history.replaceState(history.state, '', '#' + ecrire(E)) }
   ecran('accueil'); choisirQui(E.seul)
   const n = gardes.tous().length, r = $('reprendre'); r.hidden = !n || !E.a || !E.b && !E.seul; r.textContent = `Mes favoris (${n})`; r.href = '#' + ecrire({ ...E, i: null, favoris: [], ecran: 'favoris' })
   for (const q of ['a', 'b']) { choisis[q] = E[q]; poser[q](E[q]?.nom ?? ''); if (E.refus.includes(q)) $(q + '-note').textContent = 'Nous n’avons pas reconnu cette adresse en Île-de-France.' }
@@ -155,7 +157,7 @@ let saisie = null, large = null, mur = [] // la recherche en cours de réglage, 
 const TOUT = ECHELLES.budget.sans
 async function budget() {
   ecran('budget'); saisie = { ...E, ecran: null }
-  remplir($('vers'), 'Près de ', lien({ ecran: 'ou' }, lieuxDe(E)))
+  document.documentElement.toggleAttribute('data-seul', E.seul); remplir($('vers'), 'Près de ', lien({ ecran: 'ou' }, lieuxDe(E)))
   $('curseur').value = E.budget; for (const r of $('pieces').querySelectorAll('input')) r.checked = +r.value === E.surface
   regler(); await ouvrirMur()
 }
@@ -185,8 +187,11 @@ function compter() {
     : large.L.length ? `Rien à ce prix, il faut compter ${euros(large.L[0].loyer)} au moins` : `Aucun endroit n’est assez près de ${boulots}`
   $('combien').querySelector('.bouton').textContent = large && !n ? 'Voir comment faire' : n > 1 ? 'Voir les meilleurs' : 'Voir les endroits'
 }
+/** Le lien de cet écran garde le réglage en cours : le retour le rend. */
+function retenirReglage() { E = { ...saisie, ecran: 'budget' }; history.replaceState(history.state, '', '#' + ecrire(E)) }
 $('curseur').addEventListener('input', () => { saisie.budget = +$('curseur').value; regler() })
-$('pieces').addEventListener('change', e => { saisie.surface = +e.target.value; ouvrirMur() })
+$('curseur').addEventListener('change', retenirReglage)
+$('pieces').addEventListener('change', e => { saisie.surface = +e.target.value; retenirReglage(); ouvrirMur() })
 $('combien').addEventListener('submit', e => {
   e.preventDefault(); if (performance.now() - arrivee < 700) return
   const F = { ...saisie, ecran: null, i: null }; garder(F); location.hash = ecrire(F)
@@ -319,6 +324,7 @@ async function liste() {
       $('cartes').classList.add('trie'); const v = document.startViewTransition(montrer); v.ready.catch(() => {}) /* un autre choix l'a interrompue */; v.finished.finally(() => $('cartes').classList.remove('trie')); await v.updateCallbackDone
     } else if (!avant) montrer(); else if (JSON.stringify(avant.vues) !== JSON.stringify(C)) enPlace(montrer)
     r.vues = C; if (!r.provisoire) montree = moi_
+    if (r.issues?.length) remplir($('etat'), h('p', { class: 'grand' }, r.endroits > 1 ? `${r.endroits} endroits seulement.` : 'Un seul endroit.'), pistes(r.issues))
     $('liste').classList.remove('vide'); suite(r, toutes, C.length); direOffres(); direSens(...premier = [r, C[0], r.provisoire ? 'Première réponse : quelques trajets peuvent encore raccourcir.' : r.sourde ? 'Vos envies ne se chargent pas : cet ordre n’en tient pas compte.' : null])
     performance.mark(r.provisoire ? 'provisoire' : 'complet'); if (!avant) performance.mark('resultat'); document.documentElement.dataset.duree = r.duree.toFixed(0)
     const T = await r.trajets; if (moi !== tour || resultat !== r) return
@@ -380,17 +386,17 @@ suivi.change = direAttente
 /** Les repères d'une carte : ce qu'il y a autour, tant que la carte se lit d'un coup d'œil, 25 mots en tout sans compter les noms de lieux. */
 function annoncer(li, p, autour, voisins) {
   if (li.matches('.parti')) return
-  const petite = li.matches('.petite'), mots = quoi => [...li.querySelectorAll(quoi)].reduce((s, e) => s + nbMots(e.textContent), 0), dits = mots('.mot, .loyer, .annonces, .trace b, .change p') - mots(petite ? '.long' : '.bref')
+  const petite = li.matches('.petite'), mots = quoi => [...li.querySelectorAll(quoi)].reduce((s, e) => s + nbMots(e.textContent), 0), dits = mots('.mot, .nom small, .loyer, .annonces, .trace b, .change p') - mots(petite ? '.long' : '.bref')
   remplir(li.querySelector('.atouts'), atouts(autour, voisins, p.reloues.budget, 25 - dits, petite && li.querySelector('div.change') ? 2 : 3, p.envies).map(([signe, texte, voulu]) => h('li', {}, picto(signe), voulu ? h('b', {}, texte) : texte)))
 }
 /** Les premiers endroits en grand, les suivants en petit : deux, ou trois quand la liste est assez large pour en mettre deux côte à côte. */
 const etendue = matchMedia('(min-width:1200px)'), GRANDS = () => etendue.matches ? 3 : 2
 etendue.addEventListener('change', () => [...$('cartes').children].forEach((li, k) => li.classList.toggle('petite', k >= GRANDS())))
 const parMois = p => parisien(p.commune, E.surface) ? ' par mois, peut-être plus' : ' par mois'
-/** À Paris, un arrondissement a plusieurs loyers : la station dit lequel on montre. */
-const quartier = p => p.code.startsWith('751') && p.repere?.nom ? [' ', h('small', {}, p.repere.nom)] : []
+/** La station, quand l'endroit montré n'est pas celui auquel on pense (voir ouvrier.mjs). */
+const quartier = p => p.quartier ? [' ', h('small', {}, p.quartier)] : []
 /** Lettres du nom, la station écrite deux fois plus petit : sur ordinateur, un nom long s'écrit moins gros et tient sur une ligne. */
-const lettres = p => p.commune.length + (quartier(p).length && Math.ceil(p.repere.nom.length / 2) + 1)
+const lettres = p => p.commune.length + (quartier(p).length && Math.ceil(p.quartier.length / 2) + 1)
 const carte = (p, noms, fiches, k, enListe) => h('li', { class: enListe && k >= GRANDS() && 'petite', 'data-i': p.i, 'data-code': p.code, style: `--n:c${p.code};--lettres:${lettres(p)};--nom:${p.commune.length}` }, h('div', { class: 'carte' },
   h('div', { class: 'im' }, fiches[p.code] ? photo(p.code, enListe && k >= GRANDS() ? '140px' : '(max-width:899px) 200px, (min-width:1200px) 760px, 60vw', k < 2) : [dessin(p.code, donnees), legende()], p.mot && h('span', { class: 'mot' }, p.mot)),
   h('h2', { class: 'nom' }, h('a', { class: 'ouvre', href: '#' + ecrire({ ...E, i: p.i }) }, p.commune.replace(/^(Paris) /, '$1\u00a0'), ...quartier(p))),
@@ -400,9 +406,12 @@ const carte = (p, noms, fiches, k, enListe) => h('li', { class: enListe && k >= 
 function rien(r) {
   const q = r.joignables.indexOf(false)
   if (q >= 0) return remplir($('etat'), h('p', { class: 'grand' }, `Aucun trajet trouvé vers ${court([E.a, E.b][q])}.`), h('p', {}, 'Essayez la gare ou la station la plus proche.'), h('p', {}, lien({ ecran: 'ou' }, 'Changer d’adresse')))
+  remplir($('etat'), h('p', { class: 'grand' }, 'Aucun endroit ne convient avec ces limites.'), r.issues.length > 0 && h('p', {}, 'Il suffirait de\u00a0:'), pistes(r.issues))
+}
+/** Ce qu'il suffirait d'accepter, et combien d'endroits conviendraient alors. */
+function pistes(L) {
   const dire = ({ minutes, euros: e, metres }) => { const L = [minutes && [duree(minutes), ' de trajet'], e && [euros(e), ''], metres && [`${metres}\u00a0m²`, '']].filter(Boolean), mots = L.map(([v, quoi]) => v + quoi).join(' et '); return !metres ? `${mots} en plus` : L.length < 2 ? `${mots} en moins` : `${L[0].join('')} en plus, ${L[1][0]} en moins` }
-  remplir($('etat'), h('p', { class: 'grand' }, 'Aucun endroit ne convient avec ces limites.'), r.issues.length > 0 && h('p', {}, 'Il suffirait de\u00a0:'),
-    h('ul', { class: 'pistes' }, r.issues.map(x => h('li', {}, h('a', { href: '#' + ecrire({ ...E, i: null, ...x.change }) }, h('span', {}, dire(x)), ' ', h('b', {}, `${x.n}\u00a0endroit${x.n > 1 ? 's' : ''}`))))))
+  return h('ul', { class: 'pistes' }, L.map(x => h('li', {}, h('a', { href: '#' + ecrire({ ...E, i: null, ...x.change }) }, h('span', {}, dire(x)), ' ', h('b', {}, `${x.n}\u00a0endroit${x.n > 1 ? 's' : ''}`)))))
 }
 
 let remplie = null, tracee = null, graphe = null // ce que montrent les fiches à glisser, ce que montre le graphique, et lui
@@ -535,7 +544,7 @@ function afficher() {
   fermerLieu?.(); fermerLieu = suivreFavoris = null
   E = vide ? gardee() ?? defaut : lire(location.hash.slice(1))
   venu = ['annonces', 'favoris'].includes(avant) && E.ecran === avant || surListe() && montree === nue(E); if (E.i !== null) { choisie = E.i; parPhoto = avant === 'liste' || surListe() && ordi.matches }
-  vide || E.ecran === 'ou' || !E.a || !E.b && !E.seul ? accueil() : E.ecran === 'budget' ? budget() : E.i !== null ? lieu() : E.ecran === 'annonces' ? annonces(avant) : E.ecran === 'favoris' ? mesFavoris(avant) : liste()
+  vide || E.ecran === 'ou' || !E.a || !E.b && !E.seul ? accueil(avant) : E.ecran === 'budget' ? budget() : E.i !== null ? lieu() : E.ecran === 'annonces' ? annonces(avant) : E.ecran === 'favoris' ? mesFavoris(avant) : liste()
   if (['accueil', 'budget'].includes(document.documentElement.dataset.ecran)) { if (avant !== document.documentElement.dataset.ecran) { scrollTo(0, 0); document.title = TITRE } replacer(true) }
 }
 addEventListener('hashchange', afficher)

@@ -20,8 +20,8 @@ export function atouts(autour, voisins, choix, place = Infinity, max = 3, envies
   L.push(tables >= 10 && ['cafe', `${compte(tables)} cafés et restos`], choix >= BEAUCOUP && ['cle', 'Beaucoup d’annonces'], P.marche <= PRES && ['marche', `Marché à ${min(P.marche)}`], P.pain <= 5 && ['pain', `Boulangerie à ${min(P.pain)}`])
   return L.filter(x => x && (x[2] || !dits.has(x[0]) && !dits.has(x[1]))).filter(([, t]) => { const n = nbMots(t); return n <= place && (place -= n, true) }).slice(0, max)
 }
-/** Mots lus d'un coup d'œil : « 1 020 € » ou « 25 min », tenus par une espace insécable, comptent pour un. */
-export const nbMots = t => t.trim().split(/[ \n]+/).filter(Boolean).length
+/** Mots lus d'un coup d'œil : « 1 020 € » ou « 25 min », tenus par une espace insécable, comptent pour un, un tiret seul pour rien. */
+export const nbMots = t => t.trim().split(/[ \n]+/).filter(m => /[\p{L}\d]/u.test(m)).length
 
 const TRAITS = {
   eau: 'M2 9c3.300-3.500 6.700-3.500 10 0s6.700 3.500 10 0M2 16c3.300-3.500 6.700-3.500 10 0s6.700 3.500 10 0',

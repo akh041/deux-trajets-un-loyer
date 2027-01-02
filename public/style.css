@@ -46,7 +46,7 @@ main{display:none}[data-ecran=budget] #budget{display:flex}[data-ecran=accueil] 
 /* L'exemple de l'accueil (outils/exemple.mjs) : un logement de départ, puis les premiers endroits de la liste, à la même échelle */
 .exemple{padding:26px 0 44px;border-top:1px solid var(--zinc)}.tete-exemple{padding:0 var(--marge)}.tete-exemple p{font-weight:700;font-size:16px}.tete-exemple .nom{font-size:min(11vw,46px);line-height:.95;text-wrap:balance;margin-top:6px}
 .depart{padding:18px 0 32px}.depart>p:first-child{padding:0 var(--marge);color:var(--gris)}.depart>p:first-child b{display:block;color:var(--encre)}.depart .loyer{padding-top:4px;padding-bottom:10px}
-.exemple .credit a{display:inline-block;padding:5px 0;margin:-5px 0}.exemple li{position:relative;margin-bottom:38px;container-type:inline-size}.exemple .im{height:190px}.exemple .carte .nom{font-size:min(50px,13vw)}.exemple .carte:hover .nom{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.08em}.exemple .change{flex-wrap:nowrap;gap:12px}.exemple .change b{font-size:16px}
+.pres-de{padding:4px var(--marge) 0;font-weight:700;line-height:1.2}.exemple .credit a{display:inline-block;padding:5px 0;margin:-5px 0}.exemple li{position:relative;margin-bottom:38px;container-type:inline-size}.exemple .im{height:190px}.exemple .carte .nom{font-size:min(50px,13vw)}.exemple .carte:hover .nom{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.08em}.exemple .change{flex-wrap:nowrap;gap:12px}.exemple .change b{font-size:16px}
 .fin-exemple{display:grid;gap:12px;padding:0 var(--marge)}
 .villes{padding:30px var(--marge) 48px;border-top:1px solid var(--zinc)}.villes h2{font-size:16px;font-weight:700}.villes ul{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:10px}.villes a{display:block;padding:5px 0;font-size:30px;line-height:1.1;text-decoration:none}.villes a:hover{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.1em}
 
@@ -66,7 +66,7 @@ main{display:none}[data-ecran=budget] #budget{display:flex}[data-ecran=accueil] 
 .curseur::-moz-range-track{height:6px;background:var(--trait)}
 .curseur::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:40px;margin-top:-17px;background:var(--vert);border:0;border-radius:0}
 .curseur::-moz-range-thumb{width:22px;height:40px;background:var(--vert);border:0;border-radius:0}
-.crans{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}#pieces{margin:6px 0 14px}
+.crans{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}#pieces{margin:6px 0 14px}[data-seul] #pieces label:last-child:not(:has(:checked)){display:none}
 #pieces legend,#qui legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .crans label{position:relative;cursor:pointer}.crans input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .crans span{display:block;padding:8px 0 9px;color:var(--gris);line-height:1.25;box-shadow:inset 0 -2px var(--zinc)}.crans small{display:block;font-size:15px}
@@ -257,7 +257,7 @@ footer{padding:28px var(--marge) 48px;font-size:15px;color:var(--gris)}footer p{
  .grille{display:grid;grid-template-columns:1fr 1fr;gap:56px 28px;padding:0 var(--droite) 80px var(--marge);align-content:start}
  #suite{padding:0 var(--droite) 40px var(--marge)}#ecartes{padding:0 var(--droite) 72px var(--marge)}
  .grille>li{margin:0;grid-column:1/-1}.im,.attente{height:clamp(190px,100dvh - var(--reste) - var(--envies,0px),440px)}
- .carte .nom{padding-left:0;font-size:min(96px,7vw,106vw/var(--lettres,1))}.loyer{padding-left:0;padding-right:0}.trace{margin:0}.change{margin:12px 0 0}.atouts{margin:12px 0 0}.grille>.petite{--marge:0px;margin:0}.prix-annonces{padding-right:0}.rappel{padding-left:0;padding-right:0}.mot{padding-left:14px}
+ .carte .nom{padding-left:0;font-size:min(96px,7vw,106vw/var(--lettres,1))}.loyer{padding-left:0;padding-right:0}.pres-de{padding-left:0;padding-right:0}.trace{margin:0}.change{margin:12px 0 0}.atouts{margin:12px 0 0}.grille>.petite{--marge:0px;margin:0}.prix-annonces{padding-right:0}.rappel{padding-left:0;padding-right:0}.mot{padding-left:14px}
  #lieu .grande{min-height:0;height:clamp(240px,100dvh - 396px,56dvh)}#lieu:has(.change) .grande{height:clamp(190px,100dvh - 466px,56dvh)}#lieu{--nom-lieu:min(168px,12vw,20dvh)}#lieu h1{grid-column:1/-1;justify-self:start}
  #lieu .corps{display:grid;grid-template-columns:5fr 7fr;grid-template-rows:auto auto auto 1fr auto;column-gap:88px;padding-bottom:64px}p.corps{display:block}
  #lieu .loyer{padding:12px 0 30px}#lieu .loyer b{font-size:52px;display:block;line-height:1.15}.essentiel{grid-area:2/1}.autour{grid-area:3/1}.choix{grid-area:4/1}.chemin{grid-area:2/2;margin:12px 0 0;height:auto;min-height:340px;max-height:520px}.trajets{grid-area:3/2/5/3;display:grid;grid-template-columns:1fr 1fr;gap:0 48px;align-content:start}.trajet{margin-top:22px}.trajet:only-child{grid-column:1/-1}

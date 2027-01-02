@@ -25,7 +25,7 @@ export async function calculer(R, { lien, depart }) {
   const r = R.comparer(JA.moyenne, JB.moyenne, mois, limites, { a: JA.pire, b: JB.pire }, rares, { a: MINUTE, b: MINUTE }, hauts, E.seul, J), cas = { a: E.a, b: E.b, heure: E.heure, retour: null, critere: null, detail, mois, lieux: r.lieux, front: r.front, A: JA.moyenne, B: JB.moyenne }
   const P = r.propositions.map(p => { const { code, nom } = R.lieux.communes[R.lieux.commune[p.i]]; return { i: p.i, a: p.a, b: p.b, loyer: p.l, code, commune: nom.replace(/ Arrondissement$/, '') } })
   const lieux = cartes(P, E.tri, E.seul, J).filter(p => PHOTOS[p.code]).slice(0, 3)
-  for (const p of lieux) p.trajets = (await R.itineraires(cas, R.lieu(p.i))).trajets
+  for (const p of lieux) { p.trajets = (await R.itineraires(cas, R.lieu(p.i))).trajets; p.quartier = R.quartier(p.i) }
   const { p, trajets, commune } = await R.evaluer(cas, depart, null)
   return { E, avant: { a: p.a, b: p.b, loyer: p.l, trajets, commune: R.lieux.communes[commune].nom }, lieux }
 }
@@ -40,7 +40,7 @@ function trace(p, noms, max) {
 export function ecrireExemple({ classe, lien, titre, logement, depart }, { E, avant, lieux }) {
   const noms = [E.a, E.b].filter(Boolean).map(l => l.nom), max = echelle([avant, ...lieux].flatMap(p => noms.length > 1 ? [p.a, p.b] : [p.a])), J = joursDe(E), adresse = plus => sur('#' + ecrire({ ...E, ...plus }))
   const carte = p => `    <li style="--nom:${p.commune.length}"><a class="carte" href="${adresse({ i: p.i })}"><div class="im"><img src="photos/${p.code}-m.webp" srcset="photos/${p.code}-m.webp 600w, photos/${p.code}.webp 1200w" sizes="(max-width:899px) 200px, 33vw" width="600" height="400" alt="" loading="lazy" decoding="async" fetchpriority="low"></div>
-      <h3 class="nom">${sur(p.commune)}</h3><p class="loyer"><b>${euros(p.loyer)}</b> par mois${parisien(p.commune, E.surface) ? ', peut-être plus' : ''}</p>
+      <h3 class="nom">${sur(p.commune)}</h3>${p.quartier ? `<p class="pres-de">${sur(p.quartier)}</p>` : ''}<p class="loyer"><b>${euros(p.loyer)}</b> par mois${parisien(p.commune, E.surface) ? ', peut-être plus' : ''}</p>
       ${trace(p, noms, max)}
       <div class="change">${dire(changement(p, avant, J), E.seul).map(([fort, suite]) => `<p><b>${fort}</b> ${suite}</p>`).join('')}</div></a>
       <p class="credit"><a href="${sur(PHOTOS[p.code].page)}" title="${sur(PHOTOS[p.code].licence === 'Public domain' ? 'domaine public' : PHOTOS[p.code].licence)}">Photo ${sur(PHOTOS[p.code].auteur)}</a></p></li>`

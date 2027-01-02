@@ -4,6 +4,7 @@ import { lireAcces, lireLieux, versDegres } from './lieux.mjs'
 import { lirePortes, tuilesDe } from './rues.mjs'
 import { MARCHE_MAX } from './trajets.mjs'
 import { Recherche, chiffrer, journee } from './recherche.mjs'
+import { ASSEZ } from './issues.mjs'
 import { PARIS, battants, fourchette, portee, surfacePour } from './compromis.mjs'
 import { lireRetards } from './retards.mjs'
 import { ouvrirEbauche } from './ebauche.mjs'
@@ -123,10 +124,10 @@ const reponses = {
     const debut = performance.now(), vers = async q => journee(await trajets(R, q, heure, critere, R.louables), retour ? await trajets(R.soir, q, retour, critere, R.louables) : null), JA = await vers(a), rien = JA.moyenne.map(() => 0), JB = b ? await vers(b) : journee(rien, retour ? rien : null), A = JA.moyenne, B = JB.moyenne, { detail, mois, hauts, rares } = R.loyers(surface, location, ajustement)
     const r = R.comparer(A, B, mois, limites, { a: JA.pire, b: JB.pire }, rares, minute, hauts, !b, jours)
     etat = { a, b, heure, retour, critere, surface, location, ajustement, limites, pire: { a: JA.pire, b: JB.pire }, A, B, JA, JB, detail, mois, hauts, rares, lieux: r.lieux, front: r.front, aussi: r.aussi, choix: new Set(r.propositions.map(p => p.i)) }; surfaces = new Map([[`${surface} ${location}`, etat]]); jugees = new Map()
-    const minutes = T => Uint16Array.from(R.louables, i => Math.min(T[i], 65535))
+    const ici = new Set(r.lieux.map(i => R.lieux.commune[i])).size, minutes = T => Uint16Array.from(R.louables, i => Math.min(T[i], 65535))
     return {
       retour, critere, pire: retour ? { a: minutes(JA.pire), b: minutes(JB.pire) } : null, possibles: r.possibles, ecartes: r.ecartes, aussi: r.aussi.length, rares: r.ecartes ? Uint8Array.from(R.louables, i => rares[i]) : null, nonBattus: r.front.length, ...liste(R, r, detail), a: minutes(A), b: minutes(B), loyer: Uint16Array.from(R.louables, i => mois[i]),
-      couverts: [a, b].filter(Boolean).map(q => R.couvre(q)), joignables: (b ? [A, B] : [A]).map(T => R.louables.some(i => T[i] < Infinity)), issues: r.possibles ? null : await R.issues({ a: JA.pire, b: JB.pire }, surface, location, ajustement, limites), duree: performance.now() - debut
+      couverts: [a, b].filter(Boolean).map(q => R.couvre(q)), joignables: (b ? [A, B] : [A]).map(T => R.louables.some(i => T[i] < Infinity)), endroits: ici, issues: ici < ASSEZ ? await R.issues({ a: JA.pire, b: JB.pire }, surface, location, ajustement, limites, ici) : null, duree: performance.now() - debut
     }
   },
   /** Trajets détaillés d'un lieu et, s'il n'est pas proposé, sa place par rapport au front ; le prix d'une minute seulement s'il n'est pas battu. */
@@ -192,11 +193,12 @@ function loyerDe(R, c, detail, prix = null) {
 /** De quoi citer un lieu du front ailleurs que sur sa fiche ; null s'il n'y en a pas. */
 const nommer = (R, p) => p && { i: p.i, a: p.a, b: p.b, loyer: p.l, commune: nomCommune(R.lieux.communes[R.lieux.commune[p.i]].nom), repere: R.repere(R.lieu(p.i)) }
 function decrire(R, p, detail) {
+  const repere = R.repere(R.lieu(p.i))
   const vers = m => m && { minutes: m.minutes, euros: m.euros, ...nommer(R, m.vers) }
   const { JA, JB, retour } = etat
   return {
     jours: retour ? { a: [JA.aller[p.i], JA.retour[p.i]], b: [JB.aller[p.i], JB.retour[p.i]] } : null, // minutes à l'aller et au retour
-    i: p.i, la: R.lieux.la[p.i], lo: R.lieux.lo[p.i], a: p.a, b: p.b, loyer: p.l, egaux: p.egaux?.length ?? 1, repere: R.repere(R.lieu(p.i)), ...loyerDe(R, R.lieux.commune[p.i], detail),
+    i: p.i, la: R.lieux.la[p.i], lo: R.lieux.lo[p.i], a: p.a, b: p.b, loyer: p.l, egaux: p.egaux?.length ?? 1, repere, quartier: R.quartier(p.i, repere), ...loyerDe(R, R.lieux.commune[p.i], detail),
     minuteA: vers(p.minuteA), minuteB: vers(p.minuteB), minuteTotal: vers(p.minuteTotal), aubaine: vers(p.aubaine), moinsCher: vers(p.moinsCher),
     jumeaux: (p.jumeaux ?? []).map(q => ({ i: q.i, a: q.a, b: q.b, minutes: R.repere(R.lieu(q.i)).minutes }))
   }

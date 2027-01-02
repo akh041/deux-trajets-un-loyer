@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { recherche } from '../outils/publie.mjs'
-import { changement, dire, lireLoyer, logements, logis, partage, valider } from '../public/src/aujourdhui.mjs'
+import { changement, dire, douteux, lireLoyer, logements, logis, partage, valider } from '../public/src/aujourdhui.mjs'
 import { journee } from '../public/src/recherche.mjs'
 import { ecrire, lire, neuve, retourner } from '../public/src/lien.mjs'
 
@@ -59,4 +59,8 @@ test('gardé sur l’appareil, effaçable, jamais dans un lien', () => {
   const E = { ...neuve(), a: defense, b: lyon }, avec = { ...E, ...x, a: E.a, b: E.b, chez: x, aujourdhui: x }
   for (const t of [ecrire(avec), ecrire(retourner(avec))]) assert.doesNotMatch(t, /987|654|teil|Saint-Denis|48\.79|48\.93/)
   assert.equal(ecrire(avec), ecrire(E)); assert.deepEqual(lire(ecrire(E)), E)
+})
+
+test('un loyer de 12 € se fait confirmer ; ne rien payer, ou payer un vrai loyer, non', () => {
+  assert.deepEqual(['12', '0', '99 €', '100', '1 250 €'].map(t => douteux(lireLoyer(t))), [true, false, true, false, false])
 })
