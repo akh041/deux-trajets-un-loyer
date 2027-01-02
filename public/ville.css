@@ -15,11 +15,21 @@
 .pres li{position:relative}.pres{padding:0 var(--marge) 44px}.pres ul{display:grid;gap:22px;margin-top:16px}.pres li>a{display:block;text-decoration:none;color:var(--gris)}.pres img{height:180px}.pres .nom{display:block;position:relative;width:fit-content;max-width:94%;margin:-.6em 0 2px;padding:.14em .28em 0 0;background:#fff;font-size:38px;color:var(--encre)}.pres a:hover .nom{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.08em}
 @media(min-width:900px){
  .ville .retour{font-size:26px;padding:18px 24px 14px var(--marge)}
- #lieu.ville .corps{grid-template-rows:auto auto auto 1fr}.poles{grid-area:2/2/5/3;margin-top:14px}.situation{font-size:19px}.tarifs br{display:none}.tarifs{justify-content:start;gap:36px}.tarifs b{font-size:34px}
+ #lieu.ville .corps{grid-template-rows:auto auto auto auto 1fr}.quartiers{grid-area:3/1}.ville .autour{grid-area:4/1}.ville .choix{grid-area:5/1}.poles{grid-area:2/2/6/3;margin-top:14px}.situation{font-size:19px}.tarifs br{display:none}.tarifs{justify-content:start;gap:36px}.tarifs b{font-size:34px}
  .pres ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}.pres img{height:clamp(180px,17vw,280px)}.pres .nom{font-size:min(52px,4vw)}
 }
 @media(scripting:none){.depuis input{display:none}.depuis label{grid-template-columns:minmax(0,1fr) auto;cursor:default}.poles :is(.bras,small){grid-column:1/-1}}
 /* Le quartier de départ : ses durées et ses environs */
 .depuis{display:none}.ville:has([name=gare][value="0"]:checked) .d0,.ville:has([name=gare][value="1"]:checked) .d1,.ville:has([name=gare][value="2"]:checked) .d2,.ville:has([name=gare][value="3"]:checked) .d3,.ville:has([name=gare][value="4"]:checked) .d4,.ville:not(:has([name=gare])) .d0{display:block}
-.gares{display:flex;flex-wrap:wrap;gap:0 22px;margin:8px 0 4px}.gares label{position:relative;cursor:pointer;padding:9px 0 7px;color:var(--gris);line-height:1.3}.gares input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.gares span{display:block;padding-bottom:4px;border-bottom:4px solid var(--zinc)}.gares :checked+span{color:var(--encre);font-weight:700;border-color:var(--vert)}.gares :focus-visible+span{outline:3px solid var(--vert);outline-offset:3px}
+.quartiers{margin-top:44px}.quartiers h2{font-size:24px;line-height:1.2;font-weight:700;text-wrap:balance}
+.quartiers svg{display:block;width:100%;max-width:440px;max-height:320px;margin:18px 0 10px;overflow:visible}.quartiers .depart{display:block;margin:0 0 14px}.quartiers path{fill:#d3e6cb}.quartiers .t1{fill:#a9d2a0}.quartiers .t2{fill:#6fae68}
+.quartiers circle{fill:#fff;stroke:var(--encre);stroke-width:4}.quartiers text{font-size:22px;font-weight:700;text-anchor:middle;fill:var(--encre)}.quartiers g[data-gare]{cursor:pointer}
+.gares label{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start;padding:11px 0;border-top:1px solid var(--zinc);line-height:1.3}.gares label:has(input){cursor:pointer}.gares label:has(input):hover b{text-decoration:underline;text-underline-offset:4px}
+.gares input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.gares i{display:grid;place-items:center;width:30px;height:30px;border:3px solid var(--encre);border-radius:50%;font-style:normal;font-weight:700;font-size:16px}.gares b{display:block;padding-top:4px;font-weight:600}.gares small{display:flex;flex-wrap:wrap;gap:0 16px;font-size:16px;color:var(--gris)}
+.gares label:has(:checked) b{font-weight:800}.gares label:has(:checked) i{background:var(--vert);border-color:var(--vert);color:#fff}.gares label:has(:focus-visible){outline:3px solid var(--vert);outline-offset:3px}.venir{margin-top:10px;padding-top:14px;border-top:1px solid var(--zinc);text-wrap:pretty}.venir .ligne{margin:0}
+.ville:has([name=gare][value="0"]:checked) .p0 circle,.ville:has([name=gare][value="1"]:checked) .p1 circle,.ville:has([name=gare][value="2"]:checked) .p2 circle,.ville:has([name=gare][value="3"]:checked) .p3 circle,.ville:has([name=gare][value="4"]:checked) .p4 circle{fill:var(--vert);stroke:#fff}.ville:has([name=gare][value="0"]:checked) .p0 text,.ville:has([name=gare][value="1"]:checked) .p1 text,.ville:has([name=gare][value="2"]:checked) .p2 text,.ville:has([name=gare][value="3"]:checked) .p3 text,.ville:has([name=gare][value="4"]:checked) .p4 text{fill:#fff}
+/* Dès qu'un lieu de travail est coché, la suite reste à portée de main */
+.poles:has(.depuis :checked) .bouton{position:sticky;bottom:0;z-index:2;box-shadow:0 0 0 6px #fff}
+@media(max-width:350px){.ville .bande .credit b{font-size:12px}}
+.ville .second{padding:6px 8px;text-align:center;text-wrap:balance}
 .autour .depart{display:block;padding:4px 0 0;margin:0}
