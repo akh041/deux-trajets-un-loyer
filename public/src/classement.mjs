@@ -26,12 +26,13 @@ export function parCommune(F, code, seul, J) {
 
 /**
  * `P` : propositions du moteur { i, code, a, b, loyer }, qui contiennent, pour chaque commune que rien ne bat, son meilleur lieu dans chacun des ordres.
- * Une commune n'a qu'une carte, celle de son meilleur lieu pour ce `tri`. Une étiquette n'est posée que si elle est vraie de tous les lieux, pas seulement des cartes ; celle du tri choisi passe d'abord.
+ * Une commune n'a qu'une carte, celle de son meilleur lieu pour ce `tri`. Un lieu qui a plus d'`envies` qu'un autre (voir envies.mjs) passe avant lui ; sans envie, seul l'ordre compte. Une étiquette n'est posée que si elle est vraie de tous les lieux, pas seulement des cartes ; celle du tri choisi passe d'abord.
  */
 export function cartes(P, tri, seul, J = PLEIN) {
-  const L = [...P].sort(ordre(tri, seul, J)), vues = new Set(), C = L.filter(p => !vues.has(p.code) && vues.add(p.code)).map(p => ({ ...p, mot: null }))
+  const n = p => p.envies?.length ?? 0, avant = ordre(tri, seul, J), envies = P.some(n), L = [...P].sort((p, q) => n(q) - n(p) || avant(p, q)), vues = new Set(), C = L.filter(p => !vues.has(p.code) && vues.add(p.code)).map(p => ({ ...p, mot: null }))
   for (const t of [tri, 'equilibre', 'moins', 'pres']) {
-    const premier = [...P].sort(ordre(t, seul, J))[0], c = C.find(p => p.i === premier.i)
+    const o = ordre(t, seul, J), premier = [...P].sort(o)[0], c = C.find(p => p.i === premier.i) ?? (envies ? C.find(p => o(p, premier) === 0) : null)
+    if (envies && t === 'equilibre' && c !== C[0]) continue // « le meilleur compromis » au milieu de la liste contredirait l'ordre
     if (c && !C.some(p => p.mot === mot(t, seul, J))) c.mot ??= mot(t, seul, J)
   }
   return C

@@ -1,6 +1,7 @@
 // La recherche dans l'adresse de la page, après le # : rien n'en est envoyé au serveur. Tous les liens déjà partagés doivent s'ouvrir ; les réglages abandonnés (aj, d, velo, va, sa, vb, sb) y sont ignorés.
 import { LOCATION, ecrireAnnonces, ecrireZone, lireAnnonces, lireZone } from './annonces.mjs'
 import { ecrireAvis, lireAvis } from './avis.mjs'
+import { lireEnvies } from './envies.mjs'
 import { ecrireFavoris, lireFavoris } from './favoris.mjs'
 
 /** Échelle de chaque réglage. `sans` : cette valeur exacte veut dire « sans limite » ; une limite plus haute, jusqu'à `plafond`, en reste une. */
@@ -41,7 +42,7 @@ export function lire(texte) {
     surface: cran(p.get('s'), ECHELLES.surface), budget: cran(p.get('l'), ECHELLES.budget), maxA: cran(p.get('ta'), ECHELLES.maxA), maxB: cran(p.get('tb'), ECHELLES.maxB), joursA: cran(p.get('ja'), ECHELLES.jours), joursB: seul ? 5 : cran(p.get('jb'), ECHELLES.jours),
     location: Object.hasOwn(LOCATION, p.get('loc')) ? p.get('loc') : 'tous',
     heure: proche(p.get('h'), HEURES, 32400), retour: p.has('r'), soir: proche(p.get('r'), SOIRS, 64800),
-    favoris: lireFavoris(p.get('f')), avis: lireAvis(p.get('av')), annonces: lireAnnonces(p, t => lireZone(t) ?? lireLieu(t)).annonces
+    envies: lireEnvies(p.get('env')), favoris: lireFavoris(p.get('f')), avis: lireAvis(p.get('av')), annonces: lireAnnonces(p, t => lireZone(t) ?? lireLieu(t)).annonces
   }
 }
 /** Le lien de la recherche `E`, dans la même langue que les anciens. */
@@ -53,7 +54,7 @@ export function ecrire(E) {
   p.set('l', E.budget); p.set('ta', E.maxA); if (!E.seul) p.set('tb', E.maxB); p.set('h', E.heure)
   if (E.joursA !== 5) p.set('ja', E.joursA); if (!E.seul && E.joursB !== 5) p.set('jb', E.joursB)
   if (E.retour) p.set('r', E.soir)
-  if (E.tri !== 'equilibre') p.set('tri', E.tri); if (E.i !== null) p.set('v', E.i); if (E.ecran) p.set('e', E.ecran)
+  if (E.tri !== 'equilibre') p.set('tri', E.tri); if (E.envies?.length) p.set('env', E.envies.join('.')); if (E.i !== null) p.set('v', E.i); if (E.ecran) p.set('e', E.ecran)
   if (E.ecran === 'favoris' && E.favoris.length) { p.set('f', ecrireFavoris(E.favoris)); if (E.avis?.length) p.set('av', ecrireAvis(E.avis)) }
   ecrireAnnonces(p, E.annonces, l => l.zone ? ecrireZone(l) : ecrireLieu(l))
   return p.toString()
@@ -61,4 +62,4 @@ export function ecrire(E) {
 /** La même recherche, lue par l'autre personne : son trajet devient « vous ». */
 export const retourner = E => E.seul ? E : { ...E, a: E.b, b: E.a, maxA: E.maxB, maxB: E.maxA, joursA: E.joursB, joursB: E.joursA, annonces: E.annonces.map(x => ({ ...x, avisA: x.avisB, avisB: x.avisA })) }
 /** Ce dont dépend le calcul, et rien d'autre : deux recherches de même clé ont les mêmes résultats. */
-export const cle = E => ecrire({ ...E, tri: 'equilibre', i: null, ecran: null, annonces: [] })
+export const cle = E => ecrire({ ...E, tri: 'equilibre', envies: [], i: null, ecran: null, annonces: [] })

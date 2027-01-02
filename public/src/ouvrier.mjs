@@ -134,6 +134,8 @@ const reponses = {
     const { A, B, detail, mois, front, choix } = etat, egal = front.find(q => q.egaux.includes(i)), p = egal ? chiffrer(front, { ...egal, i }) : { a: A[i], b: B[i], l: mois[i], i }, [mieux] = battants(front, p), voisin = R.aCote(i, mois)
     return { lieu: decrire(R, p, detail), propose: choix.has(i), aCote: voisin && { ...voisin, commune: nomCommune(voisin.commune) }, mieux: mieux && decrire(R, mieux, detail), ...await R.itineraires(etat, ...domicile(R, i)), horaires: await R.horaires(etat, ...domicile(R, i)) }
   },
+  /** Ce que la page montre de chacun des `lieux` de la dernière recherche. */
+  decrire: (R, { lieux }) => lieux.map(i => decrire(R, { a: etat.A[i], b: etat.B[i], l: etat.mois[i], i }, etat.detail)),
   /** Pour chaque trajet de l'aller depuis le lieu `i`, un trajet à peine plus long où l'on change moins, ou null (voir `plusSimple`). */
   async simple(R, { i }) { const { a, b, heure } = etat, chez = R.lieu(i), L = []; for (const q of [a, b]) if (q) L.push(await R.plusSimple(q, heure, chez, await R.itineraire(q, heure, chez))); return L },
   /** Les deux trajets de l'aller, étape par étape, depuis chacun des `lieux` : [[de A, de B], …]. */

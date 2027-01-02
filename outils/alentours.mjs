@@ -93,10 +93,15 @@ L.forEach((o, j) => {
 // --- Table : les carrés qui ont quelque chose à dire, une ou deux choses chacun
 const K = T.map(l => choisir(l, L)), dits = I.map((i, k) => [i, K[k]]).filter(([, c]) => c.length), cles = new Map, noms = []
 const numero = o => { const nom = o.article + o.nom, fort = o.genre !== 'marche' && o.valeur >= 3, k = `${nom}|${fort}`; if (!cles.has(k)) { cles.set(k, noms.length); noms.push([nom, +o.pluriel, +fort]) } return cles.get(k) }
+// L'eau et le parc ou bois les plus proches, même quand ce n'est pas ce qu'on en dit d'abord : pour qui y tient (voir envies.mjs)
+const voisin = (k, G) => T[k].map(([j, t]) => ({ ...L[j], m: Math.max(1, Math.round(t / 60)), t })).filter(o => G.includes(o.genre) && o.m <= 12).reduce((m, o) => m && m.t <= o.t ? m : o, null), rangs = new Map(I.map((i, k) => [i, k]))
+const EAU = dits.map(([i]) => voisin(rangs.get(i), ['eau', 'lac'])), PARC = dits.map(([i]) => voisin(rangs.get(i), ['parc', 'bois'])), quoi = (A, type, f) => type.from(A, o => o ? f(o) : 0)
+const colonnes = [['eau', 'uint16', quoi(EAU, Uint16Array, o => numero(o) + 1)], ['minEau', 'uint8', quoi(EAU, Uint8Array, o => o.m)], ['parc', 'uint16', quoi(PARC, Uint16Array, o => numero(o) + 1)], ['minParc', 'uint8', quoi(PARC, Uint8Array, o => o.m)]]
 const table = conteneur({ lieux: noms }, [
   ['ecart', 'uint16', Uint16Array.from(dits, ([i], k) => i - (k ? dits[k - 1][0] : 0))],
   ['un', 'uint16', Uint16Array.from(dits, ([, c]) => numero(c[0]))], ['deux', 'uint16', Uint16Array.from(dits, ([, c]) => c[1] ? numero(c[1]) + 1 : 0)],
-  ['minUn', 'uint8', Uint8Array.from(dits, ([, c]) => c[0].m)], ['minDeux', 'uint8', Uint8Array.from(dits, ([, c]) => c[1]?.m ?? 0)]
+  ['minUn', 'uint8', Uint8Array.from(dits, ([, c]) => c[0].m)], ['minDeux', 'uint8', Uint8Array.from(dits, ([, c]) => c[1]?.m ?? 0)],
+  ...colonnes
 ])
 writeFileSync(ici('public/donnees/alentours.bin.gz'), table)
 dire(`${dits.length} carrés sur ${I.length} ont une phrase, ${table.length} octets`)

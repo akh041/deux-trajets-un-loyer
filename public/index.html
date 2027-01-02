@@ -49,6 +49,7 @@ if (document.documentElement.dataset.ecran === 'accueil') document.head.append(O
 <link rel="modulepreload" href="src/villes.mjs">
 <link rel="modulepreload" href="src/alentours.mjs">
 <link rel="modulepreload" href="src/atouts.mjs">
+<link rel="modulepreload" href="src/envies.mjs">
 <link rel="modulepreload" href="src/quotidien.mjs">
 <link rel="modulepreload" href="src/aujourdhui.mjs">
 <link rel="modulepreload" href="src/mots.mjs">
@@ -113,6 +114,7 @@ if (document.documentElement.dataset.ecran === 'accueil') document.head.append(O
     <h1 class="ou" id="resume"></h1>
   </header>
   <div class="tri" role="group" aria-label="Ce qui compte le plus"><button type="button" data-tri="moins">Payer moins</button><button type="button" data-tri="equilibre">Équilibré</button><button type="button" data-tri="pres">Être plus près</button><a class="compte-favoris" data-vers="favoris">Favoris</a><button type="button" class="ouvre-reglages">Réglages</button></div>
+  <div class="envies" id="envies" role="group" aria-label="Ce qui compte pour vous"></div>
   <section id="offres" aria-label="Annonces"></section>
   <p class="sens" id="sens"></p>
   <div id="etat" role="status"></div>

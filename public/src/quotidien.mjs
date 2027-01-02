@@ -20,4 +20,4 @@ export function reperes({ proches }, autour) {
 
 let table = null
 /** La table, chargée une fois ; sans elle, on ne dit rien. */
-export const quotidien = () => table ??= fetch(new URL('../donnees/quotidien.bin.gz', import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() }).then(lireQuotidien).catch(e => { console.warn(e); table = null; return () => null })
+export const quotidien = () => table ??= fetch(new URL('../donnees/quotidien.bin.gz', import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() }).then(lireQuotidien).catch(e => { console.warn(e); table = null; return Object.assign(() => null, { absente: true }) })

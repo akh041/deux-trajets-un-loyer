@@ -64,14 +64,14 @@ export class Carte {
     for (const x of [...this.pins, ...this.buts]) x.r.remove()
     this.trajets = trajets; this.travail = buts
     this.buts = buts.filter((b, k) => !k || b.la !== buts[0].la || b.lo !== buts[0].lo).map(b => { const x = this.repere('but', b); x.mot.textContent = b.nom.split(',')[0]; return x })
-    this.pins = lieux.map(p => { const x = this.repere('prix', p, 'button', { type: 'button', tabindex: -1, 'aria-label': `${p.commune}, ${euros(p.loyer)}` }); x.e.addEventListener('click', e => { e.stopPropagation(); this.auClic?.(p.i) }); return x }) // au clavier, la liste mène aux mêmes lieux
+    this.pins = lieux.map(p => { const x = this.repere('prix', p, 'button', { type: 'button', tabindex: -1 }); x.e.addEventListener('click', e => { e.stopPropagation(); this.auClic?.(p.i) }); return x }) // au clavier, la liste mène aux mêmes lieux
     this.choisi = null
   }
   /** Montre un lieu et ses deux trajets. */
   choisir(i) {
     if (this.choisi === i) return
     this.choisi = i; const x = this.pins.find(x => x.p.i === i), T = x && this.trajets.get(i)
-    for (const y of this.pins) { y.e.classList.toggle('oui', y === x); remplir(y.mot, h('b', {}, y.p.commune), h('span', {}, euros(y.p.loyer))) }
+    for (const y of this.pins) { y.e.classList.toggle('oui', y === x); remplir(y.mot, h('b', {}, y.p.commune), ' ', h('span', {}, euros(y.p.loyer))) }
     this.m.getSource('trajets').setData({ type: 'FeatureCollection', features: T ? T.flatMap((t, k) => traits([x.p.lo, x.p.la], [this.travail[k].lo, this.travail[k].la], t)) : [] })
     this.degager()
     if (!x || !this.marges) return

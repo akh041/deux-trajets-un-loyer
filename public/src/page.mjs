@@ -7,6 +7,7 @@ import { atouts, nbMots, picto } from './atouts.mjs'
 import * as auj from './aujourdhui.mjs'
 import { carnetAvis, envoyeDIci } from './avis.mjs'
 import * as carnet from './carnet.mjs'
+import { ENVIES, enPlus, phrase as avecQuoi, trouver } from './envies.mjs'
 import * as ecart from './ecarter.mjs'
 import { ECHELLES, cle, ecrire, joursDe, limite, lire, neuve, passer, retourner } from './lien.mjs'
 import * as favoris from './favoris.mjs'
@@ -101,6 +102,16 @@ function calculer(E) {
   file = p.then(r => r.trajets).catch(() => {})
   memoire.set(c, p); p.catch(() => memoire.delete(c)); if (memoire.size > 12) memoire.delete(memoire.keys().next().value)
   return p
+}
+
+/** La réponse `r` à la recherche `E`, avec les endroits que ses envies font passer devant. Sans envie cochée, c'est `r` elle-même. */
+async function envier(E, r) {
+  if (!E.envies.length || !r.propositions.length) return r
+  const [autour, voisins] = await Promise.all([alentours(), quotidien()]); if (!autour.proches || voisins.absente) return { ...r, sourde: true }
+  const satisfaites = i => trouver(E.envies, autour.proches(i), voisins(i)), connus = new Set(r.propositions.map(p => p.i))
+  const lieux = enPlus([...admis(E, r)].map(p => ({ ...p, n: satisfaites(p.i).length })), E.seul, joursDe(E)).filter(i => !connus.has(i))
+  const plus = lieux.length ? await demanderLieu(E, 'decrire', { lieux }) : [], trajets = !lieux.length ? r.trajets : Promise.all([r.trajets, demanderLieu(E, 'tracer', { lieux })]).then(([T, U]) => new Map([...T, ...lieux.map((i, k) => [i, U[k]])]))
+  trajets.catch(() => {}); return { ...r, propositions: [...r.propositions, ...plus].map(p => ({ ...p, envies: satisfaites(p.i) })), trajets }
 }
 
 // --- Accueil : où travaillez-vous ?
@@ -237,6 +248,7 @@ function direOffres() {
 function direSens(r, p, avis) {
   const sens = E.tri === 'pres' && !E.seul && inegaux(joursDe(E)) ? 'Du moins de trajet par semaine au plus.' : E.seul && SENS_SEUL[E.tri] || SENS[E.tri]
   if (!p || avis) return remplir($('sens'), avis ?? sens)
+  if (p.envies) { const [gras, suite] = avecQuoi(E.envies, p); return remplir($('sens'), h('b', {}, gras), suite) }
   const phrase = raison(p.i, E.tri, [...lice(E, r)], { seul: E.seul, limite: E.budget !== TOUT, budget: limite(E, 'budget'), temps: ['maxA', 'maxB'].some(c => limite(E, c) < Infinity), ecartes: ecartes.pour(E).length > 0, jours: joursDe(E) }) ?? sens
   remplir($('sens'), h('b', {}, p.commune), ` d’abord : ${phrase[0].toLowerCase()}${phrase.slice(1)}`)
 }
@@ -268,6 +280,19 @@ function onglets() {
 }
 /** Des jours de bureau qui ne sont pas cinq pour tous : l'ordre en dépend, on le dit en tête de liste. */
 const bureau = ({ seul, joursA, joursB }) => (joursA < 5 || joursB < 5) && h('span', {}, h('button', { type: 'button', class: 'lien', onclick: () => ouvrirReglages() }, `${joursA}\u00a0jour${joursA > 1 ? 's' : ''} au bureau`), !seul && `, l’autre personne ${joursB}`)
+let depliees = false // les envies, repliées sur un petit écran tant qu'on n'y touche pas
+/** Les envies à cocher, sous les ordres. */
+function direEnvies() {
+  const e = $('envies'), neuves = !e.children.length; if (neuves) remplir(e, ENVIES.map(({ cle, signe, mot }) => h('button', { type: 'button', 'data-envie': cle, onclick: () => cocher(cle) }, picto(signe), mot)))
+  for (const b of e.children) b.setAttribute('aria-pressed', E.envies.includes(b.dataset.envie))
+  e.classList.toggle('ouvert', depliees ||= E.envies.length > 0)
+  if (neuves) e.scrollLeft = (e.querySelector('[aria-pressed=true]')?.offsetLeft ?? 0) - 20 // sur téléphone, les cochées d'abord
+}
+function cocher(cle) {
+  const envies = ENVIES.map(e => e.cle).filter(c => E.envies.includes(c) !== (c === cle)), g = gardee()
+  if (g && cleDe(g) === cleDe(E)) garder({ ...E, envies }); aller({ envies }, true)
+}
+const appel = () => h('span', { class: 'appel' }, h('button', { type: 'button', class: 'lien', onclick: () => { depliees = true; direEnvies(); $('envies').firstElementChild.focus({ preventScroll: true }) } }, 'Une envie\u00a0? Parc, marché, cafés…'))
 async function liste() {
   const moi = ++tour, moment = E, moi_ = nue(E), ou = E.ecran ?? 'liste', enListe = ou === 'liste' || ordi.matches; document.title = TITRE
   onglets()
@@ -276,21 +301,21 @@ async function liste() {
     return glisser(revient && enListe ? li : null, () => { ecran(ou); if (enListe) scrollTo(0, hauteur); if (revient) li?.querySelector('a').focus({ preventScroll: true }); montrerPlan() })
   }
   const change = !surListe(); montree = null; ecran(ou); if (change) scrollTo(0, 0)
-  remplir($('resume'), h('span', {}, lien({ ecran: 'ou' }, lieuxDe(E))), h('span', {}, 'Loyers estimés pour ', lien({ ecran: 'budget' }, `${E.surface}\u00a0m²${E.budget === TOUT ? '' : `,\u00a0${euros(E.budget)}\u00a0au\u00a0plus`}`)), bureau(E), habitez(E))
+  remplir($('resume'), h('span', {}, lien({ ecran: 'ou' }, lieuxDe(E))), h('span', {}, 'Loyers estimés pour ', lien({ ecran: 'budget' }, `${E.surface}\u00a0m²${E.budget === TOUT ? '' : `,\u00a0${euros(E.budget)}\u00a0au\u00a0plus`}`)), bureau(E), habitez(E), appel()); direEnvies()
   for (const b of document.querySelectorAll('[data-tri]')) b.setAttribute('aria-pressed', b.dataset.tri === E.tri)
   $('sens').classList.toggle('seul', !!E.seul); direSens()
-  $('liste').classList.add('vide'); const cherchee = cleDe(E), deja = resultat?.cle === cherchee && !resultat.provisoire ? resultat : null
+  $('liste').classList.add('vide'); const cherchee = cleDe(E), voulues = E.envies.join(), deja = resultat?.cle === cherchee && !resultat.provisoire ? resultat : null
   if (!deja) { resultat = null; direOffres(); remplir($('cartes'), [0, 1, 2].map(() => h('li', { class: 'attente' }))); direAttente() }
   const poser = async r => {
     const fiches = await credits; if (moi !== tour) return
-    const avant = resultat?.provisoire && resultat; resultat = r; remplir($('etat')); remplir($('suite')); direEcartes(); if (!r.propositions.length) { remplir($('sens')); remplir($('cartes')); direOffres(); vue = { C: [], T: new Map(), buts: [E.a, E.b].filter(Boolean), fiches, noms: nomsDe(E) }; montrerPlan(); return rien(r) }
+    const avant = resultat?.provisoire && resultat; resultat = r; $('envies').hidden = !r.propositions.length; remplir($('etat')); remplir($('suite')); direEcartes(); if (!r.propositions.length) { remplir($('sens')); remplir($('cartes')); direOffres(); vue = { C: [], T: new Map(), buts: [E.a, E.b].filter(Boolean), fiches, noms: nomsDe(E) }; montrerPlan(); return rien(r) }
     const toutes = cartes(r.propositions, moment.tri, moment.seul, joursDe(moment)), C = toutes.length > PREMIERS + 3 && deplie !== r.cle ? toutes.slice(0, PREMIERS) : toutes, max = echelle(toutes.flatMap(p => [p.a, p.b])), noms = nomsDe(E)
     const montrer = () => remplir($('cartes'), C.map((p, k) => carte(p, noms, fiches, k, true)))
     if (deja && !change && document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
-      $('cartes').classList.add('trie'); const v = document.startViewTransition(montrer); v.finished.finally(() => $('cartes').classList.remove('trie')); await v.updateCallbackDone
+      $('cartes').classList.add('trie'); const v = document.startViewTransition(montrer); v.ready.catch(() => {}) /* un autre choix l'a interrompue */; v.finished.finally(() => $('cartes').classList.remove('trie')); await v.updateCallbackDone
     } else if (!avant) montrer(); else if (JSON.stringify(avant.vues) !== JSON.stringify(C)) enPlace(montrer)
     r.vues = C; if (!r.provisoire) montree = moi_
-    $('liste').classList.remove('vide'); suite(r, toutes, C.length); direOffres(); direSens(...premier = [r, C[0], r.provisoire ? 'Première réponse : quelques trajets peuvent encore raccourcir.' : null])
+    $('liste').classList.remove('vide'); suite(r, toutes, C.length); direOffres(); direSens(...premier = [r, C[0], r.provisoire ? 'Première réponse : quelques trajets peuvent encore raccourcir.' : r.sourde ? 'Vos envies ne se chargent pas : cet ordre n’en tient pas compte.' : null])
     performance.mark(r.provisoire ? 'provisoire' : 'complet'); if (!avant) performance.mark('resultat'); document.documentElement.dataset.duree = r.duree.toFixed(0)
     const T = await r.trajets; if (moi !== tour || resultat !== r) return
     C.forEach((p, k) => $('cartes').children[k].querySelectorAll('.bras').forEach((e, j) => dessiner(e, T.get(p.i)[j], j ? p.b : p.a, max)))
@@ -299,11 +324,12 @@ async function liste() {
     const [autour, voisins] = await Promise.all([alentours(), quotidien(), aujourdhui(E)]); if (moi === tour) C.forEach((p, k) => annoncer($('cartes').children[k], p, autour(p.i), voisins(p.i)))
   }
   try {
-    if (deja) return await poser(deja)
+    const complete = async () => ({ ...await envier(moment, await calculer(moment)), cle: cherchee, voulues })
+    if (deja) return await poser(deja.voulues === voulues ? deja : await complete())
     const entiere = calculer(E); entiere.catch(() => {})
     const r = enListe && await ebaucher(E); if (moi !== tour) return
     if (r) { poser(r).catch(e => console.warn(e)); await entiere; if (moi !== tour) return; if (cleDe(E) !== cherchee) return liste() } // un endroit écarté entre-temps
-    await poser({ ...await entiere, cle: cleDe(E) })
+    await entiere; if (moi === tour) await poser(await complete())
   } catch (e) {
     if (moi !== tour) return
     console.warn(e); if (resultat?.provisoire) return direSens(resultat, premier[1], 'Le calcul complet n’a pas pu se charger : quelques trajets sont peut-être plus courts qu’indiqué.')
@@ -321,7 +347,7 @@ let deplie = null // la recherche dont on a demandé toutes les cartes
 /** Combien d'endroits la liste retient, sur tous ceux qui conviennent. En solo, elle en garde qu'un autre bat (voir `premieres`) : le dire. */
 function retenus(L, autres) {
   const n = L.length, battu = L.some(p => L.some(q => q.loyer < p.loyer && q.a < p.a && q.b <= p.b))
-  return [autres > 0 && (n > 1 ? `Les ${n} meilleurs sur ${n + autres} possibles.` : `Le meilleur des ${n + autres} endroits possibles.`), battu && 'Certains sont plus chers et plus loin qu’un autre, pour vous laisser du choix.'].filter(Boolean).join(' ')
+  return [autres > 0 && (n > 1 ? `Les ${n} meilleurs sur ${n + autres} possibles.` : `Le meilleur des ${n + autres} endroits possibles.`), battu && (E.seul || !E.envies.length ? 'Certains sont plus chers et plus loin qu’un autre, pour vous laisser du choix.' : 'Certains sont plus chers et plus loin qu’un autre, mais avec ce qui compte pour vous.')].filter(Boolean).join(' ')
 }
 /** Sous les cartes : les autres communes que rien ne bat, puis celles qu'un lieu de la liste bat ou égale partout. Rien n'est caché sans le dire. */
 function suite(r, toutes, n) {
@@ -332,12 +358,17 @@ function suite(r, toutes, n) {
 }
 /** Les communes où un lieu tient dans les limites de `E` : le meilleur de chacune selon `tri`, dans cet ordre. Celles où presque rien ne se loue ne comptent pas. */
 function communes(E, r, tri) {
-  const par = new Map(), non = new Set(sauf(E)), pire = r.pire ?? r, [ma, mb] = ['maxA', 'maxB'].map(c => Math.min(limite(E, c), 65534)), budget = limite(E, 'budget'), avant = ordre(tri, E.seul, joursDe(E))
-  r.loyer.forEach((loyer, k) => {
-    if (loyer > budget || pire.a[k] > ma || pire.b[k] > mb || r.rares?.[k]) return
-    const c = donnees.commune[k], code = donnees.codes[c]; if (non.has(code)) return; const p = { i: donnees.lieux[k], a: r.a[k], b: r.b[k], loyer, code, commune: donnees.communes[c] }, v = par.get(code); if (!v || avant(p, v) < 0) par.set(code, p) // un arrondissement compte plusieurs secteurs de loyer
-  })
+  const par = new Map(), avant = ordre(tri, E.seul, joursDe(E))
+  for (const p of admis(E, r)) { const v = par.get(p.code); if (!v || avant(p, v) < 0) par.set(p.code, p) } // un arrondissement compte plusieurs secteurs de loyer
   return [...par.values()].sort(avant)
+}
+/** Tous les lieux qui tiennent dans les limites de `E`. */
+function* admis(E, r) {
+  const non = new Set(sauf(E)), pire = r.pire ?? r, [ma, mb] = ['maxA', 'maxB'].map(c => Math.min(limite(E, c), 65534)), budget = limite(E, 'budget')
+  for (let k = 0; k < r.loyer.length; k++) {
+    if (r.loyer[k] > budget || pire.a[k] > ma || pire.b[k] > mb || r.rares?.[k]) continue
+    const c = donnees.commune[k], code = donnees.codes[c]; if (!non.has(code)) yield { i: donnees.lieux[k], a: r.a[k], b: r.b[k], loyer: r.loyer[k], code, commune: donnees.communes[c] }
+  }
 }
 function direAttente() { if (surListe() && !resultat) remplir($('etat'), h('p', {}, suivi.part < 1 ? `Chargement des horaires, ${Math.round(suivi.part * 100)}\u00a0%` : 'Calcul des trajets…')) }
 suivi.change = direAttente
@@ -345,7 +376,7 @@ suivi.change = direAttente
 function annoncer(li, p, autour, voisins) {
   if (li.matches('.parti')) return
   const petite = li.matches('.petite'), mots = quoi => [...li.querySelectorAll(quoi)].reduce((s, e) => s + nbMots(e.textContent), 0), dits = mots('.mot, .loyer, .annonces, .trace b, .change p') - mots(petite ? '.long' : '.bref')
-  remplir(li.querySelector('.atouts'), atouts(autour, voisins, p.reloues.budget, 25 - dits, petite && li.querySelector('div.change') ? 2 : 3).map(([signe, texte]) => h('li', {}, picto(signe), texte)))
+  remplir(li.querySelector('.atouts'), atouts(autour, voisins, p.reloues.budget, 25 - dits, petite && li.querySelector('div.change') ? 2 : 3, p.envies).map(([signe, texte, voulu]) => h('li', {}, picto(signe), voulu ? h('b', {}, texte) : texte)))
 }
 /** Les premiers endroits en grand, les suivants en petit : deux, ou trois quand la liste est assez large pour en mettre deux côte à côte. */
 const etendue = matchMedia('(min-width:1200px)'), GRANDS = () => etendue.matches ? 3 : 2
