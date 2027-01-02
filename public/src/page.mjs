@@ -2,7 +2,8 @@
 import { h, remplir, remplirCurseur } from './dom.mjs'
 import { brancher, situe } from './adresse.mjs'
 import { garderSite, rafraichir } from './appareil.mjs'
-import { alentours, etiquette } from './alentours.mjs'
+import { alentours } from './alentours.mjs'
+import { atouts, nbMots, picto } from './atouts.mjs'
 import * as auj from './aujourdhui.mjs'
 import { carnetAvis, envoyeDIci } from './avis.mjs'
 import * as carnet from './carnet.mjs'
@@ -14,6 +15,7 @@ import { parisien } from './compromis.mjs'
 import { credits, dessin, legende, photo } from './photos.mjs'
 import { raison } from './pourquoi.mjs'
 import { ouChercher } from './offres.mjs'
+import { quotidien } from './quotidien.mjs'
 import { proposer, raccourci } from './villes.mjs'
 import { demander, ebauche, preparerSoir, pret, prevenir, situer, suivi } from './moteur.mjs'
 import { dessiner, duree, echelle, tracer } from './trace.mjs'
@@ -182,8 +184,8 @@ function garder(F, retirees) { const annonces = carnet.joindre(F, gardee(), reti
 
 // --- Liste, et sa carte : à côté sur ordinateur, à sa place sur téléphone
 const ordi = matchMedia('(min-width:900px)'), calme = matchMedia('(prefers-reduced-motion:reduce)'), surListe = () => ['liste', 'carte', 'graphique'].includes(document.documentElement.dataset.ecran)
-const SENS_SEUL = { equilibre: 'Le meilleur compromis entre le loyer et votre trajet.', pres: 'Du trajet le plus court au plus long.' }
-const SENS = { moins: 'Du loyer le plus bas au plus haut.', equilibre: 'Le meilleur compromis entre le loyer et vos deux trajets.', pres: 'Des trajets les plus courts aux plus longs.' }
+const SENS_SEUL = { equilibre: 'Le meilleur compromis entre loyer et trajet.', pres: 'Du trajet le plus court au plus long.' }
+const SENS = { moins: 'Du loyer le plus bas au plus haut.', equilibre: 'Le meilleur compromis entre loyer et trajets.', pres: 'Des trajets les plus courts aux plus longs.' }
 const PANNE = 'Les horaires et les loyers ne se chargent pas. Vérifiez votre connexion, puis rechargez la page.'
 for (const b of document.querySelectorAll('[data-tri]')) b.addEventListener('click', () => aller({ tri: b.dataset.tri }, true))
 const lien = (change, texte) => h('a', { href: '#' + ecrire({ ...E, i: null, ecran: null, ...change }) }, texte)
@@ -288,13 +290,13 @@ async function liste() {
       $('cartes').classList.add('trie'); const v = document.startViewTransition(montrer); v.finished.finally(() => $('cartes').classList.remove('trie')); await v.updateCallbackDone
     } else if (!avant) montrer(); else if (JSON.stringify(avant.vues) !== JSON.stringify(C)) enPlace(montrer)
     r.vues = C; if (!r.provisoire) montree = moi_
-    $('liste').classList.remove('vide'); suite(r, toutes, C.length); direOffres(); direSens(...premier = [r, C[0], r.provisoire ? 'Première réponse : le calcul complet arrive, quelques trajets peuvent encore raccourcir.' : null])
+    $('liste').classList.remove('vide'); suite(r, toutes, C.length); direOffres(); direSens(...premier = [r, C[0], r.provisoire ? 'Première réponse : quelques trajets peuvent encore raccourcir.' : null])
     performance.mark(r.provisoire ? 'provisoire' : 'complet'); if (!avant) performance.mark('resultat'); document.documentElement.dataset.duree = r.duree.toFixed(0)
     const T = await r.trajets; if (moi !== tour || resultat !== r) return
     C.forEach((p, k) => $('cartes').children[k].querySelectorAll('.bras').forEach((e, j) => dessiner(e, T.get(p.i)[j], j ? p.b : p.a, max)))
     if (r.provisoire) return
     performance.mark('traces'); vue = { r, C, toutes: C, meilleurs: toutes, T, buts: [E.a, E.b].filter(Boolean), fiches, noms }; montrerPlan(); import('./lieu.mjs'); import('./reglages.mjs')
-    const [autour] = await Promise.all([alentours(), aujourdhui(E)]); if (moi === tour) C.forEach((p, k) => annoncer($('cartes').children[k], etiquette(autour(p.i))))
+    const [autour, voisins] = await Promise.all([alentours(), quotidien(), aujourdhui(E)]); if (moi === tour) C.forEach((p, k) => annoncer($('cartes').children[k], p, autour(p.i), voisins(p.i)))
   }
   try {
     if (deja) return await poser(deja)
@@ -339,18 +341,24 @@ function communes(E, r, tri) {
 }
 function direAttente() { if (surListe() && !resultat) remplir($('etat'), h('p', {}, suivi.part < 1 ? `Chargement des horaires, ${Math.round(suivi.part * 100)}\u00a0%` : 'Calcul des trajets…')) }
 suivi.change = direAttente
-/** Une carte sans étiquette dit la belle chose la plus proche, si elle reste lisible d'un coup d'œil : 25 mots en tout. */
-const mots = t => t.trim().split(/[ \n]+/).length // « 1 020 € » ou « 25 min », tenus par une espace insécable, comptent pour un
-const annoncer = (li, texte) => { if (texte && !li.matches('.parti') && !li.querySelector('.mot') && mots(li.innerText) + mots(texte) <= 25) li.querySelector('.im').append(h('span', { class: 'mot' }, texte)) }
+/** Les repères d'une carte : ce qu'il y a autour, tant que la carte se lit d'un coup d'œil, 25 mots en tout sans compter les noms de lieux. */
+function annoncer(li, p, autour, voisins) {
+  if (li.matches('.parti')) return
+  const petite = li.matches('.petite'), mots = quoi => [...li.querySelectorAll(quoi)].reduce((s, e) => s + nbMots(e.textContent), 0), dits = mots('.mot, .loyer, .annonces, .trace b, .change p') - mots(petite ? '.long' : '.bref')
+  remplir(li.querySelector('.atouts'), atouts(autour, voisins, p.reloues.budget, 25 - dits, petite && li.querySelector('div.change') ? 2 : 3).map(([signe, texte]) => h('li', {}, picto(signe), texte)))
+}
+/** Les premiers endroits en grand, les suivants en petit : deux, ou trois quand la liste est assez large pour en mettre deux côte à côte. */
+const etendue = matchMedia('(min-width:1200px)'), GRANDS = () => etendue.matches ? 3 : 2
+etendue.addEventListener('change', () => [...$('cartes').children].forEach((li, k) => li.classList.toggle('petite', k >= GRANDS())))
 const parMois = p => parisien(p.commune, E.surface) ? ' par mois, peut-être plus' : ' par mois'
 /** À Paris, un arrondissement a plusieurs loyers : la station dit lequel on montre. */
 const quartier = p => p.code.startsWith('751') && p.repere?.nom ? [' ', h('small', {}, p.repere.nom)] : []
 /** Lettres du nom, la station écrite deux fois plus petit : sur ordinateur, un nom long s'écrit moins gros et tient sur une ligne. */
 const lettres = p => p.commune.length + (quartier(p).length && Math.ceil(p.repere.nom.length / 2) + 1)
-const carte = (p, noms, fiches, k, enListe) => h('li', { 'data-i': p.i, 'data-code': p.code, style: `--n:c${p.code};--lettres:${lettres(p)}` }, h('div', { class: 'carte' },
-  h('div', { class: 'im' }, fiches[p.code] ? photo(p.code, '(max-width:899px) 200px, (min-width:1200px) 760px, 60vw', k < 2) : [dessin(p.code, donnees), legende()], p.mot && h('span', { class: 'mot' }, p.mot)),
+const carte = (p, noms, fiches, k, enListe) => h('li', { class: enListe && k >= GRANDS() && 'petite', 'data-i': p.i, 'data-code': p.code, style: `--n:c${p.code};--lettres:${lettres(p)};--nom:${p.commune.length}` }, h('div', { class: 'carte' },
+  h('div', { class: 'im' }, fiches[p.code] ? photo(p.code, enListe && k >= GRANDS() ? '140px' : '(max-width:899px) 200px, (min-width:1200px) 760px, 60vw', k < 2) : [dessin(p.code, donnees), legende()], p.mot && h('span', { class: 'mot' }, p.mot)),
   h('h2', { class: 'nom' }, h('a', { class: 'ouvre', href: '#' + ecrire({ ...E, i: p.i }) }, p.commune.replace(/^(Paris) /, '$1\u00a0'), ...quartier(p))),
-  h('div', { class: 'prix-annonces' }, h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), parMois(p)), raccourci(p, { surface: E.surface, budget: limite(E, 'budget'), location: E.location })), tracer(p, noms), change(E, p)), enListe && ecart.croix(p, ecarter), coeur(p))
+  h('div', { class: 'prix-annonces' }, h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), parisien(p.commune, E.surface) ? [h('span', { class: 'long' }, parMois(p)), h('span', { class: 'bref' }, ' ou plus')] : parMois(p)), raccourci(p, { surface: E.surface, budget: limite(E, 'budget'), location: E.location })), tracer(p, noms), change(E, p), enListe && h('ul', { class: 'atouts' })), enListe && ecart.croix(p, ecarter), coeur(p))
 
 /** Aucun lieu ne tient dans les limites : dire laquelle desserrer, et de combien. */
 function rien(r) {

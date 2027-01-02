@@ -2,7 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { lieux, publie } from '../outils/publie.mjs'
 import { choisir, nomEau, nomMarche, nomParc } from '../outils/alentours-noms.mjs'
-import { etiquette, lireAlentours } from '../public/src/alentours.mjs'
+import { lireAlentours } from '../public/src/alentours.mjs'
+import { BEAUCOUP, atouts, nature, nbMots } from '../public/src/atouts.mjs'
 import { LOCATAIRES_MIN } from '../public/src/recherche.mjs'
 
 const autour = lireAlentours(publie('alentours.bin.gz')), H = lieux(), tous = [...H.locataires.keys()]
@@ -16,7 +17,7 @@ test('la table ne parle que de lieux proposés, à distance de marche, une ou de
     n++; assert.ok(H.locataires[i] >= LOCATAIRES_MIN && K.length <= 2, `${i}`)
     for (const o of K) assert.ok(o.nom && o.m >= 1 && o.m <= 12, `${i} ${JSON.stringify(o)}`)
     for (const o of K) { assert.match(o.nom, /^(les |le |la |l’|un )\S/); assert.doesNotMatch(o.nom, /undefined|'|  | de le | de les |D’/) }
-    const e = etiquette(K); if (e) assert.match(e, /^\p{Lu}.* à ([1-9]|10)\u00a0min$/u)
+    for (const [signe, t] of atouts(K, null, 0)) { assert.match(t, /^\p{Lu}.* à ([1-9]|10)\u00a0min$/u); assert.ok(t.length <= 31 && ['eau', 'bois', 'parc'].includes(signe), t) }
   }
   assert.ok(n > 12000 && n < 15000, `${n}`)
 })
@@ -35,4 +36,17 @@ test('choix : la rivière avant le petit parc plus proche, puis un marché ; jam
   const L = [{ nom: 'bords de Marne', genre: 'eau', valeur: 3.5 }, { nom: 'parc', genre: 'parc', valeur: 1 }, { nom: 'marché', genre: 'marche' }]
   assert.deepEqual(choisir([[0, 360], [1, 60], [2, 240]], L).map(o => [o.nom, o.m]), [['bords de Marne', 6], ['marché', 4]])
   assert.deepEqual(choisir([[0, 760]], L), [])
+})
+test('les repères d’une carte : trois au plus, le plus parlant d’abord, dans les mots qui restent', () => {
+  const marne = [{ nom: 'les bords de Marne', fort: true, m: 4 }], V = { tables: 38, proches: { vert: 3, marche: 6, pain: 2 } }, dits = (...a) => atouts(...a).map(([, t]) => t)
+  assert.deepEqual(dits(marne, V, BEAUCOUP), ['Bords de Marne à 4\u00a0min', '30 cafés et restos', 'Beaucoup d’annonces'])
+  assert.deepEqual(dits([], V, BEAUCOUP - 1), ['Parc à 3\u00a0min', '30 cafés et restos', 'Marché à 6\u00a0min'])
+  assert.equal(atouts(marne, V, 99, 99, 2).length, 2)
+  for (let place = 0; place < 16; place++) assert.ok(dits(marne, V, 99, place).reduce((s, t) => s + nbMots(t), 0) <= place)
+  assert.deepEqual(atouts([{ nom: 'les bords de Marne', fort: true, m: 11 }], { tables: 9, proches: { vert: 9, marche: 11, pain: 6 } }, 24), []); assert.deepEqual(atouts([], null, 0), [])
+})
+test('un nom trop long pour une carte devient ce qu’il désigne', () => {
+  assert.deepEqual(nature('le bois de Vincennes'), ['bois', 'Bois de Vincennes']); assert.deepEqual(nature('la forêt de Fausses-Reposes'), ['bois', 'Forêt'])
+  assert.deepEqual(nature('les bords du canal Saint-Denis'), ['eau', 'Bord de l’eau']); assert.deepEqual(nature('le parc départemental Georges-Valbon'), ['parc', 'Grand parc'])
+  assert.equal(nbMots('1\u00a0020\u00a0€ par mois'), 3)
 })

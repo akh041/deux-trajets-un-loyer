@@ -7,12 +7,6 @@ export function lireAlentours(ab) {
   const chose = (n, m) => { const [nom, pluriel, fort] = lieux[n]; return { nom, pluriel: !!pluriel, fort: !!fort, m } }
   return i => { const k = rang.get(i); return k === undefined ? [] : [chose(s.un[k], s.minUn[k]), ...s.deux[k] ? [chose(s.deux[k] - 1, s.minDeux[k])] : []] }
 }
-const min = m => `${m}\u00a0min`
-/** Le rivage, le grand parc ou le bois tout proche, en quelques mots pour une photo : « Bords de Marne à 6 min ». */
-export function etiquette([p]) {
-  if (!p?.fort || p.m > 10) return null
-  const n = p.nom.replace(/^(les |le |la |l’)/, ''); return `${n[0].toUpperCase()}${n.slice(1)} à ${min(p.m)}`
-}
 
 let table = null
 /** La table, chargée une fois ; sans elle, on ne dit rien. */

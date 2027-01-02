@@ -11,9 +11,9 @@ const long = p => Math.max(p.a, p.b)
 export function raison(i, tri, lice, { seul = false, limite = true, temps = true, ecartes = false, budget = Infinity, jours = PLEIN } = {}) {
   const total = p => jours.a * p.a + jours.b * p.b
   const p = lice.find(q => q.i === i); if (!p) return null
-  const rien = ecartes ? 'il ne reste rien' : 'nous n’avons rien trouvé', mieux = seul ? 'de plus près de votre boulot' : inegaux(jours) ? 'avec moins de trajet par semaine' : 'de plus près de vos deux boulots', aucun = f => !lice.some(f), prix = `pour ${euros(p.loyer)} ou moins` // « à ce prix » se lirait comme le budget
-  if (tri === 'moins') return aucun(q => !q.hors && q.loyer < p.loyer) ? `${temps ? 'avec vos temps de trajet, ' : ''}${rien} sous ${euros(p.loyer)}.` : null
-  if (tri === 'pres') return aucun(q => q.loyer <= budget && total(q) < total(p)) ? `${limite ? 'dans votre budget, ' : ''}${rien} ${mieux}.` : null
-  if (aucun(q => q.loyer <= p.loyer && total(q) < total(p))) return `${prix}, ${rien} ${mieux}.`
-  return !seul && aucun(q => q.loyer <= p.loyer && long(q) < long(p)) ? `${prix}, ${ecartes ? 'dans tout ce qui reste' : 'partout ailleurs'}, l’un de vous aurait ${duree(long(p))} de trajet ou plus.` : null
+  const rien = `${ecartes ? 'il ne reste ' : ''}rien`, mieux = inegaux(jours) && !seul ? 'avec moins de trajet par semaine' : 'de plus près', aucun = f => !lice.some(f), prix = `pour ${euros(p.loyer)} ou moins` // « à ce prix » se lirait comme le budget
+  if (tri === 'moins') return aucun(q => !q.hors && q.loyer < p.loyer) ? `${rien} sous ${euros(p.loyer)}${temps ? ' avec ces temps de trajet' : ''}.` : null
+  if (tri === 'pres') return aucun(q => q.loyer <= budget && total(q) < total(p)) ? `${rien} ${mieux}${limite ? ' dans votre budget' : ''}.` : null
+  if (aucun(q => q.loyer <= p.loyer && total(q) < total(p))) return `${rien} ${mieux} ${prix}.`
+  return !seul && aucun(q => q.loyer <= p.loyer && long(q) < long(p)) ? `ailleurs ${prix}, l’un de vous aurait au moins ${duree(long(p))} de trajet.` : null
 }

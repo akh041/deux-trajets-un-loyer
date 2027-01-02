@@ -50,12 +50,14 @@ export function partage({ a, b }, seul) {
   const dit = v => dizaine(v) ? `${duree(dizaine(v))} de ${sens(v)}` : 'autant qu’aujourd’hui'
   return `Vous, ${dit(a)}. L’autre personne, ${dit(b)}.`
 }
+/** « −4 h de trajet par semaine à deux » se lit « −4 h par semaine » là où la place manque (voir .petite). */
+const alleger = t => /^[−+]|^par semaine/.test(t) ? t.split(/( de trajet| à deux)/).map((m, k) => k % 2 ? h('span', { class: 'long' }, m) : m) : t
 /** La ligne d'un endroit : sa place est prise tout de suite, ses chiffres viennent avec `attendu`, la promesse de changement(). */
 export function ligne(attendu, seul, detail = false) {
   const e = h('div', { class: 'change' })
   attendu.then(c => {
     const L = c ? dire(c, seul, !detail) : []; if (!L.length) return e.remove()
-    remplir(e, L.map(([fort, suite]) => h('p', {}, h('b', {}, fort), ` ${suite}`)), detail && partage(c, seul) && h('p', { class: 'partage' }, partage(c, seul)))
+    remplir(e, L.map(([fort, suite]) => h('p', {}, h('b', {}, alleger(fort)), ' ', alleger(suite))), detail && partage(c, seul) && h('p', { class: 'partage' }, partage(c, seul)))
   }).catch(x => { console.warn(x); e.remove() })
   return e
 }

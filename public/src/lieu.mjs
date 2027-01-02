@@ -4,6 +4,7 @@ import { LOCATION } from './annonces.mjs'
 import { ANNONCE, PARIS, parisien, petite } from './compromis.mjs'
 import { semaine } from './classement.mjs'
 import { ecrire, joursDe, limite } from './lien.mjs'
+import { BEAUCOUP } from './atouts.mjs'
 import { ACCUEILS, leboncoin } from './offres.mjs'
 import { credit, dessin, legende, photo } from './photos.mjs'
 import { quotidien, reperes, titre as tables } from './quotidien.mjs'
@@ -46,7 +47,7 @@ function parSemaine(E, p, qui, regler) {
 export function choix(v, { surface, location, budget, commune }) {
   const cadence = v < 1 ? null : v < 4 ? [Math.round(v), 'mois'] : v < 28 ? [Math.round(v / 4.35), 'semaine'] : [Math.max(1, Math.round(v / 30.4)), 'jour'], [n, quand] = cadence ?? [1, 'mois'], s = n > 1 ? 's' : ''
   const quoi = `logement${s}${location === 'meuble' ? ` meublé${s}` : location === 'vide' ? ` vide${s}` : ''} de ${surface}\u00a0m² ou plus`, ou = `${budget < Infinity ? ' à votre prix' : ''}${commune.startsWith('Paris ') ? ' dans tout l’arrondissement' : ''}`
-  return [v >= 25 ? 'Beaucoup de choix' : v >= 10 ? 'Du choix' : v >= 3 ? 'Peu de choix' : 'Très peu de choix', `${cadence ? `Environ ${milliers(n)}` : 'Moins d’un'} ${quoi} ${n > 1 ? 'se libèrent' : 'se libère'} chaque ${quand}${ou}.`]
+  return [v >= BEAUCOUP ? 'Beaucoup de choix' : v >= 10 ? 'Du choix' : v >= 3 ? 'Peu de choix' : 'Très peu de choix', `${cadence ? `Environ ${milliers(n)}` : 'Moins d’un'} ${quoi} ${n > 1 ? 'se libèrent' : 'se libère'} chaque ${quand}${ou}.`]
 }
 
 /** Ce qu'une gare sans horaires observés oblige à dire ; `B` : bilans des trajets, qui nomment les lignes prises ou quittées là ; vide s'il n'y en a pas. */

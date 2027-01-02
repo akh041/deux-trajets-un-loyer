@@ -25,9 +25,9 @@ test('la raison donne un réglage qui exclut bien l’endroit', () => {
 })
 test('la phrase se tait dès qu’un autre lieu la contredit', () => {
   const p = { i: 1, a: 30, b: 30, loyer: 900 }, dit = (q, tri, o) => raison(1, tri, [p, { i: 2, ...q }], o)
-  assert.equal(dit({ a: 20, b: 30, loyer: 950 }, 'equilibre'), 'pour 900\u00a0€ ou moins, nous n’avons rien trouvé de plus près de vos deux boulots.')
-  assert.match(dit({ a: 5, b: 50, loyer: 900 }, 'equilibre'), /l’un de vous aurait \d+\smin de trajet ou plus/); assert.equal(dit({ a: 20, b: 20, loyer: 900 }, 'equilibre'), null); assert.equal(dit({ a: 5, b: 50, loyer: 900, hors: true }, 'pres'), null, 'trop loin pour l’un, mais plus près des deux')
-  assert.equal(dit({ a: 9, b: 9, loyer: 800, hors: true }, 'moins', { ecartes: true }), 'avec vos temps de trajet, il ne reste rien sous 900\u00a0€.'); assert.equal(dit({ a: 9, b: 9, loyer: 800 }, 'moins'), null); assert.equal(raison(7, 'moins', [p]), null)
+  assert.equal(dit({ a: 20, b: 30, loyer: 950 }, 'equilibre'), 'rien de plus près pour 900\u00a0€ ou moins.')
+  assert.match(dit({ a: 5, b: 50, loyer: 900 }, 'equilibre'), /l’un de vous aurait au moins \d+\smin de trajet/); assert.equal(dit({ a: 20, b: 20, loyer: 900 }, 'equilibre'), null); assert.equal(dit({ a: 5, b: 50, loyer: 900, hors: true }, 'pres'), null, 'trop loin pour l’un, mais plus près des deux')
+  assert.equal(dit({ a: 9, b: 9, loyer: 800, hors: true }, 'moins', { ecartes: true }), 'il ne reste rien sous 900\u00a0€ avec ces temps de trajet.'); assert.equal(dit({ a: 9, b: 9, loyer: 800 }, 'moins'), null); assert.equal(raison(7, 'moins', [p]), null)
 })
 
 // Tirage au sort, toujours le même
@@ -47,7 +47,7 @@ test('sur 20 recherches tirées au sort : la phrase est vraie, un lieu écarté 
       for (const tri of ['moins', 'equilibre', 'pres']) {
         const [p] = cartes(P, tri, seul), t = raison(p.i, tri, lice, { seul, budget: 1500, ecartes: tour > 0 }); if (tri === 'equilibre') tete = p.code
         if (!t) { compte.tues++; continue } compte.dites++
-        const somme = p.a + p.b, faux = tri === 'moins' ? dans.some(i => mois[i] < p.loyer) : /l’un de vous aurait/.test(t) ? !t.includes(`aurait ${duree(Math.max(p.a, p.b))} de`) || ouverts.some(i => mois[i] <= p.loyer && Math.max(a[i], b[i]) < Math.max(p.a, p.b)) : ouverts.some(i => mois[i] <= (tri === 'pres' ? 1500 : p.loyer) && a[i] + b[i] < somme)
+        const somme = p.a + p.b, faux = tri === 'moins' ? dans.some(i => mois[i] < p.loyer) : /l’un de vous aurait/.test(t) ? !t.includes(`aurait au moins ${duree(Math.max(p.a, p.b))} de`) || ouverts.some(i => mois[i] <= p.loyer && Math.max(a[i], b[i]) < Math.max(p.a, p.b)) : ouverts.some(i => mois[i] <= (tri === 'pres' ? 1500 : p.loyer) && a[i] + b[i] < somme)
         assert.ok(!faux, `${C[R.lieux.commune[p.i]].nom} : ${t}`)
       }
       sauf = [tete]
