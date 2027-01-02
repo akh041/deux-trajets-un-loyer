@@ -126,7 +126,7 @@ const reponses = {
     const minutes = T => Uint16Array.from(R.louables, i => Math.min(T[i], 65535))
     return {
       retour, critere, pire: retour ? { a: minutes(JA.pire), b: minutes(JB.pire) } : null, possibles: r.possibles, ecartes: r.ecartes, aussi: r.aussi.length, rares: r.ecartes ? Uint8Array.from(R.louables, i => rares[i]) : null, nonBattus: r.front.length, ...liste(R, r, detail), a: minutes(A), b: minutes(B), loyer: Uint16Array.from(R.louables, i => mois[i]),
-      couverts: [a, b].filter(Boolean).map(q => R.couvre(q)), joignables: (b ? [A, B] : [A]).map(T => R.louables.some(i => T[i] < Infinity)), debloquer: r.possibles ? null : R.debloquer(JA.pire, JB.pire, mois, limites, rares), duree: performance.now() - debut
+      couverts: [a, b].filter(Boolean).map(q => R.couvre(q)), joignables: (b ? [A, B] : [A]).map(T => R.louables.some(i => T[i] < Infinity)), issues: r.possibles ? null : await R.issues({ a: JA.pire, b: JB.pire }, surface, location, ajustement, limites), duree: performance.now() - debut
     }
   },
   /** Trajets détaillés d'un lieu et, s'il n'est pas proposé, sa place par rapport au front ; le prix d'une minute seulement s'il n'est pas battu. */

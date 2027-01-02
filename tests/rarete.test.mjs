@@ -28,11 +28,8 @@ test('un lieu où presque rien ne se loue ne bat aucun autre lieu, et passe à p
   assert.ok(!cas.lieux.some(i => communes[commune[i]].petit.annonces < MOIS))
 })
 
-test('s’il n’y a que des lieux rares, ils sont montrés ; débloquer mène d’abord aux autres', async () => {
+test('s’il n’y a que des lieux rares, ils sont montrés', async () => {
   const A = await R.trajets(roissy, 32400), B = await R.trajets(cergy, 32400), { mois, rares } = R.loyers(70), i = R.louables.find(i => rares[i] && A[i] < 120 && B[i] < 120)
   const tous = Uint8Array.from(rares, () => 1), r = R.comparer(A, B, mois, { maxA: A[i], maxB: B[i], budget: mois[i] }, undefined, tous)
   assert.ok(r.possibles > 0 && r.ecartes === 0 && r.aussi.length === 0)
-  const serre = { maxA: 90, maxB: 90, budget: 700 }, d = R.debloquer(A, B, mois, serre, rares)
-  assert.ok(R.louables.some(i => !rares[i] && mois[i] === d.budget && A[i] <= 90 && B[i] <= 90))
-  assert.ok(R.debloquer(A, B, mois, serre, tous).ensemble, 'faute de mieux, un lieu rare')
 })

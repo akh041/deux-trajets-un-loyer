@@ -1,6 +1,7 @@
 // Pourquoi le premier endroit de la liste est premier, et ce qu'on y aurait à pied : deux phrases tirées des mêmes chiffres que le reste.
 import { PLEIN, inegaux } from './classement.mjs'
 import { titre } from './quotidien.mjs'
+import { duree } from './trace.mjs'
 
 const euros = v => `${new Intl.NumberFormat('fr-FR').format(v).replace(/\s/g, '\u00a0')}\u00a0€`
 const long = p => Math.max(p.a, p.b)
@@ -15,7 +16,7 @@ export function raison(i, tri, lice, { seul = false, limite = true, temps = true
   if (tri === 'moins') return aucun(q => !q.hors && q.loyer < p.loyer) ? `${temps ? 'avec vos temps de trajet, ' : ''}${rien} sous ${euros(p.loyer)}.` : null
   if (tri === 'pres') return aucun(q => q.loyer <= budget && total(q) < total(p)) ? `${limite ? 'dans votre budget, ' : ''}${rien} ${mieux}.` : null
   if (aucun(q => q.loyer <= p.loyer && total(q) < total(p))) return `${prix}, ${rien} ${mieux}.`
-  return !seul && aucun(q => q.loyer <= p.loyer && long(q) < long(p)) ? `${prix}, ${rien} qui raccourcisse le plus long de vos deux trajets.` : null
+  return !seul && aucun(q => q.loyer <= p.loyer && long(q) < long(p)) ? `${prix}, ${ecartes ? 'dans tout ce qui reste' : 'partout ailleurs'}, l’un de vous aurait ${duree(long(p))} de trajet ou plus.` : null
 }
 
 /** « À pied, vous auriez les bords de Marne à 6 min et un marché à 4 min. » ; null s'il n'y a rien à en dire. `autour` : voir alentours.mjs, `q` : voir quotidien.mjs. */

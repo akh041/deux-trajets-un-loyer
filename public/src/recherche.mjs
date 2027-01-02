@@ -138,21 +138,10 @@ export class Recherche extends Trajets {
     }
     return r
   }
-  /** Quand rien n'est possible : pour chaque plafond, la plus petite valeur qui suffirait sans toucher aux deux autres (null : aucune) ; `ensemble` : les trois valeurs du lieu qui dépasse le moins, en proportion. Les lieux `rares` ne comptent que si aucun autre n'est joignable. */
-  debloquer(a, b, mois, { maxA = Infinity, maxB = Infinity, budget = Infinity, sauf } = {}, rares = null) {
-    const r = { maxA: Infinity, maxB: Infinity, budget: Infinity }
-    let ensemble = null, pire = Infinity
-    for (const i of this.louables) {
-      if (rares?.[i] || this.ecarte(i, sauf)) continue
-      if (b[i] <= maxB && mois[i] <= budget && a[i] < r.maxA && b[i] < Infinity) r.maxA = a[i]
-      if (a[i] <= maxA && mois[i] <= budget && b[i] < r.maxB && a[i] < Infinity) r.maxB = b[i]
-      if (a[i] <= maxA && b[i] <= maxB && a[i] < Infinity && b[i] < Infinity && mois[i] < r.budget) r.budget = mois[i]
-      const e = Math.max(a[i] / maxA, b[i] / maxB, mois[i] / budget)
-      if (e < pire && a[i] < Infinity && b[i] < Infinity) { pire = e; ensemble = { maxA: a[i], maxB: b[i], budget: mois[i] } }
-    }
-    if (rares && !ensemble) return this.debloquer(a, b, mois, { maxA, maxB, budget, sauf })
-    for (const k in r) if (r[k] === Infinity) r[k] = null
-    return { ...r, ensemble }
+  /** Quand rien n'est possible, ce qu'il suffirait d'accepter (voir issues.mjs). Arguments de `comparer` ; `pire` : { a, b }, les durées soumises aux plafonds. */
+  async issues(pire, surface, location, ajustement, limites) {
+    const { communes, commune } = this.lieux, connus = new Map(), loyers = s => connus.get(s) ?? (connus.set(s, this.loyers(s, location, ajustement)), connus.get(s))
+    return (await import('./issues.mjs')).issues({ lieux: this.louables.filter(i => !this.ecarte(i, limites.sauf)), code: i => communes[commune[i]].code, ...pire, loyers, surface, limites })
   }
 }
 

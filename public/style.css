@@ -70,7 +70,7 @@ main{display:none}[data-ecran=accueil] #accueil,[data-ecran=budget] #budget{disp
 .tri{display:flex;gap:22px;padding:6px var(--marge) 0;white-space:nowrap}
 .tri button{padding:12px 0 9px;color:var(--gris);cursor:pointer}.tri button[aria-pressed=true]{color:var(--encre);font-weight:700;box-shadow:inset 0 -4px var(--vert)}
 .sens{padding:12px var(--marge) 16px;font-size:16px;color:var(--gris);min-height:calc(7.5em + 34px)}.sens b{color:var(--encre)}.sur{display:block;margin-top:6px}@media(max-width:480px){.sens{min-height:calc(8.4em + 34px)}.sens.seul{min-height:calc(11.2em + 34px)}}
-#etat{padding:0 var(--marge)}#etat p{margin-bottom:16px}#etat .grand{font-size:22px;font-weight:700;line-height:1.25}.pistes{display:grid;gap:12px;max-width:460px;margin-bottom:48px}
+#etat{padding:0 var(--marge)}#etat p{margin-bottom:16px}#etat .grand{font-size:22px;font-weight:700;line-height:1.25}.pistes{display:grid;gap:12px;max-width:520px;margin-bottom:48px;padding:0;list-style:none}.pistes a{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:62px;padding:12px 16px;border:2px solid var(--encre);font-size:18px;font-weight:600;line-height:1.25;text-decoration:none}.pistes a:hover{background:var(--zinc)}.pistes b{color:var(--vert);font-weight:700;white-space:nowrap}
 .grille li{margin-bottom:46px}.trie li{view-transition-name:var(--n)}.carte{display:block;text-decoration:none}
 .im{position:relative;height:300px;background:var(--zinc)}.attente{height:300px;background:var(--zinc)}
 #suite{padding:0 var(--marge) 40px}#suite .plus{margin-top:0}#suite li{border-top:1px solid var(--zinc)}#suite li a{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;padding:12px 0;text-decoration:none}#suite li a:hover b{text-decoration:underline}#suite li span{color:var(--gris)}
@@ -153,6 +153,7 @@ dialog .crans{margin-top:14px}dialog .crans:last-of-type{grid-template-columns:4
 #lieu h1{position:relative;font-size:min(20vw,80px);margin:-.56em 0 0 calc(var(--marge)*-1);padding:.14em .26em 0 var(--marge);background:#fff;width:fit-content;max-width:calc(100% + var(--marge));text-wrap:balance;overflow-wrap:break-word;outline:0}
 #lieu .loyer{padding:10px 0 20px;font-size:18px}#lieu .loyer b{font-size:36px}#lieu .trace{margin:0}
 .hors{font-weight:600;padding-bottom:18px}
+.prudence{font-size:16px;padding-bottom:18px}
 #lieu .bouton{margin-top:24px}.depart{color:var(--gris);font-size:16px;margin-top:20px;grid-column:1/-1}.depart+.trajet{margin-top:22px}.ailleurs{font-size:16px;color:var(--gris);padding-top:12px}.ailleurs a{display:inline-block;padding:8px 0}
 .chemin{position:relative;height:280px;margin:36px calc(var(--marge)*-1) 0;background:#eaf0e0}.bloc{white-space:nowrap}.avelo{margin-top:16px;padding:12px 14px;background:var(--zinc)}
 .trajet,.choix,.autour{margin-top:40px}.trajet h2,.choix h2,.autour h2{font-size:24px;line-height:1.2;text-wrap:balance}.trajet h2 small{display:block;font-size:16px;font-weight:600;color:var(--gris);margin-bottom:2px}

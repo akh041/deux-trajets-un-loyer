@@ -44,11 +44,3 @@ test('avec le retour : trajets détaillés et annonce d’accord avec la recherc
   }
   assert.ok(battues > 5 && libres > 5, `${battues} ${libres}`)
 })
-
-test('avec le retour : les plafonds proposés pour débloquer suffisent tout juste', () => {
-  const [{ JA, JB, A, B, mois }] = cas, o = { maxA: 30, maxB: 25, budget: 800 }, essai = l => R.comparer(A, B, mois, l, { a: JA.pire, b: JB.pire }).possibles
-  assert.equal(essai(o), 0)
-  const { ensemble, ...d } = R.debloquer(JA.pire, JB.pire, mois, o)
-  assert.ok(essai(ensemble) > 0)
-  for (const k in d) if (d[k] !== null) { assert.ok(essai({ ...o, [k]: d[k] }) > 0); assert.equal(essai({ ...o, [k]: d[k] - 1 }), 0) }
-})

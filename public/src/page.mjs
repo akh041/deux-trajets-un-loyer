@@ -324,12 +324,9 @@ const carte = (p, noms, fiches, k, enListe) => h('li', { 'data-i': p.i, 'data-co
 function rien(r) {
   const q = r.joignables.indexOf(false)
   if (q >= 0) return remplir($('etat'), h('p', { class: 'grand' }, `Aucun trajet trouvé vers ${court([E.a, E.b][q])}.`), h('p', {}, 'Essayez la gare ou la station la plus proche.'), h('p', {}, lien({ ecran: 'ou' }, 'Changer d’adresse')))
-  const d = r.debloquer, monter = (c, v) => { const { pas, sans } = ECHELLES[c], x = Math.ceil(v / pas) * pas; return x === sans ? x + pas : x }
-  const pistes = d.budget ? [[`Monter à ${euros(monter('budget', d.budget))}`, { budget: monter('budget', d.budget) }]] : []
-  const long = Math.min(...[d.maxA, d.maxB].filter(Boolean)), e = d.ensemble
-  if (long < Infinity) { const c = d.maxA === long ? 'maxA' : 'maxB', v = monter(c, long); pistes.push([`Accepter ${duree(v)} de trajet${meme(E) ? '' : ` vers ${nomsDe(E)[c === 'maxA' ? 0 : 1]}`}`, { [c]: v }]) }
-  if (!pistes.length && e) { const c = { budget: Math.max(E.budget, monter('budget', e.budget)), maxA: Math.max(E.maxA, monter('maxA', e.maxA)), maxB: Math.max(E.maxB, monter('maxB', e.maxB)) }; pistes.push([`Essayer ${c.budget > E.budget ? `${euros(c.budget)} et ` : ''}${duree(Math.max(c.maxA, c.maxB))} de trajet`, c]) }
-  remplir($('etat'), h('p', { class: 'grand' }, 'Aucun endroit ne convient avec ces limites.'), h('div', { class: 'pistes' }, pistes.map(([t, c]) => h('a', { class: 'bouton', href: '#' + ecrire({ ...E, i: null, ...c }) }, t))))
+  const dire = ({ minutes, euros: e, metres }) => { const L = [minutes && [duree(minutes), ' de trajet'], e && [euros(e), ''], metres && [`${metres}\u00a0m²`, '']].filter(Boolean), mots = L.map(([v, quoi]) => v + quoi).join(' et '); return !metres ? `${mots} en plus` : L.length < 2 ? `${mots} en moins` : `${L[0].join('')} en plus, ${L[1][0]} en moins` }
+  remplir($('etat'), h('p', { class: 'grand' }, 'Aucun endroit ne convient avec ces limites.'), r.issues.length > 0 && h('p', {}, 'Il suffirait de\u00a0:'),
+    h('ul', { class: 'pistes' }, r.issues.map(x => h('li', {}, h('a', { href: '#' + ecrire({ ...E, i: null, ...x.change }) }, h('span', {}, dire(x)), ' ', h('b', {}, `${x.n}\u00a0endroit${x.n > 1 ? 's' : ''}`))))))
 }
 
 let vue = null, posee = null, plan = null, suivie = null, verrou = 0 // ce que la carte doit montrer, ce qu'elle montre, la carte, le lieu suivi, et jusqu'à quand le défilement ne le change pas
@@ -387,7 +384,7 @@ async function mesFavoris(avant) {
   if (E.avis.length && !E.seul && !envoyeDIci(E, gardee())) avis.recevoir(E.avis)
   const moi = ++tour, actuel = () => moi === tour, reponse = E.avis.length > 0 && E.favoris.every(f => gardes.a(f.code)) // l'autre personne renvoie nos favoris avec son avis
   const miens = !!history.state?.miens || !E.favoris.length || reponse || favoris.memes(E.favoris, gardes.tous())
-  if (miens) { E = { ...E, favoris: gardes.tous(), avis: [] }; history.replaceState({ miens: true }, '', '#' + ecrire(E)) } // l'adresse de la page contient toujours la sélection
+  if (miens) { E = { ...E, favoris: gardes.tous(), avis: [] }; history.replaceState({ ...history.state, miens: true }, '', '#' + ecrire(E)) } // l'adresse de la page contient toujours la sélection
   const ici = E, quoi = nue(ici) + favoris.ecrireFavoris(ici.favoris)
   ecran('favoris'); onglets(); document.title = `Favoris, ${TITRE}`
   if ($('gardes').dataset.quoi !== quoi) { remplir($('gardes')); $('gardes').dataset.quoi = quoi }
@@ -396,7 +393,7 @@ async function mesFavoris(avant) {
     const [M, fiches] = await Promise.all([import('./mesfavoris.mjs'), credits, pret]); if (!actuel()) return
     const noms = nomsDe(ici)
     suivreFavoris = await M.montrer({ E: ici, donnees, L: ici.favoris, recus: !miens, actuel, calculer: () => calculer(ici), detailler: i => demanderLieu(ici, 'detailler', { i }), carte: (p, k) => carte(p, noms, fiches, k), vignette: p => fiches[p.code] ? photo(p.code, '200px') : dessin(p.code, donnees), vers: p => '#' + ecrire({ ...ici, ecran: null, favoris: [], avis: [], i: p.i }), tenu: gardes.a, avis: ici.seul ? null : avis,
-      garderTout() { gardes.ajouter(ici.favoris); if (!gardee()) garder(ici); history.replaceState({ miens: true }, '', location.hash); mesFavoris('favoris') },
+      garderTout() { gardes.ajouter(ici.favoris); if (!gardee()) garder(ici); history.replaceState({ ...history.state, miens: true }, '', location.hash); mesFavoris('favoris') },
       envoyer(P, dire) { const dits = ici.seul ? [] : avis.miens(P); return envoyer(ici, P, P.length === 1 && !dits.length ? { i: P[0].i } : { ecran: 'favoris', favoris: P.map(({ code, i }) => ({ code, i })), avis: dits }, dire) }, liens: { liste: '#' + ecrire({ ...ici, ecran: null }), miens: '#' + ecrire({ ...ici, favoris: [] }) } })
     if (actuel() && avant === 'lieu') scrollTo(0, hautFavoris)
   } catch (e) { console.warn(e); if (actuel()) remplir($('gardes'), h('li', { class: 'dits' }, h('p', {}, PANNE))) }

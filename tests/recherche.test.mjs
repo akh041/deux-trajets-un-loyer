@@ -23,18 +23,6 @@ test('l’itinéraire affiché dure ce que la carte annonce, et ses étapes s’
   assert.ok(vus > 30)
 })
 
-test('les valeurs proposées pour débloquer une recherche suffisent tout juste', async () => {
-  const a = await R.trajets(defense, 32400), b = await R.trajets(champs, 32400), { mois } = R.loyers(45), o = { maxA: 30, maxB: 25, budget: 800 }
-  assert.equal(R.comparer(a, b, mois, o).possibles, 0)
-  const { ensemble, ...d } = R.debloquer(a, b, mois, o)
-  assert.ok(R.comparer(a, b, mois, ensemble).possibles > 0)
-  assert.ok(Object.values(d).some(v => v !== null))
-  for (const k in d) if (d[k] !== null) {
-    assert.ok(R.comparer(a, b, mois, { ...o, [k]: d[k] }).possibles > 0)
-    assert.equal(R.comparer(a, b, mois, { ...o, [k]: d[k] - 1 }).possibles, 0)
-  }
-})
-
 test('une annonce au centre d’un carré a les mêmes trajets que ce carré, et son verdict est celui d’un examen de tous les lieux', async () => {
   const A = await R.trajets(defense, 32400), B = await R.trajets(champs, 32400), { detail, mois } = R.loyers(45)
   const limites = { maxA: 60, maxB: 60, budget: 1700 }, r = R.comparer(A, B, mois, limites), etat = { a: defense, b: champs, heure: 32400, detail, lieux: r.lieux, front: r.front, A, B, mois }

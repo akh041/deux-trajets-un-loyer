@@ -28,14 +28,20 @@ export function lignes(P, E, voisins) {
   ].filter(l => l && l.cases.some(c => c.texte !== 'Inconnu'))
 }
 
-let ouvert = false
+// Ouvert ou fermé, c'est l'historique qui le dit : le bouton retour ferme le tableau avant de quitter les favoris.
+const ouvert = () => !!history.state?.cote
+let refaire = null
 /** Remplit `place` du bouton, et du tableau s'il est ouvert ; rien à comparer sous deux endroits. `pret` : les endroits sont calculés ; `vignette(p)` : sa petite photo, `vers(p)` : le lien de sa page. */
 export function comparer(place, P, suite) {
   const { E, voisins, vignette, vers, pret } = suite
+  if (!refaire) addEventListener('popstate', () => refaire())
+  refaire = () => comparer(place, P, suite)
   place.hidden = P.length < 2; if (place.hidden) return remplir(place)
-  const bouton = h('button', { type: 'button', class: 'second', disabled: !pret, 'aria-expanded': String(ouvert), onclick: () => { ouvert = !ouvert; comparer(place, P, suite); place.querySelector('button').focus({ preventScroll: true }) } }, ouvert ? 'Fermer la comparaison' : 'Comparer côte à côte')
-  remplir(place, bouton, ouvert && pret && h('div', { class: 'tableau', tabindex: 0, role: 'region', 'aria-label': 'Comparaison des favoris' }, h('table', {},
+  const viser = () => place.querySelector('button')?.focus({ preventScroll: true })
+  const basculer = () => { if (ouvert()) { addEventListener('popstate', viser, { once: true }); return history.back() } history.pushState({ ...history.state, cote: true }, ''); refaire(); viser() }
+  const bouton = h('button', { type: 'button', class: 'second', disabled: !pret, 'aria-expanded': String(ouvert()), onclick: basculer }, ouvert() ? 'Fermer la comparaison' : 'Comparer côte à côte')
+  remplir(place, bouton, ouvert() && pret && h('div', { class: 'tableau', tabindex: 0, role: 'region', 'aria-label': 'Comparaison des favoris' }, h('table', {},
     h('thead', {}, h('tr', {}, h('td', {}), P.map(p => h('th', { scope: 'col' }, h('a', { href: vers(p) }, vignette(p), h('span', {}, p.commune)))))),
     h('tbody', {}, lignes(P, E, voisins).map(l => h('tr', {}, h('th', { scope: 'row' }, l.nom), l.cases.map(c => h('td', {}, c.bon ? h('b', {}, c.texte) : c.texte))))))),
-  ouvert && pret && h('p', { class: 'ailleurs' }, 'En gras, le meilleur de chaque ligne. Commerces et parcs à pied, d’après OpenStreetMap.'))
+  ouvert() && pret && h('p', { class: 'ailleurs' }, 'En gras, le meilleur de chaque ligne. Commerces et parcs à pied, d’après OpenStreetMap.'))
 }

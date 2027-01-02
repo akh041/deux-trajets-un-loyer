@@ -21,8 +21,8 @@ const mode = ({ ligne, type }) => type === 2 && /^[A-E]$/.test(ligne) ? 'RER' : 
 function pastille({ ligne, type }) { const c = couleur({ ligne, type }); return h('span', { class: `ligne${type === 1 ? ' rond' : ''}`, style: `background:${c};color:${encre(c)}` }, ligne) }
 const prend = x => h('p', { class: 'prend' }, `${mode(x)} `, pastille(x), ` ${duree(x.minutes)}`)
 /** « À pied, 5 min, arrivée 3 min avant l’heure » ; entre deux gares, la marche compte aussi l'attente. */
-const marche = (x, k, n) => h('p', {}, [x.pied > 0 && `${k && k < n - 2 ? 'À pied et attente' : 'À pied'}, ${duree(x.pied)}`, x.avance > 0 && `arrivée ${duree(x.avance)} avant l’heure`].filter(Boolean).join(', ') || 'Juste à côté')
-const etape = (x, k, L) => h('li', { class: !x.ligne && 'w', style: x.ligne && `--c:${couleur(x)}` }, x.nom, x.change > 0 && h('p', {}, `${k ? 'Changement' : 'À pied'}, ${duree(x.change)}`), x.ligne ? prend(x) : k < L.length - 1 && marche(x, k, L.length))
+const marche = (x, k, L) => h('p', {}, [x.pied > 0 && `${k && k < L.length - 2 ? 'À pied et attente' : k || !L[1].ligne ? 'À pied' : L[1].type === 3 ? 'À pied jusqu’à l’arrêt' : 'À pied jusqu’au quai'}, ${duree(x.pied)}`, x.avance > 0 && `arrivée ${duree(x.avance)} avant l’heure`].filter(Boolean).join(', ') || 'Juste à côté')
+const etape = (x, k, L) => h('li', { class: !x.ligne && 'w', style: x.ligne && `--c:${couleur(x)}` }, x.nom, x.change > 0 && h('p', {}, `${k ? 'Changement' : 'À pied'}, ${duree(x.change)}`), x.ligne ? prend(x) : k < L.length - 1 && marche(x, k, L))
 
 /** Un trajet : pour qui, en combien de temps, et par où. `v` : la durée comparée dans la liste, `jours` : [aller, retour] si le retour compte, `hebdo` : la ligne de parSemaine. */
 export function trajet(E, qui, ou, t, v, jours, hebdo) {
@@ -50,13 +50,15 @@ export function choix(v, { surface, location, budget, commune }) {
 }
 
 /** Ce qu'une gare sans horaires observés oblige à dire ; `B` : bilans des trajets, qui nomment les lignes prises ou quittées là ; vide s'il n'y en a pas. */
-export const empruntes = B => { const L = [...new Set(B.flatMap(b => b?.suppose?.estime ?? []))]; return L.length ? ` Chiffre moins sûr\u00a0: une gare ${L.map(l => /^[A-E]$/.test(l) ? `du RER\u00a0${l}` : `de la ligne\u00a0${l}`).join(' et une ')} n’est pas suivie, nous avons repris le retard d’à côté.` : '' }
+export const empruntes = B => { const L = [...new Set(B.flatMap(b => b?.suppose?.estime ?? []))]; return L.length ? ` Les retards d’une gare ${L.map(l => /^[A-E]$/.test(l) ? `du RER\u00a0${l}` : `de la ligne\u00a0${l}`).join(' et d’une gare ')} ne sont pas publiés\u00a0: nous avons pris ceux d’une gare voisine.` : '' }
+/** Sans relevé dans toutes les gares, pas de compte exact. */
+const souvent = part => part >= .9 ? 'à l’heure presque tous les jours' : part >= .7 ? 'à l’heure la plupart des jours' : part >= .5 ? 'à l’heure un peu plus d’un jour sur deux' : 'en retard plus d’un jour sur deux'
 /** Les retards des trajets, en une phrase par personne ; `b` : bilan d'un aller sur les jours rejoués (voir jours.mjs). */
 export function phraseRetards(b, t, vers) {
   if (!b || !t?.etapes.length) return null
   if (!b.connu) return `${vers} : aucune mesure de retard pour ces lignes.`
   const pire = b.parfois === Infinity ? 'un changement peut être manqué' : b.parfois > 5 && `comptez ${duree(t.minutes + b.parfois)}`
-  return `${vers} : à l’heure ${b.aTemps} jours sur ${b.jours}.${pire ? ` Un mauvais jour, ${pire}.` : ''}`
+  return `${vers} : ${b.suppose?.estime?.length ? souvent(b.aTemps / b.jours) : `à l’heure ${b.aTemps} jours sur ${b.jours}`}.${pire ? ` Un mauvais jour, ${pire}.` : ''}`
 }
 
 // --- Plafond légal des loyers : Paris, Plaine Commune, Est Ensemble (service-public.gouv.fr, F1314)
@@ -83,11 +85,13 @@ function voisinage(p, autour) {
   })
   return e
 }
+/** Un petit logement à Paris : là, nos deux sources de contrôle se contredisent (voir PARIS). */
+const parisien = (p, E) => p.commune.startsWith('Paris ') && petite(E.surface)
 const bloc = (titre, ...suite) => h('div', {}, h('h3', {}, titre), ...suite)
 function loyerEnDetail(p, E) {
   const [petit, grand] = p.voisines, voisines = E.surface < 72 && petit || E.surface > 37 && grand, pc = v => Math.round(100 * (v - 1))
-  return h('p', {}, `Huit annonces sur dix devraient être entre ${euros(dizaine(p.bas))} et ${euros(dizaine(p.haut))}, charges comprises, pour ${E.surface}\u00a0m² ${LOCATION[E.location] ?? 'vides ou meublés'}. C’est une estimation de l’ANIL de 2025, ramenée à ${ANNONCE.date}.`,
-    voisines && ' Peu d’annonces ici : elle s’appuie sur les communes voisines.', p.commune.startsWith('Paris ') && ` À Paris, un site de location affiche ${pc(PARIS.de)} à ${pc(PARIS.a)}\u00a0% de plus.`, ' ', h('a', { href: 'methode.html' }, 'Comment c’est calculé'))
+  return h('p', {}, `Huit annonces sur dix devraient être entre ${euros(dizaine(p.bas))} et ${euros(dizaine(p.haut))}, charges comprises, pour ${E.surface}\u00a0m² ${LOCATION[E.location] ?? 'vides ou meublés'}. C’est une estimation de l’ANIL de 2025, ajustée aux prix d’${ANNONCE.date}.`,
+    voisines && ' Peu d’annonces ici : elle s’appuie sur les communes voisines.', parisien(p, E) && ` Un site de location affiche ${pc(PARIS.de)} à ${pc(PARIS.a)}\u00a0% de plus à Paris, un autre des loyers proches des nôtres. Nous ne savons pas lequel a raison.`, ' ', h('a', { href: 'methode.html' }, 'Comment c’est calculé'))
 }
 
 /** `lieu`, `trajets` : réponses du moteur pour l'aller ; `fiche` : crédit de la photo s'il y en a une ; `retour` : le lien vers la liste ; `garder` : le bouton du cœur, `ecart` : de quoi l'écarter, `envoyer(dire)` : envoie ce lieu et dit la suite dans l'élément `dire`, `regler()` : ouvre les réglages. Rend { contenu, retards(bilan) }, à appeler quand le bilan des jours rejoués arrive. */
@@ -124,10 +128,11 @@ export function page({ E, lieu: p, trajets: T, fiche, autour, donnees, retour, g
       h('div', { class: 'grande' }, fiche ? photo(p.code, '100vw', true) : dessin(p.code, donnees), retour, fiche ? credit(fiche) : legende()),
       article = h('article', { class: 'corps' }, h('h1', { class: 'nom', tabindex: -1 }, p.commune),
         h('div', { class: 'essentiel' }, h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ` par mois, estimé entre ${euros(dizaine(p.bas))} et ${euros(dizaine(p.haut))}`),
+          parisien(p, E) && h('p', { class: 'prudence' }, `À Paris, ce loyer est peut-être trop bas. Par prudence, comptez ${euros(dizaine(p.loyer * PARIS.a))}.`),
           trop.length > 0 && h('p', { class: 'hors' }, `Au-dessus de ${trop.join(' et de ')}.`), trace,
           dehors(bienici(p, { surface: E.surface, budget, location: E.location }), { class: 'bouton' }, 'Voir les offres'),
           h('div', { class: 'seconds' }, garder, h('button', { type: 'button', class: 'second', onclick: () => envoyer(dire) }, 'Envoyer')), dire, ecart,
-          h('p', { class: 'ailleurs' }, `Sur Bien’ici, déjà filtrées ${a_(p.commune)}. Aussi\u00a0: `, ACCUEILS.flatMap(([nom, url], k) => [k ? ', ' : '', dehors(url, {}, nom)])),
+          h('p', { class: 'ailleurs' }, `Sur Bien’ici, déjà filtrées ${a_(p.commune)}. Recherche à remplir vous-même\u00a0: `, ACCUEILS.flatMap(([nom, url], k) => [k ? ', ' : '', dehors(url, {}, nom)])),
           h('p', { class: 'ailleurs' }, 'Une annonce vous plaît ? ', h('a', { href: '#' + ecrire({ ...E, i: null, ecran: 'annonces' }) }, E.b ? 'Vérifiez son loyer et vos deux trajets' : 'Vérifiez son loyer et votre trajet'))),
         chemin, h('div', { class: 'trajets' }, p.repere && T.some(t => t?.etapes.length) && h('p', { class: 'depart' }, `Trajets comptés depuis un quartier à ${duree(Math.max(1, p.repere.minutes))} à pied de ${p.repere.lignes.length ? 'la station' : 'l’arrêt'} ${p.repere.nom}.`), !E.b || ensemble ? trajet(E, ensemble ? 'Vous deux' : 'Votre trajet', noms[0], T[0], p.a, p.jours?.a, parSemaine(E, p, ensemble ? null : 'a', regler)) : [trajet(E, 'Vous', noms[0], T[0], p.a, p.jours?.a, parSemaine(E, p, 'a', regler)), trajet(E, 'L’autre personne', noms[1], T[1], p.b, p.jours?.b, parSemaine(E, p, 'b', regler))]),
         h('section', { class: 'choix' }, h('h2', {}, titre), h('p', {}, phrase)), voisinage(p, autour),

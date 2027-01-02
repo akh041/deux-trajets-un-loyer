@@ -59,8 +59,6 @@ test('front, liste, annonces et jours rejoués égaux à un examen de tous les l
       const v = await R.evaluer(cas, { la: R.lieux.la[i], lo: R.lieux.lo[i] }, 1100)
       assert.ok(Math.abs(v.p.a - A[i]) <= 1); assert.equal(v.p.b, 0); assert.equal(v.trajets.length, 1); assert.equal(v.nombre, P.filter(j => bat(de(j), { a: v.p.a, l: 1100 })).length)
     }
-    const d = R.debloquer(JA.pire, JB.pire, mois, { maxA: 10, maxB: Infinity, budget: 500 }, rares); assert.equal(d.maxB, null)
-    assert.ok(R.louables.some(i => !rares[i] && JA.pire[i] <= d.ensemble.maxA && mois[i] <= d.ensemble.budget))
     // seule, ou à deux au même endroit : les deux trajets sont alors égaux, donc les mêmes lieux battent les mêmes lieux
     const jours = T => new Jours(T, lireRetards(publie(`${T === R ? '' : 'soir/'}retards.bin.gz`), T.reseau)), J = jours(R), JS = retour && jours(R.soir); J.nombre = 4
     const i = r.front[r.front.length >> 1].i, chez = R.lieu(i), chezSoir = retour && R.soir.lieu(i), domicile = async c => [{ chez, chezSoir, l: mois[i] + 60, ...await R.itineraires(c, chez, chezSoir) }], deux = { ...cas, b: a }
