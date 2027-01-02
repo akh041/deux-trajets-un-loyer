@@ -1,8 +1,8 @@
-// Liens vers de vraies offres : une recherche déjà remplie chez Bien’ici, l'accueil ailleurs. Rien n'est lu sur ces sites, et rien ne leur parvient avant le clic.
+// Liens vers de vraies offres : une recherche déjà remplie chez Bien’ici et leboncoin, l'accueil ailleurs. Rien n'est lu sur ces sites, et rien ne leur parvient avant le clic.
 import { simple } from './adresse.mjs'
 
 /** Sites dont le format de recherche n'a pas pu être vérifié, ou exige un numéro interne pour chaque commune : leur accueil seulement. */
-export const ACCUEILS = [['leboncoin', 'https://www.leboncoin.fr/'], ['SeLoger', 'https://www.seloger.com/'], ['PAP', 'https://www.pap.fr/']]
+export const ACCUEILS = [['SeLoger', 'https://www.seloger.com/'], ['PAP', 'https://www.pap.fr/']]
 // Nom inconnu de Bien’ici, qui ouvrirait une autre commune du même code postal : une des deux communes d'avant la fusion.
 const ANCIENS = { 'notre-dame-de-la-mer': 'jeufosse' }
 /** Un lien ouvert avec vingt communes les a toutes gardées, le 2 janvier 2027 ; c'est aussi le nombre de favoris au plus. */
@@ -15,4 +15,9 @@ const nommer = ({ commune, postal }) => { const nom = commune.startsWith('Paris 
 export function bienici(villes, { surface, budget = Infinity, location = 'tous' }) {
   const q = new URLSearchParams({ ...budget < Infinity && { 'prix-max': Math.floor(budget) }, 'surface-min': surface, ...location === 'meuble' && { meuble: 'oui' } })
   return `https://www.bienici.com/recherche/location/${villes.map(nommer).join(',')}?${q}`
+}
+/** La même recherche chez leboncoin. Format donné par l'utilisateur et jamais ouvert par un robot, que ce site refuse. Rien pour les meublés : ce filtre n'a pas été vérifié. */
+export function leboncoin({ commune, postal }, { surface, budget = Infinity }) {
+  const ville = commune.startsWith('Paris ') ? 'Paris' : commune.replaceAll('’', "'")
+  return `https://www.leboncoin.fr/recherche?${new URLSearchParams({ category: 10, locations: `${ville}_${postal}`, ...budget < Infinity && { price: `min-${Math.floor(budget)}` }, square: `${surface}-max` })}`
 }

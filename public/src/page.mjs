@@ -13,7 +13,7 @@ import { parisien } from './compromis.mjs'
 import { credits, dessin, legende, photo } from './photos.mjs'
 import { raison } from './pourquoi.mjs'
 import { ouChercher } from './offres.mjs'
-import { proposer } from './villes.mjs'
+import { proposer, raccourci } from './villes.mjs'
 import { demander, ebauche, preparerSoir, pret, prevenir, situer, suivi } from './moteur.mjs'
 import { dessiner, duree, echelle, tracer } from './trace.mjs'
 
@@ -323,9 +323,10 @@ const parMois = p => parisien(p.commune, E.surface) ? ' par mois, peut-être plu
 const quartier = p => p.code.startsWith('751') && p.repere?.nom ? [' ', h('small', {}, p.repere.nom)] : []
 /** Lettres du nom, la station écrite deux fois plus petit : sur ordinateur, un nom long s'écrit moins gros et tient sur une ligne. */
 const lettres = p => p.commune.length + (quartier(p).length && Math.ceil(p.repere.nom.length / 2) + 1)
-const carte = (p, noms, fiches, k, enListe) => h('li', { 'data-i': p.i, 'data-code': p.code, style: `--n:c${p.code};--lettres:${lettres(p)}` }, h('a', { class: 'carte', href: '#' + ecrire({ ...E, i: p.i }) },
+const carte = (p, noms, fiches, k, enListe) => h('li', { 'data-i': p.i, 'data-code': p.code, style: `--n:c${p.code};--lettres:${lettres(p)}` }, h('div', { class: 'carte' },
   h('div', { class: 'im' }, fiches[p.code] ? photo(p.code, '(max-width:899px) 200px, (min-width:1200px) 760px, 60vw', k < 2) : [dessin(p.code, donnees), legende()], p.mot && h('span', { class: 'mot' }, p.mot)),
-  h('h2', { class: 'nom' }, p.commune.replace(/^(Paris) /, '$1\u00a0'), ...quartier(p)), h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), parMois(p)), tracer(p, noms)), enListe && ecart.croix(p, ecarter), coeur(p))
+  h('h2', { class: 'nom' }, h('a', { class: 'ouvre', href: '#' + ecrire({ ...E, i: p.i }) }, p.commune.replace(/^(Paris) /, '$1\u00a0'), ...quartier(p))),
+  h('div', { class: 'prix-annonces' }, h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), parMois(p)), raccourci(p, { surface: E.surface, budget: limite(E, 'budget'), location: E.location })), tracer(p, noms)), enListe && ecart.croix(p, ecarter), coeur(p))
 
 /** Aucun lieu ne tient dans les limites : dire laquelle desserrer, et de combien. */
 function rien(r) {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { dire } from '../public/src/villes.mjs'
 import { FAVORIS_MAX } from '../public/src/favoris.mjs'
 import { lieux } from '../outils/publie.mjs'
-import { VILLES_MAX, bienici, ouChercher } from '../public/src/offres.mjs'
+import { VILLES_MAX, bienici, leboncoin, ouChercher } from '../public/src/offres.mjs'
 
 const chez = 'https://www.bienici.com/recherche/location/'
 
@@ -31,6 +31,12 @@ test('une seule recherche pour plusieurs villes : accents, arrondissement de Par
   assert.equal(bienici(L, { surface: 45, budget: 1500 }), chez + 'meudon-92190,l-hay-les-roses-94240,paris-75011,evry-courcouronnes-91000?prix-max=1500&surface-min=45')
   assert.deepEqual(dire(L, { budget: 1500 }), ['Voir les annonces jusqu’à 1\u00a0500\u00a0€', 'dans ces 4 endroits, sur Bien’ici']); assert.deepEqual(dire(L.slice(0, 2)), ['Voir les annonces', 'dans ces 2 villes, sur Bien’ici'])
   assert.equal(dire(L, { favoris: true })[1], 'dans vos 4 favoris, sur Bien’ici'); assert.equal(dire([{ commune: 'Le Raincy' }], { favoris: true })[1], 'au Raincy, sur Bien’ici')
+})
+test('recherche leboncoin : ville et code postal, loyer et surface, accents compris', () => {
+  const lire = (v, f) => { const u = new URL(leboncoin(v, f)); assert.equal(u.origin + u.pathname, 'https://www.leboncoin.fr/recherche'); return Object.fromEntries(u.searchParams) }
+  assert.equal(leboncoin({ commune: 'Alfortville', postal: '94140' }, { surface: 45, budget: 1500 }), 'https://www.leboncoin.fr/recherche?category=10&locations=Alfortville_94140&price=min-1500&square=45-max')
+  assert.deepEqual(lire({ commune: 'L’Haÿ-les-Roses', postal: '94240' }, { surface: 20 }), { category: '10', locations: 'L\'Haÿ-les-Roses_94240', square: '20-max' })
+  assert.equal(lire({ commune: 'Paris 11e', postal: '75011' }, { surface: 30, budget: 1200 }).locations, 'Paris_75011')
 })
 test('où chercher : les favoris d’abord, sinon les cinq premières de la liste ; tous les favoris tiennent dans un lien', () => {
   const L = Array.from({ length: 30 }, (_, i) => ({ code: i }))

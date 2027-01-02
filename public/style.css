@@ -81,7 +81,13 @@ main{display:none}[data-ecran=accueil] #accueil,[data-ecran=budget] #budget{disp
 #suite{padding:0 var(--marge) 40px}#suite .plus{margin-top:0}#suite>p{color:var(--gris);margin-bottom:16px;max-width:58ch}#suite li{border-top:1px solid var(--zinc)}#suite li a{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;padding:12px 0;text-decoration:none}#suite li a:hover b{text-decoration:underline}#suite li span{color:var(--gris)}
 .mot{position:absolute;left:0;top:0;background:#fff;padding:9px 14px 8px var(--marge);font-weight:700;font-size:16px}
 .carte .nom{font-size:60px;padding:.14em .28em 0 var(--marge);margin-top:-.62em;position:relative;width:fit-content;max-width:94%;background:#fff;text-wrap:balance;overflow-wrap:break-word}
-a.carte:hover .nom{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:.08em}.nom:has(small){display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.14em}.nom small{font-size:.44em;line-height:1.15;font-stretch:80%;font-weight:700;letter-spacing:0}
+/* Toute la carte ouvre la page du lieu : le lien du nom s'étend sous elle, celui des annonces passe au-dessus */
+.carte:has(.ouvre){display:grid;grid-template-columns:minmax(0,1fr);position:relative;isolation:isolate}.carte:has(.ouvre) .nom{position:static;z-index:1}.ouvre{text-decoration:none}.ouvre::after{content:"";position:absolute;inset:0}.ouvre:focus-visible{outline:0}.ouvre:focus-visible::after{outline:3px solid var(--vert);outline-offset:3px}.ouvre:hover{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:.08em}
+.prix-annonces{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px var(--marge) 12px 0}.prix-annonces .loyer{padding-top:0;padding-bottom:0;padding-right:0;min-width:0}
+.annonces{z-index:2;flex:none;display:flex;align-items:center;gap:9px;min-height:44px;padding:0 12px;border:2px solid var(--encre);font-size:16px;font-weight:700;text-decoration:none;background:#fff}.annonces:hover{background:var(--zinc)}
+.annonces::after{content:"";width:11px;height:11px;border:solid;border-width:2px 2px 0 0;background:linear-gradient(to bottom right,transparent calc(50% - 1.2px),currentColor calc(50% - 1.2px) calc(50% + 1.2px),transparent calc(50% + 1.2px))}
+.rappel{padding:12px var(--marge) 0;font-size:16px;line-height:1.35}#offres .rappel,#lieu .rappel{padding:12px 0 0}#offres .rappel{grid-column:1/-1}
+.nom:has(>small),.ouvre:has(small){display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.14em}.nom small{font-size:.44em;line-height:1.15;font-stretch:80%;font-weight:700;letter-spacing:0}
 .loyer{padding:8px var(--marge) 14px;color:var(--gris)}.loyer b{font-size:28px;color:var(--encre)}
 /* Le tracé : chez soi au milieu, un trajet de chaque côté, à la même échelle sur toute la liste */
 .trace{display:grid;grid-template-columns:1fr 1fr;position:relative;margin:0 var(--marge)}
@@ -159,7 +165,7 @@ dialog .crans{margin-top:14px}dialog .crans:last-of-type{grid-template-columns:4
 #lieu .loyer{padding:10px 0 20px;font-size:18px}#lieu .loyer b{font-size:36px}#lieu .trace{margin:0}
 .hors{font-weight:600;padding-bottom:18px}
 .prudence{font-size:16px;padding-bottom:18px}
-#lieu .bouton{margin-top:24px}.depart{color:var(--gris);font-size:16px;margin-top:20px;grid-column:1/-1}.depart+.trajet{margin-top:22px}.ailleurs{font-size:16px;color:var(--gris);padding-top:12px}.ailleurs a{display:inline-block;padding:8px 0}
+#lieu .bouton{margin-top:24px;padding:10px 16px;min-height:62px;display:grid;align-content:center}#lieu .bouton span+span{font-size:16px;font-weight:400}.depart{color:var(--gris);font-size:16px;margin-top:20px;grid-column:1/-1}.depart+.trajet{margin-top:22px}.ailleurs{font-size:16px;color:var(--gris);padding-top:12px}.ailleurs a{display:inline-block;padding:8px 0}.ailleurs.suite{padding-top:0}
 .chemin{position:relative;height:280px;margin:36px calc(var(--marge)*-1) 0;background:#eaf0e0}.bloc{white-space:nowrap}.avelo{margin-top:16px;padding:12px 14px;background:var(--zinc)}
 .trajet,.choix,.autour{margin-top:40px}.trajet h2,.choix h2,.autour h2{font-size:24px;line-height:1.2;text-wrap:balance}.trajet h2 small{display:block;font-size:16px;font-weight:600;color:var(--gris);margin-bottom:2px}
 .quand,.hebdo{font-size:16px;color:var(--gris);margin-top:4px}.hebdo b{color:var(--encre)}.hebdo .lien,#resume .lien{font-size:inherit;line-height:inherit;min-height:0;padding:6px 0;margin:-6px 0}.trajet ol{margin-top:16px}
@@ -210,7 +216,7 @@ footer{padding:28px var(--marge) 48px;font-size:15px;color:var(--gris)}footer p{
  .grille{display:grid;grid-template-columns:1fr 1fr;gap:56px 28px;padding:0 var(--droite) 80px var(--marge);align-content:start}
  #suite{padding:0 var(--droite) 40px var(--marge)}#ecartes{padding:0 var(--droite) 72px var(--marge)}
  .grille li{margin:0;grid-column:1/-1}.im,.attente{height:clamp(200px,100dvh - var(--reste),440px)}
- .carte .nom{padding-left:0;font-size:min(96px,7vw,106vw/var(--lettres,1))}.loyer{padding-left:0;padding-right:0}.trace{margin:0}.mot{padding-left:14px}
+ .carte .nom{padding-left:0;font-size:min(96px,7vw,106vw/var(--lettres,1))}.loyer{padding-left:0;padding-right:0}.trace{margin:0}.prix-annonces{padding-right:0}.rappel{padding-left:0;padding-right:0}.mot{padding-left:14px}
  #lieu .grande{height:clamp(240px,100dvh - 396px,56dvh)}#lieu h1{font-size:min(168px,12vw,20dvh);grid-column:1/-1;justify-self:start}
  #lieu .corps{display:grid;grid-template-columns:5fr 7fr;grid-template-rows:auto auto auto 1fr auto;column-gap:88px;padding-bottom:64px}p.corps{display:block}
  #lieu .loyer{padding:12px 0 30px}#lieu .loyer b{font-size:52px;display:block;line-height:1.15}.essentiel{grid-area:2/1}.choix{grid-area:3/1}.autour{grid-area:4/1}.chemin{grid-area:2/2;margin:12px 0 0;height:340px}.trajets{grid-area:3/2/5/3;display:grid;grid-template-columns:1fr 1fr;gap:0 48px;align-content:start}.trajet{margin-top:22px}.trajet:only-child{grid-column:1/-1}

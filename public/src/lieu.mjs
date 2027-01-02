@@ -4,11 +4,11 @@ import { LOCATION } from './annonces.mjs'
 import { ANNONCE, PARIS, parisien, petite } from './compromis.mjs'
 import { semaine } from './classement.mjs'
 import { ecrire, joursDe, limite } from './lien.mjs'
-import { a_ } from './mots.mjs'
-import { ACCUEILS, bienici } from './offres.mjs'
+import { ACCUEILS, leboncoin } from './offres.mjs'
 import { credit, dessin, legende, photo } from './photos.mjs'
 import { quotidien, reperes, titre as tables } from './quotidien.mjs'
 import { couleur, dessiner, duree, echelle, pas, tracer } from './trace.mjs'
+import { principal } from './villes.mjs'
 
 const nombre = new Intl.NumberFormat('fr-FR'), milliers = v => nombre.format(v).replace(/\s/g, '\u00a0'), euros = v => `${milliers(v)}\u00a0€`, dizaine = v => Math.round(v / 10) * 10
 const heure = s => `${Math.floor(s / 3600)}\u00a0h${s % 3600 ? `\u00a0${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}` : ''}`
@@ -128,9 +128,10 @@ export function page({ E, lieu: p, trajets: T, fiche, autour, donnees, retour, g
         h('div', { class: 'essentiel' }, h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ` par mois, estimé entre ${euros(dizaine(p.bas))} et ${euros(dizaine(p.haut))}`),
           parisien(p.commune, E.surface) && h('p', { class: 'prudence' }, `À Paris, ce loyer est peut-être trop bas. Par prudence, comptez ${euros(dizaine(p.loyer * PARIS.a))}.`),
           trop.length > 0 && h('p', { class: 'hors' }, `Au-dessus de ${trop.join(' et de ')}.`), trace,
-          dehors(bienici([p], { surface: E.surface, budget, location: E.location }), { class: 'bouton' }, 'Voir les offres'),
+          principal(p, { surface: E.surface, budget, location: E.location }),
           h('div', { class: 'seconds' }, garder, h('button', { type: 'button', class: 'second', onclick: () => envoyer(dire) }, 'Envoyer')), dire, ecart,
-          h('p', { class: 'ailleurs' }, `Sur Bien’ici, déjà filtrées ${a_(p.commune)}. Recherche à remplir vous-même\u00a0: `, ACCUEILS.flatMap(([nom, url], k) => [k ? ', ' : '', dehors(url, {}, nom)])),
+          h('p', { class: 'ailleurs' }, dehors(leboncoin(p, { surface: E.surface, budget }), {}, 'Même recherche sur leboncoin'), E.location in LOCATION && ', vides et meublés mélangés'),
+          h('p', { class: 'ailleurs suite' }, 'À remplir vous-même\u00a0: ', ACCUEILS.flatMap(([nom, url], k) => [k ? ', ' : '', dehors(url, {}, nom)])),
           h('p', { class: 'ailleurs' }, 'Une annonce vous plaît ? ', h('a', { href: '#' + ecrire({ ...E, i: null, ecran: 'annonces' }) }, E.b ? 'Vérifiez son loyer et vos deux trajets' : 'Vérifiez son loyer et votre trajet'))),
         chemin, h('div', { class: 'trajets' }, p.repere && T.some(t => t?.etapes.length) && h('p', { class: 'depart' }, `Trajets comptés depuis un quartier à ${duree(Math.max(1, p.repere.minutes))} à pied de ${p.repere.lignes.length ? 'la station' : 'l’arrêt'} ${p.repere.nom}.`), !E.b || ensemble ? trajet(E, ensemble ? 'Vous deux' : 'Votre trajet', noms[0], T[0], p.a, p.jours?.a, parSemaine(E, p, ensemble ? null : 'a', regler)) : [trajet(E, 'Vous', noms[0], T[0], p.a, p.jours?.a, parSemaine(E, p, 'a', regler)), trajet(E, 'L’autre personne', noms[1], T[1], p.b, p.jours?.b, parSemaine(E, p, 'b', regler))]),
         h('section', { class: 'choix' }, h('h2', {}, titre), h('p', {}, phrase)), voisinage(p, autour),
