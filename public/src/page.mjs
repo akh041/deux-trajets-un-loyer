@@ -1,6 +1,6 @@
 // La page : six écrans, choisis par le lien. Tout changement passe par `location.hash`, donc le bouton Retour marche partout.
 import { h, remplir, remplirCurseur } from './dom.mjs'
-import { brancher, situe } from './adresse.mjs'
+import { brancher, manque, situe } from './adresse.mjs'
 import { garderSite, rafraichir } from './appareil.mjs'
 import { alentours } from './alentours.mjs'
 import { atouts, nbMots, picto } from './atouts.mjs'
@@ -136,7 +136,7 @@ function continuer() {
     attend = false; history.replaceState(history.state, '', '#' + ecrire({ ...E, ...change, ecran: 'ou' })) // le retour rend les adresses
     return aller({ ...change, ecran: 'budget' })
   }
-  if (!$(q).value.trim()) { attend = false; $(q).focus(); $(q + '-note').textContent = 'Il manque cette adresse.' }
+  if (!$(q).value.trim()) { attend = false; manque($(q), 'Il manque cette adresse.') }
 }
 $('ou').addEventListener('submit', e => { e.preventDefault(); attend = true; continuer() })
 for (const q of ['a', 'b']) $(q).addEventListener('input', () => { attend = false })

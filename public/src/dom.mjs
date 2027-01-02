@@ -21,5 +21,11 @@ export function ouvrirBoite(boite) {
   addEventListener('popstate', retour, { once: true })
   boite.addEventListener('close', () => { if (history.state?.boite === moi) history.back() }, { once: true })
 }
+/** Un toucher à côté ferme la boîte, sauf si l'on y a déjà écrit : une saisie ne se perd pas par mégarde. */
+export function fermerDehors(boite) {
+  let ecrit = false
+  boite.addEventListener('input', () => { ecrit = true }); boite.addEventListener('close', () => { ecrit = false })
+  boite.addEventListener('click', e => { if (e.target === boite && !ecrit) boite.close() })
+}
 /** Fait `suite` une fois la boîte refermée et son entrée d'historique quittée, pour que « retour » revienne ensuite à la page d'avant. */
 export const apresBoite = suite => history.state?.boite === entree && entree ? addEventListener('popstate', suite, { once: true }) : suite()

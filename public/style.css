@@ -12,25 +12,27 @@ ol,ul{list-style:none}fieldset{border:0;min-width:0}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--vert);outline-offset:3px}h1:focus{outline:0}
 main{display:none}[data-ecran=budget] #budget{display:flex}[data-ecran=accueil] #accueil{display:block}[data-ecran=liste] #liste,[data-ecran=lieu] #lieu,[data-ecran=annonces] #annonces,[data-ecran=favoris] #favoris{display:block}[data-ecran=carte] #liste,[data-ecran=graphique] #liste{display:flex}[data-ecran=budget] footer{display:none}
+/* Le pied de page part d'en dessous de l'écran : il ne saute pas quand la liste ou le lieu s'affiche */
+[data-ecran=liste] #liste,[data-ecran=lieu] #lieu,[data-ecran=annonces] #annonces,[data-ecran=favoris] #favoris{min-height:100dvh;align-content:start}
 
 .nom{font-family:Archivo,sans-serif;font-weight:800;font-stretch:66%;line-height:.9;letter-spacing:-.01em}
-.marque{font-family:Archivo,sans-serif;font-weight:800;font-stretch:75%;font-size:21px;white-space:nowrap}.marque a{text-decoration:none}
+.marque{font-family:Archivo,sans-serif;font-weight:800;font-stretch:75%;font-size:21px;white-space:nowrap}.haut [data-vers='']{display:inline-block;padding:4px 0;margin:-4px 0}.marque a{text-decoration:none;display:inline-block;padding:5px 0;margin:-5px 0}
 .bouton{display:block;width:100%;min-height:54px;background:var(--vert);color:#fff;font-size:19px;font-weight:700;line-height:1.2;text-align:center;text-decoration:none;padding:16px 28px;cursor:pointer}
-.bouton:hover{background:#17573f}
+.bouton:hover{background:#17573f}:is(button,.bouton,.second,.annonces,summary):active{opacity:.7}
 
 /* Accueil */
 .une{display:flex;min-height:calc(100dvh - 76px);flex-direction:column}
 .vue{flex:1;min-height:300px;position:relative}
 .vue img{position:absolute;inset:0;height:calc(100% - 2.16 * min(14.6vw, 62px))}
 .vue .marque{position:absolute;left:0;top:0;background:#fff;padding:12px 16px 10px var(--marge)}
-.vue h1{position:absolute;left:0;bottom:-2px;font-size:min(14.6vw,62px);line-height:1;white-space:nowrap}
+.vue h1{position:absolute;left:0;bottom:-2px;font-size:min(14.6vw,62px);line-height:1}
 .vue h1>span:not(.suite),.suite span{display:table;background:#fff;padding:.08em .22em 0 var(--marge);margin-top:-1px}
 .credit{position:absolute;right:0;top:0;z-index:1;max-width:min(170px, 100vw - 209px);padding:5px 8px;text-align:right;background:#fff;font-size:12px;line-height:1.35}.credit a{text-decoration:none}
 #ou{padding:22px var(--marge);position:relative;background:#fff}
 .deux{display:grid;gap:12px;margin-bottom:16px}
 .champ{position:relative}.champ label{display:block;font-weight:600;font-size:16px}
 .champ input,.champ textarea{display:block;width:100%;height:54px;border:2px solid var(--encre);padding:0 14px;font-size:18px;margin-top:4px;background:#fff;text-overflow:ellipsis}
-.champ textarea{height:auto;padding:12px 14px;line-height:1.35;resize:vertical}.champ ::placeholder{color:#5c6863;opacity:1}.champ input:focus,.champ textarea:focus{outline:3px solid var(--vert);outline-offset:0}
+.champ textarea{height:auto;padding:12px 14px;line-height:1.35;resize:vertical}.champ ::placeholder{color:#5c6863;opacity:1}.champ input:focus,.champ textarea:focus{outline:3px solid var(--vert);outline-offset:0}.champ [aria-invalid=true]{box-shadow:inset 0 -6px var(--encre)}[aria-invalid=true]~.a-choisir{font-weight:600}
 .champ ul{position:absolute;z-index:3;left:0;right:0;bottom:calc(100% - 28px);max-height:min(320px,50dvh);overflow:auto;background:#fff;border:2px solid var(--encre)}
 .champ li{padding:11px 14px;line-height:1.25;cursor:pointer}.champ li small{display:block;font-size:15px;color:var(--gris)}
 .champ li[aria-selected=true],.champ li[role=option]:hover{background:var(--zinc)}.champ li.vide{color:var(--gris);font-size:16px;cursor:default}
@@ -44,7 +46,7 @@ main{display:none}[data-ecran=budget] #budget{display:flex}[data-ecran=accueil] 
 /* L'exemple de l'accueil (outils/exemple.mjs) : un logement de départ, puis les premiers endroits de la liste, à la même échelle */
 .exemple{padding:26px 0 44px;border-top:1px solid var(--zinc)}.tete-exemple{padding:0 var(--marge)}.tete-exemple p{font-weight:700;font-size:16px}.tete-exemple .nom{font-size:min(11vw,46px);line-height:.95;text-wrap:balance;margin-top:6px}
 .depart{padding:18px 0 32px}.depart>p:first-child{padding:0 var(--marge);color:var(--gris)}.depart>p:first-child b{display:block;color:var(--encre)}.depart .loyer{padding-top:4px;padding-bottom:10px}
-.exemple li{position:relative;margin-bottom:38px;container-type:inline-size}.exemple .im{height:190px}.exemple .carte .nom{font-size:min(50px,13vw)}.exemple .carte:hover .nom{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.08em}.exemple .change{flex-wrap:nowrap;gap:12px}.exemple .change b{font-size:16px}
+.exemple .credit a{display:inline-block;padding:5px 0;margin:-5px 0}.exemple li{position:relative;margin-bottom:38px;container-type:inline-size}.exemple .im{height:190px}.exemple .carte .nom{font-size:min(50px,13vw)}.exemple .carte:hover .nom{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.08em}.exemple .change{flex-wrap:nowrap;gap:12px}.exemple .change b{font-size:16px}
 .fin-exemple{display:grid;gap:12px;padding:0 var(--marge)}
 .villes{padding:30px var(--marge) 48px;border-top:1px solid var(--zinc)}.villes h2{font-size:16px;font-weight:700}.villes ul{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:10px}.villes a{display:block;padding:5px 0;font-size:30px;line-height:1.1;text-decoration:none}.villes a:hover{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.1em}
 
@@ -74,7 +76,7 @@ main{display:none}[data-ecran=budget] #budget{display:flex}[data-ecran=accueil] 
 /* Liste */
 .haut{padding:14px var(--marge) 0}
 .ou{margin-top:8px;font-size:17px;font-weight:400;line-height:1.45}.ou span{display:block;text-wrap:pretty}.ou a{font-weight:600}
-.tri{display:flex;gap:22px;padding:6px var(--marge) 0;white-space:nowrap}
+.tri{display:flex;flex-wrap:wrap;gap:0 min(22px,5vw);padding:6px var(--marge) 0;white-space:nowrap}
 .tri button{padding:12px 0 9px;color:var(--gris);cursor:pointer}.tri button[aria-pressed=true]{color:var(--encre);font-weight:700;box-shadow:inset 0 -4px var(--vert)}
 .sens{padding:8px var(--marge) 10px;font-size:16px;color:var(--gris);min-height:calc(1.4em + 18px);text-wrap:pretty}.sens b{color:var(--encre)}
 /* Chercher de vraies annonces : le bouton, puis les villes, qu'on retire d'un toucher */
@@ -124,8 +126,8 @@ main{display:none}[data-ecran=budget] #budget{display:flex}[data-ecran=accueil] 
 
 .ouvre-reglages{cursor:pointer}.tri .ouvre-reglages,.tri .compte-favoris{display:none}
 /* Téléphone : liste, carte, annonces et réglages sous le pouce */
-.bas{position:fixed;z-index:6;left:0;right:0;bottom:0;display:none;grid-template-columns:repeat(5,auto);justify-content:stretch;background:#fff;border-top:2px solid var(--encre);padding-bottom:env(safe-area-inset-bottom)}
-.bas>*{display:grid;place-items:center;height:54px;text-decoration:none;color:var(--gris)}.bas [aria-current=true]{color:var(--encre);font-weight:700;box-shadow:inset 0 4px var(--vert)}
+.bas{position:fixed;z-index:6;left:0;right:0;bottom:0;display:none;flex-wrap:wrap;background:#fff;border-top:2px solid var(--encre);padding-bottom:env(safe-area-inset-bottom)}
+.bas>*{flex:1 1 auto;display:grid;place-items:center;height:54px;text-decoration:none;color:var(--gris)}.bas [aria-current=true]{color:var(--encre);font-weight:700;box-shadow:inset 0 4px var(--vert)}
 /* Carte */
 #plan{display:none;position:relative}#carte{position:absolute;inset:0;background:#eaf0e0}
 .panne #carte::after{content:"La carte n’a pas pu se charger.";position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center}
@@ -216,8 +218,9 @@ dialog .crans{margin-top:14px}dialog .crans:last-of-type{grid-template-columns:4
 .plus div{padding:4px 0 20px}.plus h3{font-size:17px}.plus p{max-width:62ch}
 footer{padding:28px var(--marge) 48px;font-size:15px;color:var(--gris)}footer p{max-width:72ch;margin-bottom:12px}footer p:first-child a+a{margin-left:20px}footer p:first-child{font-size:17px;font-weight:600;color:var(--encre)}
 
+@media(max-width:350px){.tri{gap:0 9px;padding-right:0}}
 @media(max-width:899px){
- [data-ecran=liste] .bas,[data-ecran=carte] .bas,[data-ecran=graphique] .bas,[data-ecran=annonces] .bas,[data-ecran=favoris] .bas{display:grid}[data-ecran=liste] footer,[data-ecran=annonces] footer,[data-ecran=favoris] footer{padding-bottom:120px}
+ [data-ecran=liste] .bas,[data-ecran=carte] .bas,[data-ecran=graphique] .bas,[data-ecran=annonces] .bas,[data-ecran=favoris] .bas{display:flex}:is([data-ecran=liste],[data-ecran=annonces],[data-ecran=favoris]){scroll-padding-bottom:72px}[data-ecran=liste] footer,[data-ecran=annonces] footer,[data-ecran=favoris] footer{padding-bottom:120px}
  :is([data-ecran=carte],[data-ecran=graphique]) :is(body>footer,.haut,.sens,.envies,#cartes,#suite,#ecartes){display:none}[data-ecran=carte] #graphe,[data-ecran=graphique] #carte{display:none}[data-ecran=graphique] #offres{display:none}
  :is([data-ecran=carte],[data-ecran=graphique]) #liste{flex-direction:column;height:calc(100dvh - 56px - env(safe-area-inset-bottom))}:is([data-ecran=carte],[data-ecran=graphique]) #plan{display:block;flex:1}:is([data-ecran=carte],[data-ecran=graphique]) #liste.vide #plan{display:none}:is([data-ecran=carte],[data-ecran=graphique]) #etat:not(:empty){padding-top:24px}
 }

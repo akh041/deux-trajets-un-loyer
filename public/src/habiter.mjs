@@ -1,10 +1,10 @@
 // « Et aujourd'hui, vous habitez où ? » : l'adresse et le loyer actuels, dans une boîte. Chargé au premier besoin.
-import { brancher } from './adresse.mjs'
+import { brancher, manque } from './adresse.mjs'
 import { lireLoyer, valider } from './aujourdhui.mjs'
-import { apresBoite, h, ouvrirBoite, remplir } from './dom.mjs'
+import { apresBoite, fermerDehors, h, ouvrirBoite, remplir } from './dom.mjs'
 
 const boite = document.body.appendChild(h('dialog', { id: 'habiter', 'aria-labelledby': 'habiter-titre' }))
-boite.addEventListener('click', e => { if (e.target === boite) boite.close() })
+fermerDehors(boite)
 
 /** `chez` : ce qui est gardé, ou null ; `gares()` : pour chercher une adresse ; `noter(chez)` reçoit la suite, null pour tout oublier. */
 export function ouvrir(chez, { seul, gares, noter }) {
@@ -29,7 +29,7 @@ export function ouvrir(chez, { seul, gares, noter }) {
       if (x.e.value.trim() !== (S[x.q]?.nom ?? '')) { attend = true; return } // l'adresse se cherche encore, ou reste à choisir dans la liste
     }
     const y = valider({ ...S, separes: seul ? S.separes : coche.checked })
-    if (!y) { A.e.focus(); document.getElementById('chez-a-note').textContent = 'Il manque l’adresse, ou le loyer.'; return }
+    if (!y) return manque(A.e, 'Il manque l’adresse, ou le loyer.')
     finir(y)
   }
   const finir = y => { apresBoite(() => noter(y)); boite.close() }

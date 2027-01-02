@@ -7,7 +7,7 @@ const CLE = 'deux-trajets-un-loyer:aujourdhui'
 const adresse = l => l && Number.isFinite(l.la) && Number.isFinite(l.lo) && typeof l.nom === 'string' && l.nom ? { la: l.la, lo: l.lo, nom: l.nom.slice(0, 200) } : null
 const montant = v => Number.isFinite(v) && v >= 0 && v <= 10000 ? v : null
 /** « 1 250 € » -> 1250 ; 0 est un loyer, celui de qui n'en paie pas ; null si ce n'est pas un montant. */
-export const lireLoyer = t => { const s = t.replace(/[\s€]/g, '').replace(',', '.'); return /^\d+(\.\d+)?$/.test(s) ? montant(Math.round(s)) : null }
+export const lireLoyer = t => { const s = t.replace(/\s|€|euros?/gi, '').replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.'); return /^\d+(\.\d+)?$/.test(s) ? montant(Math.round(s)) : null }
 /** { a, loyer, separes, b, loyerB } ; `b` et `loyerB` : le logement de l'autre personne, quand on n'habite pas encore ensemble. Null si rien n'est dit. */
 export function valider(x) {
   const separes = x?.separes === true, y = { a: adresse(x?.a), loyer: montant(x?.loyer), separes, b: separes ? adresse(x.b) : null, loyerB: separes ? montant(x.loyerB) : null }

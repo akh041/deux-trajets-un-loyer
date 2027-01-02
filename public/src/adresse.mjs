@@ -167,6 +167,9 @@ export function desservie(lignes) {
 /** Que saisir quand le nom ne suffit pas : l'IGN connaît les adresses, peu les entreprises et les écoles. */
 const AUTREMENT = 'Pour une entreprise ou une école, tapez sa rue et sa ville, ou la gare la plus proche.'
 
+/** Un champ obligatoire resté vide : le message, l'état lu à voix haute, et le curseur dessus. La saisie efface les deux. */
+export function manque(champ, texte) { document.getElementById(`${champ.id}-note`).textContent = texte; champ.setAttribute('aria-invalid', true); champ.focus() }
+
 /** Branche `champ` (input) ; `gares()` : liste connue à cet instant ; `choisir({ nom, la, lo })`. Rend `ecrire(nom)`. Un texte quitté sans choix n'est jamais effacé en silence : pris s'il ne désigne qu'un lieu, signalé sinon. */
 export function brancher(champ, liste, gares, choisir) {
   let choix = [], actif = -1, attente = 0, requete = null, valide = '', approche = '', enPanne = false, enCours = false

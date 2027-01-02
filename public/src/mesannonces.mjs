@@ -1,8 +1,8 @@
 // « Mes annonces » : on colle le texte d'une annonce, ou on la remplit à la main ; son loyer et ses deux trajets sont aussitôt jugés. Chargé au premier besoin.
 import { situer } from './moteur.mjs'
-import { apresBoite, h, ouvrirBoite, remplir } from './dom.mjs'
+import { apresBoite, fermerDehors, h, ouvrirBoite, remplir } from './dom.mjs'
 import { ANNONCES_MAX, AVIS, ETATS, LOCATION, doublon, lireM2, lirePrix, lireUrl, nommerZone, vierge } from './annonces.mjs'
-import { brancher, localiser } from './adresse.mjs'
+import { brancher, localiser, manque } from './adresse.mjs'
 import { SURFACE, avantage } from './compromis.mjs'
 import { encadree, trajet } from './lieu.mjs'
 import { limite } from './lien.mjs'
@@ -93,19 +93,19 @@ function ecouter() { // une fois la recherche connue ; un texte collé plus tôt
 
 // --- Remplir ou corriger, dans une boîte
 const boite = document.body.appendChild(h('dialog', { id: 'fiche', 'aria-labelledby': 'fiche-titre' }))
-boite.addEventListener('click', e => { if (e.target === boite) boite.close() })
+fermerDehors(boite)
 /** Ouvre la fiche de l'annonce `x` : une des annonces suivies, ou une nouvelle. */
 function ouvrir(x) {
   const suivie = C.E.annonces.includes(x), zone = x.ici?.zone; let ici = x.ici, attend = false
   if (!suivie && C.E.annonces.length >= ANNONCES_MAX) return dire(phrase(`${ANNONCES_MAX} annonces au plus. Retirez-en une pour en ajouter une autre.`))
-  const champ = (id, titre, attributs, aide) => { const e = h('input', { id, type: 'text', autocomplete: 'off', 'aria-describedby': `${id}-aide`, ...attributs }), dit = h('p', { class: 'a-choisir', id: `${id}-aide`, role: 'status' }, aide); return { e, dit, bloc: h('div', { class: 'champ' }, h('label', { for: id }, titre), e, dit) } }
+  const champ = (id, titre, attributs, aide) => { const e = h('input', { id, type: 'text', autocomplete: 'off', 'aria-describedby': `${id}-aide`, ...attributs }), dit = h('p', { class: 'a-choisir', id: `${id}-aide`, role: 'status' }, aide); e.addEventListener('input', () => { if (e.getAttribute('aria-invalid') === 'true') { e.setAttribute('aria-invalid', false); dit.textContent = '' } }); return { e, dit, bloc: h('div', { class: 'champ' }, h('label', { for: id }, titre), e, dit) } }
   const liste = h('ul', { id: 'liste-lieu', role: 'listbox', 'aria-label': 'Lieux trouvés', hidden: true }), lieu = h('input', { id: 'lieu-annonce', type: 'text', role: 'combobox', autocomplete: 'off', spellcheck: 'false', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': 'liste-lieu', placeholder: 'Adresse, ou gare la plus proche' })
   const prix = champ('prix', 'Loyer par mois, charges comprises', { inputmode: 'decimal', value: x.prix ?? '' }, x.charges === 0 && 'L’annonce le donne hors charges, ajoutez-les ici.'), m2 = champ('m2', 'Surface en m²', { inputmode: 'decimal', value: x.m2 ?? '' }), url = champ('url', 'Lien de l’annonce', { inputmode: 'url', value: x.url ?? '' })
   let location = x.location; const crans = h('fieldset', { class: 'crans' }, h('legend', {}, 'Logement'), [[null, 'Non précisé'], ['vide', 'Vide'], ['meuble', 'Meublé']].map(([v, t]) => { const e = h('input', { type: 'radio', name: 'loue' }); e.checked = v === location; e.addEventListener('change', () => { location = v }); return h('label', {}, e, h('span', {}, t)) }))
   const enregistrer = () => {
     const faux = [[prix, lirePrix, 'Un montant en euros, par exemple 1\u00a0250.'], [m2, lireM2, 'Une surface de 8 à 200\u00a0m².'], [url, lireUrl, 'Une adresse qui commence par https.']].filter(([c, lire, dit]) => { const f = !!c.e.value.trim() && lire(c.e.value) === null; c.dit.textContent = f ? dit : ''; c.e.setAttribute('aria-invalid', f); return f })
     if (faux.length) return faux[0][0].e.focus()
-    if (!ici && !lieu.value.trim()) { lieu.focus(); $('lieu-annonce-note').textContent = 'Il manque l’adresse, ou la gare la plus proche.'; return }
+    if (!ici && !lieu.value.trim()) return manque(lieu, 'Il manque l’adresse, ou la gare la plus proche.')
     if (lieu.value.trim() && lieu.value.trim() !== ici?.nom) { attend = true; return } // l'adresse se cherche encore, ou reste à choisir dans la liste
     const p = lirePrix(prix.e.value), y = { ...x, ici, prix: p, charges: p === x.prix ? x.charges : null, m2: lireM2(m2.e.value), url: lireUrl(url.e.value), location }
     apresBoite(() => { if (!suivie) return ajouter(y); dire(); C.changer(C.E.annonces.map(z => z === x ? y : z), [x]) }); boite.close()

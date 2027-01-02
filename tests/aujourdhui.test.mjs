@@ -48,7 +48,7 @@ test('un seul logement ou deux : il faut tout savoir pour compter', () => {
   const E = { a: creteil, loyer: 700, separes: true, b: denis, loyerB: 0 }
   assert.deepEqual(logements(E), { adresses: [creteil, denis], loyer: 700 }); assert.deepEqual(logements(E, true), { adresses: [creteil], loyer: 700 })
   assert.deepEqual(logements({ ...E, b: null, loyerB: null }), { adresses: null, loyer: null }); assert.deepEqual(logements({ ...E, separes: false }), { adresses: [creteil], loyer: 700 })
-  assert.deepEqual(['1 250 €', '1250,40', '0', '', 'mille', '-5', '99999'].map(lireLoyer), [1250, 1250, 0, null, null, null, null])
+  assert.deepEqual(['1 250 €', '1250,40', '1.250', '1 250,50 €', '1250 euros', '0', '', 'mille', '-5', '99999'].map(lireLoyer), [1250, 1250, 1250, 1251, 1250, 0, null, null, null, null])
 })
 
 test('gardé sur l’appareil, effaçable, jamais dans un lien', () => {
