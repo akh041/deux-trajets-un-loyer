@@ -17,8 +17,8 @@ const court = l => l.nom.split(',')[0].replaceAll(' - ', '\u00a0- '), dehors = (
 
 const MODES = ['Tram', 'Métro', 'Train', 'Bus']
 /** Encre noire ou blanche, la plus lisible des deux sur la couleur `c`. */
-function encre(c) { const [r, g, b] = [1, 3, 5].map(k => (parseInt(c.slice(k, k + 2), 16) / 255) ** 2.2); return .2126 * r + .7152 * g + .0722 * b > .18 ? '#000' : '#fff' }
-const mode = ({ ligne, type }) => type === 2 && /^[A-E]$/.test(ligne) ? 'RER' : MODES[type] ?? 'Ligne'
+export function encre(c) { const [r, g, b] = [1, 3, 5].map(k => (parseInt(c.slice(k, k + 2), 16) / 255) ** 2.2); return .2126 * r + .7152 * g + .0722 * b > .18 ? '#000' : '#fff' }
+export const mode = ({ ligne, type }) => type === 2 && /^[A-E]$/.test(ligne) ? 'RER' : MODES[type] ?? 'Ligne'
 function pastille({ ligne, type }) { const c = couleur({ ligne, type }); return h('span', { class: `ligne${type === 1 ? ' rond' : ''}`, style: `background:${c};color:${encre(c)}` }, ligne) }
 const prend = x => h('p', { class: 'prend' }, `${mode(x)} `, pastille(x), ` ${duree(x.minutes)}`)
 /** « À pied, 5 min, arrivée 3 min avant l’heure » ; entre deux gares, la marche compte aussi l'attente. */

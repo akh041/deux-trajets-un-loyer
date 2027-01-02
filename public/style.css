@@ -46,6 +46,7 @@ main{display:none}[data-ecran=budget] #budget{display:flex}[data-ecran=accueil] 
 .depart{padding:18px 0 32px}.depart>p:first-child{padding:0 var(--marge);color:var(--gris)}.depart>p:first-child b{display:block;color:var(--encre)}.depart .loyer{padding-top:4px;padding-bottom:10px}
 .exemple li{position:relative;margin-bottom:38px;container-type:inline-size}.exemple .im{height:190px}.exemple .carte .nom{font-size:min(50px,13vw)}.exemple .carte:hover .nom{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.08em}.exemple .change{flex-wrap:nowrap;gap:12px}.exemple .change b{font-size:16px}
 .fin-exemple{display:grid;gap:12px;padding:0 var(--marge)}
+.villes{padding:30px var(--marge) 48px;border-top:1px solid var(--zinc)}.villes h2{font-size:16px;font-weight:700}.villes ul{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:10px}.villes a{display:block;padding:5px 0;font-size:30px;line-height:1.1;text-decoration:none}.villes a:hover{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.1em}
 
 /* Budget */
 #budget{min-height:100dvh;flex-direction:column}

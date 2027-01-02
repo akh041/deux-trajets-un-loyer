@@ -10,15 +10,18 @@ export const photo = (code, sizes, tot = false) => h('img', { src: `photos/${cod
 /** Le crédit d'une photo : son auteur mène à la page d'origine ; la licence est au survol, et liée dans credits.html. */
 export const credit = ({ auteur, licence, page }) => h('p', { class: 'credit' }, h('a', { href: page, title: licence === 'Public domain' ? 'domaine public' : licence }, `Photo ${auteur}`))
 
+/** Les deux boutons qui passent les photos de la bande `e`, et le rang de celle qu'on voit. */
+export function boutons(e, commune) {
+  const n = e.children.length, rang = h('span', {}, `1/${n}`), ici = () => Math.round(e.scrollLeft / e.clientWidth)
+  const toutes = () => { for (const v of e.children) v.firstChild.loading = 'eager' } // dès le premier geste : la suivante ne doit pas arriver grise
+  const aller = pas => { toutes(); e.scrollTo({ left: (ici() + pas + n) % n * e.clientWidth, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth' }) }
+  e.addEventListener('scroll', () => { rang.textContent = `${ici() + 1}/${n}` }); e.addEventListener('pointerenter', toutes, { once: true })
+  return h('div', { class: 'passer', role: 'group', 'aria-label': `Photos de ${commune}` }, h('button', { type: 'button', 'aria-label': 'Photo précédente', onclick: () => aller(-1) }), rang, h('button', { type: 'button', 'aria-label': 'Photo suivante', onclick: () => aller(1) }))
+}
 /** Les photos d'une commune, à faire glisser ou à passer avec les deux boutons, chacune avec son crédit. */
 export function bande(code, fiche, commune) {
-  const L = [fiche, ...fiche.autres ?? []], vues = L.map((f, k) => h('figure', {}, photo(k ? `${code}-${k + 1}` : code, '100vw', !k), credit(f)))
-  const e = h('div', { class: 'bande', onscroll: () => { rang.textContent = `${ici() + 1}/${L.length}` } }, vues), rang = h('span', {}, `1/${L.length}`), ici = () => Math.round(e.scrollLeft / e.clientWidth)
-  if (L.length < 2) return [e]
-  const aller = pas => { toutes(); e.scrollTo({ left: (ici() + pas + L.length) % L.length * e.clientWidth, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth' }) }
-  const toutes = () => vues.forEach(v => { v.firstChild.loading = 'eager' }) // dès le premier geste : la suivante ne doit pas arriver grise
-  e.addEventListener('pointerenter', toutes, { once: true })
-  return [e, h('div', { class: 'passer', role: 'group', 'aria-label': `Photos de ${commune}` }, h('button', { type: 'button', 'aria-label': 'Photo précédente', onclick: () => aller(-1) }), rang, h('button', { type: 'button', 'aria-label': 'Photo suivante', onclick: () => aller(1) }))]
+  const L = [fiche, ...fiche.autres ?? []], e = h('div', { class: 'bande' }, L.map((f, k) => h('figure', {}, photo(k ? `${code}-${k + 1}` : code, '100vw', !k), credit(f))))
+  return L.length < 2 ? [e] : [e, boutons(e, commune)]
 }
 
 /** Dit ce que montre le dessin, là où une photo a son crédit. */

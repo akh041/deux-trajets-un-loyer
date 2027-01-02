@@ -30,8 +30,8 @@ export async function calculer(R, { lien, depart }) {
   return { E, avant: { a: p.a, b: p.b, loyer: p.l, trajets, commune: R.lieux.communes[commune].nom }, lieux }
 }
 
-const sur = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
-const euros = v => `${new Intl.NumberFormat('fr-FR').format(v).replace(/\s/g, '\u00a0')}\u00a0€`
+export const sur = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+export const euros = v => `${new Intl.NumberFormat('fr-FR').format(v).replace(/\s/g, '\u00a0')}\u00a0€`
 /** Le même tracé que `tracer` et `dessiner` (trace.mjs), écrit en texte : l'accueil se lit sans attendre le moteur. */
 function trace(p, noms, max) {
   const durees = [p.a, p.b], bras = k => `<div class="bras${noms.length > 1 && !k ? ' g' : ''}" aria-hidden="true"><span style="width:${(100 * durees[k] / max).toFixed(2)}%">${morceaux(p.trajets[k]).map(x => `<i${x.ligne ? '' : ' class="w"'} style="flex-grow:${x.m.toFixed(2)}${x.ligne ? `;background:${couleur(x)}` : ''}"></i>`).join('')}</span></div>`
