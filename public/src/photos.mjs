@@ -1,14 +1,25 @@
 // L'image d'un lieu : sa photo, ou à défaut le dessin de ses quartiers habités. Jamais la photo d'un autre endroit.
 import { h } from './dom.mjs'
 
-/** Code de commune -> { titre, auteur, licence, lien, page } ; vide si la liste ne se charge pas : tous les lieux ont alors leur dessin. */
+/** Code de commune -> { titre, auteur, licence, lien, page, autres } ; `autres` : ses photos suivantes, dans les fichiers <code>-2, <code>-3… ; vide si la liste ne se charge pas : tous les lieux ont alors leur dessin. */
 export const credits = fetch(new URL('../photos/credits.json', import.meta.url)).then(r => r.ok ? r.json() : {}).catch(() => ({}))
 
-/** `sizes` : largeur affichée ; annoncée plus petite sur téléphone, pour y rester à la version de 40 Ko. */
+/** `code` : celui de la commune, suivi de « -2 » pour sa deuxième photo. `sizes` : largeur affichée ; annoncée plus petite sur téléphone, pour y rester à la version de 40 Ko. */
 export const photo = (code, sizes, tot = false) => h('img', { src: `photos/${code}-m.webp`, srcset: `photos/${code}-m.webp 600w, photos/${code}.webp 1200w`, sizes, width: 600, height: 400, alt: '', loading: tot ? 'eager' : 'lazy', decoding: 'async', fetchpriority: tot && 'high' })
 
 /** Le crédit d'une photo : son auteur mène à la page d'origine ; la licence est au survol, et liée dans credits.html. */
 export const credit = ({ auteur, licence, page }) => h('p', { class: 'credit' }, h('a', { href: page, title: licence === 'Public domain' ? 'domaine public' : licence }, `Photo ${auteur}`))
+
+/** Les photos d'une commune, à faire glisser ou à passer avec les deux boutons, chacune avec son crédit. */
+export function bande(code, fiche, commune) {
+  const L = [fiche, ...fiche.autres ?? []], vues = L.map((f, k) => h('figure', {}, photo(k ? `${code}-${k + 1}` : code, '100vw', !k), credit(f)))
+  const e = h('div', { class: 'bande', onscroll: () => { rang.textContent = `${ici() + 1}/${L.length}` } }, vues), rang = h('span', {}, `1/${L.length}`), ici = () => Math.round(e.scrollLeft / e.clientWidth)
+  if (L.length < 2) return [e]
+  const aller = pas => { toutes(); e.scrollTo({ left: (ici() + pas + L.length) % L.length * e.clientWidth, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth' }) }
+  const toutes = () => vues.forEach(v => { v.firstChild.loading = 'eager' }) // dès le premier geste : la suivante ne doit pas arriver grise
+  e.addEventListener('pointerenter', toutes, { once: true })
+  return [e, h('div', { class: 'passer', role: 'group', 'aria-label': `Photos de ${commune}` }, h('button', { type: 'button', 'aria-label': 'Photo précédente', onclick: () => aller(-1) }), rang, h('button', { type: 'button', 'aria-label': 'Photo suivante', onclick: () => aller(1) }))]
+}
 
 /** Dit ce que montre le dessin, là où une photo a son crédit. */
 export const legende = () => h('p', { class: 'credit' }, 'Pas de photo, voici les quartiers habités')

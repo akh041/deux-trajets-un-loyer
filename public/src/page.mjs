@@ -224,6 +224,7 @@ function direEcart(p, neuf = true) {
   const bloc = suite => ecart.adieu(p, x.raison, { noter: change, annuler, piste, suite })
   if (li) { li.querySelector('.adieu')?.remove(); li.classList.toggle('parti', !!x); if (x) li.append(bloc(refaire)) } else if (neuf) montree = null
   if (zone && zone.dataset.code === p.code) remplir(zone, x ? bloc() : h('button', { type: 'button', class: 'lien', onclick: () => ecarter(p) }, 'Écarter cet endroit'))
+  if (zone && x && zone.dataset.code === p.code) zone.closest('details').open = true
   direEcartes(); if (neuf) direOffres(); if (!neuf || !li) return
   if (li === $('cartes').firstElementChild) x ? direSens() : direSens(...premier)
   if (vue) { const non = sauf(E); vue = { ...vue, C: vue.toutes.filter(q => !non.includes(q.code)) }; montrerPlan() } // la carte ne montre plus que les autres

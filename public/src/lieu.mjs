@@ -1,4 +1,4 @@
-// La page d'un lieu : sa photo, le loyer, les deux trajets station par station, le choix de logements, puis le reste replié. Chargée au premier besoin.
+// La page d'un lieu : ses photos, le loyer, ce qu'il y a autour, le choix de logements, les deux trajets, dont les étapes se déplient, puis le reste replié. Chargée au premier besoin.
 import { h, remplir } from './dom.mjs'
 import { LOCATION } from './annonces.mjs'
 import { ANNONCE, PARIS, parisien, petite } from './compromis.mjs'
@@ -6,7 +6,7 @@ import { semaine } from './classement.mjs'
 import { ecrire, joursDe, limite } from './lien.mjs'
 import { BEAUCOUP } from './atouts.mjs'
 import { ACCUEILS, leboncoin } from './offres.mjs'
-import { credit, dessin, legende, photo } from './photos.mjs'
+import { bande, dessin, legende } from './photos.mjs'
 import { quotidien, reperes, titre as tables } from './quotidien.mjs'
 import { couleur, dessiner, duree, echelle, pas, tracer } from './trace.mjs'
 import { principal } from './villes.mjs'
@@ -25,12 +25,14 @@ const prend = x => h('p', { class: 'prend' }, `${mode(x)} `, pastille(x), ` ${du
 const marche = (x, k, L) => h('p', {}, [x.pied > 0 && `${k && k < L.length - 2 ? 'À pied et attente' : k || !L[1].ligne ? 'À pied' : L[1].type === 3 ? 'À pied jusqu’à l’arrêt' : 'À pied jusqu’au quai'}, ${duree(x.pied)}`, x.avance > 0 && `arrivée ${duree(x.avance)} avant l’heure`].filter(Boolean).join(', ') || 'Juste à côté')
 const etape = (x, k, L) => h('li', { class: !x.ligne && 'w', style: x.ligne && `--c:${couleur(x)}` }, x.nom, x.change > 0 && h('p', {}, `${k ? 'Changement' : 'À pied'}, ${duree(x.change)}`), x.ligne ? prend(x) : k < L.length - 1 && marche(x, k, L))
 
-/** Un trajet : pour qui, en combien de temps, et par où. `v` : la durée comparée dans la liste, `jours` : [aller, retour] si le retour compte, `hebdo` : la ligne de parSemaine. */
-export function trajet(E, qui, ou, t, v, jours, hebdo) {
+/** Un trajet : pour qui, en combien de temps, et par où. `v` : la durée comparée dans la liste, `jours` : [aller, retour] si le retour compte, `hebdo` : la ligne de parSemaine, `plie` : les étapes sous un résumé des lignes prises. */
+export function trajet(E, qui, ou, t, v, jours, hebdo, plie) {
   if (!t) return h('section', { class: 'trajet' }, h('h2', {}, qui && h('small', {}, qui), `Aucun trajet vers ${ou}`))
   const autre = v === Infinity ? `Aucun trajet ${jours ? 'au retour' : 'à d’autres heures'}.` : jours ? `${duree(jours[1])} au retour, ${duree(v)} en moyenne.` : v === t.minutes ? null : `Plutôt ${duree(v)} à d’autres heures.`
+  const L = pas(t), etapes = h('ol', {}, L.map(etape)), lignes = L.filter(x => x.ligne)
   return h('section', { class: 'trajet' }, h('h2', {}, qui && h('small', {}, qui), `${duree(t.minutes)} vers ${ou}`),
-    h('p', { class: 'quand' }, `Partir à ${heure(E.heure - 60 * t.minutes)} pour être là à ${heure(E.heure)}.`, autre && ` ${autre}`), hebdo, h('ol', {}, pas(t).map(etape)), h('p', { class: 'avelo simple', hidden: true }), h('p', { class: 'avelo velo', hidden: true }))
+    h('p', { class: 'quand' }, `Partir à ${heure(E.heure - 60 * t.minutes)} pour être là à ${heure(E.heure)}.`, autre && ` ${autre}`), hebdo,
+    plie ? h('details', { class: 'pli' }, h('summary', {}, h('span', {}, lignes.length ? lignes.flatMap((x, k) => [k ? ' ' : '', h('span', { class: 'bloc' }, `${mode(x)} `, pastille(x))]) : 'À pied')), etapes) : etapes, h('p', { class: 'avelo simple', hidden: true }), h('p', { class: 'avelo velo', hidden: true }))
 }
 
 /** Des minutes par semaine, à dix près. */
@@ -124,18 +126,18 @@ export function page({ E, lieu: p, trajets: T, fiche, autour, change, donnees, r
       })
     },
     contenu: [
-      h('div', { class: 'grande' }, fiche ? photo(p.code, '100vw', true) : dessin(p.code, donnees), retour, fiche ? credit(fiche) : legende()),
+      h('div', { class: 'grande' }, fiche ? bande(p.code, fiche, p.commune) : [dessin(p.code, donnees), legende()], retour),
       article = h('article', { class: 'corps' }, h('h1', { class: 'nom', tabindex: -1 }, p.commune),
         h('div', { class: 'essentiel' }, h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ` par mois, estimé entre ${euros(dizaine(p.bas))} et ${euros(dizaine(p.haut))}`),
           parisien(p.commune, E.surface) && h('p', { class: 'prudence' }, `À Paris, ce loyer est peut-être trop bas. Par prudence, comptez ${euros(dizaine(p.loyer * PARIS.a))}.`),
           trop.length > 0 && h('p', { class: 'hors' }, `Au-dessus de ${trop.join(' et de ')}.`), trace, change,
           principal(p, { surface: E.surface, budget, location: E.location }),
-          h('div', { class: 'seconds' }, garder, h('button', { type: 'button', class: 'second', onclick: () => envoyer(dire) }, 'Envoyer')), dire, ecart,
-          h('p', { class: 'ailleurs' }, dehors(leboncoin(p, { surface: E.surface, budget }), {}, 'Même recherche sur leboncoin'), E.location in LOCATION && ', vides et meublés mélangés'),
-          h('p', { class: 'ailleurs suite' }, 'À remplir vous-même\u00a0: ', ACCUEILS.flatMap(([nom, url], k) => [k ? ', ' : '', dehors(url, {}, nom)])),
-          h('p', { class: 'ailleurs' }, 'Une annonce vous plaît ? ', h('a', { href: '#' + ecrire({ ...E, i: null, ecran: 'annonces' }) }, E.b ? 'Vérifiez son loyer et vos deux trajets' : 'Vérifiez son loyer et votre trajet'))),
-        chemin, h('div', { class: 'trajets' }, p.repere && T.some(t => t?.etapes.length) && h('p', { class: 'depart' }, `Trajets comptés depuis un quartier à ${duree(Math.max(1, p.repere.minutes))} à pied de ${p.repere.lignes.length ? 'la station' : 'l’arrêt'} ${p.repere.nom}.`), !E.b || ensemble ? trajet(E, ensemble ? 'Vous deux' : 'Votre trajet', noms[0], T[0], p.a, p.jours?.a, parSemaine(E, p, ensemble ? null : 'a', regler)) : [trajet(E, 'Vous', noms[0], T[0], p.a, p.jours?.a, parSemaine(E, p, 'a', regler)), trajet(E, 'L’autre personne', noms[1], T[1], p.b, p.jours?.b, parSemaine(E, p, 'b', regler))]),
-        h('section', { class: 'choix' }, h('h2', {}, titre), h('p', {}, phrase)), voisinage(p, autour),
+          h('div', { class: 'seconds' }, garder, h('button', { type: 'button', class: 'second', onclick: () => envoyer(dire) }, 'Envoyer')), dire,
+          h('details', { class: 'pli' }, h('summary', {}, 'Autres sites et options'), h('ul', {}, h('li', {}, dehors(leboncoin(p, { surface: E.surface, budget }), {}, 'Même recherche sur leboncoin'), E.location in LOCATION && ', vides et meublés mélangés'),
+            ACCUEILS.map(([nom, url]) => h('li', {}, dehors(url, {}, nom), ', à remplir vous-même')),
+            h('li', {}, 'Une annonce vous plaît ? ', h('a', { href: '#' + ecrire({ ...E, i: null, ecran: 'annonces' }) }, E.b ? 'Vérifiez son loyer et vos deux trajets' : 'Vérifiez son loyer et votre trajet')), h('li', {}, ecart)))),
+        voisinage(p, autour), h('section', { class: 'choix' }, h('h2', {}, titre), h('p', {}, phrase)),
+        chemin, h('div', { class: 'trajets' }, p.repere && T.some(t => t?.etapes.length) && h('p', { class: 'depart' }, `Trajets comptés depuis un quartier à ${duree(Math.max(1, p.repere.minutes))} à pied de ${p.repere.lignes.length ? 'la station' : 'l’arrêt'} ${p.repere.nom}.`), !E.b || ensemble ? trajet(E, ensemble ? 'Vous deux' : 'Votre trajet', noms[0], T[0], p.a, p.jours?.a, parSemaine(E, p, ensemble ? null : 'a', regler), true) : [trajet(E, 'Vous', noms[0], T[0], p.a, p.jours?.a, parSemaine(E, p, 'a', regler), true), trajet(E, 'L’autre personne', noms[1], T[1], p.b, p.jours?.b, parSemaine(E, p, 'b', regler), true)]),
         h('details', { class: 'plus' }, h('summary', {}, 'En savoir plus'), h('div', { class: 'details' }, bloc('Les retards', retards), bloc('Le loyer', loyerEnDetail(p, E)), regle && bloc('La limite légale', regle),
           bloc('Le nombre de logements', h('p', {}, 'Compté d’après les emménagements du recensement de 2023. Certains se louent sans annonce.')), bloc('Autour', h('p', {}, 'D’après OpenStreetMap, à pied depuis le milieu du quartier. Des adresses peuvent manquer.')))))
     ],

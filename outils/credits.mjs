@@ -7,10 +7,10 @@ const PUBLIC = new URL('../public/', import.meta.url), LISTE = new URL('photos/c
 const net = t => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)
 const lien = (u, t) => `<a href="${net(u)}">${net(t)}</a>`
 
-/** La page complète ; `credits` : code de commune -> { titre, auteur, licence, lien, page }. */
+/** La page complète ; `credits` : code de commune -> { titre, auteur, licence, lien, page, autres }, `autres` : ses photos suivantes. */
 export function page(credits) {
   const noms = new Map(lieux().communes.map(c => [c.code, c.nom.replace(/ Arrondissement$/, '')]))
-  const L = Object.entries(credits).map(([code, c]) => ({ code, nom: noms.get(code), ...c })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { numeric: true }))
+  const L = Object.entries(credits).flatMap(([code, c]) => [c, ...c.autres ?? []].map((f, k) => ({ ...f, code: k ? `${code}-${k + 1}` : code, nom: noms.get(code) + (k ? `, ${k + 1}` : '') }))).sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { numeric: true }))
   const fiche = ({ code, nom, titre, auteur, licence, lien: texte, page }) => `<li><img src="photos/${code}-m.webp" width="600" height="400" alt="" loading="lazy" decoding="async">
 <div><h2>${net(nom)}</h2><p>${lien(page, titre)}</p><p>${net(auteur)}, ${licence === 'Public domain' ? 'domaine public' : texte ? lien(texte, licence) : net(licence)}</p></div></li>`
   return `<!doctype html>
@@ -40,8 +40,9 @@ ${L.map(fiche).join('\n')}
 </html>
 `
 }
+const net5 = ({ titre, auteur, licence, lien, page }) => ({ titre, auteur, licence, lien, page })
 export const liste = () => JSON.parse(readFileSync(LISTE, 'utf8'))
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  if (process.argv[2]) writeFileSync(LISTE, JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(readFileSync(process.argv[2], 'utf8'))).map(([k, { titre, auteur, licence, lien, page }]) => [k, { titre, auteur, licence, lien, page }])), null, 0).replace(/("\d{5}":\{)/g, '\n$1') + '\n')
+  if (process.argv[2]) writeFileSync(LISTE, JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(readFileSync(process.argv[2], 'utf8'))).map(([k, c]) => [k, { ...net5(c), autres: c.autres?.map(net5) }])), null, 0).replace(/("\d{5}":\{)/g, '\n$1') + '\n')
   writeFileSync(PAGE, page(liste())); console.log(Object.keys(liste()).length, 'photos créditées')
 }
