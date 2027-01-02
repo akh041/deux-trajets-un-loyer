@@ -23,9 +23,16 @@ def scinder(q,lignes):
 T0=time.time();z=zipfile.ZipFile(sys.argv[1]);out=sys.argv[2];s=sys.argv[3];LO,HI=[int(3600*float(v)) for v in (sys.argv[4:6] or (5,10))]
 r=lambda n,**k:pd.read_csv(z.open(n+'.txt'),dtype=str,**k)
 c=r('calendar');d=r('calendar_dates');day=pd.Timestamp(s).day_name().lower()
-a=set(c[(c.start_date<=s)&(c.end_date>=s)&(c[day]=='1')].service_id);x=d[d.date==s]
-a|=set(x[x.exception_type=='1'].service_id);a-=set(x[x.exception_type=='2'].service_id)
-t=r('trips',usecols=['trip_id','service_id','route_id']);t=t[t.service_id.isin(a)].set_index('trip_id')
+def actifs(s): # services du jour s (aaaammjj)
+    x=d[d.date==s];return(set(c[(c.start_date<=s)&(c.end_date>=s)&(c[day]=='1')].service_id)|set(x[x.exception_type=='1'].service_id))-set(x[x.exception_type=='2'].service_id)
+t=r('trips',usecols=['trip_id','service_id','route_id']);R=r('routes').set_index('route_id');FER=R.index[R.route_type!='3'];C0=t[t.route_id.isin(FER)];t=t[t.service_id.isin(actifs(s))];REPRISES={}
+# Une ligne publie parfois ses horaires pour quelques jours seulement (T12 et T13 fin 2026). Métro, train ou tram absent ce jour-là : ses courses du même jour de la semaine le plus proche.
+jour=pd.Timestamp(s);proches=sorted((e for e in pd.date_range(c.start_date.min(),c.end_date.max()) if e.dayofweek==jour.dayofweek and e!=jour),key=lambda e:abs(e-jour))
+for l in FER.difference(t.route_id):
+    for e in proches:
+        u=C0[(C0.route_id==l)&C0.service_id.isin(actifs(f'{e:%Y%m%d}'))]
+        if len(u):t=pd.concat([t,u]);REPRISES[l]=f'{e:%Y%m%d}';break
+t=t.set_index('trip_id')
 P=[];st=dict(lignes=0,jour=0,sans_heure=0,tad=0)
 sec=lambda q:(lambda e:pd.to_numeric(e[0])*3600+pd.to_numeric(e[1])*60+pd.to_numeric(e[2]))(q.str.split(':',expand=True))
 for q in pd.read_csv(z.open('stop_times.txt'),dtype=str,chunksize=1000000,usecols=['trip_id','arrival_time','departure_time','stop_id','stop_sequence','start_pickup_drop_off_window','pickup_type','drop_off_type']):
@@ -38,7 +45,7 @@ for q in pd.read_csv(z.open('stop_times.txt'),dtype=str,chunksize=1000000,usecol
     P.append(q[['trip_id','stop_id','seq','a','d','pickup_type','drop_off_type']])
 q=pd.concat(P).sort_values(['trip_id','seq'],kind='stable');print(st,'fenetre',len(q),f'{time.time()-T0:.0f}s')
 print('secondes non nulles',float((q.a%60!=0).mean()),'pickup/dropoff',q.pickup_type.value_counts().to_dict(),q.drop_off_type.value_counts().to_dict())
-R=r('routes').set_index('route_id');q,ORIGINE,MARCHES=scinder(q,q.trip_id.map(t.route_id).map(R.route_short_name))
+q,ORIGINE,MARCHES=scinder(q,q.trip_id.map(t.route_id).map(R.route_short_name))
 S=r('stops').set_index('stop_id');S=pd.concat([S,S.loc[list(ORIGINE.values())].set_axis(list(ORIGINE),axis=0)]).rename_axis('stop_id');used=[i for i in q.stop_id.unique() if i in S.index];q=q[q.stop_id.isin(used)]
 # tri spatial des arrets pour la compression
 S=S.loc[used];S=S.assign(la=S.stop_lat.astype(float),lo=S.stop_lon.astype(float));S=S.iloc[np.lexsort((S.lo,(S.la*50).astype(int)))]
@@ -85,6 +92,8 @@ X=X[X.groupby('si').decalage_m.transform('mean')>=80];E=E.merge(X.rename(columns
 for c in('entrer','sortir'):E[c]=E.marche_s.round().where(E.marche_s.notna()&E[c].notna(),E[c])
 print('arrêts loin de leurs quais',X.si.nunique(),sorted(S.stop_name.iloc[i]+' '+S.index[i][-2:] for i in X.si.unique()),'accès corrigés',int(E.marche_s.notna().sum()),'laissés',int((E.arret.isin(X.si)&E.marche_s.isna()).sum()))
 D=os.path.join(ICI,'..','construit',os.environ.get('PERIODE',''));os.makedirs(D,exist_ok=True)
+ABSENTES=sorted(FER.difference(rid));json.dump({'ferrees':len(FER),'noms':R.route_short_name[FER].to_dict(),'reprises':REPRISES,'absentes':ABSENTES},open(os.path.join(D,'lignes.json'),'w',encoding='utf8'),ensure_ascii=False)
+print('lignes ferrées',len(FER),'; reprises un autre jour',{R.route_short_name[l]+' '+l:e for l,e in REPRISES.items()},'; absentes',[R.route_short_name[l]+' '+l for l in ABSENTES])
 E[['arret','lat','lon','entrer','sortir']].to_csv(os.path.join(D,'entrees.csv'),index=False);S.reset_index()[['stop_id']].to_csv(os.path.join(D,'arrets.csv'),index_label='arret');pd.DataFrame([(ix[a],ix[b],v) for a,b,v in MARCHES],columns=['de','vers','secondes']).to_csv(os.path.join(D,'quais.csv'),index=False);print('arrets avec entrees',E.arret.nunique(),'entrees',len(E))
 # correspondances officielles (paires au-dela du rayon conservees par le JS)
 X=partager(r('transfers'));X=X[X.from_stop_id.isin(ix)&X.to_stop_id.isin(ix)&(X.from_stop_id!=X.to_stop_id)]

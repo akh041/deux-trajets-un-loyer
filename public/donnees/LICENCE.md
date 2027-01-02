@@ -18,7 +18,7 @@ Le code du site est sous licence MIT. Les données de ce dossier gardent les con
 | `plafonds.json` | Loyers de référence majorés de 2026 et leurs secteurs, à Paris, Plaine Commune et Est Ensemble | ODbL 1.0 |
 | `communes-gares.json` | Commune de chaque gare : noms et positions d'Île-de-France Mobilités, limites des communes de l'État | Licence Mobilités pour les gares, Licence Ouverte 2.0 pour les communes |
 
-- Contient des informations de [Réseau urbain et interurbain d'Île-de-France Mobilités](https://transport.data.gouv.fr/datasets/reseau-urbain-et-interurbain-dile-de-france-mobilites), présentement mises à disposition aux conditions de la [« Licence Mobilités »](https://cloud.fabmob.io/s/CJCEzKosfqqNBEx). Fichier téléchargé le 26 décembre 2026.
+- Contient des informations de [Réseau urbain et interurbain d'Île-de-France Mobilités](https://transport.data.gouv.fr/datasets/reseau-urbain-et-interurbain-dile-de-france-mobilites), présentement mises à disposition aux conditions de la [« Licence Mobilités »](https://cloud.fabmob.io/s/CJCEzKosfqqNBEx). Fichier téléchargé le 2 janvier 2027.
 - © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright). Extrait Geofabrik du 24 décembre 2026.
 - Estimations ANIL, à partir des données du Groupe SeLoger et de leboncoin (indicateurs 2025).
 - Source : Insee, [indice des loyers](https://bdm.insee.fr/series/sdmx/data/INDICES_LOYERS?startPeriod=2025-01), secteur libre, agglomération parisienne, série 010600352, de juillet 2025 à octobre 2026. Ce coefficient et les deux suivants sont dans `src/compromis.mjs`, pas dans les données.
