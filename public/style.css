@@ -195,7 +195,7 @@ dialog .crans{margin-top:14px}dialog .crans:last-of-type{grid-template-columns:4
 .passer button{width:48px;height:48px;cursor:pointer}.passer button::before{content:"";display:block;width:12px;height:12px;margin:auto;border:solid var(--encre);border-width:0 0 3px 3px;transform:translateX(3px) rotate(45deg)}.passer button:last-child::before{transform:translateX(-3px) rotate(225deg)}.passer button:hover{background:var(--zinc)}
 .retour{position:absolute;left:0;top:0;background:#fff;padding:13px 16px 10px var(--marge);font-weight:700;text-decoration:none}.retour:hover{text-decoration:underline}
 .corps{padding:0 var(--marge) 40px}p.corps{padding-top:20px}
-#lieu h1{position:relative;font-size:var(--nom-lieu);margin:-.56em 0 0 calc(var(--marge)*-1);padding:.14em .26em 0 var(--marge);background:#fff;width:fit-content;max-width:calc(100% + var(--marge));text-wrap:balance;overflow-wrap:break-word;outline:0}
+#lieu h1{position:relative;font-size:min(var(--nom-lieu),(100vw - 46px)/(.4*var(--l,10) + .26));margin:-.56em 0 0 calc(var(--marge)*-1);padding:.14em .26em 0 var(--marge);background:#fff;width:fit-content;max-width:calc(100% + var(--marge));text-wrap:balance;overflow-wrap:break-word;outline:0}
 #lieu .loyer{padding:10px 0 20px;font-size:18px}#lieu .loyer b{font-size:36px}#lieu .trace{margin:0}
 .hors{font-weight:600;padding-bottom:18px}
 .prudence{font-size:16px;padding-bottom:18px}

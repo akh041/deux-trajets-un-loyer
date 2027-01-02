@@ -202,6 +202,7 @@ const PANNE = 'Les horaires et les loyers ne se chargent pas. Vérifiez votre co
 for (const b of document.querySelectorAll('[data-tri]')) b.addEventListener('click', () => aller({ tri: b.dataset.tri }, true))
 const lien = (change, texte) => h('a', { href: '#' + ecrire({ ...E, i: null, ecran: null, ...change }) }, texte)
 const nue = E => ecrire({ ...E, i: null, ecran: null }) // la liste, sans dire comment on la regarde
+const ville = history.length > 1 && document.referrer.startsWith(new URL('habiter/', document.baseURI).href) ? { url: document.referrer, hash: location.hash } : null // la page de ville d'où l'on ouvre un trajet
 let montree = null, hauteur = 0, choisie = null, venu = false // la liste à l'écran (son lien), sa position, la carte ouverte, et si l'on vient d'elle
 let suivreFavoris = null // ce que l'écran des favoris refait quand un cœur change
 /** Un cœur touché : tous ceux de la même commune suivent, et le compte des onglets aussi. */
@@ -497,8 +498,8 @@ async function mesFavoris(avant) {
 // --- Un lieu
 let fermerLieu = null, parPhoto = false // ce que la page d'un lieu doit libérer, et si l'on y vient d'une grande photo
 async function lieu() {
-  const moi = ++tour, moment = E, li = venu && parPhoto ? carteDe(E.i) : null, retour = h('a', { class: 'retour', href: '#' + ecrire({ ...E, i: null }) }, 'Retour')
-  if (venu) retour.addEventListener('click', e => { e.preventDefault(); history.back() })
+  const moi = ++tour, moment = E, li = venu && parPhoto ? carteDe(E.i) : null, deVille = !venu && ville?.hash === location.hash, retour = h('a', { class: 'retour', href: deVille ? ville.url : '#' + ecrire({ ...E, i: null }) }, 'Retour')
+  if (venu || deVille) retour.addEventListener('click', e => { e.preventDefault(); history.back() })
   if (!li) { ecran('lieu'); scrollTo(0, 0); remplir($('lieu'), h('div', { class: 'grande' }, retour), h('p', { class: 'corps', role: 'status' }, 'Calcul des trajets…')) }
   try {
     const [M, r, fiches, autour] = await Promise.all([import('./lieu.mjs'), calculer(E), credits, alentours()]); if (moi !== tour) return

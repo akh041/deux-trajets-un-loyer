@@ -1,5 +1,6 @@
 // Ce qui compte pour vous : quelques envies, facultatives, qui passent avant l'ordre choisi. Aucune note : un endroit a la chose à pied, ou ne l'a pas.
 import { nature } from './atouts.mjs'
+import { compte } from './quotidien.mjs'
 import { parCommune } from './classement.mjs'
 import { front, premieres } from './compromis.mjs'
 
@@ -7,7 +8,7 @@ const TABLES = 30, PRES = 10, ECOLE = 5 // cafés et restaurants à dix minutes 
 const min = m => `${m}\u00a0min`, service = (nom, m, max) => m <= max && `${nom} à ${min(m)}`, lieu = o => o?.m <= PRES && `${nature(o.nom)[1]} à ${min(o.m)}`
 /** `mot` : sur le bouton ; `dit` : dans une phrase ; `trouve(proches, voisins)` : ce qu'en dit la carte d'un endroit qui l'a, false sinon (voir alentours.mjs et quotidien.mjs). */
 export const ENVIES = [
-  { cle: 'cafes', signe: 'cafe', mot: 'Cafés et restos', dit: `au moins ${TABLES}\u00a0cafés et restos`, trouve: (p, v) => v.tables >= TABLES && `${Math.floor(v.tables / 10) * 10} cafés et restos` },
+  { cle: 'cafes', signe: 'cafe', mot: 'Cafés et restos', dit: `au moins ${TABLES}\u00a0cafés et restos`, trouve: (p, v) => v.tables >= TABLES && `${compte(v.tables)} cafés et restos` },
   { cle: 'parc', signe: 'parc', mot: 'Grand parc', dit: 'grand parc', trouve: p => lieu(p.parc) },
   { cle: 'eau', signe: 'eau', mot: 'Bord de l’eau', dit: 'bord de l’eau', trouve: p => lieu(p.eau) },
   { cle: 'marche', signe: 'marche', mot: 'Marché', dit: 'marché', trouve: (p, v) => service('Marché', v.proches.marche, PRES) },

@@ -24,11 +24,11 @@ test('loyers et durées de chaque quartier : ceux du moteur, dans l’ordre', as
   for (const t of PAGES.values()) {
     const nom = t.match(/<h1[^>]*>([^<]*)/)[1], Q = t.split('<div class="depuis ').slice(1), gares = [...t.matchAll(/name="gare" value="(\d)"( checked)?><i aria-hidden="true">\d<\/i><span><b>([^<]*)</g)], nomme = (lu, nom) => lu === nom || lu === `Gare de ${nom}` && R.lieux.communes.some(c => c.nom === nom); assert.ok(Q.length >= 1 && Q.length <= DEPARTS)
     assert.deepEqual(gares.map(g => [+g[1], !!g[2]]), Q.length > 1 ? Q.map((_, k) => [k, !k]) : [])
-    const L = [...t.matchAll(/<li>[^<]*<br>(\d+)\u00a0m² <b>([^<]*)<\/b> de ([^<]*?) <br>à\u00a0([^<]*)<\/li>/g)]; assert.deepEqual(L.map(l => +l[1]), TAILLES.map(([s]) => s))
+    const L = [...t.matchAll(/<li>[^<]*<br>(\d+)\u00a0m² <b>([^<]*)<\/b> de ([^<]*?) <br>à\u00a0([^<]*)<\/li>/g)]; assert.ok(L.length === 3 || L.length === 3 * Q.length); assert.deepEqual(L.map(l => +l[1]), L.map((_, k) => TAILLES[k % 3][0]))
     for (const [, s, loyer, bas, haut] of L) assert.ok(nombre(bas) < nombre(loyer) && nombre(loyer) < nombre(haut), s)
     for (const [k, q] of Q.entries()) {
-      const i = +q.match(/data-i="(\d+)"/)[1], r = R.repere(R.lieu(i)); assert.equal(R.lieux.communes[R.lieux.commune[i]].nom, nom); assert.ok(R.lieux.locataires[i] >= LOCATAIRES_MIN); assert.ok(r.minutes <= A_PIED); if (gares.length) assert.ok(nomme(gares[k][3], r.nom), r.nom)
-      assert.ok(nomme(q.match(/à pied de la (?:station |(?=gare ))([^<]*?)\.[ <]/)[1].replace(/^gare/, 'Gare'), r.nom), r.nom); for (const [, s, loyer] of L) assert.equal(nombre(loyer), R.loyers(+s).mois[i])
+      const i = +q.match(/data-i="(\d+)"/)[1], r = R.repere(R.lieu(i)); assert.equal(R.lieux.communes[R.lieux.commune[i]].nom.replace(/ Arrondissement$/, ''), nom); assert.ok(R.lieux.locataires[i] >= LOCATAIRES_MIN); assert.ok(r.minutes <= A_PIED); if (gares.length) assert.ok(nomme(gares[k][3], r.nom), r.nom)
+      assert.ok(nomme(q.match(/à pied de la (?:station |(?=gare ))([^<]*?)\.[ <]/)[1].replace(/^gare/, 'Gare'), r.nom), r.nom); for (const [, s, loyer] of L.length > 3 ? L.slice(3 * k, 3 * k + 3) : L) assert.equal(nombre(loyer), R.loyers(+s).mois[i])
       const P = [...q.matchAll(/value="([\d.]+),([\d.]+)" data-nom="([^"]*)" data-minutes="(\d+)"><span>[^<]*<\/span> <b>([^<]*)<\/b>/g)]; assert.equal(P.length, POLES.length); assert.equal(new Set(P.map(p => p[3])).size, POLES.length)
       let avant = 0; for (const [, la, lo, , m, lu] of P) { assert.equal((await R.itineraire({ la: +la, lo: +lo }, HEURE, R.lieu(i))).minutes, +m); assert.equal(minutes(lu), +m); assert.ok(avant <= +m); avant = +m }
     }
@@ -37,8 +37,8 @@ test('loyers et durées de chaque quartier : ceux du moteur, dans l’ordre', as
 
 test('un départ par gare autour de laquelle on loue, la mieux reliée d’abord', () => {
   for (const v of V) {
-    const n = new Map(); let total = 0; for (const [i, c] of R.lieux.commune.entries()) if (R.lieux.communes[c].code === v.code && R.lieux.locataires[i] >= LOCATAIRES_MIN) { const g = R.repere(R.lieu(i)).nom; total += R.lieux.locataires[i]; n.set(g, (n.get(g) ?? 0) + R.lieux.locataires[i]) }
-    const parts = v.departs.map(d => n.get(R.repere(R.lieu(d.i)).nom) / total), T = v.departs.map(d => d.poles.reduce((s, p) => s + p.minutes, 0)); assert.equal(new Set(v.departs.map(d => d.repere.nom)).size, parts.length); assert.ok(parts.every(p => p >= PART) && T.every((t, k) => !k || t >= T[k - 1]), v.commune)
+    const n = new Map(); let total = 0; for (const [i, c] of R.lieux.commune.entries()) if (R.lieux.communes[c].code === v.code && R.lieux.locataires[i] >= LOCATAIRES_MIN) { const g = R.repere(R.lieu(i))?.nom; total += R.lieux.locataires[i]; n.set(g, (n.get(g) ?? 0) + R.lieux.locataires[i]) }
+    const parts = v.departs.map(d => n.get(R.repere(R.lieu(d.i)).nom) / total), T = v.departs.map(d => d.poles.reduce((s, p) => s + p.minutes, 0)); assert.equal(new Set(v.departs.map(d => d.repere.nom)).size, parts.length); assert.ok((parts.every(p => p >= PART) || parts.length === DEPARTS && parts.every(p => p < PART)) && T.every((t, k) => !k || t >= T[k - 1]), v.commune)
   }
   assert.ok(V.find(v => v.commune === 'Maisons-Alfort').departs.some(d => d.repere.nom === 'Maisons-Alfort - Alfortville')) // bâtie de l’autre côté de la limite
 })
@@ -51,7 +51,7 @@ test('un autre quartier n’est cité que s’il est montré et gagne au moins d
   assert.ok(V.some(v => v.departs.some(d => d.poles.some(p => p.mieux))))
   for (const v of V) { const Q = page(v, V).split('<div class="depuis ').slice(1); for (const [k, d] of v.departs.entries()) { // quatre fois la même gare : dite une seule fois, avec son compte
     const n = new Map(); for (const { mieux } of d.poles) if (mieux) n.set(mieux.gare, (n.get(mieux.gare) ?? 0) + 1); const max = Math.max(0, ...n.values()), dit = Q[k].match(/10\u00a0min de moins pour (?:(\d+)\u00a0destinations sur 10|toutes ces destinations)\./)
-    assert.equal(!!dit, max > 3, v.commune); if (dit) assert.equal(+(dit[1] ?? 10), max); assert.equal((Q[k].match(/min depuis |\d depuis /g) ?? []).length, [...n.values()].reduce((a, b) => a + b, 0) - (dit ? max : 0), v.commune)
+    assert.equal(!!dit, max > 3, v.commune); if (dit) assert.equal(+(dit[1] ?? 10), max); assert.equal((Q[k].match(/(?:min|h|\d) depuis /g) ?? []).length, [...n.values()].reduce((a, b) => a + b, 0) - (dit ? max : 0), v.commune)
   } }
 })
 
@@ -77,10 +77,10 @@ test('le bouton ouvre le lieu de la page, avec des limites qui le gardent', () =
 
 test('la petite carte : un carré par endroit où l’on loue, chaque gare à sa place, le nord en haut', () => {
   for (const v of V) {
-    const n = [...R.lieux.commune.keys()].filter(i => R.lieux.communes[R.lieux.commune[i]].code === v.code && R.lieux.locataires[i] >= LOCATAIRES_MIN), { l, h, cote, carres, points } = v.dessin, C = carres.join('').match(/M[^h]*/g).map(m => m.slice(1).split(' ').map(Number)), px = (+cote + 1) / 200
+    const n = [...R.lieux.commune.keys()].filter(i => R.lieux.communes[R.lieux.commune[i]].code === v.code && R.lieux.locataires[i] >= LOCATAIRES_MIN), { l, h, cote, carres, points } = v.dessin, C = carres.join('').match(/M[^h]*/g).map(m => m.slice(1).split(' ').map(Number)), px = (+cote + 1) / 200, loin = (g, k) => Math.hypot((g.lo - k.lo) * 73.2, (g.la - k.la) * 111.2) * 1000, serree = d => v.departs.some(x => x !== d && loin(x.point, d.point) * px < 46)
     assert.equal(C.length, n.length); assert.ok(l <= 520 && h <= 380 && [...C, ...points].every(([x, y]) => x >= 0 && y >= 0 && x <= l && y <= h), v.commune)
-    for (const [a, p] of points.entries()) for (const [b, q] of points.entries()) if (a < b) { // mêmes écarts entre gares que sur le terrain, à 60 m près
-      const [g, k] = [v.departs[a].point, v.departs[b].point], vrai = Math.hypot((g.lo - k.lo) * 73.2, (g.la - k.la) * 111.2) * 1000, vu = Math.hypot(p[0] - q[0], p[1] - q[1]) / px; assert.ok(Math.abs(vrai - vu) < 60, `${v.commune} ${vrai} ${vu}`); if (Math.abs(g.la - k.la) > .01) assert.equal(g.la > k.la, p[1] < q[1])
+    for (const [a, p] of points.entries()) for (const [b, q] of points.entries()) if (a < b) { // mêmes écarts entre gares que sur le terrain, à 60 m près, sauf deux repères qui se cacheraient : écartés, d'un repère au plus
+      const [g, k] = [v.departs[a].point, v.departs[b].point], vrai = loin(g, k), vu = Math.hypot(p[0] - q[0], p[1] - q[1]) / px; assert.ok(Math.abs(vrai - vu) < (serree(v.departs[a]) || serree(v.departs[b]) ? 44 / px : 60), `${v.commune} ${vrai} ${vu}`); assert.ok(vu * px > 42, v.commune); if (Math.abs(g.la - k.la) > .01) assert.equal(g.la > k.la, p[1] < q[1])
     }
   }
 })

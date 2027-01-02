@@ -1,4 +1,6 @@
 // Ce qu'une carte dit de plus d'un endroit : trois repères au plus, en quelques mots, chacun avec son pictogramme.
+import { compte } from './quotidien.mjs'
+
 const PRES = 10, PARC = 8 // minutes à pied au-delà desquelles on n'en parle plus sur une carte
 export const BEAUCOUP = 25 // appartements reloués par mois à ce prix : la page du lieu dit alors « Beaucoup de choix »
 const min = m => `${m}\u00a0min`
@@ -15,7 +17,7 @@ export function nature(nom) {
 export function atouts(autour, voisins, choix, place = Infinity, max = 3, envies = []) {
   const { tables = 0, proches: P = {} } = voisins ?? {}, fort = autour.find(o => o.fort && o.m <= PRES && !/^(le |un )?marché/i.test(o.nom)), [signe, nom] = fort ? nature(fort.nom) : [], L = envies.map(e => [e.signe, e.texte, true]), dits = new Set(envies.flatMap(e => [e.signe, e.texte]))
   L.push(fort ? [signe, `${nom} à ${min(fort.m)}`] : P.vert <= PARC && ['parc', `Parc à ${min(P.vert)}`])
-  L.push(tables >= 10 && ['cafe', `${Math.floor(tables / 10) * 10} cafés et restos`], choix >= BEAUCOUP && ['cle', 'Beaucoup d’annonces'], P.marche <= PRES && ['marche', `Marché à ${min(P.marche)}`], P.pain <= 5 && ['pain', `Boulangerie à ${min(P.pain)}`])
+  L.push(tables >= 10 && ['cafe', `${compte(tables)} cafés et restos`], choix >= BEAUCOUP && ['cle', 'Beaucoup d’annonces'], P.marche <= PRES && ['marche', `Marché à ${min(P.marche)}`], P.pain <= 5 && ['pain', `Boulangerie à ${min(P.pain)}`])
   return L.filter(x => x && (x[2] || !dits.has(x[0]) && !dits.has(x[1]))).filter(([, t]) => { const n = nbMots(t); return n <= place && (place -= n, true) }).slice(0, max)
 }
 /** Mots lus d'un coup d'œil : « 1 020 € » ou « 25 min », tenus par une espace insécable, comptent pour un. */

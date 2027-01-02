@@ -5,6 +5,7 @@ import { ANNONCE, PARIS, parisien, petite } from './compromis.mjs'
 import { semaine } from './classement.mjs'
 import { ecrire, joursDe, limite } from './lien.mjs'
 import { BEAUCOUP } from './atouts.mjs'
+import { lettres } from './mots.mjs'
 import { ACCUEILS, leboncoin } from './offres.mjs'
 import { bande, dessin, legende } from './photos.mjs'
 import { quotidien, reperes, titre as tables } from './quotidien.mjs'
@@ -127,7 +128,7 @@ export function page({ E, lieu: p, trajets: T, fiche, autour, change, donnees, r
     },
     contenu: [
       h('div', { class: 'grande' }, fiche ? bande(p.code, fiche, p.commune) : [dessin(p.code, donnees), legende()], retour),
-      article = h('article', { class: 'corps' }, h('h1', { class: 'nom', tabindex: -1 }, p.commune),
+      article = h('article', { class: 'corps' }, h('h1', { class: 'nom', tabindex: -1, style: lettres(p.commune) }, p.commune),
         h('div', { class: 'essentiel' }, h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ` par mois, estimé entre ${euros(dizaine(p.bas))} et ${euros(dizaine(p.haut))}`),
           parisien(p.commune, E.surface) && h('p', { class: 'prudence' }, `À Paris, ce loyer est peut-être trop bas. Par prudence, comptez ${euros(dizaine(p.loyer * PARIS.a))}.`),
           trop.length > 0 && h('p', { class: 'hors' }, `Au-dessus de ${trop.join(' et de ')}.`), trace, change,

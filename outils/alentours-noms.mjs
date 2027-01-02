@@ -3,7 +3,7 @@ const EAUX = { Seine: 'f', Marne: 'f', Oise: 'f', Yonne: 'f', Essonne: 'f', Orge
 const GRANDES = new Set(['Seine', 'Marne', 'Oise'])
 export function nomEau(brut, waterway) {
   const n = brut.normalize('NFC').replaceAll('’', "'")
-  if (/\bSeine\b/.test(n) && !/^(Darse|Ru |Dérivation)/.test(n)) return bords('Seine')
+  if (/^((La |(petit )?bras de (la )?)Seine\b(?!-))/i.test(n)) return bords('Seine') // pas l’étang des Noues de Seine, à 1,3 km du fleuve
   const canal = n.match(/^Canal (de l'Ourcq|du Loing|de Saint-Denis|Saint-Denis|Saint-Martin|de Chalifert|de Chelles)$/)
   if (canal) return { nom: `bords du canal ${canal[1].replace('de Saint', 'Saint').replace("'", '’')}`, article: 'les ', pluriel: true, valeur: 3 }
   if (/^Bassin de (la Villette|l'Arsenal)$/.test(n)) return { nom: `bords du ${n.replace('B', 'b').replace("'", '’')}`, article: 'les ', pluriel: true, valeur: 3 }

@@ -3,6 +3,7 @@ import { semaine } from './classement.mjs'
 import { h, remplir } from './dom.mjs'
 import { joursDe, limite } from './lien.mjs'
 import { choix, environ } from './lieu.mjs'
+import { compte } from './quotidien.mjs'
 import { duree } from './trace.mjs'
 
 const RANGS = ['Beaucoup de choix', 'Du choix', 'Peu de choix', 'Très peu de choix'], A_PIED = [['courses', 'Supermarché'], ['pain', 'Boulangerie'], ['vert', 'Parc ou jardin'], ['marche', 'Marché']]
@@ -24,7 +25,7 @@ export function lignes(P, E, voisins) {
     ligne(E.seul ? 'Par semaine' : 'Par semaine, à\u00a0deux', hebdo),
     ligne('Logements', P.map(p => { const [t] = choix(p.reloues.budget, { ...E, budget, commune: p.commune }); return [t, RANGS.indexOf(t)] })),
     ...A_PIED.map(([cle, nom]) => ligne(nom, V.map(v => !v ? ['Inconnu', null] : v.proches[cle] ? [duree(v.proches[cle]), v.proches[cle]] : ['Aucun trouvé', Infinity]))),
-    ligne('Cafés, restaurants', V.map(v => { if (!v) return ['Inconnu', null]; const n = v.tables < 20 ? v.tables : Math.floor(v.tables / 10) * 10; return n < 5 ? ['Moins de 5', 0] : [`Au moins ${n}`, -n] }))
+    ligne('Cafés, restaurants', V.map(v => { if (!v) return ['Inconnu', null]; const n = compte(v.tables); return n < 5 ? ['Moins de 5', 0] : [`Au moins ${n}`, -n] }))
   ].filter(l => l && l.cases.some(c => c.texte !== 'Inconnu'))
 }
 

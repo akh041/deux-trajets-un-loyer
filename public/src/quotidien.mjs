@@ -9,8 +9,10 @@ export function lireQuotidien(ab) {
   const { s } = sections(ab), rang = new Map(); let i = 0; s.ecart.forEach((d, k) => rang.set(i += d, k))
   return i => { const k = rang.get(i); return k === undefined ? null : { tables: s.tables[k], proches: Object.fromEntries(SERVICES.map(({ cle }) => [cle, s[cle][k]]).filter(([, m]) => m)) } }
 }
+/** Le nombre de cafés et de restaurants à dire : exact jusqu'à 19, puis la dizaine du dessous. */
+export const compte = n => n < 20 ? n : Math.floor(n / 10) * 10
 /** « Au moins 60 cafés et restaurants à 10 min à pied » : la carte en oublie, on n'annonce donc qu'un minimum, et rien sous 5. */
-export const titre = n => n < 5 ? 'Autour, à pied' : `Au moins ${n < 20 ? n : Math.floor(n / 10) * 10} cafés et restaurants à ${TABLES}\u00a0min à pied`
+export const titre = n => n < 5 ? 'Autour, à pied' : `Au moins ${compte(n)} cafés et restaurants à ${TABLES}\u00a0min à pied`
 /** Ce qu'on montre, du plus proche au plus loin : [{ nom, m }]. `autour` : ce que dit alentours.mjs (rivage, grand parc, marché nommé), qui remplace le parc ou le marché quelconque quand il est aussi près. */
 export function reperes({ proches }, autour) {
   const P = { ...proches }, G = autour.map(o => ({ nom: o.nom.replace(/^(les |le |la |l’|un )/, '').replace(/^./u, c => c.toUpperCase()), m: o.m }))

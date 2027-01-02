@@ -12,7 +12,7 @@ import { versDegres } from '../public/src/lieux.mjs'
 import { LOCATAIRES_MIN } from '../public/src/recherche.mjs'
 import { fourchette, parisien } from '../public/src/compromis.mjs'
 import { choix, encadree, encre, mode } from '../public/src/lieu.mjs'
-import { a_, de_ } from '../public/src/mots.mjs'
+import { a_, de_, lettres } from '../public/src/mots.mjs'
 import { bienici } from '../public/src/offres.mjs'
 import { lireQuotidien, reperes, titre } from '../public/src/quotidien.mjs'
 import { MAISON, couleur, duree, echelle, morceaux } from '../public/src/trace.mjs'
@@ -30,17 +30,41 @@ export const PAGES = new Map(Object.entries({
   '95018 Argenteuil': ['2 Square du Chevalier-de-Saint-Georges', '3 Place Georges-Braque', '1 Avenue Legrand'],
   '78586 Sartrouville': ['1 Avenue Roger-Salengro', '3 Avenue Jean-Jaurès', '2 Quai du Pecq'],
   '77337 Noisiel': ['1 Ancienne chocolaterie Menier', '2 Grande allée du Bois', '3 Allée Roland-Barthes', '4 Place Émile-Menier'],
+  '75110 Paris 10e Arrondissement': ['1 Canal Saint-Martin', '3 Boulevard de Magenta', '2 Passerelle des Douanes'],
+  '75112 Paris 12e Arrondissement': ['1 Rue Crémieux', '2 Square Trousseau', '3 Fontaine du Château-d’Eau'],
+  '78172 Conflans-Sainte-Honorine': ['1 La Seine vers la passerelle Saint-Nicolas', '3 Serre du parc du Prieuré', '2'],
+  '78640 Vélizy-Villacoublay': ['1 Église Saint-Denis', '2 Forêt de Meudon', '3 Avenue du Général-de-Gaulle'],
+  '78686 Viroflay': ['3 Impasse de la Marquette', '2 Place du Général-de-Gaulle', '1 Place de la Bataille-de-Stalingrad'],
+  '91027 Athis-Mons': ['3 Hôtel de ville', '1 Château d’Athis', '2 Place du Roussillon'],
+  '91286 Grigny': ['2 Étang de la Place Verte', '1 La Grande Borne, rue du Labyrinthe', '3 Gare de Grigny-Centre'],
+  '91471 Orsay': ['1 Lac du Mail', '2 Carrières de la Troche', '3 L’Yvette'],
+  '91687 Viry-Châtillon': ['3 La Seine', '2 Avenue des Érables', '1 Lac de Viry-Châtillon'],
+  '92007 Bagneux': ['1 Vignes du clos des Brugnauts', '3 Avenue Louis-Pasteur', '2 Coulée verte'],
+  '92072 Sèvres': ['2 Parc de Brimborion', '1 Passerelle des Soupirais', '3 Halles de l’Espace Loisirs', '4 Grande Rue'],
+  '92073 Suresnes': ['2 Village anglais', '1 Square des Bels-Ébats', '3 Quais de Suresnes', '4 Parc des Landes'],
+  '93001 Aubervilliers': ['1 Centre commercial Le Millénaire', '3 Avenue des Ponceaux', '2 Boulevard Anatole-France'],
+  '93008 Bobigny': ['2 Canal de l’Ourcq', '1 Dalle du Chemin-Vert', '4 Rue Anne-Frank', '3 Rue de la Purée'],
+  '93010 Bondy': ['1 Canal de l’Ourcq', '2 Square François-Mitterrand', '3 Parc de la Mare-à-Veuve'],
+  '93029 Drancy': ['3 Rue René-Deschamp', '1 Rue Henri-Rouanet', '2 Avenue François-Marceau'],
+  '93031 Épinay-sur-Seine': ['1 Promenade d’Épinay', '2 Allée Aimé-Césaire', '3 Place François-Mitterrand', '4 Allée Verte'],
+  '93051 Noisy-le-Grand': ['2 La Marne', '3 Arènes de Picasso', '1 Nouveau centre-ville'],
+  '93053 Noisy-le-Sec': ['1 Canal de l’Ourcq', '3 La Galerie, centre d’art contemporain', '2 Rue de Merlan'],
+  '93066 Saint-Denis': ['1 Canal Saint-Denis', '3 Marché de Saint-Denis', '2 Rue Gabriel-Péri'],
+  '94003 Arcueil': ['1 Église Saint-Denys', '2 La Bièvre', '3 Rue de Reims', '4 Avenue Laplace'],
+  '94022 Choisy-le-Roi': ['1 Parc interdépartemental des sports', '2 Parc interdépartemental des sports', '3 Allée des Flandres'],
+  '94076 Villejuif': ['2 Parc des Hautes-Bruyères', '1 Coulée verte Bièvre-Lilas', '3 Rue Sacco-et-Vanzetti'],
+  '94081 Vitry-sur-Seine': ['1 Pont du Port-à-l’Anglais', '2 Musée d’art contemporain', '3 Habitations Désiré-Granet'],
+  '95219 Ermont': ['1 Boulevard Pasteur', '3 Parc de l’Audience', '2 Rue de Stalingrad'],
 }).map(([k, L]) => [k.slice(0, 5), L.map(l => ({ rang: +l[0], quoi: l.slice(2) }))])), VILLES = [...PAGES.keys()]
 /** Dix grands lieux de travail : la gare qu'on y prend, ou l'école au milieu du plateau de Saclay. */
 export const POLES = [['La Défense', 48.8922, 2.23704], ['Opéra Saint-Lazare', 48.875, 2.32865], ['Gare de Lyon', 48.84589, 2.37366], ['Montparnasse', 48.84392, 2.32439], ['Issy, Val de Seine', 48.82968, 2.2631], ['La Plaine Saint-Denis', 48.91808, 2.36246],
   ['Plateau de Saclay', 48.71279, 2.21075], ['Vélizy', 48.78491, 2.21999], ['Pont de Rungis, Orly', 48.74835, 2.37321], ['Aéroport de Roissy', 49.00979, 2.56141]].map(([nom, la, lo]) => ({ nom, la, lo }))
 /** Les lignes annoncées qui changeront les durées d'une ville, et qui l'a dit : à relire quand elles ouvrent. */
-export const A_VENIR = {
-  91377: { ligne: '18', teinte: '#00a88f', vers: 'le plateau de Saclay', quand: 'au premier trimestre 2027', dit: 'décembre 2026', source: 'https://www.economiematin.fr/ligne-18-grand-paris-express-massy-saclay-report-premier-trimestre-2027' },
-  94046: { ligne: '15', teinte: '#b90845', vers: 'Issy et Noisy-Champs', quand: 'à l’automne 2027', dit: 'juin 2026', source: 'https://www.batiweb.com/actualites/urbanisme/grand-paris-express-un-retard-annonce-sur-l-ouverture-de-la-ligne-15-sud-48997' },
-}
+const METRO18 = { ligne: '18', teinte: '#00a88f', quand: 'au premier trimestre 2027', dit: 'décembre 2026', source: 'https://www.economiematin.fr/ligne-18-grand-paris-express-massy-saclay-report-premier-trimestre-2027' }
+const METRO15 = { ligne: '15', teinte: '#b90845', vers: 'Issy et Noisy-Champs', quand: 'à l’automne 2027', dit: 'juin 2026', source: 'https://www.batiweb.com/actualites/urbanisme/grand-paris-express-un-retard-annonce-sur-l-ouverture-de-la-ligne-15-sud-48997' }
+export const A_VENIR = { 91377: { ...METRO18, vers: 'le plateau de Saclay' }, 91471: { ...METRO18, vers: 'Massy' }, 92007: METRO15, 93051: { ...METRO15, vers: 'Créteil et Issy' }, 94003: METRO15, 94046: METRO15, 94076: METRO15, 94081: METRO15 }
 export const TAILLES = [[30, '1 pièce'], [45, '2 pièces'], [65, '3 pièces']], HEURE = 32400, ECART = 10 // minutes gagnées depuis un autre quartier de la ville, pour qu'il soit cité
-export const PART = .08, DEPARTS = 5, A_PIED = 10 // un quartier compte s'il loge 8 % des locataires de la ville ; cinq au plus ; on y part de moins de dix minutes de sa gare
+export const PART = .08, DEPARTS = 5, A_PIED = 10 // un quartier compte s'il loge 8 % des locataires de la ville (à Saint-Denis, aucun : les plus grands) ; cinq au plus ; on y part de moins de dix minutes de sa gare
 const DEPARTEMENTS = { 75: 'À Paris', 77: 'En Seine-et-Marne', 78: 'Dans les Yvelines', 91: 'Dans l’Essonne', 92: 'Dans les Hauts-de-Seine', 93: 'En Seine-Saint-Denis', 94: 'Dans le Val-de-Marne', 95: 'Dans le Val-d’Oise' }
 const SENS = ['à l’est', 'au nord-est', 'au nord', 'au nord-ouest', 'à l’ouest', 'au sud-ouest', 'au sud', 'au sud-est'], NOTRE_DAME = [48.853, 2.3488]
 const PHOTOS = liste(), dizaine = v => Math.round(v / 10) * 10, nommer = c => c.nom.replace(/ Arrondissement$/, '')
@@ -51,6 +75,11 @@ export function situer(code, la, lo) {
   return `${DEPARTEMENTS[code.slice(0, 2)]}, à ${Math.round(Math.hypot(x, y))}\u00a0km du centre de Paris, ${SENS[(Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8]}.`
 }
 
+/** Deux gares voisines (Saint-Denis - Porte de Paris et Pierre de Geyter) : leurs repères s'écartent jusqu'à se lire tous les deux. */
+function ecarter(P) {
+  for (let n = 0; n < 50; n++) for (const [k, p] of P.entries()) for (const q of P.slice(0, k)) { const x = p[0] - q[0], y = p[1] - q[1], d = Math.hypot(x, y) || 1, e = (44 - d) / 2; if (e > 0) { p[0] += x / d * e; p[1] += y / d * e; q[0] -= x / d * e; q[1] -= y / d * e } }
+  return P.map(p => p.map(Math.round))
+}
 /** La ville vue de haut : ses carrés de 200 m où l'on loue (`I`), plus foncés là où l'on loue le plus, et les points `P` ({ la, lo }), dans un dessin de 520 sur 380 au plus. */
 function dessiner(lieux, I, P) {
   const { est, nord, la, lo, locataires } = lieux, metres = p => { // des degrés aux mètres de la grille, depuis le carré le plus proche
@@ -59,26 +88,26 @@ function dessiner(lieux, I, P) {
   }
   const G = P.map(metres), X = [...I.map(i => est[i]), ...G.map(g => g[0])], Y = [...I.map(i => nord[i]), ...G.map(g => g[1])], x0 = Math.min(...X) - 150, y1 = Math.max(...Y) + 150, l = Math.max(...X) + 150 - x0, h = y1 - Math.min(...Y) + 150, z = Math.min(520 / l, 380 / h), cote = (200 * z - 1).toFixed(1)
   const seuils = [...I].map(i => locataires[i]).sort((a, b) => a - b), ton = n => n >= seuils[Math.floor(seuils.length * .8)] ? 2 : n >= seuils[Math.floor(seuils.length * .45)] ? 1 : 0
-  return { l: Math.round(l * z), h: Math.round(h * z), cote, carres: [0, 1, 2].map(k => I.filter(i => ton(locataires[i]) === k).map(i => `M${((est[i] - 100 - x0) * z).toFixed(1)} ${((y1 - nord[i] - 100) * z).toFixed(1)}h${cote}v${cote}h-${cote}z`).join('')), points: G.map(([x, y]) => [Math.round((x - x0) * z), Math.round((y1 - y) * z)]) }
+  return { l: Math.round(l * z), h: Math.round(h * z), cote, carres: [0, 1, 2].map(k => I.filter(i => ton(locataires[i]) === k).map(i => `M${((est[i] - 100 - x0) * z).toFixed(1)} ${((y1 - nord[i] - 100) * z).toFixed(1)}h${cote}v${cote}h-${cote}z`).join('')), points: ecarter(G.map(([x, y]) => [(x - x0) * z, (y1 - y) * z])) }
 }
 
 /** Ce que disent les pages des communes `codes`. Un départ par gare de la ville autour de laquelle on loue, celle d'où les dix trajets sont les plus courts d'abord ; on y part du carré de 200 m qui loge le plus de locataires. */
 export async function calculer(R, codes = VILLES) {
   const { lieux } = R, D = []; for (const q of POLES) D.push(await R.trajets(q, HEURE))
-  const autour = lireAlentours(publie('alentours.bin.gz')), voisins = lireQuotidien(publie('quotidien.bin.gz')), loyers = TAILLES.map(([s]) => R.loyers(s)), gares = new Map()
-  for (const g of R.gares()) { const c = R.commune(g), ici = c === null ? null : lieux.communes[c].code; for (const code of codes) if (code === ici || g.nom.startsWith(`${lieux.communes.find(c => c.code === code).nom} - `)) gares.set(code, [...gares.get(code) ?? [], g]) } // Maisons-Alfort - Alfortville est bâtie juste de l’autre côté
+  const autour = lireAlentours(publie('alentours.bin.gz')), voisins = lireQuotidien(publie('quotidien.bin.gz')), loyers = TAILLES.map(([s]) => R.loyers(s)), gares = new Map(), ville = new Map(codes.map(code => [code, [...lieux.commune.keys()].filter(i => lieux.communes[lieux.commune[i]].code === code && lieux.locataires[i] >= LOCATAIRES_MIN)]))
+  for (const g of R.gares()) { const c = R.commune(g), ici = c === null ? null : lieux.communes[c].code; for (const code of codes) if (code === ici || g.nom.startsWith(`${lieux.communes.find(c => c.code === code).nom} - `) && ville.get(code).some(i => Math.hypot(lieux.la[i] - g.la, (lieux.lo[i] - g.lo) * .66) < .009)) gares.set(code, [...gares.get(code) ?? [], g]) } // Maisons-Alfort - Alfortville est bâtie juste de l’autre côté ; Sèvres - Babylone, loin de Sèvres
   return Promise.all(codes.map(async code => {
-    const I = [...lieux.commune.keys()].filter(i => lieux.communes[lieux.commune[i]].code === code && lieux.locataires[i] >= LOCATAIRES_MIN), siennes = new Set((gares.get(code) ?? []).map(g => g.nom)), total = I.reduce((s, i) => s + lieux.locataires[i], 0), Q = new Map()
-    for (const i of I) { const r = R.repere(R.lieu(i)); if (!siennes.has(r.nom)) continue; const q = Q.get(r.nom) ?? { n: 0, i: null }; q.n += lieux.locataires[i]; if (r.minutes <= A_PIED && (q.i === null || lieux.locataires[i] > lieux.locataires[q.i])) q.i = i; Q.set(r.nom, q) }
-    const places = [...Q.values()].filter(q => q.i !== null && q.n >= PART * total).sort((a, b) => b.n - a.n).slice(0, DEPARTS).map(q => q.i), total10 = n => D.reduce((s, d) => s + d[n], 0); places.sort((a, b) => total10(a) - total10(b)); const i = places[0]
+    const I = ville.get(code), siennes = new Set((gares.get(code) ?? []).map(g => g.nom)), total = I.reduce((s, i) => s + lieux.locataires[i], 0), Q = new Map()
+    for (const i of I) { const r = R.repere(R.lieu(i)); if (!siennes.has(r?.nom)) continue; const q = Q.get(r.nom) ?? { n: 0, i: null }; q.n += lieux.locataires[i]; if (r.minutes <= A_PIED && (q.i === null || lieux.locataires[i] > lieux.locataires[q.i])) q.i = i; Q.set(r.nom, q) }
+    const grands = [...Q.values()].filter(q => q.i !== null).sort((a, b) => b.n - a.n).slice(0, DEPARTS), places = grands.filter(q => q.n >= PART * total || grands[0].n < PART * total).map(q => q.i), total10 = n => D.reduce((s, d) => s + d[n], 0); places.sort((a, b) => total10(a) - total10(b)); const i = places[0]
     const c = lieux.commune[i], commune = nommer(lieux.communes[c]), { postal } = lieux.communes[c], lignes = new Map(), centre = L => I.reduce((s, j) => s + L[j] * lieux.locataires[j], 0) / total, la = centre(lieux.la), lo = centre(lieux.lo); for (const g of gares.get(code) ?? []) for (const [ligne, type] of g.lignes) if (ligne !== 'TER') lignes.set(`${type}${ligne}`, { ligne, type })
     const departs = [], appeler = nom => lieux.communes.some(c => c.nom === nom && c.code !== code) ? `Gare ${de_(nom)}` : nom // « Montreuil » est aussi une gare de Versailles
     for (const j of places) {
       const poles = []; for (const [k, q] of POLES.entries()) { const m = places.reduce((m, n) => D[k][n] < D[k][m] ? n : m); poles.push({ ...q, minutes: D[k][j], trajet: await R.itineraire(q, HEURE, R.lieu(j)), mieux: D[k][j] - D[k][m] >= ECART ? { minutes: D[k][m], gare: appeler(R.repere(R.lieu(m)).nom) } : null }) }
-      departs.push({ i: j, repere: { ...R.repere(R.lieu(j)), nom: appeler(R.repere(R.lieu(j)).nom) }, point: gares.get(code).find(g => g.nom === R.repere(R.lieu(j)).nom), poles: poles.sort((p, q) => p.minutes - q.minutes), voisins: voisins(j) ?? { tables: 0, proches: {} }, autour: autour(j) })
+      const k = lieux.commune[j]; departs.push({ i: j, loyers: TAILLES.map(([surface, pieces], t) => ({ surface, pieces, loyer: loyers[t].mois[j], ...fourchette(loyers[t].detail[k].loi) })), repere: { ...R.repere(R.lieu(j)), nom: appeler(R.repere(R.lieu(j)).nom) }, point: gares.get(code).find(g => g.nom === R.repere(R.lieu(j)).nom), poles: poles.sort((p, q) => p.minutes - q.minutes), voisins: voisins(j) ?? { tables: 0, proches: {} }, autour: autour(j) })
     }
     return { code, commune, postal, photos: PAGES.get(code).map(({ rang: n, quoi }) => ({ fichier: n > 1 ? `${code}-${n}` : code, quoi, ...n > 1 ? PHOTOS[code].autres[n - 2] : PHOTOS[code] })), ou: situer(code, la, lo), departs, dessin: dessiner(lieux, I, departs.map(d => d.point)), lignes: [...lignes.values()].sort((a, b) => b.type - a.type || a.ligne.localeCompare(b.ligne, 'fr', { numeric: true })),
-      loyers: TAILLES.map(([surface, pieces], k) => ({ surface, pieces, loyer: loyers[k].mois[i], ...fourchette(loyers[k].detail[c].loi) })),
+      loyers: departs[0].loyers, // à Paris, ils changent d'un quartier à l'autre
       choix: choix(loyers[1].detail[c].reloues(Infinity), { surface: 45, location: 'tous', budget: Infinity, commune }), la, lo }
   }))
 }
@@ -117,6 +146,8 @@ const depart = (d, k, commune, max) => { const mieux = ailleurs(d); return `<div
       </div>` }
 function environs(d, k) { const L = reperes(d.voisins, d.autour); return L.length ? `<section class="autour depuis d${k}"><h2>${titre(d.voisins.tables)}</h2><p class="depart">Près ${station(d.repere.nom)}</p><ol>${L.map(({ nom, m }) => `<li style="--m:${m}"><span><b>${duree(m)}</b> ${sur(nom)}</span></li>`).join('')}</ol></section>` : '' }
 
+const tarifs = L => `<ul class="tarifs">${L.map(l => `<li>${l.pieces}, <br>${l.surface}\u00a0m² <b>${euros(l.loyer)}</b> de ${euros(dizaine(l.bas)).replace('\u00a0€', '')} <br>à\u00a0${euros(dizaine(l.haut))}</li>`).join('')}</ul>`
+
 /** La page de la ville `v` ; `V` : toutes celles qui ont la leur, dont les trois plus proches sont citées. */
 export function page(v, V) {
   const { code, commune: nom, photos, departs, loyers } = v, { poles } = departs[0], max = echelle(departs.flatMap(d => d.poles.map(p => p.minutes))), deux = loyers[1], adresse = `${SITE}habiter/${fichier(nom)}`, cite = [...poles].filter(p => p.minutes < 60).slice(0, 2)
@@ -154,16 +185,16 @@ export function page(v, V) {
   <div class="grande"><div class="bande">${photos.map((f, k) => figure(f, nom, k)).join('\n    ')}</div>
     <a class="retour marque" href="./">Deux trajets, un loyer</a></div>
   <article class="corps">
-    <h1 class="nom">${sur(nom)}</h1>
+    <h1 class="nom" style="${lettres(nom)}">${sur(nom)}</h1>
     <section class="essentiel">
       <p class="situation">${v.ou}</p>
       ${desservie(v.lignes)}
       <h2>Loyers estimés, charges comprises</h2>
-      <ul class="tarifs">${loyers.map(l => `<li>${l.pieces}, <br>${l.surface}\u00a0m² <b>${euros(l.loyer)}</b> de ${euros(dizaine(l.bas)).replace('\u00a0€', '')} <br>à\u00a0${euros(dizaine(l.haut))}</li>`).join('')}</ul>${parisien(nom, 45) ? '\n      <p class="prudence">À Paris, ces loyers sont peut-être trop bas.</p>' : ''}
+      ${new Set(departs.map(d => tarifs(d.loyers))).size > 1 ? departs.map((d, k) => `<div class="tarif depuis d${k}">${tarifs(d.loyers)}</div>`).join('\n      ') : tarifs(loyers)}${parisien(nom, 45) ? '\n      <p class="prudence">À Paris, ces loyers sont peut-être trop bas.</p>' : ''}
       <a class="second" href="${sur(bienici([{ commune: nom, postal: v.postal }], { surface: 45 }))}" target="_blank" rel="noopener noreferrer">Annonces de 45\u00a0m² et plus sur Bien’ici</a>
     </section>
     ${quartiers(v)}
-    <form class="poles" data-nom="${sur(nom)}" data-loyers="${loyers.map(l => l.loyer).join()}">
+    <form class="poles" data-nom="${sur(nom)}" data-loyers="${loyers.map((_, k) => Math.max(...departs.map(d => d.loyers[k].loyer))).join()}">
       <fieldset><legend>${sur(de_(nom).replace(/^d/, 'D'))} à votre travail</legend>
       ${departs.map((d, k) => depart(d, k, nom, max)).join('\n      ')}
       </fieldset>
@@ -183,7 +214,7 @@ export function page(v, V) {
 `
 }
 /** L'accueil `t`, avec un lien vers chaque page. */
-export const poser = (t, V) => t.replace(/(<!-- villes[^\n]*-->\n)[^]*?( *<!-- fin des villes -->)/, (_, a, b) => `${a}  <nav class="villes" aria-labelledby="villes"><h2 id="villes">Ou commencez par une ville</h2><ul>${V.map(v => `<li><a class="nom" href="habiter/${fichier(v.commune)}">${sur(v.commune)}</a></li>`).join('')}</ul></nav>\n${b}`)
+export const poser = (t, V) => t.replace(/(<!-- villes[^\n]*-->\n)[^]*?( *<!-- fin des villes -->)/, (_, a, b) => `${a}  <nav class="villes" aria-labelledby="villes"><h2 id="villes">Ou commencez par une ville</h2><ul>${[...V].sort((a, b) => a.commune.localeCompare(b.commune, 'fr', { numeric: true })).map(v => `<li><a class="nom" href="habiter/${fichier(v.commune)}">${sur(v.commune)}</a></li>`).join('')}</ul></nav>\n${b}`)
 export const plan = V => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${['', ...V.map(v => `habiter/${fichier(v.commune)}`), 'methode.html', 'credits.html'].map(u => `<url><loc>${SITE}${u}</loc></url>`).join('\n')}

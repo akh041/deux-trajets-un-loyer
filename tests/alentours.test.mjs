@@ -25,10 +25,11 @@ test('des lieux connus : la Marne à Bry, le bois à Vincennes, le bassin et non
   assert.ok(dit(proche(48.8405, 2.5190), /^les bords de Marne$/))
   assert.ok(dit(proche(48.8455, 2.4330), /^le bois de Vincennes$/))
   assert.ok(dit(proche(48.8868, 2.3700), /^les bords du bassin de la Villette$/))
+  for (const [la, lo] of [[48.8125, 2.4215], [48.8190, 2.4190]]) assert.ok(!dit(proche(la, lo), /Seine$/) && dit(proche(la, lo), /^les bords de Marne$/), `${la}`) // le confluent : Maisons-Alfort et Charenton sont au bord de la Marne
   assert.deepEqual(autour(-1), [])
 })
 test('les noms d’OpenStreetMap deviennent ceux d’une phrase', () => {
-  assert.equal(nomEau('L\'Yerres', 'river').nom, 'bords de l’Yerres'); assert.equal(nomEau('Ru du Bout', 'river'), null)
+  assert.equal(nomEau('L\'Yerres', 'river').nom, 'bords de l’Yerres'); assert.equal(nomEau('Ru du Bout', 'river'), null); assert.equal(nomEau('La Seine - Bras Marie', 'river').nom, 'bords de Seine'); for (const n of ['Étang des Noues de Seine', 'Écluse de Villiers-sur-Seine', 'Base de loisirs de la Seine-Saint-Denis']) assert.equal(nomEau(n, 'river'), null)
   assert.equal(nomParc('Parc de\u0301partemental Georges-Valbon', { t: {} }).nom, 'parc Georges-Valbon'); assert.equal(nomParc('Résidence du Parc', { t: {} }), null)
   assert.equal(nomMarche({ name: 'Marché de la Rue de Fontenay' }).nom, 'marché de la rue de Fontenay'); assert.equal(nomMarche({}).article, 'un ')
 })

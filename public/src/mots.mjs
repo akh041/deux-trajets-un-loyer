@@ -7,3 +7,5 @@ export const a_ = nom => article(nom, 'au', 'aux') ?? `à ${nom}`
 export const de_ = nom => article(nom, 'du', 'des') ?? (nom.startsWith('Gare ') ? `de la gare ${nom.slice(5)}` : MUET.test(nom) ? `d’${nom}` : `de ${nom}`)
 /** « 1 jour », « 12 jours ». */
 export const jours = (n, mot = 'jour') => `${n} ${mot}${n > 1 ? 's' : ''}`
+/** Les lettres du plus long mot d'un nom, pour que « Villacoublay » ne soit pas coupé sur un téléphone. */
+export const lettres = nom => `--l:${Math.max(10, ...nom.split(/[- ]/).map(m => m.length))}`

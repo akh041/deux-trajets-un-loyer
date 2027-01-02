@@ -29,10 +29,10 @@ for (let i = 0; i < C.length;) { const n = C[i++], P = []; for (let k = 0; k < n
 dire(`${nc} points de promenade`)
 
 const L = [] // { nom, genre, valeur, points }
-// --- Bords de rivière et de canal : chemin à moins de 30 m de la rive, au moins 400 m dans un rayon de 250 m
+// --- Bords de rivière et de canal, du nom du cours d'eau le plus proche (la surface « la Seine » remonte la Marne au confluent) : chemin à moins de 30 m de la rive, au moins 400 m dans un rayon de 250 m
 const fils = new Grille(100), rives = new Grille(100), eaux = new Map
 for (const o of G) if (o.g === 'fil') { const e = nomEau(o.t.name, o.t.waterway); if (!e) continue; eaux.set(e.nom, e); for (const [x, y] of densifier(o.ligne)) { fils.mettre(x, y, e.nom); rives.mettre(x, y, e.nom + '~') } }
-for (const o of G) if (o.g === 'eau' && (['river', 'canal', 'basin'].includes(o.t.water) || o.t.waterway === 'riverbank' || o.t.name && nomEau(o.t.name, 'river'))) for (const a of [...o.dehors, ...o.dedans ?? []]) { const propre = o.t.name && nomEau(o.t.name, 'river')?.nom; if (propre && !eaux.has(propre)) eaux.set(propre, nomEau(o.t.name, 'river')); for (const [x, y] of densifier(a.p)) { const n = propre || fils.proche(x, y, 220); if (n) rives.mettre(x, y, n) } }
+for (const o of G) if (o.g === 'eau' && (['river', 'canal', 'basin'].includes(o.t.water) || o.t.waterway === 'riverbank' || o.t.name && nomEau(o.t.name, 'river'))) for (const a of [...o.dehors, ...o.dedans ?? []]) { const propre = o.t.name && nomEau(o.t.name, 'river')?.nom; if (propre && !eaux.has(propre)) eaux.set(propre, nomEau(o.t.name, 'river')); for (const [x, y] of densifier(a.p)) { const n = /bassin/.test(propre) ? propre : fils.proche(x, y, 220) ?? propre; if (n) rives.mettre(x, y, n) } }
 const bords = new Map
 for (const l of chemins.m.values()) for (let i = 0; i < l.length; i += 3) {
   const [x, y] = [l[i], l[i + 1]], n = rives.proche(x, y, 30) ?? null; if (!n) continue
