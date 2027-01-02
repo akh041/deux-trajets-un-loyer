@@ -11,7 +11,7 @@ import { ENVIES, enPlus, phrase as avecQuoi, trouver } from './envies.mjs'
 import * as ecart from './ecarter.mjs'
 import { ECHELLES, cle, ecrire, joursDe, limite, lire, neuve, passer, retourner } from './lien.mjs'
 import * as favoris from './favoris.mjs'
-import { cartes, inegaux, ordre } from './classement.mjs'
+import { cartes, inegaux, nettes, ordre } from './classement.mjs'
 import { parisien } from './compromis.mjs'
 import { credits, dessin, legende, photo } from './photos.mjs'
 import { raison } from './pourquoi.mjs'
@@ -166,10 +166,11 @@ async function ouvrirMur() {
   try {
     const r = await calculer({ ...saisie, budget: TOUT }), fiches = await credits; if (moi !== tour) return
     // pour chaque commune, le loyer le plus bas parmi les lieux à portée
-    large = { L: communes({ ...saisie, budget: TOUT }, r, 'moins'), joignables: r.joignables }
+    const S = { ...saisie, budget: TOUT }, hauts = new Map(); for (const p of admis(S, r)) hauts.set(p.code, Math.max(p.loyer, hauts.get(p.code) ?? 0))
+    large = { L: communes(S, r, 'moins'), joignables: r.joignables }
     const avec = large.L.filter(c => fiches[c.code] && c.loyer <= TOUT), n = Math.min(6, avec.length)
     mur = Array.from({ length: n }, (_, k) => avec[Math.round(k * (avec.length - 1) / Math.max(1, n - 1))])
-    remplir($('mur'), mur.map(c => c.e = h('div', {}, photo(c.code, '(max-width:899px) 130px, 360px', true), h('p', {}, h('span', { class: 'nom' }, c.commune), h('b', {}, euros(c.loyer))))))
+    remplir($('mur'), mur.map(c => c.e = h('div', {}, photo(c.code, '(max-width:899px) 130px, 360px', true), h('p', {}, h('span', { class: 'nom' }, c.commune), h('b', {}, hauts.get(c.code) > c.loyer && 'dès ', euros(c.loyer))))))
     regler()
   } catch (e) { if (moi === tour) { console.warn(e); $('compte').textContent = PANNE } }
 }
@@ -317,7 +318,7 @@ async function liste() {
   const poser = async r => {
     const fiches = await credits; if (moi !== tour) return
     const avant = resultat?.provisoire && resultat; resultat = r; $('envies').hidden = envies.hidden = !r.propositions.length; remplir($('etat')); remplir($('suite')); direEcartes(); if (!r.propositions.length) { remplir($('sens')); remplir($('cartes')); direOffres(); vue = { C: [], T: new Map(), buts: [E.a, E.b].filter(Boolean), fiches, noms: nomsDe(E) }; montrerPlan(); return rien(r) }
-    const toutes = cartes(r.propositions, moment.tri, moment.seul, joursDe(moment)), C = toutes.length > PREMIERS + 3 && deplie !== r.cle ? toutes.slice(0, PREMIERS) : toutes, max = echelle(toutes.flatMap(p => [p.a, p.b])), noms = nomsDe(E)
+    const toutes = nettes(cartes(r.propositions, moment.tri, moment.seul, joursDe(moment)), moment.seul), C = toutes.length > PREMIERS + 3 && deplie !== r.cle ? toutes.slice(0, PREMIERS) : toutes, max = echelle(toutes.flatMap(p => [p.a, p.b])), noms = nomsDe(E)
     const montrer = () => { remplir($('cartes'), C.map((p, k) => carte(p, noms, fiches, k, true))); if (enListe) replacer() }
     if (deja && !change && document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
       $('cartes').classList.add('trie'); const v = document.startViewTransition(montrer); v.ready.catch(() => {}) /* un autre choix l'a interrompue */; v.finished.finally(() => $('cartes').classList.remove('trie')); await v.updateCallbackDone
@@ -329,7 +330,7 @@ async function liste() {
     const T = await r.trajets; if (moi !== tour || resultat !== r) return
     C.forEach((p, k) => $('cartes').children[k].querySelectorAll('.bras').forEach((e, j) => dessiner(e, T.get(p.i)[j], j ? p.b : p.a, max)))
     if (r.provisoire) return
-    if (enListe) replacer(); performance.mark('traces'); vue = { r, C, toutes: C, meilleurs: toutes, T, buts: [E.a, E.b].filter(Boolean), fiches, noms }; montrerPlan(); import('./lieu.mjs'); import('./reglages.mjs')
+    if (enListe) replacer(); performance.mark('traces'); vue = { r, C, toutes: C, T, buts: [E.a, E.b].filter(Boolean), fiches, noms }; montrerPlan(); import('./lieu.mjs'); import('./reglages.mjs')
     const [autour, voisins] = await Promise.all([alentours(), quotidien(), aujourdhui(E)]); if (moi !== tour) return
     C.forEach((p, k) => annoncer($('cartes').children[k], p, autour(p.i), voisins(p.i))); if (enListe) replacer(true)
   }
@@ -359,7 +360,7 @@ function retenus(L, autres) {
   const n = L.length, battu = L.some(p => L.some(q => q.loyer < p.loyer && q.a < p.a && q.b <= p.b))
   return [autres > 0 && (n > 1 ? `Les ${n} meilleurs sur ${n + autres} possibles.` : `Le meilleur des ${n + autres} endroits possibles.`), battu && (E.seul || !E.envies.length ? 'Pour plus de choix, la liste garde aussi des endroits un peu moins bien placés pour leur prix.' : 'La liste garde aussi des endroits un peu moins bien placés pour leur prix, parce qu’ils ont ce qui compte pour vous.')].filter(Boolean).join(' ')
 }
-/** Sous les cartes : les autres communes que rien ne bat, puis celles qu'un lieu de la liste bat ou égale partout. Rien n'est caché sans le dire. */
+/** Sous les cartes : les autres communes de la liste, puis celles qu'un de ses lieux bat, égale ou bat presque partout (voir `nettes`). Rien n'est caché sans le dire. */
 function suite(r, toutes, n) {
   const reste = toutes.length - n, vues = new Set(toutes.map(p => p.code)), L = communes(E, r, E.tri).filter(p => !vues.has(p.code)), s = L.length > 1 ? 's' : ''
   remplir($('suite'), h('p', {}, retenus(toutes, L.length)), reste > 0 && h('button', { type: 'button', class: 'bouton', onclick: () => { deplie = r.cle; montree = null; liste().then(() => $('cartes').children[n]?.querySelector('a').focus({ preventScroll: true })) } }, `Voir ${reste} autres endroits`),
@@ -439,15 +440,15 @@ function remplirFil(v) {
   $('fil').scrollTo(0, 0); if (v.C.length) suivre(v.C[0].i); else suivie = null
   for (const e of [$('cartes'), $('fil')]) for (const li of e.children) guetteurs[e.id].observe(li)
 }
-/** Le graphique de toute la recherche : les communes que rien ne bat, et les autres en gris. */
+/** Le graphique de toute la recherche : les communes que la liste montre, et les autres en gris. */
 async function montrerGraphe(v) {
   if (tracee === v) return
   tracee = v; $('liste').classList.toggle('sans-graphe', !v.C.length); if (!v.C.length) return
   const { Graphique } = await import('./graphique.mjs'); if (tracee !== v) return
-  const non = sauf(E), meilleurs = v.meilleurs.filter(p => !non.includes(p.code)), codes = new Set(v.meilleurs.map(p => p.code)), dansListe = new Set(v.C.map(p => p.i)), ici = E
+  const codes = new Set(v.C.map(p => p.code)), dansListe = new Set(v.C.map(p => p.i)), ici = E
   graphe ??= new Graphique($('graphe'), { suivre: i => suivreSiListe(i), toucher: i => suivreSiListe(i, true) })
   graphe.liste = dansListe
-  graphe.poser({ meilleurs, autres: communes(ici, v.r, ici.tri).filter(p => !codes.has(p.code)), J: joursDe(ici), seul: ici.seul, photo: p => v.fiches[p.code] ? photo(p.code, '60px') : null, vers: p => '#' + ecrire({ ...ici, i: p.i }), ici: aujourdhui(ici) })
+  graphe.poser({ meilleurs: v.C, autres: communes(ici, v.r, ici.tri).filter(p => !codes.has(p.code)), J: joursDe(ici), seul: ici.seul, photo: p => v.fiches[p.code] ? photo(p.code, '60px') : null, vers: p => '#' + ecrire({ ...ici, i: p.i }), ici: aujourdhui(ici) })
   graphe.choisir(suivie); document.documentElement.dataset.graphe = 'pret'
 }
 /** Un point du graphique, suivi aussi par la liste et la carte s'il y est déjà montré. */

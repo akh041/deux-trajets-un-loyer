@@ -61,6 +61,9 @@ test('sans adresse, même quartier ne suffit pas : il faut aussi le même loyer 
   const a = z(900, 30)
   assert.equal(doublon(z(900, 30), [a], m2)?.par, 'zone'); assert.equal(doublon(z(950, 30), [a], m2), null); assert.equal(doublon(z(900, 31), [a], m2), null)
   assert.equal(doublon(annonce('Près de Nation', { prix: 900, m2: 30 }), [a], m2), null)
+  const de = plus => ({ ...z(900, 30), ...plus }), deux = (x, y) => doublon(de(x), [de(y)], m2) === null
+  assert.ok(deux({ location: 'vide' }, { location: 'meuble' }) && deux({ pieces: 1 }, { pieces: 2 })); assert.ok(!deux({ location: 'vide' }, { location: 'vide' }) && !deux({ location: 'vide' }, {}), 'ce qui n’est pas dit ne distingue pas')
+  const rue = plus => annonce('Rue A, Paris', { prix: 900, ...plus }); assert.equal(doublon(rue({ location: 'vide' }), [rue({ location: 'meuble' })], m2), null)
 })
 
 test('charges, époque et type d’une annonce dans le lien, zéro compris', () => {

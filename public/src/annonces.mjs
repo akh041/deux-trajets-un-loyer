@@ -55,10 +55,10 @@ export function lireZone(t) {
 }
 export const nommerZone = (gares, commune) => gares.length ? `Près de ${gares.join(' et ')}${commune && !gares.some(g => g.includes(commune)) ? `, ${commune}` : ''}` : commune ?? 'Adresse inconnue'
 
-/** Première annonce de `avant` qui est peut-être la même que `x` : { de, par: 'lien' | 'adresse' | 'zone' } ; sans adresse, il faut aussi le même loyer ; `m2(x)` : surface retenue. */
+/** Première annonce de `avant` qui est peut-être la même que `x` : { de, par: 'lien' | 'adresse' | 'zone' } ; sans adresse, il faut aussi le même loyer ; une vide et une meublée, un studio et un deux-pièces n’en font jamais une ; `m2(x)` : surface retenue. */
 export function doublon(x, avant, m2) {
   const lien = x.url && avant.find(y => y.url === x.url)
   if (lien) return { de: lien, par: 'lien' }
-  const sans = !!x.ici.zone, de = avant.find(y => !!y.ici.zone === sans && (sans ? y.ici.nom === x.ici.nom && y.prix === x.prix : y.ici.la === x.ici.la && y.ici.lo === x.ici.lo) && m2(y) === m2(x))
+  const sans = !!x.ici.zone, autre = y => ['location', 'pieces', 'type', 'epoque'].some(c => (x[c] ?? null) !== null && (y[c] ?? null) !== null && x[c] !== y[c]), de = avant.find(y => !autre(y) && !!y.ici.zone === sans && (sans ? y.ici.nom === x.ici.nom && y.prix === x.prix : y.ici.la === x.ici.la && y.ici.lo === x.ici.lo) && m2(y) === m2(x))
   return de ? { de, par: sans ? 'zone' : 'adresse' } : null
 }

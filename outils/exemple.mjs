@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { liste } from './credits.mjs'
 import { recherche } from './publie.mjs'
 import { changement, dire } from '../public/src/aujourdhui.mjs'
-import { cartes } from '../public/src/classement.mjs'
+import { cartes, nettes } from '../public/src/classement.mjs'
 import { MINUTE, parisien } from '../public/src/compromis.mjs'
 import { ecrire, joursDe, limite, lire } from '../public/src/lien.mjs'
 import { journee } from '../public/src/recherche.mjs'
@@ -24,7 +24,7 @@ export async function calculer(R, { lien, depart }) {
   const { mois, hauts, rares, detail } = R.loyers(E.surface, E.location), limites = { budget: limite(E, 'budget'), maxA: limite(E, 'maxA'), maxB: limite(E, 'maxB') }
   const r = R.comparer(JA.moyenne, JB.moyenne, mois, limites, { a: JA.pire, b: JB.pire }, rares, { a: MINUTE, b: MINUTE }, hauts, E.seul, J), cas = { a: E.a, b: E.b, heure: E.heure, retour: null, critere: null, detail, mois, lieux: r.lieux, front: r.front, A: JA.moyenne, B: JB.moyenne }
   const P = r.propositions.map(p => { const { code, nom } = R.lieux.communes[R.lieux.commune[p.i]]; return { i: p.i, a: p.a, b: p.b, loyer: p.l, code, commune: nom.replace(/ Arrondissement$/, '') } })
-  const lieux = cartes(P, E.tri, E.seul, J).filter(p => PHOTOS[p.code]).slice(0, 3)
+  const lieux = nettes(cartes(P, E.tri, E.seul, J), E.seul).filter(p => PHOTOS[p.code]).slice(0, 3)
   for (const p of lieux) { p.trajets = (await R.itineraires(cas, R.lieu(p.i))).trajets; p.quartier = R.quartier(p.i) }
   const { p, trajets, commune } = await R.evaluer(cas, depart, null)
   return { E, avant: { a: p.a, b: p.b, loyer: p.l, trajets, commune: R.lieux.communes[commune].nom }, lieux }

@@ -75,7 +75,7 @@ export class Graphique {
   /** Le point le plus proche, à `r` pixels au plus ; à égalité de place, celui de la liste. */
   proche(x, y, r) { let m = null, d = r; for (const p of this.points ?? []) { const e = Math.hypot(p.px - x, p.py - y) + (p.rang === 'autre' ? 4 : 0); if (e < d) { d = e; m = p } } return m }
   /**
-   * `meilleurs` : les communes de la liste, dans son ordre, et `autres`, toutes { i, code, commune, a, b, loyer } ; `photo(p)` : sa vignette, ou null ; `vers(p)` : le lien de sa page ;
+   * `meilleurs` : les communes que montre la liste, dans son ordre, et `autres`, toutes { i, code, commune, a, b, loyer } ; `photo(p)` : sa vignette, ou null ; `vers(p)` : le lien de sa page ;
    * `ici` : promesse du logement actuel { a, b, loyer }, ou de null.
    */
   poser({ meilleurs, autres, J, seul, photo, vers, ici }) {
@@ -90,7 +90,7 @@ export class Graphique {
     const tenu = e.contains(document.activeElement) ? document.activeElement.dataset.i : null
     const M = this.P.filter(p => p.rang === 'meilleur'), A = this.P.filter(p => p.rang === 'autre'), g = gain(M)
     const tete = h('div', { class: 'tete' }, h(innerWidth < 900 ? 'h1' : 'h2', {}, g ? `${euros(g.euros)} de plus, ${g.minutes}\u00a0min de moins par\u00a0trajet` : 'Loyer et trajet'), g && h('p', {}, `De ${g.moins.commune} à ${g.pres.commune}`),
-      h('p', { class: 'legende' }, h('span', {}, `${M.length}\u00a0meilleur${M.length > 1 ? 's' : ''}`), A.length > 0 && h('span', { class: 'autres' }, `${A.length}\u00a0autre${A.length > 1 ? 's' : ''}`)))
+      h('p', { class: 'legende' }, h('span', {}, `${M.length} dans la\u00a0liste`), A.length > 0 && h('span', { class: 'autres' }, `${A.length}\u00a0autre${A.length > 1 ? 's' : ''}`)))
     const zone = this.zone = h('div', { class: 'zone' }); remplir(e, tete, zone)
     const l = zone.clientWidth, t = zone.clientHeight, G = 66, B = v.seul ? 30 : 50, b = bornes(this.P, v.ici), X = x => G + (x - b.x0) / (b.x1 - b.x0) * (l - G - 12), Y = y => t - B - (y - b.y0) / (b.y1 - b.y0) * (t - B - 6)
     const fond = s('svg', { width: l, height: t, 'aria-hidden': 'true' }), cercle = (p, r, c) => s('circle', { cx: p.px, cy: p.py, r, fill: c, stroke: '#fff', 'stroke-width': 1.5 }), pris = []
@@ -133,9 +133,11 @@ export class Graphique {
     const e = this.dit = h('a', { class: 'dit', href: v.vers(p), tabindex: -1, 'aria-hidden': 'true' }, h('b', {}, p.commune), h('span', {}, h('span', {}, euros(p.loyer)), h('span', { class: 'virgule' }, ', '), h('span', {}, v.seul ? duree(p.a) : `${duree(p.a)} et ${duree(p.b)}`)))
     for (const n of this.noms) if (n.p === p) n.f.hidden = true
     this.zone.append(e)
-    const tailles = [false, true].map(etroit => { e.classList.toggle('etroit', etroit); return [e.offsetWidth, e.offsetHeight] }), poser = (d, tenu) => placer([{ x: p.px, y: p.py, d, tenu, tailles }], this.obstacles, this.cadre)[0]
-    const r = poser(D) ?? poser(18) ?? poser(27) ?? poser(D, true); if (!r) return e.remove() // un peu plus loin, ou sur trois lignes, plutôt que sur un autre point
-    e.classList.toggle('etroit', r.taille === 1)
+    const formes = ['', 'etroit', 'bref'], tailles = formes.map(f => { e.className = `dit ${f}`; return [e.offsetWidth, e.offsetHeight] }), noirs = this.obstacles.filter(o => o.poids), poser = (d, tenu, T, O = this.obstacles) => placer([{ x: p.px, y: p.py, d, tenu, tailles: T }], O, this.cadre)[0]
+    const L = tailles.slice(0, 2), seul = () => { const r = poser(D, false, tailles.slice(2), noirs) ?? poser(18, false, tailles.slice(2), noirs); return r && { ...r, taille: 2 } }
+    // un peu plus loin, sur trois lignes, ou le nom seul, plutôt que sur un point de la liste
+    const r = poser(D, false, L) ?? poser(18, false, L) ?? poser(27, false, L) ?? poser(D, false, L, noirs) ?? seul() ?? poser(D, true, L); if (!r) return e.remove()
+    e.className = `dit ${formes[r.taille]}`
     e.style.left = `${r.boite[0]}px`; e.style.top = `${r.boite[1]}px`
     for (const n of this.noms) if (commun(n.b, r.boite) > 0) n.f.hidden = true
   }

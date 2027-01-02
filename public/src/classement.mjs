@@ -37,3 +37,15 @@ export function cartes(P, tri, seul, J = PLEIN) {
   }
   return C
 }
+
+const PRESQUE = 2, GAGNE = 10 // minutes : plus près ou plus loin de si peu, nos durées ne le disent pas ; ce qu'il faut gagner à deux pour que cela compte
+/**
+ * Les `cartes` d'une recherche à deux, sans celles qu'une autre bat presque partout : pas plus chère, 2 min de plus au maximum pour chacun, et 10 min de moins au total, avec autant d'envies.
+ * La première de la liste et celles qui ont une étiquette restent toujours.
+ */
+export function nettes(C, seul) {
+  if (seul) return C // la liste d'une seule personne garde exprès des endroits battus, et le dit
+  const n = p => p.envies?.length ?? 0, tenue = p => p === C[0] || p.mot, G = []
+  for (const p of [...C].sort((p, q) => p.a + p.b - q.a - q.b)) if (tenue(p) || !G.some(q => q.loyer <= p.loyer && q.a <= p.a + PRESQUE && q.b <= p.b + PRESQUE && p.a + p.b - q.a - q.b >= GAGNE && n(q) >= n(p))) G.push(p)
+  return C.filter(p => G.includes(p))
+}

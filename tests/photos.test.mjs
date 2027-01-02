@@ -10,6 +10,7 @@ test('chaque photo servie a son crédit complet, et chaque crédit ses deux imag
   assert.deepEqual(F.filter(f => !TOUTES.some(([k]) => [`${k}.webp`, `${k}-m.webp`, C[k] && `${k}-g.webp`].includes(f))), [])
   for (const [k, c] of TOUTES) {
     assert.ok(F.includes(`${k}.webp`) && F.includes(`${k}-m.webp`), k)
+    assert.ok(!k.startsWith('75') || k.length > 5 || c.ou, `${k} : où dans l’arrondissement ?`)
     assert.ok(c.titre && c.auteur && c.page.startsWith('https://commons.wikimedia.org/wiki/File:'), k)
     assert.ok(c.licence === 'Public domain' || /^CC(0| BY(-SA)? \d\.\d( fr)?)$/.test(c.licence) && c.lien.startsWith('https://creativecommons.org/'), `${k} ${c.licence}`)
   }

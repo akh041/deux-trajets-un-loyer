@@ -10,8 +10,8 @@ export const photo = (code, sizes, tot = false, grand = 0) => h('img', { src: `p
 /** Une photo sur toute la largeur ; un téléphone, même à trois points par pixel, en reste à 1 200 px. */
 export const PLEINE = '(max-width:599px) 390px, 100vw'
 
-/** Le crédit d'une photo : son auteur mène à la page d'origine ; la licence est au survol, et liée dans credits.html. */
-export const credit = ({ auteur, licence, page }) => h('p', { class: 'credit' }, h('a', { href: page, title: licence === 'Public domain' ? 'domaine public' : licence }, `Photo ${auteur}`))
+/** Le crédit d'une photo : son auteur mène à la page d'origine, et `ou`, s'il est connu, dit où elle a été prise : un arrondissement est grand ; la licence est au survol, et liée dans credits.html. */
+export const credit = ({ ou, auteur, licence, page }) => h('p', { class: 'credit' }, h('a', { href: page, title: licence === 'Public domain' ? 'domaine public' : licence }, `${ou ? `${ou}, photo` : 'Photo'} ${auteur}`))
 
 /** Les deux boutons qui passent les photos de la bande `e`, et le rang de celle qu'on voit. */
 export function boutons(e, commune) {

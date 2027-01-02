@@ -25,7 +25,8 @@ export function reunir(mienne, recue) {
   for (const r of recue.annonces) {
     const m2 = r.m2 ?? recue.surface, y = { ...r, m2: r.m2 ?? (m2 === mienne.surface ? null : m2), ...croise && { avisA: r.avisB, avisB: r.avisA } }
     const libres = annonces.slice(0, mienne.annonces.length).filter(x => !prises.has(x))
-    const x = y.url && libres.find(x => x.url === y.url) || libres.find(x => memeLieu(x.ici, y.ici) && surface(x) === m2 && !distinct(x.url, y.url) && !distinct(x.prix, y.prix))
+    const pareils = x => COMPARES.filter(c => x[c] === y[c]).length // de deux annonces du même lieu au même prix, une vide et une meublée, celle qui ressemble le plus
+    const x = y.url && libres.find(x => x.url === y.url) || libres.filter(x => memeLieu(x.ici, y.ici) && surface(x) === m2 && !distinct(x.url, y.url) && !distinct(x.prix, y.prix)).sort((x, z) => pareils(z) - pareils(x))[0]
     if (!x) { if (annonces.length < ANNONCES_MAX) { y.location ??= recue.location in LOCATION && recue.location !== mienne.location ? recue.location : null; annonces.push(y); ajoutees.push(y) } else enTrop.push(y); continue }
     prises.add(x)
     if (!memeLieu(x.ici, y.ici)) differences.push({ x, champ: 'adresse', garde: x.ici.nom, recu: y.ici.nom })

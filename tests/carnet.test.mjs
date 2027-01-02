@@ -60,6 +60,7 @@ test('réunir : rien ne se perd sans être compté (2 000 tirages)', () => {
 test('réunir : deux annonces sans adresse ne sont la même que près des mêmes gares', () => {
   const zone = nom => ({ ...vierge(), ici: { zone: { gares: [nom], commune: null }, nom: `Près de ${nom}` } })
   assert.equal(reunir(recherche([zone('Nation')]), recherche([zone('Picpus'), zone('Nation')])).ajoutees.length, 1)
+  const sans = zone('Nation'), meuble = { ...zone('Nation'), location: 'meuble' }, r = reunir(recherche([sans, meuble]), recherche([meuble])); assert.deepEqual([r.annonces.map(x => x.location), r.completees], [[null, 'meuble'], []], 'la meublée ne remplit pas celle qui ne le dit pas')
 })
 test('joindre : ouvrir un lien reçu ne perd pas mes annonces, et une annonce retirée ne revient pas', () => {
   const x = annonce(1, { prix: 900 }), y = annonce(2), z = annonce(3, { url: 'https://e.fr/3' }), noms = L => L.map(a => a.ici.nom)

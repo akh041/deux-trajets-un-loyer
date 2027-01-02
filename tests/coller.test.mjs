@@ -77,6 +77,7 @@ test('annonce collée : vide, meublé, ou rien quand le texte ne tranche pas', (
   const lue = t => { const { valeur, dit } = lireAnnonce(`T2 40 m² à Vincennes, 950 € charges comprises. ${t}`, noms).location; return valeur ?? (dit ? '?' : null) }
   for (const [t, v] of [['Appartement meublé et équipé.', 'meuble'], ['Fully furnished flat.', 'meuble'], ['Bail mobilité accepté.', 'meuble'], ['Meublé : oui', 'meuble'], ['Location vide, bail 3 ans.', 'vide'], ['Appartement non meublé.', 'vide'], ['Unfurnished.', 'vide'], ['Meublé : non', 'vide'],
     ['Loyer nu 880 €.', null], ['Cuisine meublée et équipée.', null], ['Cave et balcon.', null], ['Vide ou meublé au choix.', '?'], ['Location possible en meublé (+ 80 €).', '?'], ['Studio semi-meublé.', '?']]) assert.equal(lue(t), v, t)
+  for (const [t, v] of [['T2 50 m² à Vincennes, 1190 € cc vide', 'vide'], ['T2 50 m² à Vincennes, 1190 € charges comprises, vide.', 'vide'], ['T2 50 m² à Vincennes, 1190 € cc, vide-ordures', null], ['T2 50 m² à Vincennes, 1190 € cc. Vide sanitaire refait.', null]]) assert.equal(lireAnnonce(t, noms).location.valeur ?? null, v, t)
 })
 
 test('annonce collée : charges dites, époque et appartement, pour le plafond légal', () => {

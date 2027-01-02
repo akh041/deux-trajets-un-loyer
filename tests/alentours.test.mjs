@@ -40,7 +40,7 @@ test('choix : la rivière avant le petit parc plus proche, puis un marché ; jam
 })
 test('les repères d’une carte : trois au plus, le plus parlant d’abord, dans les mots qui restent', () => {
   const marne = [{ nom: 'les bords de Marne', fort: true, m: 4 }], V = { tables: 38, proches: { vert: 3, marche: 6, pain: 2 } }, dits = (...a) => atouts(...a).map(([, t]) => t)
-  assert.deepEqual(dits(marne, V, BEAUCOUP), ['Bords de Marne à 4\u00a0min', '30 cafés et restos', 'Beaucoup d’annonces'])
+  assert.deepEqual(dits(marne, V, BEAUCOUP), ['Bords de Marne à 4\u00a0min', '30 cafés et restos', '30\u00a0logements par\u00a0mois'])
   assert.deepEqual(dits([], V, BEAUCOUP - 1), ['Parc à 3\u00a0min', '30 cafés et restos', 'Marché à 6\u00a0min'])
   assert.equal(atouts(marne, V, 99, 99, 2).length, 2)
   for (let place = 0; place < 16; place++) assert.ok(dits(marne, V, 99, place).reduce((s, t) => s + nbMots(t), 0) <= place)

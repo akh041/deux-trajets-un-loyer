@@ -57,7 +57,7 @@ test('envies : chaque repère dit vrai, d’après les tables publiées', () => 
 
 test('envies : elles passent devant les autres repères, sans doublon', () => {
   const envies = [{ cle: 'eau', signe: 'eau', texte: 'Bords de Seine à 6\u00a0min' }], voisins = { tables: 42, proches: { marche: 3, pain: 2 } }, autour = [{ nom: 'les bords de Seine', fort: true, m: 6 }]
-  const L = atouts(autour, voisins, 30, Infinity, 3, envies); assert.deepEqual(L, [['eau', 'Bords de Seine à 6\u00a0min', true], ['cafe', '40 cafés et restos'], ['cle', 'Beaucoup d’annonces']])
+  const L = atouts(autour, voisins, 30, Infinity, 3, envies); assert.deepEqual(L, [['eau', 'Bords de Seine à 6\u00a0min', true], ['cafe', '40 cafés et restos'], ['cle', '30\u00a0logements par\u00a0mois']])
   assert.deepEqual(atouts(autour, voisins, 30).map(x => x[1]), L.map(x => x[1]))
 })
 

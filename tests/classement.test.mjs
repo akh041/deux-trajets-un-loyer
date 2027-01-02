@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { recherche } from '../outils/publie.mjs'
 import { journee } from '../public/src/recherche.mjs'
 import { resumer } from '../public/src/trajets.mjs'
-import { cartes, ordre, parCommune } from '../public/src/classement.mjs'
+import { cartes, nettes, ordre, parCommune } from '../public/src/classement.mjs'
 
 const R = recherche()
 
@@ -39,6 +39,13 @@ test('classement sur une plage : durées de tous les lieux louables, front et an
     }
   }
   t.diagnostic(`${vus} durées comparées`)
+})
+
+test('à deux, une commune qu’une autre bat presque partout quitte la liste ; pas la première, ni une étiquette, ni celle qui a plus d’envies', () => {
+  const L = [[1200, 20, 20], [970, 32, 32], [970, 45, 30], [960, 45, 30], [970, 41, 30], [970, 45, 29]].map(([loyer, a, b], i) => ({ i, loyer, a, b, mot: null })), reste = (C, seul) => nettes(C, seul).map(p => p.i)
+  assert.deepEqual(reste(L), [0, 1, 3, 4, 5], '11 min de moins et 2 de plus ; les autres sont moins chères, trop peu battues, ou battues de 3 min de trop')
+  assert.deepEqual(reste(L, true), [0, 1, 2, 3, 4, 5]); assert.deepEqual(reste([L[2], L[1]]), [2, 1]); assert.deepEqual(reste(L.map(p => p.i === 2 ? { ...p, mot: 'x' } : p)), [0, 1, 2, 3, 4, 5])
+  assert.deepEqual(reste(L.map(p => p.i === 2 ? { ...p, envies: [{}] } : p)), [0, 1, 2, 3, 4, 5])
 })
 
 test('propositions : jamais deux fiches de même commune, même gare et même loyer sans titre qui les distingue', async t => {

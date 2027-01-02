@@ -30,6 +30,7 @@ test('une seule recherche pour plusieurs villes : accents, arrondissement de Par
   const L = [['Meudon', '92190'], ['L’Haÿ-les-Roses', '94240'], ['Paris 11e', '75011'], ['Évry-Courcouronnes', '91000']].map(([commune, postal]) => ({ code: postal, commune, postal }))
   assert.equal(bienici(L, { surface: 45, budget: 1500 }), chez + 'meudon-92190,l-hay-les-roses-94240,paris-75011,evry-courcouronnes-91000?prix-max=1500&surface-min=45')
   assert.deepEqual(dire(L[0], { budget: 1500 }), ['Voir les annonces jusqu’à 1\u00a0500\u00a0€', 'à Meudon, sur Bien’ici']); assert.deepEqual(dire({ commune: 'Le Raincy' }), ['Voir les annonces', 'au Raincy, sur Bien’ici'])
+  assert.deepEqual(dire(L[0], { budget: 1500, surface: 45, favoris: true }), ['Voir les annonces jusqu’à 1\u00a0500\u00a0€', 'dès 45\u00a0m² à Meudon, votre favori, sur Bien’ici'])
   assert.deepEqual([combien(L), combien(L.slice(0, 2)), combien(L, true), combien(L.slice(0, 1)), combien([])], ['4\u00a0endroits', '2\u00a0villes', '4\u00a0favoris', '1\u00a0ville', '0\u00a0ville'])
 })
 test('recherche leboncoin : ville et code postal, loyer et surface, accents compris', () => {

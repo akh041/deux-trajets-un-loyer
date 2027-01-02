@@ -5,9 +5,9 @@ import { bienici } from './offres.mjs'
 
 const sans = new Set() // les villes retirées, tant que la page reste ouverte
 const euros = v => `${new Intl.NumberFormat('fr-FR').format(v).replace(/\s/g, '\u00a0')}\u00a0€`
-const jusque = ({ budget = Infinity } = {}) => budget < Infinity ? `jusqu’à ${euros(budget)}` : ''
+const jusque = ({ budget = Infinity } = {}) => budget < Infinity ? `jusqu’à ${euros(budget)}` : '', des = ({ surface } = {}) => surface ? `dès ${surface}\u00a0m²` : ''
 /** Ce que dit le bouton d'une seule ville, en deux morceaux : le loyer, puis où. */
-export const dire = (v, filtres) => [`Voir les annonces ${jusque(filtres)}`.trim(), `${a_(v.commune)}, sur Bien’ici`]
+export const dire = (v, filtres) => [`Voir les annonces ${jusque(filtres)}`.trim(), `${[des(filtres), a_(v.commune)].filter(Boolean).join(' ')}${filtres?.favoris ? ', votre favori' : ''}, sur Bien’ici`]
 /** Combien d'endroits, parmi ceux de `L` ; `favoris` : ce sont tous les favoris. */
 export const combien = (L, favoris) => { const mot = favoris ? 'favori' : L.some(v => v.commune.startsWith('Paris ')) ? 'endroit' : 'ville'; return `${L.length}\u00a0${mot}${L.length > 1 ? 's' : ''}` }
 let rappel = null
@@ -28,7 +28,7 @@ export function proposer(place, villes, filtres) {
   const choix = h('button', { type: 'button', class: 'deplie', 'aria-controls': 'ou-chercher', onclick: () => montrer(!ouvertes) })
   const suivre = () => {
     const L = villes.filter(v => !sans.has(v.code)); choix.textContent = combien(L, filtres.favoris)
-    if (L.length) { bouton.href = bienici(L, filtres); ecrire('Voir les annonces', `${jusque(filtres)} sur Bien’ici`.trim()) } else { bouton.removeAttribute('href'); ecrire('Aucune ville choisie', 'Touchez-en une pour la remettre') }
+    if (L.length) { bouton.href = bienici(L, filtres); ecrire('Voir les annonces', [jusque(filtres), des(filtres), 'sur\u00a0Bien’ici'].filter(Boolean).join(', ')) } else { bouton.removeAttribute('href'); ecrire('Aucune ville choisie', 'Touchez-en une pour la remettre') }
   }
   const basculer = ({ currentTarget: e }, { code }) => { sans.delete(code) || sans.add(code); e.setAttribute('aria-pressed', !sans.has(code)); suivre() }
   const liste = h('ul', { id: 'ou-chercher', 'aria-label': 'Villes où chercher' }, villes.map(v => h('li', {}, h('button', { type: 'button', 'aria-pressed': `${!sans.has(v.code)}`, onclick: e => basculer(e, v) }, v.commune))))

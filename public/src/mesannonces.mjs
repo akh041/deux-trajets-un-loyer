@@ -74,9 +74,9 @@ async function lire(malgre = false, sonLien = lienSeul) {
     ajouter(x, doutes)
   } catch (e) { console.warn(e); if (moi === lecture) dire(phrase('La lecture n’a pas pu se charger. Vérifiez votre connexion.'), bouton('Réessayer', () => lire(malgre, sonLien))) }
 }
-function ajouter(x, doutes = []) {
+function ajouter(x, doutes = [], malgre = false) {
   const { E } = C, m2 = y => y.m2 ?? E.surface, deja = doublon(x, E.annonces, m2)
-  if (deja && (deja.par === 'lien' || deja.de.prix === x.prix)) return dire(phrase('Cette annonce est déjà dans votre liste.'))
+  if (!malgre && deja && (deja.par === 'lien' || deja.de.prix === x.prix)) return dire(phrase('Cette annonce est déjà dans votre liste.'), deja.par !== 'lien' && bouton('Ajouter quand même', () => ajouter(x, doutes, true)))
   $('texte').value = ''; $('texte').blur(); viser = true
   dire(phrase(h('b', {}, 'Annonce ajoutée.'), doutes.length > 0 && ` ${doutes.join(' ')}`)); C.changer([x, ...E.annonces])
 }

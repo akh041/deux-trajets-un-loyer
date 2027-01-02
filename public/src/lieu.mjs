@@ -144,7 +144,7 @@ export function page({ E, lieu: p, trajets: T, fiche, autour, change, donnees, r
     ],
     retards(J) {
       const L = J && (ensemble || !E.b ? [0] : [0, 1]).map(k => phraseRetards(J[k ? 'b' : 'a'][0], T[k], `Vers ${noms[k]}`)).filter(Boolean)
-      remplir(retards, !L ? 'Les retards n’ont pas pu être chargés.' : !L.length ? 'Tout se fait à pied.' : !['a', 'b'].some(q => J[q][0]?.connu) ? 'Aucune mesure pour ces lignes. Seuls les retards des RER et des trains sont connus.' : [L.join(' '), empruntes([J.a[0], J.b[0]]), ' D’après 60 vrais jours de 2025, à 5\u00a0min près. Seuls les retards des RER et des trains sont connus.'])
+      remplir(retards, !L ? 'Les retards n’ont pas pu être chargés.' : !L.length ? 'Tout se fait à pied.' : !['a', 'b'].some(q => J[q][0]?.connu) ? 'Aucune mesure pour ces lignes. Seuls les retards des RER et des trains sont connus.' : [L.join(' '), empruntes([J.a[0], J.b[0]]), ' D’après 60 vrais jours de 2025, à 5\u00a0min près, sans compter les trains supprimés. Seuls les retards des RER et des trains sont connus.'])
     }
   }
 }

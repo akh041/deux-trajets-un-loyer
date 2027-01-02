@@ -164,7 +164,7 @@ const estAppart = T => /\b(?:appartements?|apparts?|studios?|studette)\b/.test(T
 
 // --- Vide ou meublé
 const MEUBLE = /\b(?:(non|pas|ni|semi|partiellement)[ -]|un(?=furnished))?(?:meublee?s?|furnished)\b(?: ?: ?(oui|non)\b)?|\bbail mobilite\b/g
-const VIDE = /\b(?:locations?|louee?s?|bail|(?<!en )baux|appartements?|apparts?|logements?|studios?|maisons?|t[1-7]|f[1-7]|pieces?) (?:non meublee?s?|vides?|nue?s?)\b(?! (?:sanitaire|ordure))|\bvides? de (?:tout )?meubles?\b|(?:^|, |\n|- |\. )vides?(?=,|\n|\.(?: |$)| - |$)|(?<=\d ?(?:m2|m²),? )vides?\b(?! (?:sanitaire|ordure|ou\b))/g
+const VIDE = /\b(?:locations?|louee?s?|bail|(?<!en )baux|appartements?|apparts?|logements?|studios?|maisons?|t[1-7]|f[1-7]|pieces?) (?:non meublee?s?|vides?|nue?s?)\b(?! (?:sanitaire|ordure))|\bvides? de (?:tout )?meubles?\b|(?:^|, |\n|- |\. )vides?(?=,|\n|\.(?: |$)| - |$)|(?<=\d ?(?:m2|m²),? )vides?\b(?! (?:sanitaire|ordure|ou\b))|(?<=(?:\bcc|€|\bcharges comprises|\bpar mois),? )vides?(?=,|\n|\.(?: |$)| - |$)/g
 /** Location dite par le texte : 'vide' ou 'meuble', et rien si les deux sont dits ou si ce n'est qu'une option. « Loyer nu » veut dire hors charges, pas sans meubles. */
 function lireLocation(T, ou) {
   const vues = new Set()
