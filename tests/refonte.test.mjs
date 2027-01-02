@@ -30,7 +30,7 @@ test('liste : une carte par commune, le meilleur lieu selon le tri', () => {
 })
 test('étiquettes : vraies de tous les lieux, une par carte au plus', () => {
   assert.deepEqual(cartes(P, 'moins').map(p => p.mot), ['Le moins cher', null, 'Le plus près'])
-  assert.deepEqual(cartes(P, 'equilibre').map(p => p.mot), ['Le meilleur compromis', null, 'Le plus près']) // y n'est pas le moins cher : x l'est, à 800 €
+  assert.deepEqual(cartes(P, 'equilibre').map(p => p.mot), ['Loyer et trajets au mieux', null, 'Le plus près']) // y n'est pas le moins cher : x l'est, à 800 €
   assert.deepEqual(cartes([P[0]], 'pres').map(p => p.mot), ['Le plus près'])
 })
 

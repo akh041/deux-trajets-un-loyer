@@ -39,6 +39,10 @@ test('doublons', () => {
   assert.deepEqual(doublon(L[4], L.slice(0, 4), x => x.m2 ?? 45), { de: L[3], par: 'lien' })
 })
 
+test('une zone ne répète pas le nom de sa commune', () => {
+  assert.equal(nommerZone(['Vincennes'], 'Vincennes'), 'Près de Vincennes'); assert.equal(nommerZone(['Robespierre'], 'Montreuil'), 'Près de Robespierre, Montreuil'); assert.equal(nommerZone([], 'Vincennes'), 'Vincennes')
+})
+
 test('une annonce sans adresse revient intacte d’un lien ; un texte abîmé n’en est pas une', () => {
   for (const [gares, commune, ville] of [[['Croix de Chavaux', 'Robespierre'], '93048', 'Montreuil'], [['La Défense (Grande Arche)'], null, null], [[], '94080', 'Vincennes']]) {
     const ici = { zone: { gares, commune }, nom: nommerZone(gares, ville) }, p = new URLSearchParams()

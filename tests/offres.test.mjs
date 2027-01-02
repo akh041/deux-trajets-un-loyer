@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { dire } from '../public/src/villes.mjs'
+import { combien, dire } from '../public/src/villes.mjs'
 import { FAVORIS_MAX } from '../public/src/favoris.mjs'
 import { lieux } from '../outils/publie.mjs'
 import { VILLES_MAX, bienici, leboncoin, ouChercher } from '../public/src/offres.mjs'
@@ -29,8 +29,8 @@ test('chaque commune a un code postal et un nom lisible, donc une adresse de rec
 test('une seule recherche pour plusieurs villes : accents, arrondissement de Paris, loyer et surface', () => {
   const L = [['Meudon', '92190'], ['L’Haÿ-les-Roses', '94240'], ['Paris 11e', '75011'], ['Évry-Courcouronnes', '91000']].map(([commune, postal]) => ({ code: postal, commune, postal }))
   assert.equal(bienici(L, { surface: 45, budget: 1500 }), chez + 'meudon-92190,l-hay-les-roses-94240,paris-75011,evry-courcouronnes-91000?prix-max=1500&surface-min=45')
-  assert.deepEqual(dire(L, { budget: 1500 }), ['Voir les annonces jusqu’à 1\u00a0500\u00a0€', 'dans ces 4 endroits, sur Bien’ici']); assert.deepEqual(dire(L.slice(0, 2)), ['Voir les annonces', 'dans ces 2 villes, sur Bien’ici'])
-  assert.equal(dire(L, { favoris: true })[1], 'dans vos 4 favoris, sur Bien’ici'); assert.equal(dire([{ commune: 'Le Raincy' }], { favoris: true })[1], 'au Raincy, sur Bien’ici')
+  assert.deepEqual(dire(L[0], { budget: 1500 }), ['Voir les annonces jusqu’à 1\u00a0500\u00a0€', 'à Meudon, sur Bien’ici']); assert.deepEqual(dire({ commune: 'Le Raincy' }), ['Voir les annonces', 'au Raincy, sur Bien’ici'])
+  assert.deepEqual([combien(L), combien(L.slice(0, 2)), combien(L, true), combien(L.slice(0, 1)), combien([])], ['4\u00a0endroits', '2\u00a0villes', '4\u00a0favoris', '1\u00a0ville', '0\u00a0ville'])
 })
 test('recherche leboncoin : ville et code postal, loyer et surface, accents compris', () => {
   const lire = (v, f) => { const u = new URL(leboncoin(v, f)); assert.equal(u.origin + u.pathname, 'https://www.leboncoin.fr/recherche'); return Object.fromEntries(u.searchParams) }

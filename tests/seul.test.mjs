@@ -27,7 +27,7 @@ test('passer d’une recherche à l’autre : la surface et le loyer suivent, sa
 })
 test('le compromis d’une personne seule : le loyer et 10 € par minute de trajet, sans le supplément du plus long des deux', () => {
   const P = [{ i: 1, code: 'x', a: 50, b: 0, loyer: 700 }, { i: 2, code: 'y', a: 20, b: 0, loyer: 1050 }, { i: 3, code: 'z', a: 35, b: 0, loyer: 900 }]
-  assert.deepEqual(cartes(P, 'equilibre', true).map(p => [p.i, p.mot]), [[1, 'Le meilleur compromis'], [2, 'Le plus près'], [3, null]]) // 1 200 €, puis 1 250 € deux fois : à égalité, le plus près
+  assert.deepEqual(cartes(P, 'equilibre', true).map(p => [p.i, p.mot]), [[1, 'Loyer et trajet au mieux'], [2, 'Le plus près'], [3, null]]) // 1 200 €, puis 1 250 € deux fois : à égalité, le plus près
 })
 test('annonces gardées : une recherche seule et une recherche à deux se réunissent', () => {
   const r = (b, nom) => ({ a: defense, b, surface: 30, location: 'tous', annonces: [{ ici: { la: 48.8, lo: 2.3, nom }, prix: 800, m2: 30, url: null, location: null, pieces: null, epoque: null, nom: null, etat: null, avisA: null, avisB: null }] })

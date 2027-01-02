@@ -53,7 +53,7 @@ export function lireZone(t) {
   if (mot !== 'zone' || commune && !/^\d{5}$/.test(commune) || !commune && !gares.length || gares.length > 8 || gares.some(g => g.length > 80)) return null
   return { zone: { gares, commune: commune || null, ...Object.keys(pied).length && { pied } }, nom: nom.join(',').slice(0, 120).trim() || nommerZone(gares, null) }
 }
-export const nommerZone = (gares, commune) => gares.length ? `Près de ${gares.join(' et ')}${commune ? `, ${commune}` : ''}` : commune ?? 'Adresse inconnue'
+export const nommerZone = (gares, commune) => gares.length ? `Près de ${gares.join(' et ')}${commune && !gares.some(g => g.includes(commune)) ? `, ${commune}` : ''}` : commune ?? 'Adresse inconnue'
 
 /** Première annonce de `avant` qui est peut-être la même que `x` : { de, par: 'lien' | 'adresse' | 'zone' } ; sans adresse, il faut aussi le même loyer ; `m2(x)` : surface retenue. */
 export function doublon(x, avant, m2) {

@@ -11,9 +11,9 @@ const long = p => Math.max(p.a, p.b)
 export function raison(i, tri, lice, { seul = false, limite = true, temps = true, ecartes = false, budget = Infinity, jours = PLEIN } = {}) {
   const total = p => jours.a * p.a + jours.b * p.b
   const p = lice.find(q => q.i === i); if (!p) return null
-  const rien = `${ecartes ? 'il ne reste ' : ''}rien`, mieux = inegaux(jours) && !seul ? 'avec moins de trajet par semaine' : 'de plus près', aucun = f => !lice.some(f), prix = `pour ${euros(p.loyer)} ou moins` // « à ce prix » se lirait comme le budget
-  if (tri === 'moins') return aucun(q => !q.hors && q.loyer < p.loyer) ? `${rien} sous ${euros(p.loyer)}${temps ? ' avec ces temps de trajet' : ''}.` : null
-  if (tri === 'pres') return aucun(q => q.loyer <= budget && total(q) < total(p)) ? `${rien} ${mieux}${limite ? ' dans votre budget' : ''}.` : null
-  if (aucun(q => q.loyer <= p.loyer && total(q) < total(p))) return `${rien} ${mieux} ${prix}.`
-  return !seul && aucun(q => q.loyer <= p.loyer && long(q) < long(p)) ? `ailleurs ${prix}, l’un de vous aurait au moins ${duree(long(p))} de trajet.` : null
+  const fin = `${ecartes ? ', sans les endroits écartés' : ''}.`, peu = seul ? 'le trajet le plus court' : `le moins de trajet ${inegaux(jours) ? 'par semaine' : 'à deux'}`, aucun = f => !lice.some(f), prix = `jusqu’à ${euros(p.loyer)} de loyer` // « à ce prix » se lirait comme le budget
+  if (tri === 'moins') return aucun(q => !q.hors && q.loyer < p.loyer) ? `le loyer le plus bas${temps ? ' avec ces temps de trajet' : ''}${fin}` : null
+  if (tri === 'pres') return aucun(q => q.loyer <= budget && total(q) < total(p)) ? `${peu}${limite ? ' dans votre budget' : ''}${fin}` : null
+  if (aucun(q => q.loyer <= p.loyer && total(q) < total(p))) return `${peu} ${prix}${fin}`
+  return !seul && aucun(q => q.loyer <= p.loyer && long(q) < long(p)) ? `${duree(long(p))} de trajet au plus pour chacun, le mieux possible ${prix}${fin}` : null
 }

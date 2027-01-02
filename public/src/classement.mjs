@@ -12,8 +12,8 @@ const melange = J => p => cout({ a: J.a * p.a, b: J.b * p.b, l: 5 * p.loyer }, {
 const simple = J => p => 5 * p.loyer + MINUTE * J.a * p.a // une seule personne : personne avec qui être à égalité
 const prix = () => p => p.loyer
 const ORDRES = { moins: [prix, total], equilibre: [melange, total], pres: [total, prix] }
-const MOTS = { moins: 'Le moins cher', equilibre: 'Le meilleur compromis', pres: 'Le plus près' }
-const mot = (t, seul, J) => t === 'pres' && !seul && inegaux(J) ? 'Le moins de trajet' : MOTS[t] // l'un compte plus que l'autre : ce n'est plus une affaire de distance
+const MOTS = { moins: 'Le moins cher', equilibre: 'Loyer et trajets au mieux', pres: 'Le plus près' }
+const mot = (t, seul, J) => seul && t === 'equilibre' ? 'Loyer et trajet au mieux' : t === 'pres' && !seul && inegaux(J) ? 'Le moins de trajet' : MOTS[t] // l'un compte plus que l'autre : ce n'est plus une affaire de distance
 /** `seul` : la recherche d'une seule personne, dont `b` vaut toujours 0. `J` : les jours de bureau de chacun. */
 export const ordre = (tri, seul = false, J = PLEIN) => { const [f, g] = (seul && tri === 'equilibre' ? [simple, total] : ORDRES[tri]).map(x => x(J)); return (p, q) => f(p) - f(q) || g(p) - g(q) }
 
@@ -32,7 +32,7 @@ export function cartes(P, tri, seul, J = PLEIN) {
   const n = p => p.envies?.length ?? 0, avant = ordre(tri, seul, J), envies = P.some(n), L = [...P].sort((p, q) => n(q) - n(p) || avant(p, q)), vues = new Set(), C = L.filter(p => !vues.has(p.code) && vues.add(p.code)).map(p => ({ ...p, mot: null }))
   for (const t of [tri, 'equilibre', 'moins', 'pres']) {
     const o = ordre(t, seul, J), premier = [...P].sort(o)[0], c = C.find(p => p.i === premier.i) ?? (envies ? C.find(p => o(p, premier) === 0) : null)
-    if (envies && t === 'equilibre' && c !== C[0]) continue // « le meilleur compromis » au milieu de la liste contredirait l'ordre
+    if (envies && t === 'equilibre' && c !== C[0]) continue // « au mieux » au milieu de la liste contredirait l'ordre
     if (c && !C.some(p => p.mot === mot(t, seul, J))) c.mot ??= mot(t, seul, J)
   }
   return C

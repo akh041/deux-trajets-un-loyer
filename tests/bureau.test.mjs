@@ -44,7 +44,7 @@ test('à cinq jours chacun, l’ordre d’avant ; sinon, celui d’un calcul na�
         for (let k = 1; k < C.length; k++) assert.ok(mieux(C[k - 1], C[k]) <= 0)
         for (const p of C) { vus++; const q = siens.filter(q => q.code === p.code).reduce((m, q) => mieux(q, m) < 0 ? q : m); assert.equal(mieux(p, q), 0, `${tri} ${J.a}/${J.b} ${p.code}`) }
         // chaque étiquette est vraie de tous les lieux possibles
-        for (const [mot, t2] of [['Le moins cher', 'moins'], ['Le meilleur compromis', 'equilibre'], [!seul && J.a !== J.b ? 'Le moins de trajet' : 'Le plus près', 'pres']]) for (const p of C.filter(p => p.mot === mot)) assert.ok(!tous.some(q => compare(g(t2))(q, p) < 0), mot)
+        for (const [mot, t2] of [['Le moins cher', 'moins'], [seul ? 'Loyer et trajet au mieux' : 'Loyer et trajets au mieux', 'equilibre'], [!seul && J.a !== J.b ? 'Le moins de trajet' : 'Le plus près', 'pres']]) for (const p of C.filter(p => p.mot === mot)) assert.ok(!tous.some(q => compare(g(t2))(q, p) < 0), mot)
         if (C[0].i !== cartes(base, tri, seul)[0].i) changes++
         const phrase = raison(C[0].i, tri, tous, { seul, budget: 1500, limite: true, temps: true, jours: J }); if (/moins de trajet par semaine/.test(phrase)) { assert.ok(!seul && J.a !== J.b); if (tri === 'pres') assert.ok(!tous.some(q => J.a * q.a + J.b * q.b < J.a * C[0].a + J.b * C[0].b)) }
       }

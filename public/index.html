@@ -165,9 +165,10 @@ if (document.documentElement.dataset.ecran === 'accueil') document.head.append(O
 <main id="liste">
   <header class="haut">
     <p class="marque"><a href="#">Deux trajets, un loyer</a></p>
+    <p class="outils"><a class="compte-favoris" data-vers="favoris">Favoris</a><button type="button" class="ouvre-reglages">Réglages</button></p>
     <h1 class="ou" id="resume"></h1>
   </header>
-  <div class="tri" role="group" aria-label="Ce qui compte le plus"><button type="button" data-tri="moins">Payer moins</button><button type="button" data-tri="equilibre">Équilibré</button><button type="button" data-tri="pres">Être plus près</button><a class="compte-favoris" data-vers="favoris">Favoris</a><button type="button" class="ouvre-reglages">Réglages</button></div>
+  <div class="ordre"><div class="tri" role="group" aria-label="Ordre de la liste"><button type="button" data-tri="moins">Moins cher</button><button type="button" data-tri="equilibre"></button><button type="button" data-tri="pres">Plus près</button></div><button type="button" class="ouvre-envies deplie" aria-expanded="false" aria-controls="envies">Vos envies</button></div>
   <div class="envies" id="envies" role="group" aria-label="Ce qui compte pour vous"></div>
   <section id="offres" aria-label="Annonces"></section>
   <p class="sens" id="sens"></p>
