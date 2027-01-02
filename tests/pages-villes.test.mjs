@@ -8,7 +8,7 @@ import { SITE } from '../outils/apercus.mjs'
 import { recherche } from '../outils/publie.mjs'
 import { lire } from '../public/src/lien.mjs'
 import { LOCATAIRES_MIN } from '../public/src/recherche.mjs'
-import { vers } from '../public/src/page-ville.mjs'
+import { REPERES, gagne, vers } from '../public/src/page-ville.mjs'
 
 const R = recherche(false), V = await calculer(R), fichiers = readdirSync(DOSSIER).filter(f => f.endsWith('.html')), PAGES = new Map(fichiers.map(f => [f, readFileSync(new URL(f, DOSSIER), 'utf8')]))
 const minutes = t => { const [, h, m] = t.match(/^(?:(\d+)\s*h)?\s*(\d+)?/); return 60 * (h ?? 0) + +(m ?? 0) }, nombre = t => +t.replace(/\D/g, '')
@@ -22,7 +22,7 @@ test('les pages, l’accueil et le plan du site sont ceux que l’outil écrit a
 
 test('loyers et durées de chaque quartier : ceux du moteur, dans l’ordre', async () => {
   for (const t of PAGES.values()) {
-    const nom = t.match(/<h1[^>]*>([^<]*)/)[1], Q = t.split('<div class="depuis ').slice(1), gares = [...t.matchAll(/name="gare" value="(\d)"( checked)?><i aria-hidden="true">\d<\/i><span><b>([^<]*)</g)], nomme = (lu, nom) => lu === nom || lu === `Gare de ${nom}` && R.lieux.communes.some(c => c.nom === nom); assert.ok(Q.length >= 1 && Q.length <= DEPARTS)
+    const nom = t.match(/<h1[^>]*>([^<]*)/)[1], Q = t.split('<div class="depuis ').slice(1), gares = [...t.matchAll(/name="gare" value="(\d)"( checked)?><i aria-hidden="true">\d<\/i><b>([^<]*)</g)], nomme = (lu, nom) => lu === nom || lu === `Gare de ${nom}` && R.lieux.communes.some(c => c.nom === nom); assert.ok(Q.length >= 1 && Q.length <= DEPARTS)
     assert.deepEqual(gares.map(g => [+g[1], !!g[2]]), Q.length > 1 ? Q.map((_, k) => [k, !k]) : [])
     const L = [...t.matchAll(/<li>[^<]*<br>(\d+)\u00a0m² <b>([^<]*)<\/b> de ([^<]*?) <br>à\u00a0([^<]*)<\/li>/g)]; assert.ok(L.length === 3 || L.length === 3 * Q.length); assert.deepEqual(L.map(l => +l[1]), L.map((_, k) => TAILLES[k % 3][0]))
     for (const [, s, loyer, bas, haut] of L) assert.ok(nombre(bas) < nombre(loyer) && nombre(loyer) < nombre(haut), s)
@@ -33,6 +33,17 @@ test('loyers et durées de chaque quartier : ceux du moteur, dans l’ordre', as
       let avant = 0; for (const [, la, lo, , m, lu] of P) { assert.equal((await R.itineraire({ la: +la, lo: +lo }, HEURE, R.lieu(i))).minutes, +m); assert.equal(minutes(lu), +m); assert.ok(avant <= +m); avant = +m }
     }
   }
+})
+
+test('les quartiers comparés sur trois lieux de travail : les durées de leurs trajets, la plus courte mise en avant', () => {
+  for (const [f, t] of PAGES) {
+    const Q = t.split('<div class="depuis ').slice(1), G = [...t.matchAll(/<span class="temps">(.*?)<\/span><\/label>/g)].map(([, s]) => [...s.matchAll(/<span( class="mieux")?><b>([^<]*)<\/b> ([^<]*)<\/span>/g)]); assert.equal(G.length, Q.length, f)
+    for (const [j, nom] of REPERES.entries()) {
+      const T = Q.map(q => +q.match(new RegExp(`data-nom="${nom}" data-minutes="(\\d+)"`))[1]), m = Math.min(...T)
+      for (const [k, g] of G.entries()) { assert.equal(g.length, 3); assert.equal(g[j][3], nom); assert.equal(minutes(g[j][2]), T[k]); assert.equal(!!g[j][1], T[k] === m && T.some(x => x > m), f) }
+    }
+  }
+  assert.deepEqual([0, 1, 2].map(k => gagne([30, 25, 25], k)), [false, true, true]); assert.ok(!gagne([30, 30], 0) && !gagne([30], 0))
 })
 
 test('un départ par gare autour de laquelle on loue, la mieux reliée d’abord', () => {

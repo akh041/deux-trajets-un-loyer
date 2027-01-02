@@ -58,6 +58,6 @@ test('étapes : une marche entre deux gares différentes est une étape, un traj
 test('le choix de logements se dit en mots, à la bonne cadence', () => {
   const o = { surface: 45, location: 'tous', budget: 1300, commune: 'Pussay' }, dire = (v, c = {}) => choix(v, { ...o, ...c }).map(s => s.replaceAll('\u00a0', ' ').replaceAll('\u202f', ' '))
   assert.deepEqual(dire(.4), ['Très peu de choix', 'Moins d’un logement de 45 m² ou plus se libère chaque mois à votre prix.'])
-  assert.deepEqual(dire(13, { location: 'meuble', commune: 'Paris 12e' }), ['Du choix', 'Environ 3 logements meublés de 45 m² ou plus se libèrent chaque semaine à votre prix dans tout l’arrondissement.'])
-  assert.deepEqual(dire(60, { budget: Infinity }), ['Beaucoup de choix', 'Environ 2 logements de 45 m² ou plus se libèrent chaque jour.'])
+  assert.deepEqual(dire(13, { location: 'meuble', commune: 'Paris 12e' }), ['Du choix', 'Environ 13 logements meublés de 45 m² ou plus se libèrent chaque mois à votre prix dans tout l’arrondissement.'])
+  assert.deepEqual(dire(60, { budget: Infinity }), ['Beaucoup de choix', 'Environ 60 logements de 45 m² ou plus se libèrent chaque mois.'])
 })

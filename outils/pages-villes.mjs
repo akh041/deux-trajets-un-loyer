@@ -15,6 +15,7 @@ import { choix, encadree, encre, mode } from '../public/src/lieu.mjs'
 import { a_, de_, lettres } from '../public/src/mots.mjs'
 import { bienici } from '../public/src/offres.mjs'
 import { lireQuotidien, reperes, titre } from '../public/src/quotidien.mjs'
+import { REPERES, gagne } from '../public/src/page-ville.mjs'
 import { MAISON, couleur, duree, echelle, morceaux } from '../public/src/trace.mjs'
 
 export const PUBLIC = new URL('../public/', import.meta.url), DOSSIER = new URL('habiter/', PUBLIC), PLAN = new URL('sitemap.xml', PUBLIC)
@@ -125,9 +126,10 @@ const ville = v => `<li><a href="habiter/${fichier(v.commune)}"><img src="photos
 
 const gare = (nom, commune) => nom === commune ? `la gare ${sur(de_(nom))}` : sur(nom)
 const station = nom => nom.startsWith('Gare ') ? `de la gare ${sur(nom.slice(5))}` : `de la station ${sur(nom)}`
-/** Les quartiers d'où l'on part : où ils sont, à combien de Saint-Lazare, et deux choses à deux pas. */
+/** Les quartiers d'où l'on part : où ils sont, deux choses à deux pas, et leurs durées vers trois lieux de travail ; la page y met ceux que l'on coche. */
 function quartiers({ commune, departs, dessin: { l, h, carres, points }, code }) {
-  const un = departs.length < 2, loin = A_VENIR[code], ligne = (d, k) => `<label>${un ? '' : `<input type="radio" name="gare" value="${k}"${k ? '' : ' checked'}>`}<i aria-hidden="true">${k + 1}</i><span><b>${sur(d.repere.nom)}</b> <small>${[`Saint-Lazare à ${duree(d.poles.find(p => p.nom === 'Opéra Saint-Lazare').minutes)}`, ...atouts(d.autour, d.voisins, 0, Infinity, 2).map(a => a[1])].map(x => `<span>${sur(x)}</span>`).join(' ')}</small></span></label>`
+  const un = departs.length < 2, loin = A_VENIR[code], temps = departs.map(d => REPERES.map(nom => d.poles.find(p => p.nom === nom).minutes))
+  const ligne = (d, k) => `<div class="gare"><label>${un ? '' : `<input type="radio" name="gare" value="${k}"${k ? '' : ' checked'}>`}<i aria-hidden="true">${k + 1}</i><b>${sur(d.repere.nom)}</b> <small>${atouts(d.autour, d.voisins, 0, Infinity, 2).map(a => `<span>${sur(a[1])}</span>`).join(' ')}</small> <span class="temps">${REPERES.map((nom, j) => `<span${gagne(temps.map(t => t[j]), k) ? ' class="mieux"' : ''}><b>${duree(temps[k][j])}</b> ${sur(nom)}</span>`).join(' ')}</span></label>${un ? '' : ` <a href="habiter/${fichier(commune)}#travail">Ses dix trajets</a>`}</div>`
   return `<section class="quartiers"><h2>Où habiter ${sur(a_(commune))}</h2>
       <svg viewBox="0 0 ${l} ${h}" preserveAspectRatio="xMinYMid" aria-hidden="true">${carres.map((d, k) => d && `<path class="t${k}" d="${d}"/>`).join('')}${points.map(([x, y], k) => `<g class="p${k}" data-gare="${k}"><circle cx="${x}" cy="${y}" r="19"/><text x="${x}" y="${y + 8}">${k + 1}</text></g>`).reverse().join('')}</svg>
       <p class="depart">Plus le vert est foncé, plus on y loue.</p>
@@ -195,10 +197,11 @@ export function page(v, V) {
     </section>
     ${quartiers(v)}
     <form class="poles" data-nom="${sur(nom)}" data-loyers="${loyers.map((_, k) => Math.max(...departs.map(d => d.loyers[k].loyer))).join()}">
-      <fieldset><legend>${sur(de_(nom).replace(/^d/, 'D'))} à votre travail</legend>
+      <fieldset><legend id="travail" tabindex="-1">${sur(de_(nom).replace(/^d/, 'D'))} à votre travail</legend>
+      <p class="combien">Un lieu de travail, ou deux au plus</p>
       ${departs.map((d, k) => depart(d, k, nom, max)).join('\n      ')}
       </fieldset>
-      <a class="bouton" href="./"><span>Chercher avec vos adresses</span></a>
+      <div class="pied"><p class="limite">Deux lieux au plus\u00a0: décochez-en un pour en changer.</p><a class="bouton" href="./"><span>Chercher avec vos adresses</span></a></div>
     </form>
     ${departs.map(environs).join('\n    ')}
     <section class="choix"><h2>${v.choix[1].replace(/\.$/, '')}</h2>${encadree(code) ? '<p>La loi limite le loyer ici. <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F1314">Vérifiez avant de signer</a>.</p>' : ''}</section>

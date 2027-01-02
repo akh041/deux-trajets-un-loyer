@@ -48,9 +48,9 @@ function parSemaine(E, p, qui, regler) {
 
 /** Le choix de logements en mots de tous les jours : [titre, phrase]. `v` : appartements reloués par mois, assez grands et dans le budget. */
 export function choix(v, { surface, location, budget, commune }) {
-  const cadence = v < 1 ? null : v < 4 ? [Math.round(v), 'mois'] : v < 28 ? [Math.round(v / 4.35), 'semaine'] : [Math.max(1, Math.round(v / 30.4)), 'jour'], [n, quand] = cadence ?? [1, 'mois'], s = n > 1 ? 's' : ''
+  const n = v < 1 ? 1 : v < 20 ? Math.round(v) : Math.round(v / 10) * 10, s = n > 1 ? 's' : ''
   const quoi = `logement${s}${location === 'meuble' ? ` meublé${s}` : location === 'vide' ? ` vide${s}` : ''} de ${surface}\u00a0m² ou plus`, ou = `${budget < Infinity ? ' à votre prix' : ''}${commune.startsWith('Paris ') ? ' dans tout l’arrondissement' : ''}`
-  return [v >= BEAUCOUP ? 'Beaucoup de choix' : v >= 10 ? 'Du choix' : v >= 3 ? 'Peu de choix' : 'Très peu de choix', `${cadence ? `Environ ${milliers(n)}` : 'Moins d’un'} ${quoi} ${n > 1 ? 'se libèrent' : 'se libère'} chaque ${quand}${ou}.`]
+  return [v >= BEAUCOUP ? 'Beaucoup de choix' : v >= 10 ? 'Du choix' : v >= 3 ? 'Peu de choix' : 'Très peu de choix', `${v < 1 ? 'Moins d’un' : `Environ ${milliers(n)}`} ${quoi} ${n > 1 ? 'se libèrent' : 'se libère'} chaque mois${ou}.`]
 }
 
 /** Ce qu'une gare sans horaires observés oblige à dire ; `B` : bilans des trajets, qui nomment les lignes prises ou quittées là ; vide s'il n'y en a pas. */
