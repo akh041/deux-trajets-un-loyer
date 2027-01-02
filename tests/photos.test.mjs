@@ -13,6 +13,7 @@ test('chaque photo servie a son crédit complet, et chaque crédit ses deux imag
     assert.ok(c.titre && c.auteur && c.page.startsWith('https://commons.wikimedia.org/wiki/File:'), k)
     assert.ok(c.licence === 'Public domain' || /^CC(0| BY(-SA)? \d\.\d( fr)?)$/.test(c.licence) && c.lien.startsWith('https://creativecommons.org/'), `${k} ${c.licence}`)
   }
+  assert.deepEqual(Object.keys(C).filter(k => C[k].grand > 1200 !== F.includes(`${k}-g.webp`)), [], 'grand fichier sans largeur, ou l’inverse')
   assert.equal(new Set(TOUTES.map(([, c]) => c.page)).size, TOUTES.length, 'deux fois la même photo')
   assert.ok(Object.values(C).every(c => (c.autres ?? []).length <= 3))
 })

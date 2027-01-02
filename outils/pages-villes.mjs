@@ -17,6 +17,7 @@ import { bienici } from '../public/src/offres.mjs'
 import { lireQuotidien, reperes, titre } from '../public/src/quotidien.mjs'
 import { REPERES, gagne } from '../public/src/page-ville.mjs'
 import { MAISON, couleur, duree, echelle, morceaux } from '../public/src/trace.mjs'
+import { PLEINE } from '../public/src/photos.mjs'
 
 export const PUBLIC = new URL('../public/', import.meta.url), DOSSIER = new URL('habiter/', PUBLIC), PLAN = new URL('sitemap.xml', PUBLIC)
 /** Les villes, dans l'ordre de l'accueil, et leurs photos à montrer, la plus belle d'abord : rang (1 : celle de la liste) et ce qu'on y voit, d'après sa page sur Commons ; rien si elle ne le dit pas. */
@@ -36,11 +37,11 @@ export const PAGES = new Map(Object.entries({
   '78172 Conflans-Sainte-Honorine': ['1 La Seine vers la passerelle Saint-Nicolas', '3 Serre du parc du Prieuré', '2'],
   '78640 Vélizy-Villacoublay': ['1 Église Saint-Denis', '2 Forêt de Meudon', '3 Avenue du Général-de-Gaulle'],
   '78686 Viroflay': ['3 Impasse de la Marquette', '2 Place du Général-de-Gaulle', '1 Place de la Bataille-de-Stalingrad'],
-  '91027 Athis-Mons': ['3 Hôtel de ville', '1 Château d’Athis', '2 Place du Roussillon'],
-  '91286 Grigny': ['2 Étang de la Place Verte', '1 La Grande Borne, rue du Labyrinthe', '3 Gare de Grigny-Centre'],
+  '91027 Athis-Mons': ['1 Hôtel de ville', '2 Devant la gare', '3 L’Orge'],
+  '91286 Grigny': ['1 Gare de Grigny-Centre', '2 Étang de la Place Verte', '3 La Grande Borne'],
   '91471 Orsay': ['1 Lac du Mail', '2 Carrières de la Troche', '3 L’Yvette'],
-  '91687 Viry-Châtillon': ['3 La Seine', '2 Avenue des Érables', '1 Lac de Viry-Châtillon'],
-  '92007 Bagneux': ['1 Vignes du clos des Brugnauts', '3 Avenue Louis-Pasteur', '2 Coulée verte'],
+  '91687 Viry-Châtillon': ['1 Hôtel de ville', '2 Avenue des Érables', '3 Lac de Viry-Châtillon'],
+  '92007 Bagneux': ['1 Maison de Richelieu', '2 Avenue Albert-Petit', '3 Avenue Louis-Pasteur'],
   '92072 Sèvres': ['2 Parc de Brimborion', '1 Passerelle des Soupirais', '3 Halles de l’Espace Loisirs', '4 Grande Rue'],
   '92073 Suresnes': ['2 Village anglais', '1 Square des Bels-Ébats', '3 Quais de Suresnes', '4 Parc des Landes'],
   '93001 Aubervilliers': ['1 Centre commercial Le Millénaire', '3 Avenue des Ponceaux', '2 Boulevard Anatole-France'],
@@ -139,7 +140,7 @@ function desservie(L) {
   return G.size ? `<p class="desserte">${[...G].map(([m, l]) => `<span class="bloc">${m} ${l.map(pastille).join('')}</span>`).join(' ')}</p>` : ''
 }
 const credit = (f, quoi = '') => `<p class="credit">${quoi && `<b>${sur(quoi)}</b> `}<a href="${sur(f.page)}" title="${sur(f.licence === 'Public domain' ? 'domaine public' : f.licence)}">Photo ${sur(f.auteur)}</a></p>`
-const figure = (f, nom, k) => `<figure><img src="photos/${f.fichier}-m.webp" srcset="photos/${f.fichier}-m.webp 600w, photos/${f.fichier}.webp 1200w" sizes="100vw" width="600" height="400" alt="${sur(f.quoi ? `${f.quoi}, ${nom}` : nom)}" ${k ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">${credit(f, f.quoi)}</figure>`
+const figure = (f, nom, k) => `<figure><img src="photos/${f.fichier}-m.webp" srcset="photos/${f.fichier}-m.webp 600w, photos/${f.fichier}.webp 1200w${f.grand ? `, photos/${f.fichier}-g.webp ${f.grand}w` : ''}" sizes="${PLEINE}" width="600" height="400" alt="${sur(f.quoi ? `${f.quoi}, ${nom}` : nom)}" ${k ? 'loading="lazy"' : 'fetchpriority="high"'} decoding="async">${credit(f, f.quoi)}</figure>`
 const bras = (t, max) => `<span class="bras" aria-hidden="true"><span style="width:${(100 * t.minutes / max).toFixed(1)}%">${morceaux(t).map(x => `<i${x.ligne ? '' : ' class="w"'} style="flex-grow:${x.m.toFixed(1)}${x.ligne ? `;background:${couleur(x)}` : ''}"></i>`).join('')}</span></span>`
 const ville = v => `<li><a href="habiter/${fichier(v.commune)}"><img src="photos/${v.photos[0].fichier}-m.webp" width="600" height="400" alt="" loading="lazy" decoding="async"><b class="nom">${sur(v.commune)}</b> ${euros(v.loyers[1].loyer)} les 45\u00a0m²</a>${credit(v.photos[0])}</li>`
 

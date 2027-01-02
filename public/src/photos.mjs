@@ -4,8 +4,11 @@ import { h } from './dom.mjs'
 /** Code de commune -> { titre, auteur, licence, lien, page, autres } ; `autres` : ses photos suivantes, dans les fichiers <code>-2, <code>-3… ; vide si la liste ne se charge pas : tous les lieux ont alors leur dessin. */
 export const credits = fetch(new URL('../photos/credits.json', import.meta.url)).then(r => r.ok ? r.json() : {}).catch(() => ({}))
 
-/** `code` : celui de la commune, suivi de « -2 » pour sa deuxième photo. `sizes` : largeur affichée ; annoncée plus petite sur téléphone, pour y rester à la version de 40 Ko. */
-export const photo = (code, sizes, tot = false) => h('img', { src: `photos/${code}-m.webp`, srcset: `photos/${code}-m.webp 600w, photos/${code}.webp 1200w`, sizes, width: 600, height: 400, alt: '', loading: tot ? 'eager' : 'lazy', decoding: 'async', fetchpriority: tot && 'high' })
+/** `code` : celui de la commune, suivi de « -2 » pour sa deuxième photo. `sizes` : largeur affichée ; annoncée plus petite sur téléphone, pour y rester à la version de 40 Ko. `grand` : largeur du fichier des grands écrans, s'il existe. */
+export const photo = (code, sizes, tot = false, grand = 0) => h('img', { src: `photos/${code}-m.webp`, srcset: `photos/${code}-m.webp 600w, photos/${code}.webp 1200w${grand ? `, photos/${code}-g.webp ${grand}w` : ''}`, sizes, width: 600, height: 400, alt: '', loading: tot ? 'eager' : 'lazy', decoding: 'async', fetchpriority: tot && 'high' })
+
+/** Une photo sur toute la largeur ; un téléphone, même à trois points par pixel, en reste à 1 200 px. */
+export const PLEINE = '(max-width:599px) 390px, 100vw'
 
 /** Le crédit d'une photo : son auteur mène à la page d'origine ; la licence est au survol, et liée dans credits.html. */
 export const credit = ({ auteur, licence, page }) => h('p', { class: 'credit' }, h('a', { href: page, title: licence === 'Public domain' ? 'domaine public' : licence }, `Photo ${auteur}`))
@@ -20,7 +23,7 @@ export function boutons(e, commune) {
 }
 /** Les photos d'une commune, à faire glisser ou à passer avec les deux boutons, chacune avec son crédit. */
 export function bande(code, fiche, commune) {
-  const L = [fiche, ...fiche.autres ?? []], e = h('div', { class: 'bande' }, L.map((f, k) => h('figure', {}, photo(k ? `${code}-${k + 1}` : code, '100vw', !k), credit(f))))
+  const L = [fiche, ...fiche.autres ?? []], e = h('div', { class: 'bande' }, L.map((f, k) => h('figure', {}, photo(k ? `${code}-${k + 1}` : code, PLEINE, !k, f.grand), credit(f))))
   return L.length < 2 ? [e] : [e, boutons(e, commune)]
 }
 

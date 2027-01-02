@@ -40,7 +40,7 @@ ${L.map(fiche).join('\n')}
 </html>
 `
 }
-const net5 = ({ titre, auteur, licence, lien, page }) => ({ titre, auteur, licence, lien, page })
+const net5 = ({ titre, auteur, licence, lien, page, grand }) => ({ titre, auteur, licence, lien, page, grand }) // `grand` : largeur du fichier <code>-g.webp des grands écrans, s'il existe
 export const liste = () => JSON.parse(readFileSync(LISTE, 'utf8'))
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv[2]) writeFileSync(LISTE, JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(readFileSync(process.argv[2], 'utf8'))).map(([k, c]) => [k, { ...net5(c), autres: c.autres?.map(net5) }])), null, 0).replace(/("\d{5}":\{)/g, '\n$1') + '\n')
