@@ -29,5 +29,6 @@ Le code du site est sous licence MIT. Les données de ce dossier gardent les con
 - Source : [API Découpage administratif](https://geo.api.gouv.fr/decoupage-administratif), contours des communes et des arrondissements, interrogée en décembre 2026. Les codes postaux en viennent aussi.
 - Source : Insee, Filosofi 2021, données carroyées à 200 m.
 - Source : Insee, recensement de la population 2023, [fichier détail Logements ordinaires](https://www.insee.fr/fr/statistiques/9070285), zone A : locations par an, par commune et par classe de surface (`outils/locations.py`, `mesures/locations.csv`).
+- Source : IGN, [Plan IGN](https://cartes.gouv.fr/rechercher-une-donnee/dataset/IGNF_PLAN-IGN), Licence Ouverte, tuiles lues le 2 janvier 2027 : images de `public/fonds/`, recolorées par `outils/fonds.mjs`.
 
 Les transformations appliquées à chaque source sont dans `outils/`, dans le dépôt du projet.

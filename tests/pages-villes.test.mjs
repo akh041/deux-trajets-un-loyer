@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { ACCUEIL } from '../outils/exemple.mjs'
 import { A_PIED, DEPARTS, DOSSIER, HEURE, PART, PLAN, POLES, PUBLIC, TAILLES, VILLES, calculer, page, plan, poser, situer } from '../outils/pages-villes.mjs'
 import { SITE } from '../outils/apercus.mjs'
+import { CADRES, FONDS } from '../outils/fonds.mjs'
 import { recherche } from '../outils/publie.mjs'
 import { lire } from '../public/src/lien.mjs'
 import { LOCATAIRES_MIN } from '../public/src/recherche.mjs'
@@ -71,7 +72,7 @@ test('chaque page a son titre, son aperçu, ses photos et leurs auteurs', () => 
   for (const t of PAGES.values()) {
     for (const [, u] of t.matchAll(/(?:src|content)="(?:https:\/\/akh041\.github\.io\/deux-trajets-un-loyer\/)?((?:photos|apercus|src)\/[^"]*)"/g)) assert.ok(existsSync(new URL(u, PUBLIC)), u)
     for (const [, u] of t.matchAll(/href="((?!https?:|\.\/)[^"#]+)/g)) assert.ok(existsSync(new URL(u, PUBLIC)), u)
-    assert.equal(t.match(/<img /g).length, t.match(/class="credit"/g).length); assert.ok(!/undefined|NaN|null/.test(t))
+    assert.equal(t.match(/<img (?!src="fonds)/g).length, t.match(/class="credit"/g).length); assert.ok(t.includes("Fond de carte\u00a0: IGN")); assert.ok(!/undefined|NaN|null/.test(t))
   }
 })
 
@@ -93,6 +94,21 @@ test('la petite carte : un carré par endroit où l’on loue, chaque gare à sa
     for (const [a, p] of points.entries()) for (const [b, q] of points.entries()) if (a < b) { // mêmes écarts entre gares que sur le terrain, à 60 m près, sauf deux repères qui se cacheraient : écartés, d'un repère au plus
       const [g, k] = [v.departs[a].point, v.departs[b].point], vrai = loin(g, k), vu = Math.hypot(p[0] - q[0], p[1] - q[1]) / px; assert.ok(Math.abs(vrai - vu) < (serree(v.departs[a]) || serree(v.departs[b]) ? 44 / px : 60), `${v.commune} ${vrai} ${vu}`); assert.ok(vu * px > 42, v.commune); if (Math.abs(g.la - k.la) > .01) assert.equal(g.la > k.la, p[1] < q[1])
     }
+  }
+})
+
+test('le fond de chaque carte est dessiné pour son cadre, et reste léger', () => {
+  const C = JSON.parse(readFileSync(CADRES, 'utf8')), images = readdirSync(FONDS); assert.deepEqual(images.sort(), V.map(v => `${v.code}.webp`).sort())
+  for (const v of V) { const { x, y, z } = v.dessin.cadre; assert.deepEqual(C[v.code], [x, y, z], `${v.commune} : relancer outils/fonds.mjs`); const b = readFileSync(new URL(`${v.code}.webp`, FONDS)); assert.ok(b.length > 15000 && b.length < 110000, `${v.commune} ${b.length}`) }
+})
+
+test('à Paris, chaque loyer de l’arrondissement, avec une station où il est bien celui de la plupart des locataires', () => {
+  const mois = R.loyers(45).mois, { lieux } = R
+  for (const v of V) {
+    const I = [...lieux.commune.keys()].filter(i => lieux.communes[lieux.commune[i]].code === v.code && lieux.locataires[i] >= LOCATAIRES_MIN), vrais = [...new Set(I.map(i => mois[i]))].sort((a, b) => b - a); if (!v.code.startsWith('75')) { assert.equal(vrais.length, 1, v.commune); continue }
+    assert.ok(vrais.length > 1); assert.deepEqual(v.zones.map(z => z.loyer), vrais)
+    for (const { loyer, gare } of v.zones) { const n = new Map(); for (const i of I) { const g = R.repere(R.lieu(i)); if (g?.nom === gare && g.minutes <= A_PIED) n.set(mois[i], (n.get(mois[i]) ?? 0) + lieux.locataires[i]) } assert.equal(Math.max(...n.values()), n.get(loyer), gare) }
+    const t = PAGES.get(`${v.commune.toLowerCase().replace(' ', '-')}.html`).match(/<p class="zones">.*/)[0]; for (const { loyer, gare } of v.zones) assert.ok(t.replace(/\D/g, '').includes(String(loyer)) && t.includes(gare))
   }
 })
 

@@ -61,7 +61,7 @@ export const PAGES = new Map(Object.entries({
 export const POLES = [['La Défense', 48.8922, 2.23704], ['Opéra Saint-Lazare', 48.875, 2.32865], ['Gare de Lyon', 48.84589, 2.37366], ['Montparnasse', 48.84392, 2.32439], ['Issy, Val de Seine', 48.82968, 2.2631], ['La Plaine Saint-Denis', 48.91808, 2.36246],
   ['Plateau de Saclay', 48.71279, 2.21075], ['Vélizy', 48.78491, 2.21999], ['Pont de Rungis, Orly', 48.74835, 2.37321], ['Aéroport de Roissy', 49.00979, 2.56141]].map(([nom, la, lo]) => ({ nom, la, lo }))
 /** Les lignes annoncées qui changeront les durées d'une ville, et qui l'a dit : à relire quand elles ouvrent. */
-const METRO18 = { ligne: '18', teinte: '#00a88f', quand: 'au premier trimestre 2027', dit: 'décembre 2026', source: 'https://www.economiematin.fr/ligne-18-grand-paris-express-massy-saclay-report-premier-trimestre-2027' }
+const METRO18 = { ligne: '18', teinte: '#00a88f', quand: 'd’ici fin mars 2027', dit: 'décembre 2026', source: 'https://www.economiematin.fr/ligne-18-grand-paris-express-massy-saclay-report-premier-trimestre-2027' }
 const METRO15 = { ligne: '15', teinte: '#b90845', vers: 'Issy et Noisy-Champs', quand: 'à l’automne 2027', dit: 'juin 2026', source: 'https://www.batiweb.com/actualites/urbanisme/grand-paris-express-un-retard-annonce-sur-l-ouverture-de-la-ligne-15-sud-48997' }
 export const A_VENIR = { 91377: { ...METRO18, vers: 'le plateau de Saclay' }, 91471: { ...METRO18, vers: 'Massy' }, 92007: METRO15, 93051: { ...METRO15, vers: 'Créteil et Issy' }, 94003: METRO15, 94046: METRO15, 94076: METRO15, 94081: METRO15 }
 export const TAILLES = [[30, '1 pièce'], [45, '2 pièces'], [65, '3 pièces']], HEURE = 32400, ECART = 10, PRES = 5 // minutes gagnées depuis un autre quartier de la ville, ou plus près de la même station, pour qu'on le dise
@@ -81,15 +81,29 @@ function ecarter(P) {
   for (let n = 0; n < 50; n++) for (const [k, p] of P.entries()) for (const q of P.slice(0, k)) { const x = p[0] - q[0], y = p[1] - q[1], d = Math.hypot(x, y) || 1, e = (44 - d) / 2; if (e > 0) { p[0] += x / d * e; p[1] += y / d * e; q[0] -= x / d * e; q[1] -= y / d * e } }
   return P.map(p => p.map(Math.round))
 }
-/** La ville vue de haut : ses carrés de 200 m où l'on loue (`I`), plus foncés là où l'on loue le plus, et les points `P` ({ la, lo }), dans un dessin de 520 sur 380 au plus. */
+/** Le dessin de la petite carte : 520 sur 380. */
+export const L_CARTE = 520, H_CARTE = 380
+const BORD = 300, DEMI = 22 // mètres laissés autour des carrés, et la moitié d'un repère
+/** Ce que montre la carte d'une ville, d'après ses seuls carrés `I` : le fond (outils/fonds.mjs) est dessiné d'avance, un nouvel horaire ne doit pas la déplacer. Le milieu en mètres de la grille, et `z`, unités du dessin par mètre. */
+export function cadrer({ est, nord }, I) {
+  const bouts = T => { const V = I.map(i => T[i]); return [Math.min(...V) - BORD, Math.max(...V) + BORD] }, [x0, x1] = bouts(est), [y0, y1] = bouts(nord)
+  return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: Math.min(L_CARTE / (x1 - x0), H_CARTE / (y1 - y0)) }
+}
+/** La ville vue de haut : ses carrés de 200 m où l'on loue (`I`), plus foncés là où l'on loue le plus, et les points `P` ({ la, lo }). */
 function dessiner(lieux, I, P) {
   const { est, nord, la, lo, locataires } = lieux, metres = p => { // des degrés aux mètres de la grille, depuis le carré le plus proche
     const j = I.reduce((m, i) => Math.hypot(la[i] - p.la, (lo[i] - p.lo) * .66) < Math.hypot(la[m] - p.la, (lo[m] - p.lo) * .66) ? i : m), [y, x] = versDegres(est[j], nord[j]), [ye, xe] = versDegres(est[j] + 100, nord[j]), [yn, xn] = versDegres(est[j], nord[j] + 100)
     const a = xe - x, b = xn - x, c = ye - y, d = yn - y, D = a * d - b * c, u = p.lo - x, v = p.la - y; return [est[j] + 100 * (d * u - b * v) / D, nord[j] + 100 * (a * v - c * u) / D]
   }
-  const G = P.map(metres), X = [...I.map(i => est[i]), ...G.map(g => g[0])], Y = [...I.map(i => nord[i]), ...G.map(g => g[1])], x0 = Math.min(...X) - 150, y1 = Math.max(...Y) + 150, l = Math.max(...X) + 150 - x0, h = y1 - Math.min(...Y) + 150, z = Math.min(520 / l, 380 / h), cote = (200 * z - 1).toFixed(1)
+  const cadre = cadrer(lieux, I), { x, y, z } = cadre, poser = (e, n) => [(e - x) * z + L_CARTE / 2, (y - n) * z + H_CARTE / 2], cote = (200 * z - 1).toFixed(1), dedans = (v, max) => Math.min(max - DEMI, Math.max(DEMI, v))
   const seuils = [...I].map(i => locataires[i]).sort((a, b) => a - b), ton = n => n >= seuils[Math.floor(seuils.length * .8)] ? 2 : n >= seuils[Math.floor(seuils.length * .45)] ? 1 : 0
-  return { l: Math.round(l * z), h: Math.round(h * z), cote, carres: [0, 1, 2].map(k => I.filter(i => ton(locataires[i]) === k).map(i => `M${((est[i] - 100 - x0) * z).toFixed(1)} ${((y1 - nord[i] - 100) * z).toFixed(1)}h${cote}v${cote}h-${cote}z`).join('')), points: ecarter(G.map(([x, y]) => [(x - x0) * z, (y1 - y) * z])) }
+  return { cadre, l: L_CARTE, h: H_CARTE, cote, carres: [0, 1, 2].map(k => I.filter(i => ton(locataires[i]) === k).map(i => `M${poser(est[i] - 100, nord[i] + 100).map(v => v.toFixed(1)).join(' ')}h${cote}v${cote}h-${cote}z`).join('')), points: ecarter(P.map(p => poser(...metres(p)))).map(([a, b]) => [dedans(a, L_CARTE), dedans(b, H_CARTE)]) }
+}
+
+/** À Paris, les loyers d'une même ville changent d'une zone à l'autre : chacun, du plus haut au plus bas, avec la station autour de laquelle il compte le plus de locataires, parmi celles où il est le plus courant. `mois` : le loyer de chaque lieu. */
+function zones(R, I, mois) {
+  const G = new Map(); for (const i of I) { const g = R.repere(R.lieu(i)); if (!g || g.minutes > A_PIED) continue; const Z = G.get(g.nom) ?? new Map(); Z.set(mois[i], (Z.get(mois[i]) ?? 0) + R.lieux.locataires[i]); G.set(g.nom, Z) }
+  return [...new Set(I.map(i => mois[i]))].sort((a, b) => b - a).flatMap(loyer => { const [m] = [...G].filter(([, Z]) => Math.max(...Z.values()) === Z.get(loyer)).sort((a, b) => b[1].get(loyer) - a[1].get(loyer)); return m ? [{ loyer, gare: m[0] }] : [] })
 }
 
 /** Ce que disent les pages des communes `codes`. Un départ par gare de la ville autour de laquelle on loue, celle d'où les dix trajets sont les plus courts d'abord ; on y part du carré de 200 m qui loge le plus de locataires. */
@@ -109,7 +123,8 @@ export async function calculer(R, codes = VILLES) {
       const r = R.repere(R.lieu(j)), v = I.reduce((m, n) => { const q = R.repere(R.lieu(n)); return q?.nom === r.nom && q.minutes < m.pied ? { i: n, pied: q.minutes } : m }, { i: j, pied: r.minutes }), pres = REPERES.map(nom => { const d = D[POLES.findIndex(q => q.nom === nom)]; return { ...v, nom, minutes: d[v.i], gain: d[j] - d[v.i] } }).reduce((m, x) => x.gain > m.gain ? x : m)
       const k = lieux.commune[j]; departs.push({ i: j, pres: pres.gain >= PRES ? pres : null, loyers: TAILLES.map(([surface, pieces], t) => ({ surface, pieces, loyer: loyers[t].mois[j], ...fourchette(loyers[t].detail[k].loi) })), repere: { ...R.repere(R.lieu(j)), nom: appeler(R.repere(R.lieu(j)).nom) }, point: gares.get(code).find(g => g.nom === R.repere(R.lieu(j)).nom), poles: poles.sort((p, q) => p.minutes - q.minutes), voisins: voisins(j) ?? { tables: 0, proches: {} }, autour: autour(j) })
     }
-    return { code, commune, postal, photos: PAGES.get(code).map(({ rang: n, quoi }) => ({ fichier: n > 1 ? `${code}-${n}` : code, quoi, ...n > 1 ? PHOTOS[code].autres[n - 2] : PHOTOS[code] })), ou: situer(code, la, lo), departs, dessin: dessiner(lieux, I, departs.map(d => d.point)), lignes: [...lignes.values()].sort((a, b) => b.type - a.type || a.ligne.localeCompare(b.ligne, 'fr', { numeric: true })),
+    return { code, commune, postal, photos: PAGES.get(code).map(({ rang: n, quoi }) => ({ fichier: n > 1 ? `${code}-${n}` : code, quoi, ...n > 1 ? PHOTOS[code].autres[n - 2] : PHOTOS[code] })), ou: situer(code, la, lo), departs, carres: I.map(i => [lieux.la[i], lieux.lo[i]]), dessin: dessiner(lieux, I, departs.map(d => d.point)), lignes: [...lignes.values()].sort((a, b) => b.type - a.type || a.ligne.localeCompare(b.ligne, 'fr', { numeric: true })),
+      zones: code.startsWith('75') ? zones(R, I, loyers[1].mois) : [],
       loyers: departs[0].loyers, // à Paris, ils changent d'un quartier à l'autre
       choix: choix(loyers[1].detail[c].reloues(Infinity), { surface: 45, location: 'tous', budget: Infinity, commune }), la, lo }
   }))
@@ -133,10 +148,10 @@ function quartiers({ commune, departs, dessin: { l, h, carres, points }, code })
   const un = departs.length < 2, loin = A_VENIR[code], temps = departs.map(d => REPERES.map(nom => d.poles.find(p => p.nom === nom).minutes))
   const ligne = (d, k) => `<div class="gare"><label>${un ? '' : `<input type="radio" name="gare" value="${k}"${k ? '' : ' checked'}>`}<i aria-hidden="true">${k + 1}</i><b>${sur(d.repere.nom)}</b> <small><span>À ${duree(Math.max(1, d.repere.minutes))} de la station</span> ${atouts(d.autour, d.voisins, 0, Infinity, 2).map(a => `<span>${sur(a[1])}</span>`).join(' ')}</small> <span class="temps">${REPERES.map((nom, j) => `<span${gagne(temps.map(t => t[j]), k) ? ' class="mieux"' : ''}><b>${duree(temps[k][j])}</b> ${sur(nom)}</span>`).join(' ')}</span></label>${un ? '' : ` <a href="habiter/${fichier(commune)}#travail">Ses dix trajets</a>`}</div>`
   return `<section class="quartiers"><h2>Où habiter ${sur(a_(commune))}</h2>
-      <svg viewBox="0 0 ${l} ${h}" preserveAspectRatio="xMinYMid" aria-hidden="true">${carres.map((d, k) => d && `<path class="t${k}" d="${d}"/>`).join('')}${points.map(([x, y], k) => `<g class="p${k}" data-gare="${k}"><circle cx="${x}" cy="${y}" r="19"/><text x="${x}" y="${y + 8}">${k + 1}</text></g>`).reverse().join('')}</svg>
-      <p class="depart">Plus le vert est foncé, plus on y loue.</p>
+      <div class="plan"><img src="fonds/${code}.webp" width="${2 * l}" height="${2 * h}" alt="" loading="lazy" decoding="async"><svg viewBox="0 0 ${l} ${h}" aria-hidden="true">${carres.map((d, k) => d && `<path class="t${k}" d="${d}"/>`).join('')}${points.map(([x, y], k) => `<g class="p${k}" data-gare="${k}"><circle cx="${x}" cy="${y}" r="19"/><text x="${x}" y="${y + 8}">${k + 1}</text></g>`).reverse().join('')}</svg></div>
+      <p class="tonalite"><span class="tons" aria-hidden="true"><i></i><i></i><i></i></span>Plus c’est foncé, plus on y loue. <span class="source">Fond de carte\u00a0: IGN</span></p>
       <div class="gares"${un ? '' : ` role="radiogroup" aria-label="Quartier de départ"`}>${departs.map(ligne).join('')}</div>${loin ? `
-      <p class="venir">Métro <span class="ligne rond" style="background:${loin.teinte};color:${encre(loin.teinte)}">${loin.ligne}</span> vers ${loin.vers}\u00a0: ouverture <a href="${loin.source}">annoncée ${loin.quand}</a> (${loin.dit}). Ces durées ne le comptent pas.</p>` : ''}
+      <p class="venir">Le métro <span class="ligne rond" style="background:${loin.teinte};color:${encre(loin.teinte)}">${loin.ligne}</span> vers ${loin.vers} doit ouvrir <a href="${loin.source}">${loin.quand}</a>, selon une annonce de ${loin.dit}. Ces durées ne le comptent pas.</p>` : ''}
     </section>`
 }
 /** L'autre quartier d'où la plupart des trajets sont plus courts : dit une fois, au lieu d'être répété sous chaque durée. */
@@ -194,7 +209,7 @@ export function page(v, V) {
       <p class="situation">${v.ou}</p>
       ${desservie(v.lignes)}
       <h2>Loyers estimés, charges comprises</h2>
-      ${new Set(departs.map(d => tarifs(d.loyers))).size > 1 ? departs.map((d, k) => `<div class="tarif depuis d${k}">${tarifs(d.loyers)}</div>`).join('\n      ') : tarifs(loyers)}${parisien(nom, 45) ? '\n      <p class="prudence">À Paris, ces loyers sont peut-être trop bas.</p>' : ''}
+      ${new Set(departs.map(d => tarifs(d.loyers))).size > 1 ? departs.map((d, k) => `<div class="tarif depuis d${k}">${tarifs(d.loyers)}</div>`).join('\n      ') : tarifs(loyers)}${v.zones.length > 1 ? `\n      <p class="zones">Un 45\u00a0m² selon le quartier\u00a0: ${v.zones.map(z => `<span><b>${euros(z.loyer)}</b> vers ${sur(z.gare)}</span>`).join(', ')}.</p>` : ''}${parisien(nom, 45) ? '\n      <p class="prudence">À Paris, ces loyers sont peut-être trop bas.</p>' : ''}
       <a class="second" href="${sur(bienici([{ commune: nom, postal: v.postal }], { surface: 45 }))}" target="_blank" rel="noopener noreferrer">Annonces de 45\u00a0m² et plus sur Bien’ici</a>
     </section>
     ${quartiers(v)}
@@ -212,7 +227,7 @@ export function page(v, V) {
 </main>
 <footer>
   <p><a href="methode.html">D’où viennent ces chiffres</a> <a href="credits.html">Crédits photo</a></p>
-  <p>Données : Île-de-France Mobilités, <a href="https://www.openstreetmap.org/copyright">© contributeurs OpenStreetMap</a>, Estimations ANIL à partir des données du Groupe SeLoger et de leboncoin, Insee. <a href="methode.html#sources">Sources et licences</a>.</p>
+  <p>Données : Île-de-France Mobilités, <a href="https://www.openstreetmap.org/copyright">© contributeurs OpenStreetMap</a>, Estimations ANIL à partir des données du Groupe SeLoger et de leboncoin, Insee, IGN. <a href="methode.html#sources">Sources et licences</a>.</p>
 </footer>
 </body>
 </html>

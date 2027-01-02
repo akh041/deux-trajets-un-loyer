@@ -14,6 +14,7 @@
 .poles :is(.bras,small){grid-column:2/-1}.poles small{display:flex;flex-wrap:wrap;align-items:center;gap:4px 3px;font-size:16px;line-height:1.3;color:var(--gris);padding:6px 0 4px}.poles small .ligne{margin:0}.poles small span:not(.ligne){margin-left:auto}
 .pres li{position:relative}.pres{padding:0 var(--marge) 44px}.pres ul{display:grid;gap:22px;margin-top:16px}.pres li>a{display:block;text-decoration:none;color:var(--gris)}.pres img{height:180px}.pres .nom{display:block;position:relative;width:fit-content;max-width:94%;margin:-.6em 0 2px;padding:.14em .28em 0 0;background:#fff;font-size:38px;color:var(--encre)}.pres a:hover .nom{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.08em}
 @media(min-width:900px){
+ .plan{margin-inline:0}
  .ville .retour{font-size:26px;padding:18px 24px 14px var(--marge)}
  #lieu.ville .corps{grid-template-rows:auto auto auto auto 1fr}.quartiers{grid-area:3/1}.ville .autour{grid-area:4/1}.ville .choix{grid-area:5/1}.poles{grid-area:2/2/6/3;margin-top:14px}.situation{font-size:19px}.tarifs br{display:none}.tarifs{justify-content:start;gap:36px}.tarifs b{font-size:34px}
  .pres ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}.pres img{height:clamp(180px,17vw,280px)}.pres .nom{font-size:min(52px,4vw)}
@@ -22,7 +23,9 @@
 /* Le quartier de départ : ses durées et ses environs */
 .depuis{display:none}.ville:has([name=gare][value="0"]:checked) .d0,.ville:has([name=gare][value="1"]:checked) .d1,.ville:has([name=gare][value="2"]:checked) .d2,.ville:has([name=gare][value="3"]:checked) .d3,.ville:has([name=gare][value="4"]:checked) .d4,.ville:not(:has([name=gare])) .d0{display:block}
 .quartiers{margin-top:44px}.quartiers h2{font-size:24px;line-height:1.2;font-weight:700;text-wrap:balance}
-.quartiers svg{display:block;width:100%;max-width:440px;max-height:320px;margin:18px 0 10px;overflow:visible}.quartiers .depart{display:block;margin:0 0 18px;padding:0}.quartiers path{fill:#d3e6cb}.quartiers .t1{fill:#a9d2a0}.quartiers .t2{fill:#6fae68}
+.plan{position:relative;aspect-ratio:520/380;margin:18px calc(-1*var(--marge)) 12px;background:#eaf0e0}.plan img,.plan svg{position:absolute;inset:0;display:block;width:100%;height:100%}.quartiers .depart{display:block;margin:0 0 18px;padding:0}.quartiers path{fill:#0d3f2e;fill-opacity:.16}.quartiers .t1{fill-opacity:.34}.quartiers .t2{fill-opacity:.56}
+.tonalite{margin-bottom:18px;color:var(--gris)}.tons{display:inline-flex;gap:2px;margin-right:8px}.tons i{width:14px;height:14px;background:#c6d4c5}.tons i+i{background:#9fb4a4}.tons i+i+i{background:#6e8d7c}.tonalite .source{white-space:nowrap}
+.zones{padding-bottom:20px;text-wrap:pretty}.zones span{white-space:nowrap}
 .quartiers circle{fill:#fff;stroke:var(--encre);stroke-width:4}.quartiers text{font-size:22px;font-weight:700;text-anchor:middle;fill:var(--encre)}.quartiers g[data-gare]{cursor:pointer}
 .gares{display:grid;gap:8px}.gare{border:2px solid var(--zinc)}.gare:has(:checked){border-color:var(--vert);box-shadow:inset 0 0 0 1px var(--vert)}.gare:has(input):hover{border-color:var(--vert)}.gare:has(:focus-visible){outline:3px solid var(--vert);outline-offset:3px}
 .gare label{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 12px;padding:10px 12px;line-height:1.3}.gare label:has(input){cursor:pointer}.gares input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
