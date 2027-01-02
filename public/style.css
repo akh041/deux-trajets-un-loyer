@@ -40,6 +40,10 @@ main{display:none}[data-ecran=budget] #budget{display:flex}[data-ecran=accueil] 
 .essai{margin-top:14px;font-size:16px;text-align:center}.essai a{display:inline-block;padding:4px 0;margin:0 8px}
 
 .ici{font-weight:700;margin-bottom:10px}#qui{margin-bottom:16px}
+/* Le premier endroit de l'exemple, en petit (outils/exemple.mjs) : sous le titre sur téléphone, dans la photo sur ordinateur */
+.preuve{display:block;position:relative;background:#fff;padding:16px var(--marge) 0;text-decoration:none}.preuve .trace{margin:0}.preuve .trace p b{display:inline;font-size:16px}.par-exemple{font-size:16px;color:var(--gris);line-height:1.3}
+.ville-loyer{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;padding:2px 0 8px;font-size:16px}.ville-loyer .nom{font-size:38px;line-height:1.05}.ville-loyer span b{font-size:20px}.preuve:hover .nom{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.08em}
+.gain{display:none;font-size:16px;line-height:1.35;padding-top:8px}
 /* À deux ou en solo : les textes et le second champ de l'accueil suivent */
 [data-seul] .a-deux,html:not([data-seul]) .en-solo{display:none!important}
 
@@ -48,7 +52,7 @@ main{display:none}[data-ecran=budget] #budget{display:flex}[data-ecran=accueil] 
 .depart{padding:18px 0 32px}.depart>p:first-child{padding:0 var(--marge);color:var(--gris)}.depart>p:first-child b{display:block;color:var(--encre)}.depart .loyer{padding-top:4px;padding-bottom:10px}
 .pres-de{padding:4px var(--marge) 0;font-weight:700;line-height:1.2}.exemple .credit a{display:inline-block;padding:5px 0;margin:-5px 0}.exemple li{position:relative;margin-bottom:38px;container-type:inline-size}.exemple .im{height:190px}.exemple .carte .nom{font-size:min(50px,13vw)}.exemple .carte:hover .nom{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.08em}.exemple .change{flex-wrap:nowrap;gap:12px}.exemple .change b{font-size:16px}
 .fin-exemple{display:grid;gap:12px;padding:0 var(--marge)}
-.villes{padding:30px var(--marge) 48px;border-top:1px solid var(--zinc)}.villes h2{font-size:16px;font-weight:700}.villes ul{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:10px}.villes a{display:block;padding:5px 0;font-size:30px;line-height:1.1;text-decoration:none}.villes a:hover{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.1em}
+.villes{padding:30px var(--marge) 48px;border-top:1px solid var(--zinc)}.villes h2{font-size:16px;font-weight:700}.villes>p{color:var(--gris);font-size:16px}.villes h3{font-size:16px;font-weight:700;padding-top:22px}.villes ul{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:2px}.villes a{display:block;padding:5px 0;font-size:16px;line-height:1.1;text-decoration:none}.villes .nom{font-size:min(30px,7.5vw);margin-right:4px}.villes a:hover .nom{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.1em}
 
 /* Budget */
 #budget{min-height:100dvh;flex-direction:column}
@@ -233,13 +237,21 @@ footer{padding:28px var(--marge) 48px;font-size:15px;color:var(--gris)}footer p{
  #carte{left:310px}#graphe{left:310px;bottom:0;padding-top:8px}.tete :is(h1,h2){flex-basis:auto;font-size:17px}#fil{right:auto;width:310px;top:0;flex-direction:column;overflow:hidden auto;scroll-snap-type:y proximity;padding:0;gap:0;border-right:2px solid var(--encre);background:#fff}
  #fil li{position:relative;flex:0 0 auto;border-bottom:1px solid var(--zinc)}#fil li.suivie::after{content:'';position:absolute;inset:0;border:4px solid var(--vert);pointer-events:none}#fil a{grid-template-columns:84px 1fr;height:132px;background:none}#fil img,#fil canvas{height:132px}
 }
+@media(max-width:899px) and (min-height:501px){.ici,.ou-pris{display:none}.une{min-height:calc(100dvh - 44px)}.vue{min-height:270px}#ou{padding-top:16px}}
 @media(min-width:900px) and (min-height:501px){
+ .preuve{position:absolute;right:0;bottom:0;width:380px;min-height:237px;padding:19px 24px 20px}.gain{display:block}
  .une{position:relative;height:calc(100dvh - 92px);min-height:560px}.vue{position:absolute;inset:0}.vue img{height:100%}.credit{max-width:none}.vue .marque{padding:18px 24px 14px var(--marge)}
  .vue h1{font-size:min(9.4vw,136px,20vh);bottom:calc(238px - .02em);line-height:.98}.suite{display:flex;gap:.16em;width:max-content;background:#fff;padding:0 .22em 0 var(--marge)}.suite span{background:none;padding:.02em 0 .1em;margin:0}
- #ou{position:absolute;left:0;bottom:0;padding:30px 40px 34px var(--marge);display:grid;grid-template-columns:1fr auto;gap:0 16px;align-items:end;width:min(100%,1120px)}.ici{grid-column:1/-1;margin:-8px 0 14px}#qui{grid-column:1/-1;width:280px;margin-bottom:16px}
+ #ou{position:absolute;left:0;bottom:0;padding:30px 40px 34px var(--marge);display:grid;grid-template-columns:1fr auto;gap:0 16px;align-items:end;width:calc(100% - 380px)}.ici{grid-column:1/-1;margin:-8px 0 14px}#qui{grid-column:1/-1;width:280px;margin-bottom:16px}
  .deux{grid-template-columns:1fr 1fr;margin:0;gap:16px}[data-seul] .deux{grid-template-columns:1fr}.champ input{height:62px;font-size:20px}.champ ul{bottom:62px}#ou .bouton{height:62px;padding:0 40px}.a-choisir{position:absolute;top:100%;left:0;right:0}.a-choisir:has(button){top:auto;bottom:70px;z-index:2}.essai{position:absolute;right:40px;top:6px;margin:0}
 }
+@media(min-width:1640px) and (min-height:501px){#ou{width:1120px}}
+@media(min-width:900px) and (max-width:1199px) and (min-height:501px){ /* trop étroit pour deux blocs côte à côte : l'exemple passe sous le formulaire */
+ .preuve{left:0;width:auto;height:96px;min-height:0;padding:0 var(--marge);display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr;gap:0 48px}.preuve .trace{grid-area:1/2/3/3;align-self:start;padding-top:8px}.preuve .chez{top:6px}.preuve .gain{display:none}
+ #ou{width:100%;bottom:96px}.vue h1{bottom:calc(334px - .02em)}
+}
 @media(max-height:500px) and (orientation:landscape){
+ .preuve{display:none}
  #accueil{--marge:20px}.une{flex-direction:row;min-height:100dvh}.vue{flex:1;height:100dvh;position:sticky;top:0}.vue h1{font-size:min(6.4vw,56px)}.vue img{height:calc(100% - 2.16*min(6.4vw,56px))}
  #ou{flex:0 0 48%;padding:16px 20px;align-self:center}.champ ul{top:calc(100% + 2px);bottom:auto}
 }
@@ -255,6 +267,7 @@ footer{padding:28px var(--marge) 48px;font-size:15px;color:var(--gris)}footer p{
  dialog{width:520px;margin:auto}
  .exemple{padding:30px var(--marge) 64px;border:0}.tete-exemple{padding:0}.tete-exemple p{font-size:18px}.tete-exemple .nom{font-size:min(6vw,84px)}.exemple :is(ol,.depart){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}.depart{align-items:center;padding:26px 0 34px}.depart>p:first-child,.depart .loyer{padding:0}
  .exemple li{margin:0}.exemple .im{height:clamp(200px,20vw,320px)}.exemple .carte .nom{font-size:min(56px,(100cqi - 30px)/(max(var(--nom),15)*.45));white-space:nowrap;display:flex;align-items:flex-end;height:52px;margin-top:-32px;padding-top:0;padding-bottom:0}.exemple .change b{font-size:clamp(16px,1.35vw,20px)}.fin-exemple{display:flex;padding:44px 0 0}.fin-exemple>*{width:auto;padding-left:28px;padding-right:28px}
+ .villes section{display:grid;grid-template-columns:130px 1fr;align-items:baseline}.villes h3{padding-top:0}.villes section{margin-top:18px}
  @media(max-width:1199px){.exemple .change{flex-direction:column;gap:4px}.exemple .change>p:nth-child(2){text-align:left}}
  [data-ecran=annonces] #annonces,[data-ecran=favoris] #favoris{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 72px;padding:0 var(--marge)}#annonces .haut,#favoris .haut{grid-column:1/-1;padding:26px 0 0}.onglets{flex-basis:auto;gap:32px;font-size:19px;margin-right:auto;margin-left:40px}.retour-liste{display:block}
  .avis{padding-left:0;padding-right:0}#installer{padding:0}#cote{padding:36px 0 0}#cote .second{width:auto;padding:0 28px}.tableau{margin:24px 0 0}.tableau tr>:first-child{padding-left:0;width:150px;min-width:150px}#gardes{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:52px 28px;align-content:start;padding:36px 0 60px}#gardes li{margin:0;grid-column:auto}#gardes li:only-child{grid-column:1/-1}#gardes .im{height:250px}#gardes .carte .nom{font-size:58px}

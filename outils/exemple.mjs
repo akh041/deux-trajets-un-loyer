@@ -54,10 +54,18 @@ ${lieux.map(carte).join('\n')}
     <p class="fin-exemple"><a class="second" href="${adresse({})}">Voir toute la liste</a> <button type="button" class="bouton vers-ou">Chercher avec ${noms.length > 1 ? 'vos adresses' : 'votre adresse'}</button></p>
   </section>`
 }
-/** L'accueil `t`, ses exemples remplacés par `S`. */
-export const poser = (t, S) => t.replace(/(<!-- exemples[^\n]*-->\n)[^]*?(\n *<!-- fin des exemples -->)/, (_, a, b) => a + S.join('\n') + b)
+/** Le premier endroit de l'exemple, en petit, à côté du formulaire : ce que donne le site se voit sans défiler. */
+export function ecrirePreuve({ classe, depart }, { E, avant, lieux: [p] }) {
+  const noms = [E.a, E.b].filter(Boolean).map(l => l.nom), max = echelle(noms.length > 1 ? [p.a, p.b] : [p.a]), gain = dire(changement(p, avant, joursDe(E)), E.seul).map(([fort, suite]) => `<b>${fort}</b> ${suite}`)
+  return `  <a class="preuve ${classe}" href="${sur('#' + ecrire({ ...E, i: p.i }))}"><p class="par-exemple">Par exemple, en Île-de-France</p>
+    <p class="ville-loyer"><b class="nom">${sur(p.commune)}</b> <span><b>${euros(p.loyer)}</b> par\u00a0mois, estimé${parisien(p.commune, E.surface) ? ', peut-être plus' : ''}</span></p>
+    ${trace(p, noms, max)}
+    <p class="gain">Plutôt qu’à ${sur(depart.nom)}\u00a0: ${gain.join(', ')}.</p></a>`
+}
+/** L'accueil `t`, ses exemples remplacés par `S`, et leurs versions courtes par `C`. */
+export const poser = (t, S, C) => t.replace(/(<!-- exemples[^\n]*-->\n)[^]*?(\n *<!-- fin des exemples -->)/, (_, a, b) => a + S.join('\n') + b).replace(/(<!-- preuves[^\n]*-->\n)[^]*?(\n *<!-- fin des preuves -->)/, (_, a, b) => a + C.join('\n') + b)
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const R = recherche(false), S = []
-  for (const x of EXEMPLES) { const c = await calculer(R, x); S.push(ecrireExemple(x, c)); console.log(x.classe, 'départ', c.avant.loyer, c.avant.a, c.avant.b, '|', c.lieux.map(p => `${p.commune} ${p.loyer} ${p.a}/${p.b}`).join(', ')) }
-  writeFileSync(ACCUEIL, poser(readFileSync(ACCUEIL, 'utf8'), S))
+  const R = recherche(false), S = [], C = []
+  for (const x of EXEMPLES) { const c = await calculer(R, x); S.push(ecrireExemple(x, c)); C.push(ecrirePreuve(x, c)); console.log(x.classe, 'départ', c.avant.loyer, c.avant.a, c.avant.b, '|', c.lieux.map(p => `${p.commune} ${p.loyer} ${p.a}/${p.b}`).join(', ')) }
+  writeFileSync(ACCUEIL, poser(readFileSync(ACCUEIL, 'utf8'), S, C))
 }

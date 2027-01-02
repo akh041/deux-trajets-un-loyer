@@ -70,9 +70,11 @@ const DEPARTEMENTS = { 75: 'À Paris', 77: 'En Seine-et-Marne', 78: 'Dans les Yv
 const SENS = ['à l’est', 'au nord-est', 'au nord', 'au nord-ouest', 'à l’ouest', 'au sud-ouest', 'au sud', 'au sud-est'], NOTRE_DAME = [48.853, 2.3488]
 const PHOTOS = liste(), dizaine = v => Math.round(v / 10) * 10, nommer = c => c.nom.replace(/ Arrondissement$/, '')
 export const fichier = nom => `${simple(nom).replace(/[^a-z0-9]+/g, '-')}.html`
+/** Kilomètres à l'est et au nord de Notre-Dame. */
+const ecart = (la, lo) => [(lo - NOTRE_DAME[1]) * 73.2, (la - NOTRE_DAME[0]) * 111.2]
 /** « Dans les Hauts-de-Seine, à 9 km du centre de Paris, au sud-ouest. » */
 export function situer(code, la, lo) {
-  const x = (lo - NOTRE_DAME[1]) * 73.2, y = (la - NOTRE_DAME[0]) * 111.2
+  const [x, y] = ecart(la, lo)
   return `${DEPARTEMENTS[code.slice(0, 2)]}, à ${Math.round(Math.hypot(x, y))}\u00a0km ${code.startsWith('75') ? 'de Notre-Dame' : 'du centre de Paris'}, ${SENS[(Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8]}.`
 }
 
@@ -233,8 +235,13 @@ export function page(v, V) {
 </html>
 `
 }
-/** L'accueil `t`, avec un lien vers chaque page. */
-export const poser = (t, V) => t.replace(/(<!-- villes[^\n]*-->\n)[^]*?( *<!-- fin des villes -->)/, (_, a, b) => `${a}  <nav class="villes" aria-labelledby="villes"><h2 id="villes">Ou commencez par une ville</h2><ul>${[...V].sort((a, b) => a.commune.localeCompare(b.commune, 'fr', { numeric: true })).map(v => `<li><a class="nom" href="habiter/${fichier(v.commune)}">${sur(v.commune)}</a></li>`).join('')}</ul></nav>\n${b}`)
+const COTES = ['À Paris', 'À l’ouest', 'Au nord', 'À l’est', 'Au sud']
+/** Le côté de Paris où se trouve une ville : son rang dans COTES. */
+const versOu = ({ code, la, lo }) => { const [x, y] = ecart(la, lo); return code.startsWith('75') ? 0 : Math.abs(x) > Math.abs(y) ? x < 0 ? 1 : 3 : y > 0 ? 2 : 4 }
+/** L'accueil `t`, avec un lien vers chaque page, le moins cher d'abord de chaque côté de Paris. */
+export const poser = (t, V) => t.replace(/(<!-- villes[^\n]*-->\n)[^]*?( *<!-- fin des villes -->)/, (_, a, b) => `${a}  <nav class="villes" aria-labelledby="villes"><h2 id="villes">Ou commencez par une ville</h2><p>Loyer estimé d’un 2\u00a0pièces de 45\u00a0m², par mois</p>
+${COTES.map((cote, k) => [cote, V.filter(v => versOu(v) === k).sort((a, b) => a.loyers[1].loyer - b.loyers[1].loyer || a.commune.localeCompare(b.commune, 'fr', { numeric: true }))]).filter(([, L]) => L.length).map(([cote, L]) => `  <section><h3>${cote}</h3><ul>${L.map(v => `<li><a href="habiter/${fichier(v.commune)}"><b class="nom">${sur(v.commune)}</b> ${euros(v.loyers[1].loyer)}${parisien(v.commune, 45) ? ', peut-être plus' : ''}</a></li>`).join('')}</ul></section>`).join('\n')}
+  </nav>\n${b}`)
 export const plan = V => `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${['', ...V.map(v => `habiter/${fichier(v.commune)}`), 'methode.html', 'credits.html'].map(u => `<url><loc>${SITE}${u}</loc></url>`).join('\n')}
