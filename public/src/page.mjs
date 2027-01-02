@@ -268,7 +268,7 @@ function glisser(li, change) {
   const im = li?.querySelector('.im')
   if (!im || !document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) return change()
   im.style.viewTransitionName = 'photo'
-  document.startViewTransition(change).finished.finally(() => { im.style.viewTransitionName = '' })
+  const v = document.startViewTransition(change); v.ready.catch(() => {}) /* un autre passage l'a interrompue */; v.finished.finally(() => { im.style.viewTransitionName = '' })
 }
 /** Les liens d'un écran à l'autre, en bas sur téléphone et en haut sur ordinateur. */
 function onglets() {
