@@ -49,6 +49,10 @@ test('un autre quartier n’est cité que s’il est montré et gagne au moins d
     if (p.mieux) { assert.equal(p.mieux.minutes, m); assert.equal(v.departs.find(x => x.repere.nom === p.mieux.gare).poles.find(q => q.nom === p.nom).minutes, m) }
   }
   assert.ok(V.some(v => v.departs.some(d => d.poles.some(p => p.mieux))))
+  for (const v of V) { const Q = page(v, V).split('<div class="depuis ').slice(1); for (const [k, d] of v.departs.entries()) { // quatre fois la même gare : dite une seule fois, avec son compte
+    const n = new Map(); for (const { mieux } of d.poles) if (mieux) n.set(mieux.gare, (n.get(mieux.gare) ?? 0) + 1); const max = Math.max(0, ...n.values()), dit = Q[k].match(/10\u00a0min de moins pour (?:(\d+)\u00a0destinations sur 10|toutes ces destinations)\./)
+    assert.equal(!!dit, max > 3, v.commune); if (dit) assert.equal(+(dit[1] ?? 10), max); assert.equal((Q[k].match(/min depuis |\d depuis /g) ?? []).length, [...n.values()].reduce((a, b) => a + b, 0) - (dit ? max : 0), v.commune)
+  } }
 })
 
 test('chaque page a son titre, son aperçu, ses photos et leurs auteurs', () => {
