@@ -75,7 +75,7 @@ main{display:none}[data-ecran=budget] #budget{display:flex}[data-ecran=accueil] 
 
 /* Liste */
 .haut{padding:14px var(--marge) 0}
-.ou{margin-top:2px;font-size:17px;font-weight:400;line-height:1.45;display:flex;flex-wrap:wrap;gap:0 18px}.ou span{text-wrap:pretty}.ou a{font-weight:600}.outils{display:none}
+.ou{margin-top:2px;font-size:17px;font-weight:400;line-height:1.45;display:flex;flex-wrap:wrap;gap:0 18px}.ou span{text-wrap:pretty}.ou a{display:inline-block;font-weight:600}.outils{display:none}
 /* L'ordre et les envies sur une ligne ; sur téléphone, le bouton des envies monte à droite de la marque */
 .ordre{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 20px;padding:0 var(--marge);white-space:nowrap}
 .tri{display:flex;flex-wrap:wrap;gap:0 min(22px,5vw)}
