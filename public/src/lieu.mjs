@@ -92,8 +92,8 @@ function loyerEnDetail(p, E) {
     voisines && ' Peu d’annonces ici : elle s’appuie sur les communes voisines.', parisien(p.commune, E.surface) && ` Un site de location affiche ${pc(PARIS.de)} à ${pc(PARIS.a)}\u00a0% de plus à Paris, un autre des loyers proches des nôtres. Nous ne savons pas lequel a raison.`, ' ', h('a', { href: 'methode.html' }, 'Comment c’est calculé'))
 }
 
-/** `lieu`, `trajets` : réponses du moteur pour l'aller ; `fiche` : crédit de la photo s'il y en a une ; `retour` : le lien vers la liste ; `garder` : le bouton du cœur, `ecart` : de quoi l'écarter, `envoyer(dire)` : envoie ce lieu et dit la suite dans l'élément `dire`, `regler()` : ouvre les réglages. Rend { contenu, retards(bilan) }, à appeler quand le bilan des jours rejoués arrive. */
-export function page({ E, lieu: p, trajets: T, fiche, autour, donnees, retour, garder, ecart, envoyer, regler }) {
+/** `lieu`, `trajets` : réponses du moteur pour l'aller ; `fiche` : crédit de la photo s'il y en a une ; `retour` : le lien vers la liste ; `change` : la ligne qui le compare à aujourd'hui, ou null ; `garder` : le bouton du cœur, `ecart` : de quoi l'écarter, `envoyer(dire)` : envoie ce lieu et dit la suite dans l'élément `dire`, `regler()` : ouvre les réglages. Rend { contenu, retards(bilan) }, à appeler quand le bilan des jours rejoués arrive. */
+export function page({ E, lieu: p, trajets: T, fiche, autour, change, donnees, retour, garder, ecart, envoyer, regler }) {
   const dire = h('p', { class: 'envoi', role: 'status' })
   const L = [E.a, E.b].filter(Boolean), noms = L.map(court), ensemble = E.b && E.a.la === E.b.la && E.a.lo === E.b.lo, budget = limite(E, 'budget'), max = echelle([p.a, p.b].filter(v => v < Infinity)), trace = tracer(p, ensemble ? ['pour l’un', 'pour l’autre'] : noms)
   trace.querySelectorAll('.bras').forEach((e, k) => dessiner(e, T[k], k ? p.b : p.a, max))
@@ -127,7 +127,7 @@ export function page({ E, lieu: p, trajets: T, fiche, autour, donnees, retour, g
       article = h('article', { class: 'corps' }, h('h1', { class: 'nom', tabindex: -1 }, p.commune),
         h('div', { class: 'essentiel' }, h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ` par mois, estimé entre ${euros(dizaine(p.bas))} et ${euros(dizaine(p.haut))}`),
           parisien(p.commune, E.surface) && h('p', { class: 'prudence' }, `À Paris, ce loyer est peut-être trop bas. Par prudence, comptez ${euros(dizaine(p.loyer * PARIS.a))}.`),
-          trop.length > 0 && h('p', { class: 'hors' }, `Au-dessus de ${trop.join(' et de ')}.`), trace,
+          trop.length > 0 && h('p', { class: 'hors' }, `Au-dessus de ${trop.join(' et de ')}.`), trace, change,
           principal(p, { surface: E.surface, budget, location: E.location }),
           h('div', { class: 'seconds' }, garder, h('button', { type: 'button', class: 'second', onclick: () => envoyer(dire) }, 'Envoyer')), dire, ecart,
           h('p', { class: 'ailleurs' }, dehors(leboncoin(p, { surface: E.surface, budget }), {}, 'Même recherche sur leboncoin'), E.location in LOCATION && ', vides et meublés mélangés'),

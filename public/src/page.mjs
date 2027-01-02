@@ -3,6 +3,7 @@ import { h, remplir, remplirCurseur } from './dom.mjs'
 import { brancher, situe } from './adresse.mjs'
 import { garderSite, rafraichir } from './appareil.mjs'
 import { alentours, etiquette } from './alentours.mjs'
+import * as auj from './aujourdhui.mjs'
 import { carnetAvis, envoyeDIci } from './avis.mjs'
 import * as carnet from './carnet.mjs'
 import * as ecart from './ecarter.mjs'
@@ -33,7 +34,7 @@ const lieuxDe = E => [...new Set([E.a, E.b].filter(Boolean).map(l => situe(l.nom
 // --- État : ce que dit le lien ; à l'accueil, la dernière recherche faite sur cet appareil
 const coffre = () => localStorage // le nom seul de `localStorage` peut lever une erreur
 const gardee = () => { const g = carnet.lire(coffre), E = g && lire(g.lien); return E?.a && (E.b || E.seul) ? { ...E, i: null, ecran: null } : null }
-const gardes = favoris.tiroir(coffre), ecartes = ecart.corbeille(coffre), avis = carnetAvis(coffre)
+const gardes = favoris.tiroir(coffre), ecartes = ecart.corbeille(coffre), avis = carnetAvis(coffre), logis = auj.logis(coffre)
 const sauf = E => ecartes.pour(E).map(x => x.code).sort(), cleDe = E => [cle(E), ...sauf(E)].join() // les endroits écartés changent aussi le résultat
 let E, resultat = null, donnees = null, tour = 0
 const aller = (change, remplacer = false) => { const t = '#' + ecrire({ ...E, ...change }); if (t === location.hash) return afficher(); remplacer ? location.replace(t) : location.hash = t }
@@ -62,6 +63,29 @@ async function ebaucher(E) {
 function demanderLieu(E, type, d) {
   const p = file.then(async () => { if (connue !== cleDe(E)) await chercher(E); return { reponse: demander(type, d) } })
   file = p.catch(() => {}); return p.then(x => x.reponse)
+}
+let comparee = null // le dernier logement actuel évalué : { cle, p }
+/** Les trajets et le loyer d'aujourd'hui pour la recherche `E`, calculés comme ceux d'une annonce : { a, b, loyer }, infini sans trajet possible, null pour ce qui n'est pas dit ; null si rien ne l'est. */
+function aujourdhui(E) {
+  const chez = logis.lire(); if (!chez) return Promise.resolve(null)
+  const c = cleDe(E) + JSON.stringify(chez); if (comparee?.cle === c) return comparee.p
+  const { adresses, loyer } = auj.logements(chez, E.seul), juger = async () => {
+    if (!adresses) return { a: NaN, b: NaN, loyer }
+    const L = await demanderLieu(E, 'evaluer', { annonces: adresses.map(ici => ({ ici, prix: null, surface: E.surface, location: E.location })) })
+    return { a: L[0]?.a ?? NaN, b: L.at(-1)?.b ?? NaN, loyer }
+  }
+  const p = juger().catch(e => { console.warn(e); if (comparee?.p === p) comparee = null; return null })
+  comparee = { cle: c, p }; return p
+}
+const ouvrirLogis = async seul => (await import('./habiter.mjs')).ouvrir(logis.lire(), { seul, gares: () => donnees?.gares ?? [], noter: x => { logis.ecrire(x); montree = null; afficher() } })
+/** Ce que l'endroit `p` change, en une ligne ; rien tant qu'on n'a pas dit où l'on habite, sauf sur sa page, qui le demande. */
+const change = (E, p, detail) => logis.lire() && auj.ligne(aujourdhui(E).then(t => t && auj.changement(p, t, joursDe(E))), E.seul, detail) || detail && h('p', { class: 'change' }, h('button', { type: 'button', class: 'lien', onclick: () => ouvrirLogis(E.seul) }, 'Comparer à votre logement actuel'))
+/** En tête de liste : la question, ou ce à quoi l'on compare. */
+function habitez(E) {
+  const chez = logis.lire(), bouton = t => h('button', { type: 'button', class: 'lien', onclick: () => ouvrirLogis(E.seul) }, t)
+  if (!chez) return h('span', {}, h('b', {}, bouton('Et aujourd’hui, vous habitez où\u00a0?')))
+  const { loyer } = auj.logements(chez, E.seul), ou = chez.separes && !E.seul ? 'chacun chez soi' : chez.a && situe(chez.a.nom).replaceAll(' - ', '\u00a0- '), e = h('span', {}, 'Aujourd’hui\u00a0: ', bouton([ou, loyer !== null && euros(loyer)].filter(Boolean).join(', ') || 'à compléter'))
+  aujourdhui(E).then(t => { if (t && (t.a === Infinity || t.b === Infinity)) e.append(', sans trajet possible') }); return e
 }
 /** Résultats du moteur, gardés pour les dernières recherches : revenir en arrière ne recalcule rien. */
 const memoire = new Map()
@@ -250,7 +274,7 @@ async function liste() {
     return glisser(revient && enListe ? li : null, () => { ecran(ou); if (enListe) scrollTo(0, hauteur); if (revient) li?.querySelector('a').focus({ preventScroll: true }); montrerPlan() })
   }
   const change = !surListe(); montree = null; ecran(ou); if (change) scrollTo(0, 0)
-  remplir($('resume'), h('span', {}, lien({ ecran: 'ou' }, lieuxDe(E))), h('span', {}, 'Loyers estimés pour ', lien({ ecran: 'budget' }, `${E.surface}\u00a0m²${E.budget === TOUT ? '' : `,\u00a0${euros(E.budget)}\u00a0au\u00a0plus`}`)), bureau(E))
+  remplir($('resume'), h('span', {}, lien({ ecran: 'ou' }, lieuxDe(E))), h('span', {}, 'Loyers estimés pour ', lien({ ecran: 'budget' }, `${E.surface}\u00a0m²${E.budget === TOUT ? '' : `,\u00a0${euros(E.budget)}\u00a0au\u00a0plus`}`)), bureau(E), habitez(E))
   for (const b of document.querySelectorAll('[data-tri]')) b.setAttribute('aria-pressed', b.dataset.tri === E.tri)
   $('sens').classList.toggle('seul', !!E.seul); direSens()
   $('liste').classList.add('vide'); const cherchee = cleDe(E), deja = resultat?.cle === cherchee && !resultat.provisoire ? resultat : null
@@ -270,7 +294,7 @@ async function liste() {
     C.forEach((p, k) => $('cartes').children[k].querySelectorAll('.bras').forEach((e, j) => dessiner(e, T.get(p.i)[j], j ? p.b : p.a, max)))
     if (r.provisoire) return
     performance.mark('traces'); vue = { C, toutes: C, T, buts: [E.a, E.b].filter(Boolean), fiches, noms }; montrerPlan(); import('./lieu.mjs'); import('./reglages.mjs')
-    const autour = await alentours(); if (moi === tour) C.forEach((p, k) => annoncer($('cartes').children[k], etiquette(autour(p.i))))
+    const [autour] = await Promise.all([alentours(), aujourdhui(E)]); if (moi === tour) C.forEach((p, k) => annoncer($('cartes').children[k], etiquette(autour(p.i))))
   }
   try {
     if (deja) return await poser(deja)
@@ -326,7 +350,7 @@ const lettres = p => p.commune.length + (quartier(p).length && Math.ceil(p.reper
 const carte = (p, noms, fiches, k, enListe) => h('li', { 'data-i': p.i, 'data-code': p.code, style: `--n:c${p.code};--lettres:${lettres(p)}` }, h('div', { class: 'carte' },
   h('div', { class: 'im' }, fiches[p.code] ? photo(p.code, '(max-width:899px) 200px, (min-width:1200px) 760px, 60vw', k < 2) : [dessin(p.code, donnees), legende()], p.mot && h('span', { class: 'mot' }, p.mot)),
   h('h2', { class: 'nom' }, h('a', { class: 'ouvre', href: '#' + ecrire({ ...E, i: p.i }) }, p.commune.replace(/^(Paris) /, '$1\u00a0'), ...quartier(p))),
-  h('div', { class: 'prix-annonces' }, h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), parMois(p)), raccourci(p, { surface: E.surface, budget: limite(E, 'budget'), location: E.location })), tracer(p, noms)), enListe && ecart.croix(p, ecarter), coeur(p))
+  h('div', { class: 'prix-annonces' }, h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), parMois(p)), raccourci(p, { surface: E.surface, budget: limite(E, 'budget'), location: E.location })), tracer(p, noms), change(E, p)), enListe && ecart.croix(p, ecarter), coeur(p))
 
 /** Aucun lieu ne tient dans les limites : dire laquelle desserrer, et de combien. */
 function rien(r) {
@@ -417,7 +441,7 @@ async function lieu() {
     const [M, r, fiches, autour] = await Promise.all([import('./lieu.mjs'), calculer(E), credits, alentours()]); if (moi !== tour) return
     if (!donnees.lieux.includes(E.i)) return aller({ i: null }, true) // un ancien lien vers un endroit disparu des données
     const p = r.propositions.find(q => q.i === E.i), d = p ? { lieu: p, trajets: (await r.trajets).get(E.i) } : await demanderLieu(E, 'detailler', { i: E.i }); if (moi !== tour) return
-    const page = M.page({ E, ...d, fiche: fiches[d.lieu.code], autour: autour(E.i), donnees, retour, garder: coeur(d.lieu, true), ecart: h('div', { class: 'ecart', 'data-code': d.lieu.code }), envoyer: dire => envoyer(moment, [d.lieu], { i: moment.i }, dire), regler: () => ouvrirReglages(moment.i) })
+    const page = M.page({ E, ...d, fiche: fiches[d.lieu.code], autour: autour(E.i), change: change(moment, d.lieu, true), donnees, retour, garder: coeur(d.lieu, true), ecart: h('div', { class: 'ecart', 'data-code': d.lieu.code }), envoyer: dire => envoyer(moment, [d.lieu], { i: moment.i }, dire), regler: () => ouvrirReglages(moment.i) })
     glisser(li, () => { ecran('lieu'); scrollTo(0, 0); remplir($('lieu'), page.contenu); direEcart(d.lieu, false); document.title = `${d.lieu.commune}, ${TITRE}`; $('lieu').querySelector('h1').focus({ preventScroll: true }) })
     performance.mark('lieu'); fermerLieu = page.fermer
     demanderLieu(moment, 'velo', { ici: { la: d.lieu.la, lo: d.lieu.lo }, qui: E.seul ? ['a'] : ['a', 'b'] }).then(V => { if (moi === tour && V) page.velo(V) }).catch(e => console.warn(e))
