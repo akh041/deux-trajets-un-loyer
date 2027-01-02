@@ -76,7 +76,7 @@ test('chaque page a son titre, son aperçu, ses photos et leurs auteurs', () => 
 })
 
 test('la situation : distance et direction depuis Notre-Dame', () => {
-  assert.equal(situer('78646', 48.8014, 2.1301), 'Dans les Yvelines, à 17\u00a0km du centre de Paris, à l’ouest.'); assert.equal(situer('91326', 48.69, 2.36), 'Dans l’Essonne, à 18\u00a0km du centre de Paris, au sud.'); assert.equal(situer('93048', 48.8638, 2.4485), 'En Seine-Saint-Denis, à 7\u00a0km du centre de Paris, à l’est.')
+  assert.equal(situer('78646', 48.8014, 2.1301), 'Dans les Yvelines, à 17\u00a0km du centre de Paris, à l’ouest.'); assert.equal(situer('91326', 48.69, 2.36), 'Dans l’Essonne, à 18\u00a0km du centre de Paris, au sud.'); assert.equal(situer('93048', 48.8638, 2.4485), 'En Seine-Saint-Denis, à 7\u00a0km du centre de Paris, à l’est.'); assert.equal(situer('75110', 48.8762, 2.36), 'À Paris, à 3\u00a0km de Notre-Dame, au nord.')
 })
 
 test('le bouton ouvre le lieu de la page, avec des limites qui le gardent', () => {

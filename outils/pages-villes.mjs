@@ -73,7 +73,7 @@ export const fichier = nom => `${simple(nom).replace(/[^a-z0-9]+/g, '-')}.html`
 /** « Dans les Hauts-de-Seine, à 9 km du centre de Paris, au sud-ouest. » */
 export function situer(code, la, lo) {
   const x = (lo - NOTRE_DAME[1]) * 73.2, y = (la - NOTRE_DAME[0]) * 111.2
-  return `${DEPARTEMENTS[code.slice(0, 2)]}, à ${Math.round(Math.hypot(x, y))}\u00a0km du centre de Paris, ${SENS[(Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8]}.`
+  return `${DEPARTEMENTS[code.slice(0, 2)]}, à ${Math.round(Math.hypot(x, y))}\u00a0km ${code.startsWith('75') ? 'de Notre-Dame' : 'du centre de Paris'}, ${SENS[(Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8]}.`
 }
 
 /** Deux gares voisines (Saint-Denis - Porte de Paris et Pierre de Geyter) : leurs repères s'écartent jusqu'à se lire tous les deux. */

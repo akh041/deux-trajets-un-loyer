@@ -38,4 +38,5 @@ export function ouvrir(chez, { seul, gares, noter }) {
     h('div', { class: 'corps-reglages champs' }, A.bloc, !seul && h('label', { class: 'coche' }, coche, h('span', {}, 'Nous n’habitons pas encore ensemble')), B.bloc, h('p', { class: 'a-choisir' }, 'Gardé sur cet appareil, jamais dans un lien que vous envoyez.')),
     h('footer', {}, h('button', { class: 'bouton' }, 'Comparer'), chez && h('button', { type: 'button', class: 'lien', onclick: () => finir(null) }, 'Oublier mon logement actuel'))))
   A.brancheA(); B.brancheA(); ouvrirBoite(boite)
+  if (matchMedia('(hover: hover)').matches) A.e.focus() // sinon le curseur est sur « Fermer », et Entrée ferme tout ; au doigt, le clavier cacherait la boîte
 }
