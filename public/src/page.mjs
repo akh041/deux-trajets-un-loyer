@@ -9,6 +9,7 @@ import * as ecart from './ecarter.mjs'
 import { ECHELLES, cle, ecrire, joursDe, limite, lire, neuve, passer, retourner } from './lien.mjs'
 import * as favoris from './favoris.mjs'
 import { cartes, inegaux, ordre } from './classement.mjs'
+import { parisien } from './compromis.mjs'
 import { credits, dessin, legende, photo } from './photos.mjs'
 import { raison, vie } from './pourquoi.mjs'
 import { quotidien } from './quotidien.mjs'
@@ -309,16 +310,17 @@ function communes(E, r, tri) {
 }
 function direAttente() { if (surListe() && !resultat) remplir($('etat'), h('p', {}, suivi.part < 1 ? `Chargement des horaires, ${Math.round(suivi.part * 100)}\u00a0%` : 'Calcul des trajets…')) }
 suivi.change = direAttente
-/** Une carte sans étiquette dit la belle chose la plus proche, si elle reste lisible d'un coup d'œil : 15 mots en tout. */
+/** Une carte sans étiquette dit la belle chose la plus proche, si elle reste lisible d'un coup d'œil : 25 mots en tout. */
 const mots = t => t.trim().split(/[ \n]+/).length // « 1 020 € » ou « 25 min », tenus par une espace insécable, comptent pour un
-const annoncer = (li, texte) => { if (texte && !li.matches('.parti') && !li.querySelector('.mot') && mots(li.innerText) + mots(texte) <= 15) li.querySelector('.im').append(h('span', { class: 'mot' }, texte)) }
+const annoncer = (li, texte) => { if (texte && !li.matches('.parti') && !li.querySelector('.mot') && mots(li.innerText) + mots(texte) <= 25) li.querySelector('.im').append(h('span', { class: 'mot' }, texte)) }
+const parMois = p => parisien(p.commune, E.surface) ? ' par mois, peut-être plus' : ' par mois'
 /** À Paris, un arrondissement a plusieurs loyers : la station dit lequel on montre. */
 const quartier = p => p.code.startsWith('751') && p.repere?.nom ? [' ', h('small', {}, p.repere.nom)] : []
 /** Lettres du nom, la station écrite deux fois plus petit : sur ordinateur, un nom long s'écrit moins gros et tient sur une ligne. */
 const lettres = p => p.commune.length + (quartier(p).length && Math.ceil(p.repere.nom.length / 2) + 1)
 const carte = (p, noms, fiches, k, enListe) => h('li', { 'data-i': p.i, 'data-code': p.code, style: `--n:c${p.code};--lettres:${lettres(p)}` }, h('a', { class: 'carte', href: '#' + ecrire({ ...E, i: p.i }) },
   h('div', { class: 'im' }, fiches[p.code] ? photo(p.code, '(max-width:899px) 200px, (min-width:1200px) 760px, 60vw', k < 2) : [dessin(p.code, donnees), legende()], p.mot && h('span', { class: 'mot' }, p.mot)),
-  h('h2', { class: 'nom' }, p.commune.replace(/^(Paris) /, '$1\u00a0'), ...quartier(p)), h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ' par mois'), tracer(p, noms)), enListe && ecart.croix(p, ecarter), coeur(p))
+  h('h2', { class: 'nom' }, p.commune.replace(/^(Paris) /, '$1\u00a0'), ...quartier(p)), h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), parMois(p)), tracer(p, noms)), enListe && ecart.croix(p, ecarter), coeur(p))
 
 /** Aucun lieu ne tient dans les limites : dire laquelle desserrer, et de combien. */
 function rien(r) {
@@ -337,7 +339,7 @@ async function montrerPlan() {
   const v = vue; if (!v || posee === v || !(ordi.matches ? surListe() : document.documentElement.dataset.ecran === 'carte')) return
   posee = v; $('plan').classList.remove('panne')
   remplir($('fil'), v.C.map(p => h('li', { 'data-i': p.i }, h('a', { href: '#' + ecrire({ ...E, ecran: 'carte', i: p.i }) }, v.fiches[p.code] ? photo(p.code, '110px') : dessin(p.code, donnees),
-    h('div', {}, h('h2', { class: p.commune.length > 14 ? 'nom long' : 'nom' }, p.commune.replace(/^(Paris) /, '$1\u00a0'), ...quartier(p)), h('p', {}, h('b', {}, euros(p.loyer)), ' par mois'), v.noms.map((nom, k) => h('p', { class: 'vers' }, h('b', {}, duree(k ? p.b : p.a)), ' ', nom)))))))
+    h('div', {}, h('h2', { class: p.commune.length > 14 ? 'nom long' : 'nom' }, p.commune.replace(/^(Paris) /, '$1\u00a0'), ...quartier(p)), h('p', {}, h('b', {}, euros(p.loyer)), parMois(p).replace(' par mois,', ',')), v.noms.map((nom, k) => h('p', { class: 'vers' }, h('b', {}, duree(k ? p.b : p.a)), ' ', nom)))))))
   $('fil').scrollTo(0, 0); if (v.C.length) suivre(v.C[0].i); else suivie = null
   try {
     const { Carte } = await import('./carte.mjs'), c = await (plan ??= Carte.creer($('carte'), { auClic: i => suivre(i, true) })); if (posee !== v) return

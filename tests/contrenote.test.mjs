@@ -29,7 +29,7 @@ test('ce qu’un lieu fait mieux : jamais un trajet égal', () => {
 
 test('un retard repris d’un train voisin est dit', () => {
   const b = (...estime) => ({ suppose: { horaire: [], estime } })
-  assert.match(empruntes([b('A'), b('A')]), /^ Chiffre moins sûr[^A]*du RER.A n’est pas suivie/); assert.match(empruntes([b('A'), b('J')]), /du RER.A et une de la ligne.J/)
+  assert.match(empruntes([b('A'), b('A')]), /^ Les retards d’une gare du RER.A ne sont pas publiés/); assert.match(empruntes([b('A'), b('J')]), /du RER.A et d’une gare de la ligne.J/)
   assert.equal(empruntes([b(), null, undefined]), '')
 })
 

@@ -1,7 +1,7 @@
 // La page d'un lieu : sa photo, le loyer, les deux trajets station par station, le choix de logements, puis le reste replié. Chargée au premier besoin.
 import { h, remplir } from './dom.mjs'
 import { LOCATION } from './annonces.mjs'
-import { ANNONCE, PARIS, petite } from './compromis.mjs'
+import { ANNONCE, PARIS, parisien, petite } from './compromis.mjs'
 import { semaine } from './classement.mjs'
 import { ecrire, joursDe, limite } from './lien.mjs'
 import { a_ } from './mots.mjs'
@@ -85,13 +85,11 @@ function voisinage(p, autour) {
   })
   return e
 }
-/** Un petit logement à Paris : là, nos deux sources de contrôle se contredisent (voir PARIS). */
-const parisien = (p, E) => p.commune.startsWith('Paris ') && petite(E.surface)
 const bloc = (titre, ...suite) => h('div', {}, h('h3', {}, titre), ...suite)
 function loyerEnDetail(p, E) {
   const [petit, grand] = p.voisines, voisines = E.surface < 72 && petit || E.surface > 37 && grand, pc = v => Math.round(100 * (v - 1))
   return h('p', {}, `Huit annonces sur dix devraient être entre ${euros(dizaine(p.bas))} et ${euros(dizaine(p.haut))}, charges comprises, pour ${E.surface}\u00a0m² ${LOCATION[E.location] ?? 'vides ou meublés'}. C’est une estimation de l’ANIL de 2025, ajustée aux prix d’${ANNONCE.date}.`,
-    voisines && ' Peu d’annonces ici : elle s’appuie sur les communes voisines.', parisien(p, E) && ` Un site de location affiche ${pc(PARIS.de)} à ${pc(PARIS.a)}\u00a0% de plus à Paris, un autre des loyers proches des nôtres. Nous ne savons pas lequel a raison.`, ' ', h('a', { href: 'methode.html' }, 'Comment c’est calculé'))
+    voisines && ' Peu d’annonces ici : elle s’appuie sur les communes voisines.', parisien(p.commune, E.surface) && ` Un site de location affiche ${pc(PARIS.de)} à ${pc(PARIS.a)}\u00a0% de plus à Paris, un autre des loyers proches des nôtres. Nous ne savons pas lequel a raison.`, ' ', h('a', { href: 'methode.html' }, 'Comment c’est calculé'))
 }
 
 /** `lieu`, `trajets` : réponses du moteur pour l'aller ; `fiche` : crédit de la photo s'il y en a une ; `retour` : le lien vers la liste ; `garder` : le bouton du cœur, `ecart` : de quoi l'écarter, `envoyer(dire)` : envoie ce lieu et dit la suite dans l'élément `dire`, `regler()` : ouvre les réglages. Rend { contenu, retards(bilan) }, à appeler quand le bilan des jours rejoués arrive. */
@@ -128,7 +126,7 @@ export function page({ E, lieu: p, trajets: T, fiche, autour, donnees, retour, g
       h('div', { class: 'grande' }, fiche ? photo(p.code, '100vw', true) : dessin(p.code, donnees), retour, fiche ? credit(fiche) : legende()),
       article = h('article', { class: 'corps' }, h('h1', { class: 'nom', tabindex: -1 }, p.commune),
         h('div', { class: 'essentiel' }, h('p', { class: 'loyer' }, h('b', {}, euros(p.loyer)), ` par mois, estimé entre ${euros(dizaine(p.bas))} et ${euros(dizaine(p.haut))}`),
-          parisien(p, E) && h('p', { class: 'prudence' }, `À Paris, ce loyer est peut-être trop bas. Par prudence, comptez ${euros(dizaine(p.loyer * PARIS.a))}.`),
+          parisien(p.commune, E.surface) && h('p', { class: 'prudence' }, `À Paris, ce loyer est peut-être trop bas. Par prudence, comptez ${euros(dizaine(p.loyer * PARIS.a))}.`),
           trop.length > 0 && h('p', { class: 'hors' }, `Au-dessus de ${trop.join(' et de ')}.`), trace,
           dehors(bienici(p, { surface: E.surface, budget, location: E.location }), { class: 'bouton' }, 'Voir les offres'),
           h('div', { class: 'seconds' }, garder, h('button', { type: 'button', class: 'second', onclick: () => envoyer(dire) }, 'Envoyer')), dire, ecart,

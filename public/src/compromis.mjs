@@ -78,6 +78,8 @@ export const ajuster = (d, k) => k === 1 ? d : { ...d, m2: d.m2 * k, mois: d.moi
  */
 export const MOIS = 81
 export const petite = surface => surface < Math.sqrt(SURFACE.petit * SURFACE.grand)
+/** Un petit logement à Paris : là, nos deux sources de contrôle se contredisent (voir PARIS). */
+export const parisien = (commune, surface) => commune.startsWith('Paris ') && petite(surface)
 export function offres({ petit, grand }, surface) { const { annonces } = petite(surface) ? petit : grand; return { annonces, parMois: annonces / MOIS, rare: annonces < MOIS } }
 
 /** Classes de surface du recensement (m²) ; les deux bouts, ouverts, sont fermés à 10 et 160 m². */
