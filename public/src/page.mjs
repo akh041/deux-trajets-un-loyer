@@ -133,7 +133,7 @@ function continuer() {
   const q = demandees().find(c => !choisis[c])
   if (!q) {
     const change = { a: choisis.a, b: seul ? null : choisis.b, ...passer(E, seul), i: null }
-    attend = false; history.replaceState(null, '', '#' + ecrire({ ...E, ...change, ecran: 'ou' })) // le retour rend les adresses
+    attend = false; history.replaceState(history.state, '', '#' + ecrire({ ...E, ...change, ecran: 'ou' })) // le retour rend les adresses
     return aller({ ...change, ecran: 'budget' })
   }
   if (!$(q).value.trim()) { attend = false; $(q).focus(); $(q + '-note').textContent = 'Il manque cette adresse.' }
