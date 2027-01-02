@@ -3,10 +3,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { ACCUEIL } from '../outils/exemple.mjs'
-import { DOSSIER, HEURE, PLAN, POLES, PUBLIC, TAILLES, VILLES, calculer, page, plan, poser, situer } from '../outils/pages-villes.mjs'
+import { A_PIED, DEPARTS, DOSSIER, HEURE, PART, PLAN, POLES, PUBLIC, TAILLES, VILLES, calculer, page, plan, poser, situer } from '../outils/pages-villes.mjs'
 import { SITE } from '../outils/apercus.mjs'
 import { recherche } from '../outils/publie.mjs'
 import { lire } from '../public/src/lien.mjs'
+import { LOCATAIRES_MIN } from '../public/src/recherche.mjs'
 import { vers } from '../public/src/page-ville.mjs'
 
 const R = recherche(false), V = await calculer(R), fichiers = readdirSync(DOSSIER).filter(f => f.endsWith('.html')), PAGES = new Map(fichiers.map(f => [f, readFileSync(new URL(f, DOSSIER), 'utf8')]))
@@ -19,19 +20,35 @@ test('les pages, l’accueil et le plan du site sont ceux que l’outil écrit a
   for (const [, u] of P.matchAll(/<loc>([^<]*)<\/loc>/g)) assert.ok(u === SITE || existsSync(new URL(u.slice(SITE.length), PUBLIC)), u)
 })
 
-test('loyers et durées de chaque page : ceux du moteur, dans l’ordre', async () => {
+test('loyers et durées de chaque quartier : ceux du moteur, dans l’ordre', async () => {
   for (const t of PAGES.values()) {
-    const i = +t.match(/data-i="(\d+)"/)[1], nom = t.match(/<h1[^>]*>([^<]*)/)[1]; assert.equal(R.lieux.communes[R.lieux.commune[i]].nom, nom); assert.ok(R.lieux.locataires[i] >= 10)
+    const nom = t.match(/<h1[^>]*>([^<]*)/)[1], Q = t.split('<div class="depuis ').slice(1), gares = [...t.matchAll(/name="gare" value="(\d)"( checked)?><span>([^<]*)</g)]; assert.ok(Q.length >= 1 && Q.length <= DEPARTS)
+    assert.deepEqual(gares.map(g => [+g[1], !!g[2]]), Q.length > 1 ? Q.map((_, k) => [k, !k]) : [])
     const L = [...t.matchAll(/<li>[^<]*<br>(\d+)\u00a0m² <b>([^<]*)<\/b> de ([^<]*?) <br>à\u00a0([^<]*)<\/li>/g)]; assert.deepEqual(L.map(l => +l[1]), TAILLES.map(([s]) => s))
-    for (const [, s, loyer, bas, haut] of L) { assert.equal(nombre(loyer), R.loyers(+s).mois[i]); assert.ok(nombre(bas) < nombre(loyer) && nombre(loyer) < nombre(haut)) }
-    const P = [...t.matchAll(/value="([\d.]+),([\d.]+)" data-nom="([^"]*)" data-minutes="(\d+)"><span>[^<]*<\/span> <b>([^<]*)<\/b>/g)]; assert.equal(P.length, POLES.length); assert.equal(new Set(P.map(p => p[3])).size, POLES.length)
-    let avant = 0; for (const [, la, lo, , m, lu] of P) { assert.equal((await R.itineraire({ la: +la, lo: +lo }, HEURE, R.lieu(i))).minutes, +m); assert.equal(minutes(lu), +m); assert.ok(avant <= +m); avant = +m }
+    for (const [, s, loyer, bas, haut] of L) assert.ok(nombre(bas) < nombre(loyer) && nombre(loyer) < nombre(haut), s)
+    for (const [k, q] of Q.entries()) {
+      const i = +q.match(/data-i="(\d+)"/)[1], r = R.repere(R.lieu(i)); assert.equal(R.lieux.communes[R.lieux.commune[i]].nom, nom); assert.ok(R.lieux.locataires[i] >= LOCATAIRES_MIN); assert.ok(r.minutes <= A_PIED); if (gares.length) assert.equal(gares[k][3], r.nom)
+      assert.ok(q.includes(`de la station ${r.nom}.`)); for (const [, s, loyer] of L) assert.equal(nombre(loyer), R.loyers(+s).mois[i])
+      const P = [...q.matchAll(/value="([\d.]+),([\d.]+)" data-nom="([^"]*)" data-minutes="(\d+)"><span>[^<]*<\/span> <b>([^<]*)<\/b>/g)]; assert.equal(P.length, POLES.length); assert.equal(new Set(P.map(p => p[3])).size, POLES.length)
+      let avant = 0; for (const [, la, lo, , m, lu] of P) { assert.equal((await R.itineraire({ la: +la, lo: +lo }, HEURE, R.lieu(i))).minutes, +m); assert.equal(minutes(lu), +m); assert.ok(avant <= +m); avant = +m }
+    }
   }
 })
 
-test('une autre gare n’est citée que si son quartier, dans la même ville, gagne au moins dix minutes', () => {
-  for (const v of V) for (const p of v.poles) if (p.mieux) { assert.ok(p.minutes - p.mieux.minutes >= 10, v.commune); assert.notEqual(p.mieux.gare, v.repere.nom) }
-  assert.ok(V.some(v => v.poles.some(p => p.mieux)))
+test('un départ par gare autour de laquelle on loue, la plus entourée d’abord', () => {
+  for (const v of V) {
+    const n = new Map(); let total = 0; for (const [i, c] of R.lieux.commune.entries()) if (R.lieux.communes[c].code === v.code && R.lieux.locataires[i] >= LOCATAIRES_MIN) { const g = R.repere(R.lieu(i)).nom; total += R.lieux.locataires[i]; n.set(g, (n.get(g) ?? 0) + R.lieux.locataires[i]) }
+    const parts = v.departs.map(d => n.get(d.repere.nom) / total); assert.equal(new Set(v.departs.map(d => d.repere.nom)).size, parts.length); assert.ok(parts.every((p, k) => p >= PART && (!k || p <= parts[k - 1])), v.commune)
+  }
+  assert.ok(V.find(v => v.commune === 'Maisons-Alfort').departs.some(d => d.repere.nom === 'Maisons-Alfort - Alfortville')) // bâtie de l’autre côté de la limite
+})
+
+test('un autre quartier n’est cité que s’il est montré et gagne au moins dix minutes', () => {
+  for (const v of V) for (const d of v.departs) for (const p of d.poles) {
+    const m = Math.min(...v.departs.map(x => x.poles.find(q => q.nom === p.nom).minutes)); assert.equal(!!p.mieux, p.minutes - m >= 10, v.commune)
+    if (p.mieux) { assert.equal(p.mieux.minutes, m); assert.equal(v.departs.find(x => x.repere.nom === p.mieux.gare).poles.find(q => q.nom === p.nom).minutes, m) }
+  }
+  assert.ok(V.some(v => v.departs.some(d => d.poles.some(p => p.mieux))))
 })
 
 test('chaque page a son titre, son aperçu, ses photos et leurs auteurs', () => {
@@ -48,8 +65,8 @@ test('la situation : distance et direction depuis Notre-Dame', () => {
 })
 
 test('le bouton ouvre le lieu de la page, avec des limites qui le gardent', () => {
-  for (const v of V) for (const L of [[v.poles[0]], [v.poles[9]], [v.poles[0], v.poles[9]], [v.poles[9], v.poles[3]]]) {
-    const E = lire(vers(L, v.i, v.loyers.map(l => l.loyer))), seul = L.length < 2; assert.equal(E.i, v.i); assert.equal(E.a.nom, L[0].nom); assert.equal(E.b?.nom, L[1]?.nom)
+  for (const v of V) for (const { i, poles: p } of v.departs) for (const L of [[p[0]], [p[9]], [p[0], p[9]], [p[9], p[3]]]) {
+    const E = lire(vers(L, i, v.loyers.map(l => l.loyer))), seul = L.length < 2; assert.equal(E.i, i); assert.equal(E.a.nom, L[0].nom); assert.equal(E.b?.nom, L[1]?.nom)
     assert.ok(E.budget >= v.loyers[seul ? 0 : 1].loyer); assert.ok(E.maxA >= L[0].minutes && (seul || E.maxB >= L[1].minutes))
   }
 })

@@ -5,15 +5,19 @@
 .ville .essentiel h2{margin-top:30px}
 .tarifs{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:12px;padding:12px 0 22px;font-size:16px;line-height:1.35;color:var(--gris)}.tarifs b{display:block;font-size:min(28px,7.2vw);line-height:1.25;color:var(--encre);white-space:nowrap}
 .tarifs li{padding:0;margin:0}
-.poles{margin-top:44px}.poles legend{padding:0}.poles .depart{display:block;padding:8px 0 16px;margin:0;text-wrap:pretty}
-.poles label{display:grid;grid-template-columns:24px minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:10px 0 6px;border-top:1px solid var(--zinc);cursor:pointer}.poles label:hover>span:first-of-type{text-decoration:underline;text-underline-offset:4px}
-.poles input{appearance:none;width:24px;height:24px;border:2px solid var(--encre);cursor:pointer;background:#fff}.poles input:checked{background:var(--encre) linear-gradient(#fff,#fff) 50%/8px 8px no-repeat}
-.poles label b{font-size:20px}.poles label:has(:checked)>span:first-of-type{font-weight:700}
-.poles :is(.bras,small){grid-column:2/-1}.poles small{font-size:16px;line-height:1.3;color:var(--gris);padding:4px 0 2px}
+.poles{margin-top:44px}.poles legend{padding:0}.depuis .depart{display:block;padding:8px 0 16px;margin:0;text-wrap:pretty}
+.depuis label{display:grid;grid-template-columns:24px minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:10px 0 6px;border-top:1px solid var(--zinc);cursor:pointer}.depuis label:hover>span:first-of-type{text-decoration:underline;text-underline-offset:4px}
+.poles label input[type=checkbox]{appearance:none;width:24px;height:24px;border:2px solid var(--encre);cursor:pointer;background:#fff}.poles input[type=checkbox]:checked{background:var(--encre) linear-gradient(#fff,#fff) 50%/8px 8px no-repeat}
+.depuis label b{font-size:20px}.depuis label:has(:checked)>span:first-of-type{font-weight:700}
+.poles :is(.bras,small){grid-column:2/-1}.poles small{display:flex;flex-wrap:wrap;align-items:center;gap:4px 3px;font-size:16px;line-height:1.3;color:var(--gris);padding:6px 0 4px}.poles small .ligne{margin:0}.poles small span:not(.ligne){margin-left:auto}
 .pres li{position:relative}.pres{padding:0 var(--marge) 44px}.pres ul{display:grid;gap:22px;margin-top:16px}.pres li>a{display:block;text-decoration:none;color:var(--gris)}.pres img{height:180px}.pres .nom{display:block;position:relative;width:fit-content;max-width:94%;margin:-.6em 0 2px;padding:.14em .28em 0 0;background:#fff;font-size:38px;color:var(--encre)}.pres a:hover .nom{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.08em}
 @media(min-width:900px){
  .ville .retour{font-size:26px;padding:18px 24px 14px var(--marge)}
  #lieu.ville .corps{grid-template-rows:auto auto auto 1fr}.poles{grid-area:2/2/5/3;margin-top:14px}.situation{font-size:19px}.tarifs br{display:none}.tarifs{justify-content:start;gap:36px}.tarifs b{font-size:34px}
  .pres ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}.pres img{height:clamp(180px,17vw,280px)}.pres .nom{font-size:min(52px,4vw)}
 }
-@media(scripting:none){.poles input{display:none}.poles label{grid-template-columns:minmax(0,1fr) auto;cursor:default}.poles :is(.bras,small){grid-column:1/-1}}
+@media(scripting:none){.depuis input{display:none}.depuis label{grid-template-columns:minmax(0,1fr) auto;cursor:default}.poles :is(.bras,small){grid-column:1/-1}}
+/* Le quartier de départ : ses durées et ses environs */
+.depuis{display:none}.ville:has([name=gare][value="0"]:checked) .d0,.ville:has([name=gare][value="1"]:checked) .d1,.ville:has([name=gare][value="2"]:checked) .d2,.ville:has([name=gare][value="3"]:checked) .d3,.ville:has([name=gare][value="4"]:checked) .d4,.ville:not(:has([name=gare])) .d0{display:block}
+.gares{display:flex;flex-wrap:wrap;gap:0 22px;margin:8px 0 4px}.gares label{position:relative;cursor:pointer;padding:9px 0 7px;color:var(--gris);line-height:1.3}.gares input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.gares span{display:block;padding-bottom:4px;border-bottom:4px solid var(--zinc)}.gares :checked+span{color:var(--encre);font-weight:700;border-color:var(--vert)}.gares :focus-visible+span{outline:3px solid var(--vert);outline-offset:3px}
+.autour .depart{display:block;padding:4px 0 0;margin:0}
